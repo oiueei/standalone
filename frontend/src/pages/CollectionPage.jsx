@@ -8,7 +8,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import InboxNotifications from '../components/InboxNotifications';
 import DemoNotice from '../components/DemoNotice';
 import ButtonLink from '../components/ButtonLink';
-import RefusalWayOut from '../components/RefusalWayOut';
+import CollectionNoAccess from '../components/CollectionNoAccess';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import { useLocalized } from '../utils/localized';
@@ -172,22 +172,13 @@ export default function CollectionPage() {
   }, [code]);
 
   if (error) {
-    // Not being allowed in is a fact about the reader's access, not a fault: it
-    // says so in the title and is announced as a notice rather than as an error.
-    const noAccess = error === 'collectionPage.noPermission';
+    // Not being allowed in is a fact about the reader's access, not a fault.
+    if (error === 'collectionPage.noPermission') return <CollectionNoAccess />;
     return (
-      <PageLayout
-        title={noAccess ? t('collectionPage.noAccessTitle') : t('common.error')}
-        backTo="/"
-        backLabel={t('common.home')}
-      >
-        <Notification
-          label={noAccess ? t('common.notice') : t('common.error')}
-          type={noAccess ? 'info' : 'error'}
-        >
+      <PageLayout title={t('common.error')} backTo="/" backLabel={t('common.home')}>
+        <Notification label={t('common.error')} type="error">
           {t(error)}
         </Notification>
-        {noAccess && <RefusalWayOut />}
       </PageLayout>
     );
   }

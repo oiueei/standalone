@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 
@@ -26,6 +26,9 @@ function Here() {
     </>
   );
 }
+
+// The row of buttons `RefusalWayOut` paints under the notice.
+const wayOut = () => document.querySelector('.button-row-wide');
 
 const answer = (status, body = {}) =>
   Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
@@ -79,13 +82,31 @@ describe('CollectionSlugResolver', () => {
     expect(apiFetch).toHaveBeenCalledTimes(1);
   });
 
-  test('a closed collection sends a reader to sign in, coming back to the same address', async () => {
+  test('a closed collection tells a reader with no session why, and offers sign-in back to the same address', async () => {
     apiFetch.mockReturnValue(answer(403, { detail: 'no' }));
-    renderAt('/c/casa-del-mig/join?thing=XyZ789');
+    renderAt('/c/casa-del-mig/things/AbC123?x=1');
 
-    expect(await screen.findByTestId('here')).toHaveTextContent(
-      `/login?next=${encodeURIComponent('/c/casa-del-mig/join?thing=XyZ789')}`
+    expect(await screen.findByText(en.collectionPage.noPermission)).toBeInTheDocument();
+    // The way out under the notice (the corner's own sign-in icon is another link).
+    const signIn = within(wayOut()).getByRole('link', { name: en.login.signIn });
+    expect(signIn).toHaveAttribute(
+      'href',
+      `/login?next=${encodeURIComponent('/c/casa-del-mig/things/AbC123?x=1')}`
     );
+    expect(screen.queryByTestId('here')).not.toBeInTheDocument();
+  });
+
+  test('a closed collection tells a signed-in reader why and offers Home, never the login', async () => {
+    localStorage.setItem('userCode', 'USR001');
+    apiFetch.mockReturnValue(answer(403, { detail: 'no' }));
+    renderAt('/c/casa-del-mig');
+
+    expect(await screen.findByText(en.collectionPage.noPermission)).toBeInTheDocument();
+    const way = within(wayOut());
+    expect(way.getByRole('link', { name: en.common.home })).toHaveAttribute('href', '/');
+    expect(way.queryByRole('link', { name: en.login.signIn })).not.toBeInTheDocument();
+    // No navigation to /login happened: the login route would have painted `here`.
+    expect(screen.queryByTestId('here')).not.toBeInTheDocument();
   });
 
   test('a name nobody has is the not-found page', async () => {

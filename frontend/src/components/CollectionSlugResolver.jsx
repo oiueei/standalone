@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Notification } from 'hds-react';
 import { apiFetch } from '../services/api';
-import { collectionPath, namedCollectionPath } from '../utils/collectionPath';
-import { loginPathFor } from '../utils/nextPath';
+import { collectionPath } from '../utils/collectionPath';
 import LoadingSpinner from './LoadingSpinner';
+import CollectionNoAccess from './CollectionNoAccess';
 import PageLayout from './PageLayout';
 import NotFoundPage from '../pages/NotFoundPage';
 
@@ -19,9 +19,10 @@ import NotFoundPage from '../pages/NotFoundPage';
  *   route (`/{kind}/{code}` plus whatever followed the name, the query and the hash),
  *   replacing this entry so Back does not come to a page that only redirects. For now
  *   the bar shows that canonical route.
- * - **403** — the name exists but this reader may not see the collection: sign in, and
- *   come back to the same address afterwards (`next`). The answer carries neither a code
- *   nor a kind, so nothing of the group's is learnt here.
+ * - **403** — the name exists but this reader may not see the collection: the same notice
+ *   the collection's own page gives, with its way out — sign in (coming back to this very
+ *   address) without a session, Home with one. The answer carries neither a code nor a
+ *   kind, so nothing of the group's is learnt here.
  * - **404** — nobody has the name: the app's not-found page. Never shown before the
  *   answer, so a good name does not flash it.
  * - anything else — a message, and the way home.
@@ -72,14 +73,7 @@ export default function CollectionSlugResolver() {
   }, [slug, rest]);
 
   if (outcome === 'notFound') return <NotFoundPage />;
-  if (outcome === 'closed') {
-    return (
-      <Navigate
-        replace
-        to={loginPathFor({ pathname: `${namedCollectionPath(slug)}${rest}`, search })}
-      />
-    );
-  }
+  if (outcome === 'closed') return <CollectionNoAccess />;
   if (outcome === 'error' || outcome === 'connection') {
     return (
       <PageLayout title={t('common.error')} backTo="/" backLabel={t('common.home')}>
