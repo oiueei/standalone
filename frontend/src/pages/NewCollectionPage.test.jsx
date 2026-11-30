@@ -70,7 +70,7 @@ describe('the three cards', () => {
     renderPage();
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
 
-    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(within(document.querySelector('.kind-cards')).queryByRole('heading')).toBeNull();
     expect(document.querySelector('.kind-card-title')).toBeNull();
     for (const [index, kind] of ['STALL', 'LIBRARY', 'SHED'].entries()) {
       const card = cards()[index];
