@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { learnCollectionNames } from '../utils/collectionNames';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Koros, Notification } from 'hds-react';
@@ -68,7 +69,10 @@ export default function HomePage() {
         if (!signal?.aborted) {
           // A first page that failed leaves the list as it was (still loading),
           // exactly as before; a later page that failed keeps what came.
-          if (complete || rows.length) setMyCollections(rows);
+          if (complete || rows.length) {
+            learnCollectionNames(rows);
+            setMyCollections(rows);
+          }
           setMyCollectionsError(!complete);
         }
       } catch (err) {
@@ -82,6 +86,7 @@ export default function HomePage() {
         if (res.ok) {
           const data = await res.json();
           if (!signal?.aborted) {
+            learnCollectionNames(data);
             // A co-curator is always on the invite list too, so the group they
             // help run came back here as well and showed twice, under "My
             // collections" and under "Shared with me". It is

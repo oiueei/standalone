@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { learnCollectionNames } from '../../utils/collectionNames';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Koros, Tag } from 'hds-react';
@@ -67,8 +68,11 @@ export default function CollectionHero({
       const res = await apiFetch(`/api/v1/collections/${code}/join/`, { method: 'POST' });
       if (res.ok) {
         const fresh = await apiFetch(`/api/v1/collections/${code}/`);
-        if (fresh.ok) setCollection(await fresh.json());
-        else setJoinError(true);
+        if (fresh.ok) {
+          const data = await fresh.json();
+          learnCollectionNames(data);
+          setCollection(data);
+        } else setJoinError(true);
       } else {
         setJoinError(true);
       }

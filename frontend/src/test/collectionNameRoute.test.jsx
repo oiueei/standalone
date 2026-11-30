@@ -20,6 +20,25 @@ globalThis.fetch = vi.fn((url) => {
   if (path.includes('/by-slug/')) {
     return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) });
   }
+  if (path.includes('/api/v1/things/AbC123/faq/')) {
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+  }
+  if (path.includes('/api/v1/things/AbC123/')) {
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () =>
+        Promise.resolve({
+          code: 'AbC123',
+          headline: 'A kettle',
+          description: '',
+          type: 'LEND_THING',
+          status: 'ACTIVE',
+          collection_code: 'COL001',
+          collection_kind: 'LIBRARY',
+        }),
+    });
+  }
   if (path.includes('/api/v1/collections/COL001/')) {
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(COLLECTION) });
   }
@@ -44,13 +63,26 @@ afterEach(() => {
 });
 
 describe('a collection by its web address', () => {
-  test('a visitor with no session lands on the collection and the bar shows its own route', async () => {
+  test('a visitor with no session lands on the collection and the bar keeps its name', async () => {
     await openApp('/c/casa-del-mig');
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'The lending library' })
     ).toBeVisible();
-    expect(window.location.pathname).toBe('/library/COL001');
+    expect(window.location.pathname).toBe('/c/casa-del-mig');
+  });
+
+  test('a thing under the name is painted with the bar, query and hash as they came and no new entry', async () => {
+    const before = window.history.length;
+    await openApp('/c/casa-del-mig/things/AbC123?x=1#h');
+    const length = window.history.length; // `openApp` pushed the entry itself
+
+    expect(await screen.findByRole('heading', { name: 'A kettle' })).toBeVisible();
+    expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(
+      '/c/casa-del-mig/things/AbC123?x=1#h'
+    );
+    expect(window.history.length).toBe(length);
+    expect(length).toBe(before + 1);
   });
 
   test('a name nobody has is the not-found page, not the login', async () => {

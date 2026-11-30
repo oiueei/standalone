@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { learnCollectionNames } from '../utils/collectionNames';
 import { useParams, useNavigate, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Notification } from 'hds-react';
@@ -130,7 +131,11 @@ export default function CollectionPage() {
   const reloadCollection = useCallback(async () => {
     try {
       const fresh = await apiFetch(`/api/v1/collections/${code}/`);
-      if (fresh.ok) setCollection(await fresh.json());
+      if (fresh.ok) {
+        const data = await fresh.json();
+        learnCollectionNames(data);
+        setCollection(data);
+      }
     } catch {
       // The request itself already went through; the page catches up on reload.
     }
@@ -149,6 +154,7 @@ export default function CollectionPage() {
         if (res.ok) {
           const data = await res.json();
           if (signal.aborted) return;
+          learnCollectionNames(data);
           setCollection(data);
         } else if (res.status === 403) {
           setError('collectionPage.noPermission');

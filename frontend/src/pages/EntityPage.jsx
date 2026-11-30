@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { learnCollectionNames } from '../utils/collectionNames';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Notification, IconGlobe, IconLocation, IconClock, IconCalendar } from 'hds-react';
@@ -53,7 +54,10 @@ export default function EntityPage() {
         if (signal.aborted) return;
         if (res.ok) {
           const data = await res.json();
-          if (!signal.aborted) setCollection(data);
+          if (!signal.aborted) {
+            learnCollectionNames(data);
+            setCollection(data);
+          }
         } else if (res.status === 403) {
           setError('collectionPage.noPermission');
         } else if (res.status === 404) {
