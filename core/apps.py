@@ -13,10 +13,12 @@ class CoreConfig(AppConfig):
         # file when its row is deleted or a save drops its key;
         # `deletion_events` registers the receivers that log a deletion in the
         # Event log whichever way the row goes; `single_collection` refuses to put
-        # a thing in a second collection.
+        # a thing in a second collection; `collection_slugs` quarantines a released
+        # web address.
         from core import checks  # noqa: F401
         from core.services import (  # noqa: F401
             asset_cleanup,
+            collection_slugs,
             deletion_events,
             single_collection,
         )

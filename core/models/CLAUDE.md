@@ -758,6 +758,28 @@ That an address was invited by email to a founder's group, and what became of it
 
 ---
 
+## CollectionSlug, CollectionSlugChange, RetiredSlug
+
+The name a collection can take as its web address, `/c/<name>`. Optional, no backfill; `/{kind}/{code}` stays the canonical route and `Collection.path()` does not change. Three tables of their own (nothing was added to `Collection`'s columns); **every write goes through `core/services/collection_slugs.py`** (`set_slug`), nothing else saves them. In code the concept is a **slug**; in the interface it is the "web address".
+
+| Model | Fields | Notes |
+|-------|--------|-------|
+| `CollectionSlug` | `code` (6), `slug` CharField(32, **unique**), `collection` FK CASCADE (`related_name="slugs"`), `is_current`, `created` | `UniqueConstraint(collection, condition=is_current)`: one current name per collection. The others are **aliases** and keep serving the collection |
+| `CollectionSlugChange` | `code` (6), `collection` FK CASCADE (`slug_changes`), `slug` (32, blank = removed), `previous` (32, blank = had none), `at` (indexed) | Append-only; deleted with its collection. The source of `recently_named(since, until)` |
+| `RetiredSlug` | `code` (6), `digest` CharField(64, unique), `until` | A name released and kept **only as the SHA-256 of the normalized text** until `until` |
+
+### Business Rules
+
+1. **Normalized first**: strip + lowercase, then validated against `^[a-z0-9]+(-[a-z0-9]+)*$`, 3 to 32 characters. What is stored is the normalized form, so one `unique` is a case-insensitive one.
+2. **Refusal codes** (`slug_refusal`, in this order): `format`, `reserved` (`RESERVED_COLLECTION_SLUGS` in `core/validators.py`, server-side only; no list of offensive words), `taken` (another collection's name or alias, **or in quarantine**: nobody is told a collection was deleted), `limit` (3 changes in a rolling 30 days; removing the name counts, the admin does not), `too_many` (a *new* name when keeping the old one as an alias would exceed 10 aliases). Naming a collection what it already is is a no-op with no event; going back to one of its own aliases is allowed even with 10 (it makes the alias current again, no new row).
+3. **Renaming** turns the current name into an alias; **removing** it (empty text) does the same and leaves the collection unnamed (`public_path()` is `path()` again). No alias expires while the collection exists.
+4. **Quarantine**: a `pre_delete` receiver on `CollectionSlug` writes `RetiredSlug(digest, until=now+90 days)` whenever a row goes, for any reason (the collection, the account, the admin): it never keeps the text, and never shortens a quarantine already running. The admin lengthens one by editing `until`; it removes a name by deleting its row in the collection's inline.
+5. **`Collection.current_slug()`** reads the `slugs` prefetch when there is one; **`Collection.public_path()`** is `/c/<slug>` or `path()`.
+6. **`recently_named(since, until)`** (`since <= at < until`) returns every change, nothing excluded, with `is_onboarding` and `owner_code` for the caller to filter.
+7. **Parity**: `frontend/src/test/collectionSlugParity.json` is read by `test_collection_slug_parity.py` and the page's `collectionSlug.test.js`.
+
+---
+
 ## CalendarExportMark (leaving the schema)
 
 The model and its table are gone: migration `0159_forget_calendar_export_marks` took the model out of the state and emptied the table, and `0162_drop_calendar_export_marks` dropped it a release later.

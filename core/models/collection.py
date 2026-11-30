@@ -664,6 +664,22 @@ class Collection(models.Model):
         """The SPA route of this collection, ``/{kind}/{code}``."""
         return f"/{self.kind.lower()}/{self.code}"
 
+    def current_slug(self):
+        """The name this collection answers to at ``/c/<name>``, or ``None``.
+
+        Reads the ``slugs`` prefetch when a listing made one, so a page of
+        collections costs one query for all its names, not one each.
+        """
+        if "slugs" in getattr(self, "_prefetched_objects_cache", {}):
+            return next((s.slug for s in self.slugs.all() if s.is_current), None)
+        return self.slugs.filter(is_current=True).values_list("slug", flat=True).first()
+
+    def public_path(self):
+        """The address people are given: ``/c/<name>`` when the collection has a
+        name, otherwise ``path()``. ``path()`` stays the canonical route."""
+        slug = self.current_slug()
+        return f"/c/{slug}" if slug else self.path()
+
     def reservation_violation(self, start_date, duration_days, today=None):
         """Return an error string if a RESERVE booking breaks this collection's
         reservation rules, else ``None``. Mirrors ``rental_violation``'s shape.
