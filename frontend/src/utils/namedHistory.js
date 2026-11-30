@@ -2,12 +2,14 @@ import { UNSAFE_createBrowserHistory, parsePath, createPath } from 'react-router
 import { COLLECTION_PREFIXES, collectionPath } from './collectionPath';
 
 /**
- * SPIKE. A history that shows the bar one address and the router another.
+ * A history that shows the bar one address and the router another.
  *
  * The router always sees `/{kind}/{code}/…` (so no route, hook or test changes); the bar
  * shows `/c/<name>/…` whenever the registry knows the collection's name. Only what is
- * *visible* is translated: reading the location, `push`/`replace`, and the three ways a
- * link is turned into an address (`createHref`, `createURL`, `encodeLocation`).
+ * *visible* is translated: reading the location (name → route), and `push`, `replace`,
+ * `createHref` and `createURL` (route → name). `encodeLocation` is not translated: the
+ * router measures its matches and `NavLink`s with it against its own location (see the
+ * comment on the method).
  */
 
 const CANONICAL = new RegExp(`^/(?:${COLLECTION_PREFIXES.join('|')})/([A-Za-z0-9]{6})(/.*)?$`);
