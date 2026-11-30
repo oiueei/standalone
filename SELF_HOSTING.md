@@ -47,6 +47,11 @@ nothing about it looks broken.
 
 Upstream ships none: every route the product serves is already in `core.urls`.
 
+**`/c/` belongs to the product.** A collection's web address, `/c/<name>`, and every
+page under it are served by the product (`config/urls.py`), and that route is
+registered **ahead** of yours: a route of your own under `c/` is never reached.
+Pick another prefix.
+
 Name that app of yours anything **except** a module Python already has.
 `operator`, `types`, `platform` and `email` are all in the standard library and
 are imported before any of your code runs, so `INSTALLED_APPS += ["operator"]`

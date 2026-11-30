@@ -2160,3 +2160,48 @@ def test_the_capacity_alarm_says_its_header_once_in_the_plain_text():
     assert plain.count("A collection has crossed the mass-upload alarm threshold.") == 1
     assert plain.startswith("A collection has crossed")
     assert "  Collection: Busy (ALRMC3)" in plain
+
+
+def _confirmation_html(user, user2, thing, collection):
+    from core.models import BookingPeriod
+
+    booking = BookingPeriod.objects.create(
+        thing_code=thing,
+        thing_type=thing.type,
+        requester_code=user2,
+        requester_email=user2.email,
+        owner_code=user,
+        status=BookingPeriod.Status.PENDING,
+    )
+    email_service.send_booking_confirmation_email(user2, thing, booking, collection=collection)
+    return mail.outbox[-1].alternatives[0][0]
+
+
+@pytest.mark.django_db
+def test_a_request_email_links_the_thing_through_the_collections_name_when_it_has_one(
+    user, user2, thing, collection
+):
+    """The link in an email is the address people are given: `/c/<name>` once the
+    group has one, and still `/{kind}/{code}` while it has none."""
+    from core.services.collection_slugs import set_slug
+
+    before = _confirmation_html(user, user2, thing, collection)
+    assert f"{collection.path()}/things/{thing.code}" in before
+    assert "/c/" not in before
+
+    set_slug(collection, "casa-del-mig")
+    after = _confirmation_html(user, user2, thing, collection)
+    assert f"/c/casa-del-mig/things/{thing.code}" in after
+    assert collection.path() not in after
+
+
+@pytest.mark.django_db
+def test_a_broadcast_links_the_collection_by_its_name_when_it_has_one(user, collection):
+    from core.services.collection_slugs import set_slug
+
+    set_slug(collection, "casa-del-mig")
+    email_service.send_broadcast_email(
+        "Lala", user.email, collection.headline, collection.code, "Hi", [user.email]
+    )
+    assert "/c/casa-del-mig" in mail.outbox[0].alternatives[0][0]
+    assert collection.path() not in mail.outbox[0].alternatives[0][0]

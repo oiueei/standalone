@@ -86,6 +86,16 @@ def spa_index(request):
     return _serve_index(request)
 
 
+def collection_name_page(request, slug, rest=None):
+    """A collection's web address and every page under it: the SPA as it is.
+
+    The name is resolved by the app (``GET /api/v1/collections/by-slug/<name>/``),
+    so nothing is redirected here. ``route_for_preview`` knows the shape, so the
+    visit spends the anonymous allowance and gets its card inside ``spa_index``.
+    """
+    return spa_index(request)
+
+
 def _serve_index(request, allowed=None):
     """``spa_index``'s body. ``allowed`` is the answer of a caller that has already
     counted this visit (``collection_address``); ``None`` means count it here."""
@@ -103,7 +113,10 @@ def _serve_index(request, allowed=None):
         if allowed:
             preview = preview_for_route(route)
     if preview:
-        html = inject_preview(html, preview, request.build_absolute_uri(request.path))
+        # A card reached by a collection's name says the address of its current name.
+        html = inject_preview(
+            html, preview, request.build_absolute_uri(preview.get("path") or request.path)
+        )
     else:
         html = inject_preview(html, site_preview(), request.build_absolute_uri("/"))
     # The app's own palette goes into every page, whatever its card: a collection's
@@ -167,6 +180,16 @@ def deployment_urlpatterns():
     """
     return [path("", include(module)) for module in settings.DEPLOYMENT_URLCONFS]
 
+
+# A collection's web address, ``/c/<name>`` and every page under it. The SPA is
+# served as it is — the name is resolved by the app, so there is no redirect — and
+# the visit spends the visitor's share of the anonymous allowance and gets its link
+# preview exactly like `/{kind}/{code}` (``spa_index`` counts it: this route has a
+# preview). It is a route of its own, ahead of the deployments' routes and of the catch-all,
+# so `/c/` is the product's whatever a deployment mounts.
+urlpatterns += [
+    re_path(r"^c/(?P<slug>[A-Za-z0-9-]{1,64})(?P<rest>/.*)?$", collection_name_page),
+]
 
 urlpatterns += deployment_urlpatterns()
 

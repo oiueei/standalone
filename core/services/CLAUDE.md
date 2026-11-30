@@ -18,9 +18,11 @@ WhatsApp, Telegram, Signal, iMessage and Slack read the HTML the server sends an
 |---|---|---|
 | `<prefix>/<code>` and `<prefix>/<code>/join`, for each prefix in `PREVIEW_COLLECTION_PREFIXES` (`collections`, `stall`, `library`, `shed`) | `collection.can_view(None)` | name, description, photo |
 | `<prefix>/<code>/things/<thing>` (same prefixes) and `things/<thing>` | `thing.can_view(None)` | name, description, photo |
+| `c/<name>` and `c/<name>/join` (the collection's web address: the current name or an old one) | the name resolves (`resolve_slug`) and `collection.can_view(None)` | name, description, photo; `og:url` is the **current** name's address with the same subpage |
+| `c/<name>/things/<thing>` | as above, **and** the thing is in that collection and `thing.can_view(None)` | the thing's card; `og:url` `/c/<current>/things/<thing>` |
 | `share/<token>` | `share_token=token` and `ACTIVE` (the filter of `SharePreviewView`) | name, description, **no photo** |
 
-Anything else, and any of the above whose condition fails, gets `None` and is served **the site's card** (`site_preview()`: title "OIUEEI", `generic_parent_pitch` in the deployment's `EMAIL_LANGUAGE`, no photo, `og:url` the site's own root and never the page's) — **the same bytes for every such page**, so a private collection cannot be told from a code that does not exist (`/` and `/login` carry it too, which is the card of the instance's own address). It costs no query and spends no allowance, and a path that is none of the routes above costs no query at all.
+A closed collection under its name, an inactive one and a name nobody has are one case, the next sentence's. Anything else (any other `c/<name>/…` subpage included), and any of the above whose condition fails, gets `None` and is served **the site's card** (`site_preview()`: title "OIUEEI", `generic_parent_pitch` in the deployment's `EMAIL_LANGUAGE`, no photo, `og:url` the site's own root and never the page's) — **the same bytes for every such page**, so a private collection cannot be told from a code that does not exist (`/` and `/login` carry it too, which is the card of the instance's own address). It costs no query and spends no allowance, and a path that is none of the routes above costs no query at all.
 
 - **The rule is "only what an anonymous visitor could already read".** The condition is the model's own `can_view(None)`, never a copy of it.
 - **`share/` carries no photo on purpose**, like the endpoint behind the join page: the card must not give the holder of a link more than the join page does.
