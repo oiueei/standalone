@@ -251,6 +251,7 @@ describe('a deployment with a page to ask on for what it withholds', () => {
       externalForms: null,
       deploymentI18n: {},
       requestAccessPaths: paths,
+      NewCollectionNotice: null,
     }));
     capabilities = {
       collection_modes: ['PROPRIETARY'],
@@ -300,5 +301,47 @@ describe('a deployment with a page to ask on for what it withholds', () => {
     const shed = await requestLink(2);
     expect(shed).toHaveAttribute('href', 'https://example.test/ask/');
     expect(shed).toHaveAttribute('target', '_blank');
+  });
+});
+
+// A deployment may paint a notice of its own under the title (`deployment/NewCollectionNotice`);
+// upstream exports `null`, and the module is mocked here to give it one.
+describe('a notice of the deployment on the page', () => {
+  afterEach(() => vi.doUnmock('../deployment'));
+
+  async function renderWithNotice(NewCollectionNotice) {
+    vi.resetModules();
+    vi.doMock('../deployment', async (orig) => ({
+      ...(await orig()),
+      requestAccessPaths: {},
+      NewCollectionNotice,
+    }));
+    const { default: Page } = await import('./NewCollectionPage');
+    render(
+      <MemoryRouter initialEntries={['/new']}>
+        <Routes>
+          <Route path="/new" element={<Page />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findAllByRole('listitem');
+  }
+
+  test('the standalone paints nothing besides the title and the three cards', async () => {
+    await renderWithNotice(null);
+
+    expect(screen.queryByTestId('deployment-notice')).toBeNull();
+    expect(cards()).toHaveLength(3);
+  });
+
+  test('a notice is painted once, before the cards', async () => {
+    await renderWithNotice(() => <p data-testid="deployment-notice">Beta</p>);
+
+    const notice = screen.getAllByTestId('deployment-notice');
+    expect(notice).toHaveLength(1);
+    expect(
+      notice[0].compareDocumentPosition(cards()[0]) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(cards()).toHaveLength(3);
   });
 });

@@ -63,6 +63,13 @@
  *   "Request access" button there, in the same tab, for the first withheld value that
  *   has one; a withheld value with none keeps the form hosted elsewhere or the
  *   server's address. Upstream, `{}`.
+ * @property {?React.ComponentType} NewCollectionNotice
+ *   A notice of the deployment's own on the page where a collection is created
+ *   (`/new`), or `null` for none. It is painted under the page's title and above the
+ *   three cards, and gets no props: it reads its language and its session from the
+ *   same hooks every component uses. Upstream has nothing to say there — what a
+ *   deployment asks of whoever creates (a beta's caveats, its conditions) is for
+ *   that deployment to write — so the page shows the cards and nothing else.
  * @property {Object<string, Object>} deploymentI18n
  *   Extra translations, keyed by language code, merged into the `translation`
  *   namespace at startup. A deployment's copy stays out of
@@ -92,5 +99,9 @@ export const externalForms = null;
 // Nowhere of the app's own to ask on: a request for what a deployment withholds goes
 // to `externalForms.requestAccess`, then to the server's address.
 export const requestAccessPaths = {};
+
+// Nothing to say on the page where a collection is created: it opens on its title and
+// the three cards. A deployment with a notice of its own exports a component here.
+export const NewCollectionNotice = null;
 
 export const deploymentI18n = {};
