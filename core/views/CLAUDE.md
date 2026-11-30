@@ -577,6 +577,26 @@ A member — or the founder — silences (or un-silences) this one group's diges
 
 This is the control that lets `User.notify_news` default to `True` without it being a pre-ticked opt-in (DESIGN §6): leaving one group's summaries costs the member none of their Cat. 2 activity email. Read back as `is_digest_muted` on `CollectionSerializer`. **Two ways out, both one click**: the "Mute the summary" / "Get the summary again" entry of the collection menu (for a member and for whoever runs the group; `useDigestPreference` in the frontend posts here and reads `is_digest_muted` back to word the entry), and the link in every digest's footer (`DigestMuteByTokenView`, below). The hero itself carries no switch any more (2026-09-21).
 
+### CollectionSlugAvailableView
+
+| | |
+|---|---|
+| **Endpoint** | `GET /api/v1/collections/slug-available/?slug=<typed>[&collection=<code>]` |
+| **Permission** | `IsAuthenticated` (anonymous: 401/403 — the answer says which names are taken) |
+| **Rate limit** | 30 requests/minute per user |
+
+Whether a name can be a collection's web address (`/c/<name>`), for the page's live check. Answers `{"slug": <normalized>, "available": bool, "reason": <code|null>}`, the reason being one of `slug_refusal`'s codes (`format`, `reserved`, `taken` — quarantine included, `limit`, `too_many`). With `collection=<code>` **and** the reader curating it, the collection's own current name and aliases count as available and `limit` / `too_many` can come back; for any other `collection` (or none) the question is asked bare (format, reserved, taken) and an empty name is `format`. Registered **before** the router, whose `collections/{code}/` would take the word as a code.
+
+### CollectionBySlugView
+
+| | |
+|---|---|
+| **Endpoint** | `GET /api/v1/collections/by-slug/<slug>/` |
+| **Permission** | `AllowAny` + the detail's own check (`Collection.can_view`, invitations included) |
+| **Rate limit** | 60 requests/minute per user (per IP when anonymous); a visitor with no session also spends `ANON_API_RATE` like any anonymous read |
+
+Which collection a name serves. **200** `{code, kind, slug (the current one), is_alias}`; **403** `{"detail"}` — never a code or a kind — when the name exists but the reader may not see the collection (a closed group shows only that its name exists; an INACTIVE one is the owner's alone); **404** when no collection has the name or the text is not a name. The name is normalized first.
+
 ### InvitedCollectionsView
 
 | | |

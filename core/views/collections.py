@@ -22,7 +22,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
-from core.models import RSVP, Collection, InvitationProposal, NetworkPoint, Thing, User
+from core.models import (
+    RSVP,
+    Collection,
+    CollectionSlug,
+    InvitationProposal,
+    NetworkPoint,
+    Thing,
+    User,
+)
 from core.models.collection import generate_share_token
 from core.models.event import Event
 from core.models.notification import InAppNotification
@@ -44,6 +52,7 @@ from core.serializers.network_point import (
 )
 from core.serializers.theeeme import theeeme_colors
 from core.serializers.thing import optimise_thing_queryset
+from core.services.collection_slugs import normalize_slug, resolve_slug, slug_refusal
 from core.services.creator_policy import (
     capabilities_for,
     co_owners_denial,
@@ -126,6 +135,8 @@ def _optimise_collection_queryset(queryset, viewer=None):
         # The curators' pages travel with every collection (public, in any mode), and
         # `point_for` / `card_for` read the same rows: one query for all of them.
         Prefetch("points", queryset=NetworkPoint.objects.select_related("user")),
+        # The name each one answers to (``/c/<name>``): the current row only.
+        Prefetch("slugs", queryset=CollectionSlug.objects.filter(is_current=True)),
         Prefetch("things", queryset=optimise_thing_queryset(Thing.objects.all())),
     )
     if viewer is not None and viewer.is_authenticated:
@@ -1336,6 +1347,72 @@ class CollectionStatsView(APIView):
         response["Content-Disposition"] = f'attachment; filename="{collection_code}-stats.csv"'
         csv.writer(response).writerows(rows)
         return response
+
+
+class CollectionSlugAvailableView(APIView):
+    """
+    GET /api/v1/collections/slug-available/?slug=<typed>[&collection=<code>]
+
+    Whether a name can be the web address (``/c/<name>``) of a collection, for the
+    page's live check. Signed-in only: the answer says which names are taken.
+    ``{"slug": <normalized>, "available": bool, "reason": <code|null>}``, the
+    reason being one of ``slug_refusal``'s codes. A name that is the collection's own
+    (current or alias), when ``collection`` names one the reader curates, counts as
+    available; for any other ``collection`` the question is asked without it.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @method_decorator(ratelimit(key="user", rate="30/m", method="GET", block=True))
+    def get(self, request):
+        slug = normalize_slug(request.query_params.get("slug", ""))
+        collection = None
+        code = request.query_params.get("collection")
+        if code:
+            candidate = Collection.objects.filter(code=code).first()
+            if candidate is not None and candidate.is_curator(request.user.code):
+                collection = candidate
+        # An empty name is the removal only where there is a collection to remove
+        # it from; as a bare question it is not a name.
+        reason = "format" if not slug and collection is None else slug_refusal(slug, collection)
+        return Response({"slug": slug, "available": reason is None, "reason": reason})
+
+
+class CollectionBySlugView(APIView):
+    """
+    GET /api/v1/collections/by-slug/<slug>/
+
+    Which collection a name serves, for the SPA's ``/c/<name>`` route. Open to
+    visitors with no session (they spend their share of ``ANON_API_RATE`` like any
+    anonymous read) and, for the signed-in, to a limit of its own.
+
+    200 ``{code, kind, slug, is_alias}`` when the reader may see the collection
+    (the same check as the detail by code, invitations included); **403 with
+    neither code nor kind** when it exists but they may not, so a closed group
+    shows only that the name exists; 404 when no collection has the name.
+    """
+
+    permission_classes = [AllowAny]
+
+    @method_decorator(ratelimit(key="user_or_ip", rate="60/m", method="GET", block=True))
+    def get(self, request, slug):
+        found = resolve_slug(slug)
+        if found is None:
+            raise Http404
+        collection, is_alias = found
+        if not collection.can_view(viewer_code(request)):
+            return Response(
+                {"detail": "You do not have permission to view this collection."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return Response(
+            {
+                "code": collection.code,
+                "kind": collection.kind,
+                "slug": collection.current_slug(),
+                "is_alias": is_alias,
+            }
+        )
 
 
 class InvitedCollectionsView(APIView):

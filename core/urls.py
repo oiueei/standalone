@@ -34,6 +34,7 @@ from .views.booking import (
 from .views.collections import (
     CollectionBroadcastView,
     CollectionBulkInviteView,
+    CollectionBySlugView,
     CollectionCoOwnerView,
     CollectionDigestPrefView,
     CollectionEmailNoteTestView,
@@ -44,6 +45,7 @@ from .views.collections import (
     CollectionProposalActionView,
     CollectionProposeInviteView,
     CollectionShareLinkView,
+    CollectionSlugAvailableView,
     CollectionStatsView,
     CollectionViewSet,
     InvitedCollectionsView,
@@ -186,6 +188,17 @@ urlpatterns = [
         "my-invitations/",
         MyPendingInvitationsView.as_view(),
         name="my-invitations",
+    ),
+    # Before the router: its `collections/{code}/` would take these two words as a code.
+    path(
+        "collections/slug-available/",
+        CollectionSlugAvailableView.as_view(),
+        name="collection-slug-available",
+    ),
+    path(
+        "collections/by-slug/<str:slug>/",
+        CollectionBySlugView.as_view(),
+        name="collection-by-slug",
     ),
     path(
         "collections/<str:collection_code>/invite/",

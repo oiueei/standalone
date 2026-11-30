@@ -74,11 +74,14 @@ def slug_refusal(slug, collection, *, now=None):
     ``format``, ``reserved``, ``taken`` (another collection's, or in quarantine:
     nobody is told a collection was deleted), ``limit`` (too many changes lately)
     and ``too_many`` (a new name would exceed the aliases a collection may keep).
+
+    With ``collection=None`` only whether anyone could take the name is judged
+    (format, reserved, taken): there is no current name, window or alias to weigh.
     """
     now = now or timezone.now()
     slug = normalize_slug(slug)
-    current = collection.current_slug()
-    if slug == (current or ""):
+    current = collection.current_slug() if collection is not None else None
+    if collection is not None and slug == (current or ""):
         return None
     own_alias = False
     if slug:
@@ -88,11 +91,13 @@ def slug_refusal(slug, collection, *, now=None):
             return "reserved"
         row = CollectionSlug.objects.filter(slug=slug).values_list("collection_id", flat=True)
         owner = row.first()
-        if owner is not None and owner != collection.pk:
+        if owner is not None and (collection is None or owner != collection.pk):
             return "taken"
         own_alias = owner is not None
         if not own_alias and _is_quarantined(slug, now):
             return "taken"
+    if collection is None:
+        return None
     if _changes_in_window(collection, now) >= SLUG_CHANGES_PER_WINDOW:
         return "limit"
     if slug and not own_alias:
