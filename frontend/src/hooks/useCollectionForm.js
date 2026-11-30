@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { learnCollectionNames } from '../utils/collectionNames';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { apiFetch, extractApiError } from '../services/api';
@@ -61,6 +62,7 @@ export default function useCollectionForm(code, { onLoad } = {}) {
         if (res.ok) {
           const data = await res.json();
           if (!alive) return;
+          learnCollectionNames(data);
           if (!canEditCollection(data, localStorage.getItem('userCode'))) {
             setRefusal({ type: 'redirect' });
             return;

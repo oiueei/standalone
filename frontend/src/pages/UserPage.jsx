@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { learnCollectionNames } from '../utils/collectionNames';
 import { useParams, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Koros, Notification } from 'hds-react';
@@ -110,13 +111,19 @@ export default function UserPage() {
     if (!isOwnProfile) return undefined;
     const controller = new AbortController();
     fetchAllPages(apiFetch, '/api/v1/collections/?page_size=100', { signal: controller.signal })
-      .then(({ rows }) => setRunning(rows))
+      .then(({ rows }) => {
+        learnCollectionNames(rows);
+        setRunning(rows);
+      })
       // A failed fetch only costs its half of the groups — it must never take the
       // profile down with it.
       .catch(() => {});
     apiFetch('/api/v1/invited-collections/', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data) => setMemberships(Array.isArray(data) ? data : []))
+      .then((data) => {
+        learnCollectionNames(data);
+        setMemberships(Array.isArray(data) ? data : []);
+      })
       .catch(() => {});
     return () => controller.abort();
   }, [isOwnProfile]);

@@ -3,9 +3,9 @@ import 'hds-design-tokens';
 import 'hds-core/lib/base.css';
 import './fonts/oiueei-fonts.css';
 import './styles/oiueei-theme.css';
-import { useEffect, useRef, lazy, Suspense } from 'react';
+import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import {
-  BrowserRouter,
+  unstable_HistoryRouter as HistoryRouter,
   Routes,
   Route,
   Navigate,
@@ -15,6 +15,8 @@ import {
 } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import i18n, { SUPPORTED_LANGUAGES } from './i18n';
+import { createNamedHistory } from './utils/namedHistory';
+import { collectionNames } from './utils/collectionNames';
 import RequireAuth from './components/RequireAuth';
 import LoadingSpinner from './components/LoadingSpinner';
 import SiteFooter from './components/SiteFooter';
@@ -257,8 +259,13 @@ function App() {
     return () => i18n.off('languageChanged', handleLangChange);
   }, []);
 
+  // The router reads `/{kind}/{code}/…` always; the bar shows `/c/<name>/…` where the
+  // collection has a name the app knows (`utils/namedHistory.js`). One history per mount.
+  const [history] = useState(() => createNamedHistory(collectionNames));
+  useEffect(() => () => history.destroy(), [history]);
+
   return (
-    <BrowserRouter>
+    <HistoryRouter history={history}>
       <a href="#main" className="skip-link">
         {t('common.skipToContent')}
       </a>
@@ -327,7 +334,7 @@ function App() {
       </main>
       <SiteFooter />
       <NewVersionNotice />
-    </BrowserRouter>
+    </HistoryRouter>
   );
 }
 

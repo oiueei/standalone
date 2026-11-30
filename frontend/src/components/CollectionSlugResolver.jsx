@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Notification } from 'hds-react';
 import { apiFetch } from '../services/api';
 import { collectionPath } from '../utils/collectionPath';
+import { collectionNames } from '../utils/collectionNames';
 import LoadingSpinner from './LoadingSpinner';
 import CollectionNoAccess from './CollectionNoAccess';
 import PageLayout from './PageLayout';
@@ -15,10 +16,11 @@ import NotFoundPage from '../pages/NotFoundPage';
  * The name is asked of the server (`GET /collections/by-slug/<name>/`, open to a
  * visitor with no session), which answers:
  *
- * - **200** — the collection, by `{code, kind}`: the app moves to the collection's own
+ * - **200** — the collection, by `{code, kind, slug}`: the name is learnt (an old name
+ *   too, which then reads as the current one) and the app moves to the collection's own
  *   route (`/{kind}/{code}` plus whatever followed the name, the query and the hash),
- *   replacing this entry so Back does not come to a page that only redirects. For now
- *   the bar shows that canonical route.
+ *   replacing this entry so Back does not come to a page that only redirects. The
+ *   history keeps `/c/<current name>/…` in the bar; the router reads the canonical route.
  * - **403** — the name exists but this reader may not see the collection: the same notice
  *   the collection's own page gives, with its way out — sign in (coming back to this very
  *   address) without a session, Home with one. The answer carries neither a code nor a
@@ -52,6 +54,15 @@ export default function CollectionSlugResolver() {
         if (res.ok) {
           const data = await res.json();
           if (signal.aborted) return;
+          // The name is learnt first, so the history writes it in the bar: the router
+          // moves to the collection's route and the reader keeps `/c/<name>` (the
+          // current name, when the one they typed was an old one).
+          collectionNames.learn({
+            code: data.code,
+            kind: data.kind,
+            slug: data.slug,
+            alias: data.is_alias ? slug : undefined,
+          });
           navigate(`${collectionPath(data.code, data.kind, rest)}${search}${hash}`, {
             replace: true,
           });

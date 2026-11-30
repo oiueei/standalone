@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { resetCollectionNames } from '../utils/collectionNames';
 import nodeConsole from 'node:console';
 import './i18n-mock';
 
@@ -73,6 +74,9 @@ function withoutKnownNoise(original) {
 }
 nodeConsole.error = withoutKnownNoise(nodeConsole.error);
 console.error = withoutKnownNoise(console.error);
+
+// The names the app has met are module state: none outlives its test.
+afterEach(() => resetCollectionNames());
 
 afterEach(() => {
   if (actWarnings.length === 0) return;

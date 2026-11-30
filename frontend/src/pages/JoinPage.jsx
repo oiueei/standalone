@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { learnCollectionNames } from '../utils/collectionNames';
 import { useParams, useLocation, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import JoinToAct from '../components/JoinToAct';
@@ -81,6 +82,7 @@ export default function JoinPage() {
     apiFetch(`/api/v1/collections/${code}/`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
+        learnCollectionNames(data);
         setCollectionLanguage(data?.language || '');
         setMode(data?.mode || '');
         setKind(data?.kind || '');
