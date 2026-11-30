@@ -37,33 +37,12 @@
     "日本語"
   ],
   "normalized": [
-    [
-      "casa",
-      "casa"
-    ],
-    [
-      "  Casa  ",
-      "casa"
-    ],
-    [
-      "CASA-DEL-MIG",
-      "casa-del-mig"
-    ],
-    [
-      "\tcasa\n",
-      "casa"
-    ],
-    [
-      "Casa Del",
-      "casa del"
-    ],
-    [
-      "",
-      ""
-    ],
-    [
-      "  ",
-      ""
-    ]
+    ["casa", "casa"],
+    ["  Casa  ", "casa"],
+    ["CASA-DEL-MIG", "casa-del-mig"],
+    ["\tcasa\n", "casa"],
+    ["Casa Del", "casa del"],
+    ["", ""],
+    ["  ", ""]
   ]
 }
