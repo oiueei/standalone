@@ -1,13 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../services/api';
-import { collectionPath } from '../utils/collectionPath';
+import { publicCollectionPath } from '../utils/collectionPath';
 
 /**
  * The link a collection is joined by, and copying it: what `ShareCollectionMenu` and
  * the invitations page both need.
  *
- * - **A PUBLIC collection** is shared by its own address, with no token and no request.
+ * - **A PUBLIC collection** is shared by its own address (its web address, `/c/<name>`, when it
+ *   has one), with no token and no request.
  * - **A PRIVATE one** is shared by `/share/{token}`, minted on demand the first time
  *   (`POST share-link/`: a group never shared by link has no token in the database). In
  *   a network any dinamizador may ask for it; only its founder rotates or revokes it.
@@ -20,7 +21,7 @@ import { collectionPath } from '../utils/collectionPath';
  * `ensureShareUrl` rejects when the request fails; `copy` catches that and says
  * `shareMenu.linkError`, and says `shareMenu.copyError` when the clipboard refuses.
  */
-export default function useShareLink({ code, kind, isPublic }) {
+export default function useShareLink({ code, kind, slug, isPublic }) {
   const { t } = useTranslation();
   const urlRef = useRef(null);
   const [toast, setToast] = useState(null);
@@ -32,7 +33,7 @@ export default function useShareLink({ code, kind, isPublic }) {
   const ensureShareUrl = useCallback(async () => {
     if (urlRef.current) return urlRef.current;
     if (isPublic) {
-      urlRef.current = `${window.location.origin}${collectionPath(code, kind)}`;
+      urlRef.current = `${window.location.origin}${publicCollectionPath(code, kind, slug)}`;
       return urlRef.current;
     }
     const res = await apiFetch(`/api/v1/collections/${code}/share-link/`, { method: 'POST' });
@@ -40,7 +41,7 @@ export default function useShareLink({ code, kind, isPublic }) {
     const data = await res.json();
     urlRef.current = data.share_url;
     return data.share_url;
-  }, [code, kind, isPublic]);
+  }, [code, kind, slug, isPublic]);
 
   // Copies `url` when the caller already holds it, else the collection's link.
   const copy = useCallback(

@@ -211,6 +211,7 @@ export default function CollectionHero({
               <ShareCollectionMenu
                 collectionCode={code}
                 collectionKind={collection.kind}
+                collectionSlug={collection.slug}
                 collectionHeadline={headline}
                 isPublic={collection.visibility === 'PUBLIC'}
                 canTakeBack={showsSettings}

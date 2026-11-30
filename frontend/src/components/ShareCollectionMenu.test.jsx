@@ -354,6 +354,70 @@ describe('handing the link over', () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
+  test('a PUBLIC group with a web address is shared by that address, never by its kind and code', async () => {
+    render(
+      <ShareCollectionMenu
+        {...props}
+        collectionKind="LIBRARY"
+        collectionSlug="casa-del-mig"
+        isPublic
+      />
+    );
+
+    pick('Copy invite link');
+
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        'http://localhost:3000/c/casa-del-mig'
+      )
+    );
+    expect(apiFetch).not.toHaveBeenCalled();
+  });
+
+  test('the QR of a PUBLIC group with a web address encodes that address', async () => {
+    render(
+      <ShareCollectionMenu
+        {...props}
+        collectionKind="LIBRARY"
+        collectionSlug="casa-del-mig"
+        isPublic
+      />
+    );
+
+    pick('QR code');
+
+    expect(await screen.findByTestId('qr')).toHaveAttribute(
+      'data-value',
+      'http://localhost:3000/c/casa-del-mig'
+    );
+  });
+
+  test('a PUBLIC group without a name is still shared by its kind and code', async () => {
+    render(
+      <ShareCollectionMenu {...props} collectionKind="LIBRARY" collectionSlug={null} isPublic />
+    );
+
+    pick('Copy invite link');
+
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        'http://localhost:3000/library/COL001'
+      )
+    );
+  });
+
+  test('a PRIVATE group with a web address is still invited by its share token', async () => {
+    render(
+      <ShareCollectionMenu {...props} collectionSlug="casa-del-mig" isPublic={false} canTakeBack />
+    );
+
+    pick('Copy invite link');
+
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith('http://x/share/NEWTOKEN')
+    );
+  });
+
   test('a PRIVATE group hands out the token the server minted', async () => {
     render(<ShareCollectionMenu {...props} isPublic={false} canTakeBack />);
 

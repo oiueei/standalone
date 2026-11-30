@@ -57,6 +57,7 @@ const QRCodeSVG = lazy(() => import('qrcode.react').then((m) => ({ default: m.QR
 export default function ShareCollectionMenu({
   collectionCode,
   collectionKind,
+  collectionSlug,
   collectionHeadline,
   isPublic,
   canTakeBack = false,
@@ -66,6 +67,7 @@ export default function ShareCollectionMenu({
   const { ensureShareUrl, copy, setUrl, toast, setToast } = useShareLink({
     code: collectionCode,
     kind: collectionKind,
+    slug: collectionSlug,
     isPublic,
   });
   const [qrUrl, setQrUrl] = useState(null);
