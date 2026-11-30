@@ -1,6 +1,9 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { axe, toHaveNoViolations } from 'jest-axe';
+
+expect.extend(toHaveNoViolations);
 
 window.scrollTo = vi.fn();
 
@@ -283,5 +286,238 @@ describe('CollectionAppearancePage', () => {
 
     expect(await screen.findByText(/Enter a valid URL/)).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('the web address', () => {
+  const FIELD = /^Web address/;
+  const TAKEN = 'This name is already taken. Choose another one.';
+  const availabilityCalls = () =>
+    apiFetch.mock.calls.filter(([url]) => String(url).includes('/slug-available/'));
+  const lastQuestion = () => {
+    const calls = availabilityCalls();
+    return new URL(calls[calls.length - 1][0], 'http://x').searchParams;
+  };
+
+  // The API as the page sees it, with `/slug-available/` answered by `answer(slug)`.
+  function mockWithAvailability(answer, collection = COLLECTION, save = { ok: true }) {
+    apiFetch.mockImplementation((url, opts) => {
+      if (String(url).includes('/slug-available/')) {
+        const slug = new URL(url, 'http://x').searchParams.get('slug');
+        return Promise.resolve({ ok: true, status: 200, json: async () => answer(slug) });
+      }
+      if (opts?.method === 'PATCH') {
+        return Promise.resolve({
+          ok: save.ok,
+          status: save.status ?? (save.ok ? 200 : 400),
+          json: async () => save.body ?? {},
+          // The page reads a refusal off a copy, as a real Response allows.
+          clone: () => ({ json: async () => save.body ?? {} }),
+        });
+      }
+      if (String(url).includes('/theeemes/')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => THEEEMES });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => collection });
+    });
+  }
+  const free = (slug) => ({ slug, available: true, reason: null });
+  const type = (value) =>
+    fireEvent.change(screen.getByRole('textbox', { name: FIELD }), { target: { value } });
+  const load = async () => {
+    renderPage();
+    await screen.findByDisplayValue(COLLECTION.home_page);
+    await settle(apiFetch);
+  };
+  const SLOW = { timeout: 2000 };
+
+  test('shows the name the collection has, under the home page, with its notice and its rules', async () => {
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    await load();
+
+    const field = screen.getByRole('textbox', { name: FIELD });
+    expect(field).toHaveValue('casa-del-mig');
+    const home = screen.getByRole('textbox', { name: /Home page/ });
+    expect(home.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(en.collectionSettings.webAddress.notice)).toBeInTheDocument();
+    expect(screen.getByText(en.collectionSettings.webAddress.helper)).toBeInTheDocument();
+    // What it already has is not a question for the server.
+    expect(availabilityCalls()).toHaveLength(0);
+  });
+
+  test('a name with the wrong shape is refused as it is typed, with no question to the server', async () => {
+    mockWithAvailability(free);
+    await load();
+
+    type('ab');
+
+    expect(await screen.findByText(en.collectionSettings.webAddress.errors.format)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(availabilityCalls()).toHaveLength(0);
+  });
+
+  test('a free name says it is available and shows the whole address', async () => {
+    mockWithAvailability(free);
+    await load();
+
+    type('  Casa-Del-Mig ');
+
+    const address = `${window.location.origin}/c/casa-del-mig`;
+    expect(await screen.findByText(`Available · ${address}`, {}, SLOW)).toBeVisible();
+    expect(lastQuestion().get('slug')).toBe('casa-del-mig');
+    expect(lastQuestion().get('collection')).toBe('COL001');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  test.each([
+    ['taken', TAKEN],
+    ['reserved', 'This name is reserved. Choose another one.'],
+    ['limit', en.collectionSettings.webAddress.errors.limit],
+    ['too_many', en.collectionSettings.webAddress.errors.too_many],
+  ])(
+    'a name the server says is %s is said in the field and cannot be saved',
+    async (reason, text) => {
+      mockWithAvailability((slug) => ({ slug, available: false, reason }));
+      await load();
+
+      type('casa-del-mig');
+
+      expect(await screen.findByText(text, {}, SLOW)).toBeVisible();
+      expect(screen.queryByText(/^Available/)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    }
+  );
+
+  test('typing in quick succession asks the server once, about the last name', async () => {
+    mockWithAvailability(free);
+    await load();
+
+    // Each key comes sooner than the pause, so none of the earlier names is asked.
+    const pause = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    type('cas');
+    await pause();
+    type('casa');
+    await pause();
+    type('casa-d');
+    await screen.findByText(/^Available/, {}, SLOW);
+
+    expect(availabilityCalls()).toHaveLength(1);
+    expect(lastQuestion().get('slug')).toBe('casa-d');
+  });
+
+  test('the answer to an older name never replaces the answer to the one typed last', async () => {
+    let answerFirst;
+    apiFetch.mockImplementation((url) => {
+      if (String(url).includes('/slug-available/')) {
+        const slug = new URL(url, 'http://x').searchParams.get('slug');
+        if (slug === 'first-name') {
+          return new Promise((resolve) => {
+            answerFirst = () =>
+              resolve({
+                ok: true,
+                status: 200,
+                json: async () => ({ slug, available: false, reason: 'taken' }),
+              });
+          });
+        }
+        return Promise.resolve({ ok: true, status: 200, json: async () => free(slug) });
+      }
+      if (String(url).includes('/theeemes/')) {
+        return Promise.resolve({ ok: true, status: 200, json: async () => THEEEMES });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: async () => COLLECTION });
+    });
+    await load();
+
+    type('first-name');
+    await waitFor(() => expect(availabilityCalls()).toHaveLength(1), SLOW);
+    type('second-name');
+    expect(await screen.findByText(/^Available · .*second-name$/, {}, SLOW)).toBeVisible();
+
+    await act(async () => answerFirst());
+
+    expect(screen.getByText(/^Available · .*second-name$/)).toBeVisible();
+    expect(screen.queryByText(TAKEN)).toBeNull();
+  });
+
+  test('the name goes in the PATCH normalized, and only when it changed', async () => {
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    await load();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(patchBody()).not.toHaveProperty('slug');
+
+    navigate.mockClear();
+    apiFetch.mockClear();
+    type('  New-Name ');
+    await screen.findByText(/^Available/, {}, SLOW);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(patchBody().slug).toBe('new-name');
+  });
+
+  test('typing the same name in other letters is not a change', async () => {
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    await load();
+
+    type('  CASA-del-mig ');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(patchBody()).not.toHaveProperty('slug');
+    expect(availabilityCalls()).toHaveLength(0);
+  });
+
+  test('emptying the field sends an empty name, which removes it', async () => {
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    await load();
+
+    type('');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(patchBody().slug).toBe('');
+  });
+
+  test('a 400 on the slug is painted in the field and not as a toast', async () => {
+    mockWithAvailability(free, COLLECTION, { ok: false, status: 400, body: { slug: ['taken'] } });
+    await load();
+
+    type('casa-del-mig');
+    await screen.findByText(/^Available/, {}, SLOW);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText(TAKEN)).toBeVisible();
+    expect(screen.queryByText(en.editCollection.errorSaving)).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+    // Typing another name takes the refusal off the new one.
+    type('other-name');
+    expect(screen.queryByText(TAKEN)).toBeNull();
+  });
+
+  test('has no accessibility violations with the section on screen', async () => {
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    const { container } = renderPage();
+    await screen.findByDisplayValue('casa-del-mig');
+    await settle(apiFetch);
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  test('the section says the same in the three languages', async () => {
+    const es = (await import('../i18n/locales/es.json')).default.collectionSettings.webAddress;
+    const ca = (await import('../i18n/locales/ca.json')).default.collectionSettings.webAddress;
+    for (const section of [es, ca]) {
+      expect(Object.keys(section).sort()).toEqual(
+        Object.keys(en.collectionSettings.webAddress).sort()
+      );
+      expect(Object.keys(section.errors).sort()).toEqual(
+        Object.keys(en.collectionSettings.webAddress.errors).sort()
+      );
+      expect(section.available).toContain('{{url}}');
+    }
   });
 });

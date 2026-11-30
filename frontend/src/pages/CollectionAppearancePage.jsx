@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { TextInput, Button } from 'hds-react';
@@ -15,15 +15,20 @@ import useTheeeme from '../hooks/useTheeeme';
 import useTheeemeList from '../hooks/useTheeemeList';
 import useCollectionForm from '../hooks/useCollectionForm';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { apiFetch } from '../services/api';
 import { useLocalized } from '../utils/localized';
+import { normalizeSlug, slugFormatError } from '../utils/collectionSlug';
+
+// How long the typing has to rest before the name is asked about.
+export const SLUG_DEBOUNCE_MS = 400;
 
 const TAGS_EXAMPLE = '{"es": "Juguetes", "ca": "Joguines"}';
 
 /**
  * The collection's look: logo, palette, wave, tags and the page "Home" leads to.
  *
- * It sends only these fields (`thumbnail`, `koro`, `tags`, `home_page`, and
- * `theeeme` when one is chosen) and only once the collection has loaded: the
+ * It sends only these fields (`thumbnail`, `koro`, `tags`, `home_page`, `theeeme`
+ * when one is chosen and `slug` when the web address changed) and only once the collection has loaded: the
  * PATCH is partial, so nothing else of the collection is touched, and the save
  * button stays disabled while it loads so a save can never carry blanks.
  */
@@ -40,6 +45,10 @@ export default function CollectionAppearancePage() {
   const [koro, setKoro] = useState('basic');
   const [tags, setTags] = useState([]);
   const [homePage, setHomePage] = useState('');
+  const [slug, setSlug] = useState('');
+  const [savedSlug, setSavedSlug] = useState('');
+  const [slugCheck, setSlugCheck] = useState(null);
+  const [slugRefused, setSlugRefused] = useState(null);
   const { loading, loaded, refusal, base, save, submitting, toast, setToast } = useCollectionForm(
     code,
     {
@@ -51,6 +60,8 @@ export default function CollectionAppearancePage() {
         setKoro(data.koro || 'basic');
         setTags(data.tags || []);
         setHomePage(data.home_page || '');
+        setSlug(data.slug || '');
+        setSavedSlug(data.slug || '');
       },
     }
   );
@@ -60,8 +71,48 @@ export default function CollectionAppearancePage() {
       : t('titles.collectionAppearanceDefault')
   );
 
+  const typedSlug = normalizeSlug(slug);
+  const slugChanged = typedSlug !== savedSlug;
+  const slugFormat = slugChanged && typedSlug ? slugFormatError(typedSlug) : null;
+
+  // Ask whether the name is free once the typing has rested. Typing again (or leaving)
+  // drops the pending question and the answer of one already sent, so the last name
+  // typed is the only one whose answer is ever shown.
+  useEffect(() => {
+    if (!loaded || !slugChanged || !typedSlug || slugFormat) return undefined;
+    let current = true;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await apiFetch(
+          `/api/v1/collections/slug-available/?slug=${encodeURIComponent(typedSlug)}&collection=${code}`
+        );
+        if (!current || !res.ok) return;
+        const data = await res.json();
+        if (current) setSlugCheck({ slug: typedSlug, reason: data.reason });
+      } catch {
+        // No answer is no verdict: the server still judges the save.
+      }
+    }, SLUG_DEBOUNCE_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [loaded, slugChanged, typedSlug, slugFormat, code]);
+
+  const answered = slugCheck?.slug === typedSlug ? slugCheck : null;
+  const refused = slugRefused?.slug === typedSlug ? slugRefused.code : null;
+  const slugError = slugFormat || answered?.reason || refused || null;
+  const slugAvailable = !slugError && answered !== null && answered.reason === null;
+
+  const handleSlugRefused = (data) => {
+    const refusalCode = Array.isArray(data?.slug) ? data.slug[0] : null;
+    if (!refusalCode) return false;
+    setSlugRefused({ slug: typedSlug, code: refusalCode });
+    return true;
+  };
+
   const handleSubmit = () => {
-    if (!loaded) return;
+    if (!loaded || slugError) return;
     const body = {
       thumbnail: thumbnail || '',
       koro,
@@ -69,7 +120,8 @@ export default function CollectionAppearancePage() {
       home_page: homePage.trim(),
     };
     if (theeeme) body.theeeme = theeeme;
-    save(body);
+    if (slugChanged) body.slug = typedSlug;
+    save(body, { onRefused: handleSlugRefused });
   };
 
   if (loading) return <LoadingSpinner />;
@@ -115,10 +167,36 @@ export default function CollectionAppearancePage() {
           onChange={(e) => setHomePage(e.target.value)}
           maxLength={128}
         />
+        <div>
+          <FieldNotice id="appearance-slug-notice" label={t('collectionSettings.webAddress.label')}>
+            {t('collectionSettings.webAddress.notice')}
+          </FieldNotice>
+          <TextInput
+            id="appearance-slug"
+            label={t('collectionSettings.webAddress.label')}
+            helperText={t('collectionSettings.webAddress.helper')}
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+            invalid={!!slugError}
+            errorText={
+              slugError ? t(`collectionSettings.webAddress.errors.${slugError}`) : undefined
+            }
+            successText={
+              slugAvailable
+                ? t('collectionSettings.webAddress.available', {
+                    url: `${window.location.origin}/c/${typedSlug}`,
+                  })
+                : undefined
+            }
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+        </div>
       </div>
       <div className="form-actions">
         <Button
-          disabled={submitting || !loaded}
+          disabled={submitting || !loaded || !!slugError}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

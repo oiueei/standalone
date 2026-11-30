@@ -1392,6 +1392,19 @@
     "logoLabel": "Logo or header image",
     "logoHelper": "Bitmap image files only (JPG, PNG, WebP, GIF, HEIC/HEIF, AVIF, BMP and TIFF), max 10 MB.",
     "notifications": "Notifications",
-    "availability": "Availability"
+    "availability": "Availability",
+    "webAddress": {
+      "label": "Web address",
+      "notice": "The name is part of your group's public address. In a closed group people can see that the name exists, but not what is inside. If you change it, the old links keep working.",
+      "helper": "3 to 32 characters: letters, numbers and hyphens. Capitals are saved as lowercase.",
+      "available": "Available · {{url}}",
+      "errors": {
+        "format": "Use 3 to 32 letters, numbers or hyphens, none at the start or the end and never two in a row.",
+        "reserved": "This name is reserved. Choose another one.",
+        "taken": "This name is already taken. Choose another one.",
+        "limit": "The name has been changed too many times lately. Try again in a few days.",
+        "too_many": "This group already keeps 10 old names. Go back to one of them instead of choosing a new one."
+      }
+    }
   }
 }

@@ -1392,6 +1392,19 @@
     "logoLabel": "Logo o imatge de capçalera",
     "logoHelper": "Només imatges de mapa de bits (JPG, PNG, WebP, GIF, HEIC/HEIF, AVIF, BMP i TIFF), màx. 10 MB.",
     "notifications": "Notificacions",
-    "availability": "Disponibilitat"
+    "availability": "Disponibilitat",
+    "webAddress": {
+      "label": "Adreça web",
+      "notice": "El nom forma part de l'adreça pública del teu grup. En un grup tancat es veu que el nom existeix, però no el que hi ha dins. Si el canvies, els enllaços antics continuen funcionant.",
+      "helper": "De 3 a 32 caràcters: lletres, números i guions. Les majúscules es desen en minúscula.",
+      "available": "Disponible · {{url}}",
+      "errors": {
+        "format": "Fes servir de 3 a 32 lletres, números o guions, sense guió al principi ni al final i mai dos de seguits.",
+        "reserved": "Aquest nom està reservat. Tria'n un altre.",
+        "taken": "Aquest nom ja està en ús. Tria'n un altre.",
+        "limit": "El nom s'ha canviat massa vegades últimament. Torna-ho a provar d'aquí a uns dies.",
+        "too_many": "Aquest grup ja guarda 10 noms antics. Torna a un d'ells en lloc de triar-ne un de nou."
+      }
+    }
   }
 }
