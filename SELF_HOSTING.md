@@ -191,6 +191,11 @@ export const externalForms = {
 // value out for none.
 export const requestAccessPaths = { LIBRARY: '/access/library' };
 
+// A notice of its own on the page where a collection is created (a beta, some
+// conditions): a component with no props, painted under the title and above the three
+// cards. It reads language and session from the usual hooks. `null` for none.
+export const NewCollectionNotice = BetaNotice;
+
 export const deploymentI18n = {
   en: { join: { title: 'Come and see' } },
   es: { join: { title: 'Pásate a vernos' } },
@@ -198,7 +203,7 @@ export const deploymentI18n = {
 ```
 
 Upstream exports the empty values: no extra routes, no open door, no about page,
-no FAQ link, no guide for whoever runs a group, no forms of its own, no pages to ask on, no extra copy. `App.jsx`, `LoginPage.jsx`,
+no FAQ link, no guide for whoever runs a group, no forms of its own, no pages to ask on, no notice on the page that creates a collection, no extra copy. `App.jsx`, `LoginPage.jsx`,
 `SiteFooter.jsx`, `CollectionPage.jsx` and `VerifyPage.jsx` read them and are
 **byte-identical in both**.
 

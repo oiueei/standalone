@@ -7,6 +7,7 @@ import useCapabilities, { isOfferable } from '../hooks/useCapabilities';
 import useTheeeme from '../hooks/useTheeeme';
 import { COLLECTION_KINDS, kindSegment } from '../utils/collectionPath';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { NewCollectionNotice } from '../deployment';
 
 /**
  * `/new` — what kind of collection is this? Three cards, one destination each:
@@ -26,6 +27,9 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
  * how to come back (`state.backPath` / `state.backLabel`, as `CreateCollectionPage`
  * reads them); the arrow honours it and each button hands it on to the form. Unknown capabilities offer
  * everything: the server is the gate.
+ *
+ * A deployment may paint a notice of its own (`NewCollectionNotice` in `deployment/`)
+ * under the title and above the cards; upstream there is none.
  */
 export default function NewCollectionPage() {
   const { t } = useTranslation();
@@ -44,6 +48,7 @@ export default function NewCollectionPage() {
       backTo={backPath}
       backLabel={backLabel}
     >
+      {NewCollectionNotice && <NewCollectionNotice />}
       <ul className="kind-cards">
         {COLLECTION_KINDS.map((kind) => {
           const long = t(`kinds.${kind}.long`);
