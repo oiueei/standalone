@@ -233,8 +233,10 @@ const PAGES = [
   {
     name: 'DonatePage',
     Page: DonatePage,
-    route: '/collections/:code/donate',
-    entry: '/collections/COL001/donate',
+    // Entered by its kind's own address: at `/collections/…` the page moves itself to
+    // `/library/…` (`useCanonicalCollectionPath`), which this tree does not mount.
+    route: '/library/:code/donate',
+    entry: '/library/COL001/donate',
     collection: { kind: 'LIBRARY', accepts_donations: true, donations_info: 'Bring books.' },
     gets: ['/api/v1/collections/COL001/'],
   },
@@ -330,6 +332,9 @@ describe("a page of a collection in another language asks for its data once, wha
     await act(async () => {});
 
     for (const url of page.gets) expect(timesAsked(url), url).toBe(1);
+    // The page is still the one under test: a case that entered at the wrong prefix would
+    // have been moved to the catch-all and passed or failed on a race with the probe.
+    expect(screen.queryByTestId('navigated')).not.toBeInTheDocument();
   });
 });
 
