@@ -1,0 +1,48 @@
+{
+  "_about": "Shared by core/tests/unit/test_collection_slug_parity.py and frontend/src/utils/collectionSlug.test.js. A web address (/c/<name>) is normalized (stripped, lowercased) and then judged: 3 to 32 characters of a-z, 0-9 and single hyphens, never at either end. `accepted` are typed values that pass after normalizing, `rejected` are typed values that fail it (format only: reserved and taken names are the server's), `normalized` are [typed, stored] pairs. The 32/33 rows are the length boundary, written out in full.",
+  "accepted": [
+    "casa",
+    "abc",
+    "a-b",
+    "a1b",
+    "123",
+    "casa-del-mig",
+    "la-casa-2",
+    "  Casa-Del-Mig  ",
+    "MAYUS",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "a-b-c-d-e"
+  ],
+  "rejected": [
+    "",
+    "ab",
+    "  ab  ",
+    "-casa",
+    "casa-",
+    "ca--sa",
+    "-",
+    "--",
+    "ca_sa",
+    "ca sa",
+    "ca.sa",
+    "casa/",
+    "/casa",
+    "ñandú",
+    "café",
+    "caça",
+    "casa\ncasa",
+    "ca$a",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "<b>abc</b>",
+    "日本語"
+  ],
+  "normalized": [
+    ["casa", "casa"],
+    ["  Casa  ", "casa"],
+    ["CASA-DEL-MIG", "casa-del-mig"],
+    ["\tcasa\n", "casa"],
+    ["Casa Del", "casa del"],
+    ["", ""],
+    ["  ", ""]
+  ]
+}

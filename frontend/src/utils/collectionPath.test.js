@@ -7,6 +7,8 @@ import {
   isCodeShaped,
   kindOfPrefix,
   kindSegment,
+  namedCollectionPath,
+  publicCollectionPath,
 } from './collectionPath';
 
 describe('a collection lives at /{kind}/{code}', () => {
@@ -55,5 +57,21 @@ describe('isCodeShaped', () => {
 
   test.each(['ABC12', 'ABC1234', 'AB-123', 'foo', '', undefined, null])('%s has not', (segment) => {
     expect(isCodeShaped(segment)).toBe(false);
+  });
+});
+
+describe('a collection with a web address lives at /c/{name}', () => {
+  test('the name, with or without what follows it', () => {
+    expect(namedCollectionPath('casa-del-mig')).toBe('/c/casa-del-mig');
+    expect(namedCollectionPath('casa-del-mig', '/things/AbC123')).toBe(
+      '/c/casa-del-mig/things/AbC123'
+    );
+  });
+
+  test('the address people are given is the name when there is one, else the kind and code', () => {
+    expect(publicCollectionPath('AbC123', 'LIBRARY', 'casa-del-mig')).toBe('/c/casa-del-mig');
+    expect(publicCollectionPath('AbC123', 'LIBRARY', '')).toBe('/library/AbC123');
+    expect(publicCollectionPath('AbC123', 'LIBRARY')).toBe('/library/AbC123');
+    expect(publicCollectionPath('AbC123', 'LIBRARY', null)).toBe('/library/AbC123');
   });
 });

@@ -1264,7 +1264,8 @@ def _first_collection_readable_by(thing, reader):
 
 
 def _collection_path(collection_code, collection=None):
-    """The SPA route of a collection, ``/{kind}/{code}``.
+    """The address a person is given for a collection: ``/c/<name>`` when it has a
+    web address, otherwise ``/{kind}/{code}``.
 
     A caller that holds the collection passes it; otherwise one query reads its
     kind — made once per send, never per recipient. A code that names nothing
@@ -1274,7 +1275,7 @@ def _collection_path(collection_code, collection=None):
         from core.models import Collection
 
         collection = Collection.objects.filter(code=collection_code).only("code", "kind").first()
-    return collection.path() if collection else f"/collections/{collection_code}"
+    return collection.public_path() if collection else f"/collections/{collection_code}"
 
 
 def _thing_url(thing, reader=None, collection=None):
@@ -1296,7 +1297,7 @@ def _thing_url(thing, reader=None, collection=None):
     if collection is None and reader is not None:
         collection = _first_collection_readable_by(thing, reader)
     if collection:
-        return f"{base}{collection.path()}/things/{thing.code}"
+        return f"{base}{collection.public_path()}/things/{thing.code}"
     return f"{base}/things/{thing.code}"
 
 

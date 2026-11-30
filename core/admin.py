@@ -10,8 +10,10 @@ from core.models import (
     RSVP,
     Braaanding,
     Collection,
+    CollectionSlug,
     DeviceDay,
     Report,
+    RetiredSlug,
     Theeeme,
     Thing,
     User,
@@ -36,6 +38,24 @@ class UserAdmin(admin.ModelAdmin):
         return super().get_form(request, obj, **kwargs)
 
 
+class CollectionSlugInline(admin.TabularInline):
+    """The names a collection has had. A name is removed by deleting its row (it
+    goes into quarantine); its text is never edited here: remove it and let the
+    owner choose another."""
+
+    model = CollectionSlug
+    extra = 0
+    fields = ["slug", "is_current", "created"]
+    readonly_fields = ["slug", "is_current", "created"]
+    can_delete = True
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Collection)
 class CollectionAdmin(admin.ModelAdmin):
     list_display = [
@@ -52,6 +72,7 @@ class CollectionAdmin(admin.ModelAdmin):
     # unblock, and it should not require opening the change form to find it.
     list_filter = ["status", "capacity_unblocked", "things_alarm_sent", "invites_alarm_sent"]
     list_editable = ["capacity_unblocked"]
+    inlines = [CollectionSlugInline]
     # The share token is a bearer credential: anyone holding it can join the
     # collection. Read-only here not to hide it — a superuser reaches the row
     # either way — but because the default form made it *writable*, and a
@@ -162,4 +183,16 @@ class DeviceDayAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(RetiredSlug)
+class RetiredSlugAdmin(admin.ModelAdmin):
+    """Names under quarantine: only the digest is kept, so the end date is the one
+    thing to edit (to lengthen a quarantine)."""
+
+    list_display = ["digest", "until"]
+    readonly_fields = ["digest"]
+
+    def has_add_permission(self, request):
         return False

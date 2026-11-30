@@ -162,3 +162,40 @@ class TestCollectionAdminShareToken:
 
         collection.refresh_from_db()
         assert collection.capacity_unblocked is True
+
+
+@pytest.mark.django_db
+class TestCollectionSlugAdmin:
+    """A name is removed from the admin by deleting its row, and a quarantine is
+    lengthened by editing its end date; the text of a name is never edited."""
+
+    def _request(self):
+        from django.test import RequestFactory
+
+        request = RequestFactory().get("/")
+        request.user = User.objects.create_superuser(email="root@your-domain.test")
+        return request
+
+    def test_the_collection_page_lists_names_read_only_but_deletable(self):
+        from core.admin import CollectionSlugInline
+        from core.models import CollectionSlug
+        from core.tests.factories import CollectionFactory
+
+        collection = CollectionFactory()
+        inline = CollectionSlugInline(Collection, admin.site)
+        request = self._request()
+        shown = CollectionAdmin(Collection, admin.site).get_inline_instances(request)
+        assert [type(i) for i in shown] == [CollectionSlugInline]
+        assert set(inline.readonly_fields) >= {"slug", "is_current"}
+        assert inline.has_add_permission(request, collection) is False
+        assert inline.has_delete_permission(request, CollectionSlug()) is True
+
+    def test_a_quarantine_can_be_lengthened_but_its_digest_cannot_be_edited_or_added(self):
+        from core.admin import RetiredSlugAdmin
+        from core.models import RetiredSlug
+
+        model_admin = RetiredSlugAdmin(RetiredSlug, admin.site)
+        request = self._request()
+        assert "until" not in model_admin.readonly_fields
+        assert "digest" in model_admin.readonly_fields
+        assert model_admin.has_add_permission(request) is False

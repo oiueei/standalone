@@ -15,6 +15,7 @@ from core.models.collection import KIND_THING_TYPES, kind_for_thing_type
 from core.serializers.network_point import NetworkPointSerializer
 from core.serializers.theeeme import theeeme_colors
 from core.serializers.thing import ThingComputedFieldsMixin
+from core.services.collection_slugs import SlugRefused, set_slug, slug_refusal
 from core.utils import Refusal, asset_url, doc_asset_url
 from core.validators import (
     LOCALIZED_DESCRIPTION_STORAGE,
@@ -124,6 +125,9 @@ class CollectionSerializer(serializers.ModelSerializer):
     is_digest_muted = serializers.SerializerMethodField()
     pending_proposals = serializers.SerializerMethodField()
     email_note = serializers.SerializerMethodField()
+    # The name the collection answers to at ``/c/<name>``, or null. Public like the
+    # code: whoever holds the address knows the collection exists.
+    slug = serializers.SerializerMethodField()
     # The palette the group's pages are painted with: public, like the language
     # and the kind (they are colours, and a reader with no session sees the page).
     theeeme = serializers.SlugRelatedField(slug_field="code", read_only=True)
@@ -146,6 +150,7 @@ class CollectionSerializer(serializers.ModelSerializer):
             "description",
             "status",
             "kind",
+            "slug",
             "mode",
             "visibility",
             "digest_frequency",
@@ -209,7 +214,11 @@ class CollectionSerializer(serializers.ModelSerializer):
             "pending_proposals",
             "email_note",
             "welcome_doc",
+            "slug",
         ]
+
+    def get_slug(self, obj):
+        return obj.current_slug()
 
     def get_owner_name(self, obj):
         # Bare name, not display_name — guests see this, so the email fallback
@@ -945,6 +954,10 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
     # stored ISO list straight off the JSONField.
     closed_dates = serializers.CharField(required=False, allow_blank=True, write_only=True)
     home_page = serializers.URLField(max_length=128, required=False, allow_blank=True)
+    # The web address (``/c/<name>``). Write-only here: the read side is the
+    # collection's own ``slug``. Empty removes the name. A refusal is the 400
+    # ``{"slug": ["<code>"]}`` the client translates (``slug_refusal``).
+    slug = serializers.CharField(required=False, allow_blank=True, write_only=True)
     # Localized like every other owner text: a deposit policy that could
     # only be written in one language would be the single piece of group prose
     # that a bilingual group cannot say twice. 256 visible per language, 1024
@@ -1013,6 +1026,7 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
             "reservation_max_minutes",
             "closed_dates",
             "home_page",
+            "slug",
             "deposit_policy",
             "request_info",
             "email_note",
@@ -1021,6 +1035,15 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
             "welcome_doc",
             "pause_message",
         ]
+
+    def validate_slug(self, value):
+        # Judged here so a refused name is a plain field error; ``update`` writes it
+        # under the collection's lock, where the same rules are judged again.
+        if self.instance is not None:
+            code = slug_refusal(value, self.instance)
+            if code:
+                raise serializers.ValidationError(code)
+        return value
 
     def validate_rental_durations(self, value):
         return sorted(set(value))
@@ -1129,12 +1152,19 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
         vocabulary, drop it from every thing in the collection that still had it
         (tags are cosmetic, so we silently clean up rather than block the edit)."""
         new_tags = validated_data.get("tags")
+        new_slug = validated_data.pop("slug", None)
         old_tags = list(instance.tags or [])
         # Atomic so the collection edit and the cascade land together — a failure
         # mid-cascade must not leave the vocabulary changed but some things still
         # carrying a removed tag. bulk_update writes the strip in one query.
         with transaction.atomic():
             collection = super().update(instance, validated_data)
+            if new_slug is not None:
+                try:
+                    set_slug(collection, new_slug)
+                except SlugRefused as refusal:
+                    # Rolls the whole edit back: a refused name saves nothing else.
+                    raise serializers.ValidationError({"slug": [refusal.code]}) from None
             if new_tags is not None:
                 removed = set(old_tags) - set(new_tags)
                 if removed:

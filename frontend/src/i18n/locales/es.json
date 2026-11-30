@@ -1392,6 +1392,19 @@
     "logoLabel": "Logo o imagen de cabecera",
     "logoHelper": "Solo imágenes de mapa de bits (JPG, PNG, WebP, GIF, HEIC/HEIF, AVIF, BMP y TIFF), máx. 10 MB.",
     "notifications": "Notificaciones",
-    "availability": "Disponibilidad"
+    "availability": "Disponibilidad",
+    "webAddress": {
+      "label": "Dirección web",
+      "notice": "El nombre forma parte de la dirección pública de tu grupo. En un grupo cerrado se ve que el nombre existe, pero no lo que hay dentro. Si lo cambias, los enlaces antiguos siguen funcionando.",
+      "helper": "De 3 a 32 caracteres: letras, números y guiones. Las mayúsculas se guardan en minúscula.",
+      "available": "Disponible · {{url}}",
+      "errors": {
+        "format": "Usa de 3 a 32 letras, números o guiones, sin guion al principio ni al final y nunca dos seguidos.",
+        "reserved": "Este nombre está reservado. Elige otro.",
+        "taken": "Este nombre ya está en uso. Elige otro.",
+        "limit": "El nombre se ha cambiado demasiadas veces últimamente. Inténtalo de nuevo en unos días.",
+        "too_many": "Este grupo ya guarda 10 nombres antiguos. Vuelve a uno de ellos en lugar de elegir uno nuevo."
+      }
+    }
   }
 }

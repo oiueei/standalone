@@ -14,6 +14,11 @@ the page, so a private collection cannot be told apart from a code that does not
 A collection with no description of its own is described by its kind's sentence
 (``kind_what_<KIND>``, the app's own words for it): a card is never only a title.
 
+``c/<name>`` (a collection's web address, the current name or an old one) is
+previewed like the collection it names, and ``c/<name>/things/<code>`` like the
+thing; the card's address is always the **current** name. A closed collection and a
+name that exists nowhere get the very same site card.
+
 ``share/<token>`` is previewed with the filter ``SharePreviewView`` uses and, like
 that endpoint, **with name and description only — never the photo**: the card must
 not give a holder of the link more than the join page does.
@@ -24,6 +29,7 @@ import re
 from django.utils.html import escape
 
 from core.models import Collection, Thing
+from core.services.collection_slugs import resolve_slug
 from core.services.email_texts import T
 from core.utils import asset_url, resolve_localized
 
@@ -114,13 +120,25 @@ def route_for_preview(path):
     match = _SHARE_ROUTE.fullmatch(route)
     if match:
         return "share", match.group(1)
+    if parts[0] == "c" and len(parts) >= 2 and parts[1]:
+        rest = parts[2:]
+        if not rest or rest == ["join"]:
+            return "named_collection", parts[1], "/join" if rest else ""
+        if len(rest) == 2 and rest[0] == "things":
+            return "named_thing", parts[1], rest[1]
     return None
 
 
 def preview_for_route(route):
     """``{"title", "description", "image"}`` for a route from ``route_for_preview``
-    that a stranger may preview, else ``None``. This is where the queries are."""
-    kind, key = route
+    that a stranger may preview, else ``None``. This is where the queries are.
+
+    A card that is reached by a name carries ``path``, the address it should say it
+    has: the collection's current name, whichever name the link used.
+    """
+    kind, key, *more = route
+    if kind in ("named_collection", "named_thing"):
+        return _named_preview(kind, key, more[0])
     if kind == "collection":
         collection = Collection.objects.filter(code=key).first()
         if collection is None or not collection.can_view(None):
@@ -136,6 +154,23 @@ def preview_for_route(route):
     if collection is None:
         return None
     return _collection_preview(collection, with_image=False)
+
+
+def _named_preview(kind, slug, extra):
+    found = resolve_slug(slug)
+    if found is None or not found[0].can_view(None):
+        return None
+    collection = found[0]
+    if kind == "named_collection":
+        card = _collection_preview(collection, with_image=True)
+        card["path"] = f"{collection.public_path()}{extra}"
+        return card
+    thing = collection.things.filter(code=extra).first()
+    if thing is None or not thing.can_view(None):
+        return None
+    card = _preview(thing, collection.language or None, with_image=True)
+    card["path"] = f"{collection.public_path()}/things/{thing.code}"
+    return card
 
 
 def inject_preview(html, preview, url):

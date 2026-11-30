@@ -273,3 +273,44 @@ def reject_spreadsheet_formula(value):
             "This field cannot start with =, +, - or @ (spreadsheet formula injection)."
         )
     return value
+
+
+# Names a collection cannot take as its web address (``/c/<name>``): words that
+# read as the product itself, its support, or one of its own routes. Reserved
+# only on the server; the client learns it from the availability endpoint. There
+# is deliberately no list of offensive words: a name that offends is removed
+# after the fact, from the admin.
+RESERVED_COLLECTION_SLUGS = frozenset(
+    {
+        "oiueei",
+        "admin",
+        "api",
+        "www",
+        "app",
+        "soporte",
+        "support",
+        "help",
+        "ayuda",
+        "ajuda",
+        "legal",
+        "contact",
+        "contacto",
+        "login",
+        "logout",
+        "new",
+        "nuevo",
+        "nou",
+        "edit",
+        "static",
+        "mail",
+        "root",
+        "stall",
+        "library",
+        "shed",
+        "collections",
+        "things",
+        "share",
+        "me",
+        "demo",
+    }
+)

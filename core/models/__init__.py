@@ -2,6 +2,7 @@ from .activity import DailyActivity, DeviceDay
 from .booking import BookingPeriod
 from .braaanding import Braaanding
 from .collection import Collection
+from .collection_slug import CollectionSlug, CollectionSlugChange, RetiredSlug
 from .event import Event
 from .faq import FAQ
 from .invitation_record import InvitationRecord
@@ -19,6 +20,9 @@ from .user import User
 __all__ = [
     "User",
     "Collection",
+    "CollectionSlug",
+    "CollectionSlugChange",
+    "RetiredSlug",
     "Thing",
     "FAQ",
     "RSVP",

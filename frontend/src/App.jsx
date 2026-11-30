@@ -62,6 +62,7 @@ const OwnerBookingsPage = lazy(() => import('./pages/OwnerBookingsPage'));
 const SharePage = lazy(() => import('./pages/SharePage'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const CollectionSlugResolver = lazy(() => import('./components/CollectionSlugResolver'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
 const DigestMutePage = lazy(() => import('./pages/DigestMutePage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
@@ -283,6 +284,9 @@ function App() {
             pages hide every owner/member action behind an auth check. */}
             {COLLECTION_PREFIXES.flatMap(publicCollectionRoutes)}
             <Route path="/things/:thingCode" element={<ThingPage />} />
+            {/* A collection's web address (`/c/<name>`) and every page under it: the
+            resolver asks the server which collection it is and moves there. */}
+            <Route path="/c/:slug/*" element={<CollectionSlugResolver />} />
 
             {/* Protected routes — RequireAuth redirects to /login when signed out */}
             <Route element={<RequireAuth />}>

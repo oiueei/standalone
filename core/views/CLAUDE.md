@@ -577,6 +577,26 @@ A member — or the founder — silences (or un-silences) this one group's diges
 
 This is the control that lets `User.notify_news` default to `True` without it being a pre-ticked opt-in (DESIGN §6): leaving one group's summaries costs the member none of their Cat. 2 activity email. Read back as `is_digest_muted` on `CollectionSerializer`. **Two ways out, both one click**: the "Mute the summary" / "Get the summary again" entry of the collection menu (for a member and for whoever runs the group; `useDigestPreference` in the frontend posts here and reads `is_digest_muted` back to word the entry), and the link in every digest's footer (`DigestMuteByTokenView`, below). The hero itself carries no switch any more (2026-09-21).
 
+### CollectionSlugAvailableView
+
+| | |
+|---|---|
+| **Endpoint** | `GET /api/v1/collections/slug-available/?slug=<typed>[&collection=<code>]` |
+| **Permission** | `IsAuthenticated` (anonymous: 401/403 — the answer says which names are taken) |
+| **Rate limit** | 30 requests/minute per user |
+
+Whether a name can be a collection's web address (`/c/<name>`), for the page's live check. Answers `{"slug": <normalized>, "available": bool, "reason": <code|null>}`, the reason being one of `slug_refusal`'s codes (`format`, `reserved`, `taken` — quarantine included, `limit`, `too_many`). With `collection=<code>` **and** the reader curating it, the collection's own current name and aliases count as available and `limit` / `too_many` can come back; for any other `collection` (or none) the question is asked bare (format, reserved, taken) and an empty name is `format`. Registered **before** the router, whose `collections/{code}/` would take the word as a code.
+
+### CollectionBySlugView
+
+| | |
+|---|---|
+| **Endpoint** | `GET /api/v1/collections/by-slug/<slug>/` |
+| **Permission** | `AllowAny` + the detail's own check (`Collection.can_view`, invitations included) |
+| **Rate limit** | 60 requests/minute per user (per IP when anonymous); a visitor with no session also spends `ANON_API_RATE` like any anonymous read |
+
+Which collection a name serves. **200** `{code, kind, slug (the current one), is_alias}`; **403** `{"detail"}` — never a code or a kind — when the name exists but the reader may not see the collection (a closed group shows only that its name exists; an INACTIVE one is the owner's alone); **404** when no collection has the name or the text is not a name. The name is normalized first.
+
 ### InvitedCollectionsView
 
 | | |
@@ -1251,6 +1271,8 @@ Response: `text/calendar; charset=utf-8` attachment named `{code}-calendar.ics`,
 ---
 
 ## Collection addresses (`config/urls.py`)
+
+**`/c/<name>`** (`^c/(?P<slug>[A-Za-z0-9-]{1,64})(?P<rest>/.*)?$`, `collection_name_page`) is a collection's web address and every page under it. It serves the SPA **without redirecting** — the app resolves the name through `GET /api/v1/collections/by-slug/<name>/` — and is registered ahead of the deployments' routes and the catch-all, so `/c/` is the product's. The visit spends the visitor's share of `ANON_API_RATE` and gets its link card through `spa_index` (see [`link_preview`](../services/CLAUDE.md)); a closed collection and an unknown name are answered with the same bytes.
 
 A collection lives at **`/{kind}/{code}`** — `/stall/…`, `/library/…`, `/shed/…` — and `collection_address` answers a request for one under any *other* prefix of a collection that exists (`collections|stall|library|shed`, a 6-character code, then an optional `/rest`) with a **301** to its own, **keeping the rest of the path and the query string** (`?thing=` of the join page). `/collections/new` is a 301 to `/new`. A code that names nothing, or one already under its own prefix, is `spa_index` as before. **It asks nothing about permissions, deliberately**: an old link to a private collection has to reach its page so the member can sign in. What it tells a stranger is the kind of a collection whose code they already hold (that the code exists is already said by `GET /api/v1/collections/{code}/`, 403 against 404), and the 301 is safe to cache because a kind never changes. The link preview's rule (the body of a private collection is the site's card, byte for byte that of a code that names nothing) holds for the page served at the right prefix; the difference is only the redirect. It costs one query before `spa_index`'s own preview one.
 

@@ -28,6 +28,21 @@ export function collectionPath(code, kind, rest = '') {
   return `/${kindSegment(kind)}/${code}${rest}`;
 }
 
+/**
+ * The route of a collection that has a web address (`/c/<name>`), or of one of its
+ * sub-pages (`rest` = `/things/AbC123`). The server serves it, and the app resolves the
+ * name to the collection (`CollectionSlugResolver`); `collectionPath` stays the
+ * canonical route the router mounts the pages under.
+ */
+export function namedCollectionPath(slug, rest = '') {
+  return `/c/${slug}${rest}`;
+}
+
+/** The route people are given for a collection: its name when it has one, else its kind's. */
+export function publicCollectionPath(code, kind, slug) {
+  return slug ? namedCollectionPath(slug) : collectionPath(code, kind);
+}
+
 /** The route of a thing inside a collection, or of one of its sub-pages. */
 export function collectionThingPath(code, kind, thingCode, rest = '') {
   return collectionPath(code, kind, `/things/${thingCode}${rest}`);

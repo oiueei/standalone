@@ -90,10 +90,10 @@ class TestListEndpointQueryBudgets:
         assert len(big) == len(small), (
             f"N+1 on anon collection detail: {len(small)} queries for 2 things, {len(big)} for 6"
         )
-        assert len(small) == 9, (
-            f"expected the collection's things Prefetch to be reused (9 queries — 7 plus the "
-            f"co_owners prefetch added for is_curator/co_owners and the one for the curators' "
-            f"pages, which every collection carries), "
+        assert len(small) == 10, (
+            f"expected the collection's things Prefetch to be reused (10 queries — 7 plus the "
+            f"co_owners prefetch added for is_curator/co_owners, the one for the curators' "
+            f"pages and the one for the web address, which every collection carries), "
             f"got {len(small)} — an .exclude() on obj.things would discard it"
         )
 

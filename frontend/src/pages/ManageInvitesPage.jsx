@@ -77,8 +77,14 @@ export default function ManageInvitesPage() {
   // yourself, which a toast that fades could not offer.
   const [alreadyAsked, setAlreadyAsked] = useState(null);
   const [collectionKind, setCollectionKind] = useState('');
+  const [collectionSlug, setCollectionSlug] = useState('');
   const [isPublicGroup, setIsPublicGroup] = useState(false);
-  const shareLink = useShareLink({ code, kind: collectionKind, isPublic: isPublicGroup });
+  const shareLink = useShareLink({
+    code,
+    kind: collectionKind,
+    slug: collectionSlug,
+    isPublic: isPublicGroup,
+  });
   const [promoting, setPromoting] = useState(null);
   // The member a curator has clicked to promote, pending confirmation. Promotion
   // hands over nearly the founder's whole reach — the member list (with emails)
@@ -106,6 +112,7 @@ export default function ManageInvitesPage() {
         setIsCurator(!!data.is_curator);
         setIsNetwork(data.mode === 'NETWORK');
         setCollectionKind(data.kind || '');
+        setCollectionSlug(data.slug || '');
         setIsPublicGroup(data.visibility === 'PUBLIC');
         setOwnerCode(data.owner || '');
         setCoOwnerCodes(new Set((data.co_owners || []).map((u) => u.code)));

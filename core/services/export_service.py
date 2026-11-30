@@ -514,6 +514,7 @@ def _collections_owned(user):
     collections = list(
         user.owned_collections.prefetch_related(
             "invites",
+            "slugs",
             Prefetch("things", queryset=Thing.objects.select_related("owner")),
         ).order_by("created")
     )
@@ -523,6 +524,10 @@ def _collections_owned(user):
     return [
         {
             **_collection_columns(collection),
+            # The web address (``/c/<name>``) and the names it used to have, which
+            # still serve the collection.
+            "slug": next((s.slug for s in collection.slugs.all() if s.is_current), None),
+            "slug_aliases": sorted(s.slug for s in collection.slugs.all() if not s.is_current),
             "members": [
                 {"code": member.code, "name": member.name, "email": member.email}
                 for member in collection.invites.all()
