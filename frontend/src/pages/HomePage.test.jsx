@@ -14,6 +14,7 @@ vi.mock('../services/api', () => ({
 
 import { apiFetch } from '../services/api';
 import HomePage from './HomePage';
+import { settle } from '../test/settle';
 
 const USER = { code: 'USR001', name: 'Lulu', email: 'lulu1@your-domain.test', koro: 'basic' };
 const GROUP = {
@@ -677,6 +678,7 @@ describe('HomePage — the nudge to give a name', () => {
     mockDashboard({ mine: [MINE], user: { ...USER, name: '' } });
     const { container } = renderHome();
     await screen.findByText('Tell us a little about yourself');
+    await settle(apiFetch);
     expect(await axe(container)).toHaveNoViolations();
   });
 });
