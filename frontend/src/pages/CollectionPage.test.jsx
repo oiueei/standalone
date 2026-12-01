@@ -1966,6 +1966,7 @@ describe('CollectionPage as a co-owner', () => {
     );
 
     await screen.findByRole('link', { name: 'Invite your people' });
+    await settle(apiFetch);
     const row = container.querySelector('.button-row-wide');
     expect(row).not.toBeNull();
     const inRow = [...row.querySelectorAll('a, button')];
