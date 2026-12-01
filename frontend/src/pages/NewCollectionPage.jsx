@@ -57,15 +57,14 @@ export default function NewCollectionPage() {
             <li key={kind} className="kind-card">
               <p className="kind-card-what">{t(`kinds.${kind}.what`)}</p>
               {open ? (
-                <div className="button-row-wide">
-                  <ButtonLink
-                    to={`/${kindSegment(kind)}/new`}
-                    state={location.state}
-                    style={btnStyle}
-                  >
-                    {long}
-                  </ButtonLink>
-                </div>
+                <ButtonLink
+                  to={`/${kindSegment(kind)}/new`}
+                  state={location.state}
+                  style={btnStyle}
+                  fullWidth
+                >
+                  {long}
+                </ButtonLink>
               ) : (
                 <ApprovalNotice
                   kind="collection_kinds"

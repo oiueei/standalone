@@ -114,6 +114,19 @@ describe('the three cards', () => {
     ]);
   });
 
+  test("each kind's button is as wide as its card", async () => {
+    renderPage();
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
+
+    const buttons = cards().map((card) => within(card).getByRole('link'));
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) {
+      expect(button).toHaveClass('button-link--full');
+      // Full width by itself, not through a row that only stretches it on a phone.
+      expect(button.closest('.button-row-wide')).toBeNull();
+    }
+  });
+
   test('has no accessibility violations, heading order included', async () => {
     const { container } = renderPage();
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
