@@ -1,11 +1,9 @@
 import { useLayoutEffect } from 'react';
 import { render, renderHook, screen, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import fs from 'node:fs';
 import useTheeeme, { APP_COLORS, appKoro } from '../hooks/useTheeeme';
 import useCollectionTheeeme, { declaredNow } from '../hooks/useCollectionTheeeme';
 import { linkColorToken, tokenHex } from '../utils/linkColor';
-import { forgetRetiredPreferences, RETIRED_KEYS } from '../utils/retiredStorage';
 
 /**
  * Whose palette `useTheeeme` answers with.
@@ -300,39 +298,5 @@ describe('the content link colour understands the app’s tokens', () => {
 
   test('without the served values the link falls back to the text colour, never to nothing', () => {
     expect(linkColorToken(APP_COLORS)).toBe('braaanding-04');
-  });
-});
-
-describe('what an earlier visit left in the browser is cleared', () => {
-  afterEach(() => localStorage.clear());
-
-  test('both retired keys are removed, and nothing else is touched', () => {
-    localStorage.setItem('theeemeColors', JSON.stringify(BUSSI));
-    localStorage.setItem('koro', 'wave');
-    localStorage.setItem('userCode', 'ABC123');
-    localStorage.setItem('i18nextLng', 'ca');
-
-    forgetRetiredPreferences();
-
-    expect(RETIRED_KEYS).toEqual(['theeemeColors', 'koro']);
-    expect(localStorage.getItem('theeemeColors')).toBeNull();
-    expect(localStorage.getItem('koro')).toBeNull();
-    expect(localStorage.getItem('userCode')).toBe('ABC123');
-    expect(localStorage.getItem('i18nextLng')).toBe('ca');
-  });
-
-  test('storage that throws (private mode, blocked data) does not stop the app starting', () => {
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-
-    expect(() => forgetRetiredPreferences()).not.toThrow();
-  });
-
-  test('the app runs it before the first render', () => {
-    const main = fs.readFileSync('src/main.jsx', 'utf8');
-
-    expect(main).toContain("from './utils/retiredStorage.js'");
-    expect(main.indexOf('forgetRetiredPreferences();')).toBeLessThan(main.indexOf('createRoot('));
   });
 });

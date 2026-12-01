@@ -25,7 +25,7 @@ import { aboutPath, deploymentRoutes, faqPath, popInPath } from '../deployment';
  * needs no consent. `theeemeColors` and `koro`, the signed-in user's display
  * preferences, were a second and third key until the palette moved to the
  * collection (or to the app's own, served in the page): nothing writes them now, and
- * `utils/retiredStorage.js` removes what older visits left behind.
+ * nothing reads them.
  *
  * `sessionStorage` holds **one** key since 2026-09-29: `staleChunkReloadAt`, the
  * time of the last automatic reload after a deploy left a tab asking for a chunk
