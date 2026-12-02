@@ -209,6 +209,10 @@ export default function CollectionHero({
                 downloads={downloads}
                 welcomeDocUrl={collection.welcome_doc_url || ''}
                 digest={isCurator || (isMember && sendsDigest) ? digestPref : null}
+                googleCalendar={{
+                  enabled: !!collection.google_calendar_enabled,
+                  connected: !!collection.google_calendar_connected,
+                }}
               />
             )}
             {canShare && (

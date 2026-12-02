@@ -12,10 +12,12 @@ from rest_framework import serializers
 from core.exceptions import RefusedField
 from core.models import RSVP, Collection, InvitationProposal, Theeeme, Thing
 from core.models.collection import KIND_THING_TYPES, kind_for_thing_type
+from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.network_point import NetworkPointSerializer
 from core.serializers.theeeme import theeeme_colors
 from core.serializers.thing import ThingComputedFieldsMixin
 from core.services.collection_slugs import SlugRefused, set_slug, slug_refusal
+from core.services.google_calendar_service import google_calendar_enabled
 from core.utils import Refusal, asset_url, doc_asset_url
 from core.validators import (
     LOCALIZED_DESCRIPTION_STORAGE,
@@ -126,6 +128,8 @@ class CollectionSerializer(serializers.ModelSerializer):
     is_digest_muted = serializers.SerializerMethodField()
     pending_proposals = serializers.SerializerMethodField()
     email_note = serializers.SerializerMethodField()
+    google_calendar_enabled = serializers.SerializerMethodField()
+    google_calendar_connected = serializers.SerializerMethodField()
     # The name the collection answers to at ``/c/<name>``, or null. Public like the
     # code: whoever holds the address knows the collection exists.
     slug = serializers.SerializerMethodField()
@@ -198,6 +202,8 @@ class CollectionSerializer(serializers.ModelSerializer):
             "points",
             "is_digest_muted",
             "pending_proposals",
+            "google_calendar_enabled",
+            "google_calendar_connected",
         ]
         read_only_fields = [
             "code",
@@ -363,6 +369,20 @@ class CollectionSerializer(serializers.ModelSerializer):
         request, like ``pending_invites``.
         """
         return obj.email_note if self._requester_is_curator(obj) else ""
+
+    def get_google_calendar_enabled(self, obj):
+        """Whether this deployment offers Google Calendar (its own OAuth client is set):
+        the curators' menu shows its entry only then."""
+        return google_calendar_enabled()
+
+    def get_google_calendar_connected(self, obj):
+        """Whether the reader, a curator, has connected their Google Calendar here (the
+        menu says "Google Calendar" instead of "Connect…"). False for anyone else and
+        when the feature is off, which asks nothing."""
+        request = self.context.get("request")
+        if not (google_calendar_enabled() and self._requester_is_curator(obj)):
+            return False
+        return GoogleCalendarLink.objects.filter(collection=obj, user=request.user).exists()
 
     def get_is_digest_muted(self, obj):
         # Whether *this* viewer has silenced this collection's digest. It goes to the

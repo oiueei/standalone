@@ -10,7 +10,9 @@ from core.exceptions import RefusedField
 from core.models import Collection, NetworkPoint, Thing
 from core.models.booking import DATE_BASED_TYPES, BookingPeriod
 from core.models.collection import schedule_is_set
+from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.theeeme import theeeme_colors
+from core.services.google_calendar_service import google_calendar_enabled
 from core.utils import Refusal, asset_url, doc_asset_url
 from core.validators import (
     LOCALIZED_DESCRIPTION_STORAGE,
@@ -899,6 +901,15 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "digest_frequency": collection.digest_frequency,
             "is_digest_muted": is_digest_muted,
             "has_date_things": has_date_things,
+            # The Google Calendar entry, a curator's, as on the collection's page.
+            "google_calendar_enabled": google_calendar_enabled(),
+            "google_calendar_connected": bool(
+                is_curator
+                and google_calendar_enabled()
+                and GoogleCalendarLink.objects.filter(
+                    collection=collection, user=request.user
+                ).exists()
+            ),
         }
 
     def get_rental_durations(self, obj):

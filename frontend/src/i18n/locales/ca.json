@@ -201,7 +201,9 @@
     "collectionNotificationsDefault": "Notificacions — OIUEEI",
     "collectionAvailability": "Disponibilitat de {{headline}} — OIUEEI",
     "collectionAvailabilityDefault": "Disponibilitat — OIUEEI",
-    "organisation": "La meva entitat — OIUEEI"
+    "organisation": "La meva entitat — OIUEEI",
+    "googleCalendar": "Google Calendar de {{headline}} — OIUEEI",
+    "googleCalendarDefault": "Google Calendar — OIUEEI"
   },
   "login": {
     "title": "OIUEEI",
@@ -1410,6 +1412,37 @@
         "limit": "El nom s'ha canviat massa vegades últimament. Torna-ho a provar d'aquí a uns dies.",
         "too_many": "Aquest grup ja guarda 10 noms antics. Torna a un d'ells en lloc de triar-ne un de nou."
       }
+    }
+  },
+  "googleCalendar": {
+    "menuConnect": "Connectar amb Google Calendar",
+    "menuConnected": "Google Calendar",
+    "pageTitle": "Google Calendar",
+    "whatGoes": "Cada préstec, lloguer i reserva d'aquest grup apareix en un calendari propi del teu compte de Google, amb el que porta el calendari que es descarrega (ICS): quina cosa, quan i el nom de qui la va demanar. Les cancel·lacions, devolucions i canvis de dates també.",
+    "ownAccount": "És el teu propi compte de Google: OIUEEI hi crea un calendari i no pot tocar res més. La resta de l'equip no el veu tret que el comparteixis des de Google.",
+    "delay": "Els canvis triguen fins a 10 minuts a aparèixer.",
+    "connect": "Connectar amb Google Calendar",
+    "connecting": "Obrint Google…",
+    "reconnect": "Tornar a connectar",
+    "connectedNotice": "Connectat. El teu calendari s'està omplint.",
+    "connectedSince": "Connectat des del {{date}}.",
+    "lastSync": "Darrera sincronització: {{when}}.",
+    "notSyncedYet": "Encara sense sincronitzar.",
+    "syncNow": "Sincronitzar ara",
+    "syncing": "Sincronitzant…",
+    "synced": "Sincronitzat.",
+    "disconnect": "Desconnectar",
+    "disconnectTitle": "Desconnectar Google Calendar?",
+    "disconnectBody": "OIUEEI deixa d'actualitzar-lo. El calendari es queda al teu compte de Google amb el que ja té; el pots esborrar des de Google.",
+    "disconnected": "Desconnectat. El calendari es queda a Google.",
+    "brokenLabel": "La connexió ha deixat de funcionar",
+    "brokenBody": "Google ja no l'accepta (es va retirar l'accés o va caducar). Torna a connectar perquè el calendari continuï al dia.",
+    "errors": {
+      "state": "No s'ha pogut acabar la connexió. Torna-ho a provar des d'aquesta pàgina.",
+      "denied": "No es va donar accés a Google, així que no s'ha connectat res.",
+      "google": "No s'ha pogut parlar amb Google. Torna-ho a provar d'aquí a un moment.",
+      "sync": "La sincronització no va acabar. Es tornarà a provar d'aquí a uns minuts.",
+      "loading": "No s'ha pogut llegir l'estat del teu Google Calendar."
     }
   }
 }

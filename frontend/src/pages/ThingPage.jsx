@@ -300,6 +300,10 @@ export default function ThingPage() {
       digest={
         menu.is_curator || (menu.is_member && menu.digest_frequency !== 'NONE') ? digestPref : null
       }
+      googleCalendar={{
+        enabled: !!menu.google_calendar_enabled,
+        connected: !!menu.google_calendar_connected,
+      }}
     />
   ) : undefined;
 

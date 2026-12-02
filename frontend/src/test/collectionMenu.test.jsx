@@ -1239,3 +1239,64 @@ describe('the collection menu — "Requests to me"', () => {
     );
   });
 });
+
+/**
+ * The Google Calendar entry: a curator's, only where the deployment has its own Google
+ * client (`google_calendar_enabled`) and on the calendar download's own condition,
+ * right after it; worded "Google Calendar" once the reader connected theirs.
+ */
+describe('the Google Calendar entry of the collection menu', () => {
+  const LIBRARY = {
+    ...COLLECTION,
+    kind: 'LIBRARY',
+    allowed_thing_types: ['LEND_THING', 'RENT_THING'],
+    google_calendar_enabled: true,
+    google_calendar_connected: false,
+  };
+  const entry = (name) => within(panel()).queryByRole('link', { name });
+
+  test('offered to connect, right after the calendar download, to its own page', async () => {
+    renderCollection(LIBRARY);
+    await openMenu();
+
+    const link = entry(en.googleCalendar.menuConnect);
+    expect(link).toHaveAttribute('href', '/library/COL001/google-calendar');
+    const download = within(panel()).getByRole('button', { name: CALENDAR });
+    expect(download.nextElementSibling).toBe(link);
+    expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  test('once connected it is just "Google Calendar"', async () => {
+    renderCollection({ ...LIBRARY, google_calendar_connected: true });
+    await openMenu();
+
+    expect(entry(en.googleCalendar.menuConnected)).toBeInTheDocument();
+    expect(entry(en.googleCalendar.menuConnect)).toBeNull();
+  });
+
+  test('without the deployment’s Google client there is no entry', async () => {
+    renderCollection({ ...LIBRARY, google_calendar_enabled: false });
+    await openMenu();
+
+    expect(entry(/Google Calendar/)).toBeNull();
+  });
+
+  test('a stall with no date-based things has none either', async () => {
+    renderCollection({
+      ...LIBRARY,
+      kind: 'STALL',
+      allowed_thing_types: ['GIFT_THING', 'SELL_THING'],
+      things: [],
+    });
+    await openMenu();
+
+    expect(entry(/Google Calendar/)).toBeNull();
+  });
+
+  test('a member’s menu has none', async () => {
+    renderCollection({ ...LIBRARY, is_curator: false, is_member: true });
+    await openMenu();
+
+    expect(entry(/Google Calendar/)).toBeNull();
+  });
+});

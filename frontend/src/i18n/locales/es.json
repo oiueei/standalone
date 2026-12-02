@@ -201,7 +201,9 @@
     "collectionNotificationsDefault": "Notificaciones — OIUEEI",
     "collectionAvailability": "Disponibilidad de {{headline}} — OIUEEI",
     "collectionAvailabilityDefault": "Disponibilidad — OIUEEI",
-    "organisation": "Mi entidad — OIUEEI"
+    "organisation": "Mi entidad — OIUEEI",
+    "googleCalendar": "Google Calendar de {{headline}} — OIUEEI",
+    "googleCalendarDefault": "Google Calendar — OIUEEI"
   },
   "login": {
     "title": "OIUEEI",
@@ -1410,6 +1412,37 @@
         "limit": "El nombre se ha cambiado demasiadas veces últimamente. Inténtalo de nuevo en unos días.",
         "too_many": "Este grupo ya guarda 10 nombres antiguos. Vuelve a uno de ellos en lugar de elegir uno nuevo."
       }
+    }
+  },
+  "googleCalendar": {
+    "menuConnect": "Conectar con Google Calendar",
+    "menuConnected": "Google Calendar",
+    "pageTitle": "Google Calendar",
+    "whatGoes": "Cada préstamo, alquiler y reserva de este grupo aparece en un calendario propio de tu cuenta de Google, con lo que lleva el calendario que se descarga (ICS): qué cosa, cuándo y el nombre de quien la pidió. Las cancelaciones, devoluciones y cambios de fechas también.",
+    "ownAccount": "Es tu propia cuenta de Google: OIUEEI crea allí un calendario y no puede tocar nada más. El resto del equipo no lo ve salvo que lo compartas desde Google.",
+    "delay": "Los cambios tardan hasta 10 minutos en aparecer.",
+    "connect": "Conectar con Google Calendar",
+    "connecting": "Abriendo Google…",
+    "reconnect": "Volver a conectar",
+    "connectedNotice": "Conectado. Tu calendario se está llenando.",
+    "connectedSince": "Conectado desde el {{date}}.",
+    "lastSync": "Última sincronización: {{when}}.",
+    "notSyncedYet": "Todavía sin sincronizar.",
+    "syncNow": "Sincronizar ahora",
+    "syncing": "Sincronizando…",
+    "synced": "Sincronizado.",
+    "disconnect": "Desconectar",
+    "disconnectTitle": "¿Desconectar Google Calendar?",
+    "disconnectBody": "OIUEEI deja de actualizarlo. El calendario se queda en tu cuenta de Google con lo que ya tiene; puedes borrarlo desde Google.",
+    "disconnected": "Desconectado. El calendario se queda en Google.",
+    "brokenLabel": "La conexión ha dejado de funcionar",
+    "brokenBody": "Google ya no la acepta (se retiró el acceso o caducó). Vuelve a conectar para que el calendario siga al día.",
+    "errors": {
+      "state": "No se pudo terminar la conexión. Inténtalo de nuevo desde esta página.",
+      "denied": "No se dio acceso a Google, así que no se ha conectado nada.",
+      "google": "No se pudo hablar con Google. Inténtalo de nuevo en un momento.",
+      "sync": "La sincronización no terminó. Se volverá a intentar en unos minutos.",
+      "loading": "No se pudo leer el estado de tu Google Calendar."
     }
   }
 }
