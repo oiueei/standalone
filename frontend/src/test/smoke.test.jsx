@@ -77,10 +77,10 @@ const MOCK_THEEEMES = [
     code: 'BUU331',
     name: 'Bussi',
     color_01: 'bus',
-    color_02: 'suomenlinna-light',
-    color_03: 'copper',
+    color_02: 'fog-medium-light',
+    color_03: 'suomenlinna',
     color_04: 'black',
-    color_05: 'white',
+    color_05: 'black',
     color_06: 'white',
   },
 ];

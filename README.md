@@ -570,7 +570,7 @@ For access, rectification, objection or restriction, write to the operator of yo
 
 ## Default Data
 
-- Default Theeemes (system baseline, seeded by migration `0036`): the 12 canonical palettes (Bussi, Engel, Hopea, Kesä, Kupari, Kulta, Metro, Sumu, Spåra, Suomenlinna, Vaakuna, M&V).
+- Default Theeemes (system baseline, seeded by migration `0036`, colours last set by `0185`): the 12 canonical palettes (Bussi, Engel, Hopea, Kesä, Kupari, Kulta, Metro, Sumu, Spåra, Suomenlinna, Vaakuna, Tiili).
 - The app's own palette (`Braaanding`, seeded by migration `0164`), edited in the Django admin.
 - Demo users/collections/things: **not** created automatically — run `python manage.py seed_demo` to populate.
 
@@ -600,10 +600,9 @@ Every theeeme palette has been verified for WCAG contrast compliance across all 
 
 | Compliance | Theeemes |
 |------------|----------|
-| AAA for all colour roles | Bussi, Kupari, Engel, Hopea, Suomenlinna, M&V, Vaakuna |
-| AAA for all roles except AA for normal text in koros section | Metro, Spåra |
-| AAA for all roles except AA for normal text in primary button | Kesä, Sumu |
-| AAA for all roles except AA for normal text in koros section and primary button | Kulta |
+| AAA for all colour roles | Bussi, Engel, Hopea, Kupari |
+| AAA for all roles except AA for normal text in koros section | Kesä, Kulta, Sumu, Suomenlinna |
+| AAA for all roles except AA for normal text in primary button | Metro, Spåra, Tiili, Vaakuna |
 
 All theeemes meet AA or higher for every colour combination. No theeeme falls below AA for any role.
 
