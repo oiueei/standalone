@@ -48,7 +48,11 @@ export default function useHourlyReservation({ thing, startDate, blockedPeriods 
       ? dayBookings(blockedPeriods, selectedIso)
       : { wholeDay: false, ranges: [] };
   const durationChoices = isHourly ? durationOptions(minMinutes, maxMinutes) : [];
-  const chosenDurationOption = durationChoices.find((o) => o.key === duration);
+  // A list of one is no choice: with a day picked, its only option is the chosen one
+  // (derived, not stored, so a new day derives its own).
+  const chosenDurationOption =
+    durationChoices.find((o) => o.key === duration) ??
+    (selectedIso && durationChoices.length === 1 ? durationChoices[0] : undefined);
   // For today, only starts not yet passed (by the browser's clock) — see
   // `earliestStartMinutes`. Recomputed every render, so a start that passes
   // while the page sits open drops out of the list...
@@ -63,7 +67,12 @@ export default function useHourlyReservation({ thing, startDate, blockedPeriods 
     : [];
   // ...and out of the selection too: a start the reader picked before it
   // passed is no longer one this page will send.
-  const chosenStartTime = startTimeChoices.includes(startTime) ? startTime : '';
+  // The same for the starts: a day with a single one left has it chosen.
+  const chosenStartTime = startTimeChoices.includes(startTime)
+    ? startTime
+    : startTimeChoices.length === 1
+      ? startTimeChoices[0]
+      : '';
   // What a Reserve click is still missing, once a day is picked (a missing day is
   // the DateInput's own error). No start time is only "missing" when there were
   // some to choose from — with none, the "no start times" notice already says to
@@ -106,6 +115,8 @@ export default function useHourlyReservation({ thing, startDate, blockedPeriods 
     pickupDisabled,
     selectedIso,
     duration,
+    /** The duration the pickers show as chosen: the reader's, or the only one. */
+    chosenDuration: chosenDurationOption?.key ?? '',
     chosenDurationOption,
     chosenStartTime,
     startTimeChoices,
