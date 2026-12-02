@@ -1117,6 +1117,7 @@
     "maxActiveLabel": "Maximum active reservations per member",
     "maxActiveHelper": "From 1 to 50. Default 10 — how many of a member's own reservations in this collection may be active at once.",
     "asksPhoneFull": "Ask for a contact phone when booking (optional)",
+    "thingsOwnScheduleFull": "Each machine or space can have its own days and hours. You set them when you add or edit it; left blank, it follows the shed's.",
     "phoneLabel": "Could you leave us a contact phone number? It's in case something unexpected happens with what you've booked or with the booking. We'll delete it the day after the booking.",
     "phoneInvalid": "Enter a phone number: digits, spaces and + ( ) . -, at least 6 digits.",
     "unitLabel": "How is it booked?",

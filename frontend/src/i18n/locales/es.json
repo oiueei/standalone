@@ -1117,6 +1117,7 @@
     "maxActiveLabel": "Máximo de reservas activas por miembro",
     "maxActiveHelper": "De 1 a 50. Por defecto 10 — cuántas reservas propias de un miembro en esta colección pueden estar activas a la vez.",
     "asksPhoneFull": "Pedir un teléfono de contacto al reservar (opcional)",
+    "thingsOwnScheduleFull": "Cada máquina o espacio puede tener sus propios días y horario. Se pone al añadirla o editarla; si lo dejas en blanco, sigue el del taller.",
     "phoneLabel": "¿Puedes dejarnos un teléfono de contacto? Es por si pasa algo inesperado con lo que has reservado o con la reserva. Lo borraremos el día después de la reserva.",
     "phoneInvalid": "Escribe un teléfono: cifras, espacios y + ( ) . -, con al menos 6 cifras.",
     "unitLabel": "¿Cómo se reserva?",

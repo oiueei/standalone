@@ -1117,6 +1117,7 @@
     "maxActiveLabel": "Màxim de reserves actives per membre",
     "maxActiveHelper": "D'1 a 50. Per defecte 10 — quantes reserves pròpies d'un membre en aquesta col·lecció poden estar actives alhora.",
     "asksPhoneFull": "Demanar un telèfon de contacte en reservar (opcional)",
+    "thingsOwnScheduleFull": "Cada màquina o espai pot tenir els seus propis dies i horari. Es posa en afegir-la o editar-la; si el deixes en blanc, segueix el del taller.",
     "phoneLabel": "Ens pots deixar un telèfon de contacte? És per si passa alguna cosa inesperada amb el que has reservat o amb la reserva. L'esborrarem l'endemà de la reserva.",
     "phoneInvalid": "Escriu un telèfon: xifres, espais i + ( ) . -, amb almenys 6 xifres.",
     "unitLabel": "Com es reserva?",
