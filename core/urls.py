@@ -61,6 +61,12 @@ from .views.export import (
     CollectionDataExportView,
 )
 from .views.faq import FAQAnswerView, FAQDetailView, FAQVisibilityView, ThingFAQListView
+from .views.google_calendar import (
+    GoogleCalendarCallbackView,
+    GoogleCalendarConnectView,
+    GoogleCalendarStatusView,
+    GoogleCalendarSyncView,
+)
 from .views.inbox import InboxView
 from .views.notifications import DigestMuteByTokenView, NotificationsByTokenView
 from .views.report import ThingReportView
@@ -259,6 +265,26 @@ urlpatterns = [
         "collections/<str:collection_code>/calendar-export/",
         CollectionCalendarExportView.as_view(),
         name="collection-calendar-export",
+    ),
+    path(
+        "collections/<str:collection_code>/google-calendar/",
+        GoogleCalendarStatusView.as_view(),
+        name="collection-google-calendar",
+    ),
+    path(
+        "collections/<str:collection_code>/google-calendar/connect/",
+        GoogleCalendarConnectView.as_view(),
+        name="collection-google-calendar-connect",
+    ),
+    path(
+        "collections/<str:collection_code>/google-calendar/sync/",
+        GoogleCalendarSyncView.as_view(),
+        name="collection-google-calendar-sync",
+    ),
+    path(
+        "google-calendar/callback/",
+        GoogleCalendarCallbackView.as_view(),
+        name="google-calendar-callback",
     ),
     path(
         "collections/<str:collection_code>/email-note/test/",
