@@ -22,6 +22,7 @@ CODED_VALIDATION_REFUSALS = frozenset(
         "lending_contact_invalid",
         "terms_required",
         "terms_need_welcome_doc",
+        "schedule_only_in_sheds",
     }
 )
 

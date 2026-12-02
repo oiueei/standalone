@@ -32,6 +32,7 @@ from core.serializers.thing import (
     UNITS_TYPES,
     optimise_thing_queryset,
     validate_deposit_for_type,
+    validate_schedule_for_type,
     validate_units_for_type,
 )
 from core.services.creator_policy import (
@@ -179,6 +180,7 @@ class ThingViewSet(ModelViewSet):
             thing_type = serializer.validated_data.get("type", Thing.Type.GIFT_THING)
         validate_deposit_for_type(thing_type, serializer.validated_data.get("deposit"))
         validate_units_for_type(thing_type, serializer.validated_data.get("units"))
+        validate_schedule_for_type(thing_type, serializer.validated_data)
 
         # Whether this deployment offers the verb at all. The one exception is a
         # member contributing an owner-allow-listed type to a COMMUNITY group
@@ -273,6 +275,12 @@ class ThingViewSet(ModelViewSet):
             # A thing that is neither a reservation nor a loan or a rental has one
             # unit, whatever it had before.
             validated["units"] = 1
+        if new_type != Thing.Type.RESERVE_THING:
+            # Naming a schedule on anything but a space is refused; a thing that stops
+            # being one keeps none.
+            validate_schedule_for_type(new_type, validated)
+            validated["opening_hours"] = None
+            validated["open_weekdays"] = None
         if new_type != thing.type:
             # Only on a change: a thing already offered under a verb the policy
             # has since stopped handing out stays editable by its owner. The
