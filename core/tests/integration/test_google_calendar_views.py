@@ -214,6 +214,26 @@ class TestTheCallback:
         assert link.opened_refresh_token() == "r1"
         assert link.status == GoogleCalendarLink.Status.OK
 
+    def test_reconnecting_after_the_calendar_was_deleted_creates_a_new_one(
+        self, authenticated_client, shed, user, google
+    ):
+        link = GoogleCalendarLink(
+            collection=shed, user=user, calendar_id="deleted-cal", status="BROKEN"
+        )
+        link.keep_refresh_token("old")
+        link.save()
+        GoogleCalendarEvent.objects.create(link=link, booking_code="BK0001", fingerprint="x")
+        google.exists.return_value = False
+
+        authenticated_client.get(CALLBACK, {"code": "c", "state": _state(user.code, shed.code)})
+
+        link.refresh_from_db()
+        google.create.assert_called_once()
+        assert link.calendar_id == "new-cal"
+        assert link.status == GoogleCalendarLink.Status.OK
+        # The new calendar holds nothing of the old ledger.
+        assert not link.events.filter(booking_code="BK0001").exists()
+
     def test_a_failed_first_sync_still_connects(self, authenticated_client, shed, user, google):
         with mock.patch.object(gc, "sync_link", side_effect=RuntimeError("down")):
             response = authenticated_client.get(

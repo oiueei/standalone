@@ -1436,7 +1436,7 @@
     "disconnectBody": "OIUEEI deixa d'actualitzar-lo. El calendari es queda al teu compte de Google amb el que ja té; el pots esborrar des de Google.",
     "disconnected": "Desconnectat. El calendari es queda a Google.",
     "brokenLabel": "La connexió ha deixat de funcionar",
-    "brokenBody": "Google ja no l'accepta (es va retirar l'accés o va caducar). Torna a connectar perquè el calendari continuï al dia.",
+    "brokenBody": "Google ja no l'accepta (es va retirar l'accés o va caducar), o el calendari es va esborrar a Google. Torna a connectar perquè continuï al dia: si el calendari ja no hi és, se'n crea un de nou.",
     "errors": {
       "state": "No s'ha pogut acabar la connexió. Torna-ho a provar des d'aquesta pàgina.",
       "denied": "No es va donar accés a Google, així que no s'ha connectat res.",

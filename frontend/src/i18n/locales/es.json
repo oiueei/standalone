@@ -1436,7 +1436,7 @@
     "disconnectBody": "OIUEEI deja de actualizarlo. El calendario se queda en tu cuenta de Google con lo que ya tiene; puedes borrarlo desde Google.",
     "disconnected": "Desconectado. El calendario se queda en Google.",
     "brokenLabel": "La conexión ha dejado de funcionar",
-    "brokenBody": "Google ya no la acepta (se retiró el acceso o caducó). Vuelve a conectar para que el calendario siga al día.",
+    "brokenBody": "Google ya no la acepta (se retiró el acceso o caducó), o el calendario se borró en Google. Vuelve a conectar para que siga al día: si el calendario ya no está, se crea uno nuevo.",
     "errors": {
       "state": "No se pudo terminar la conexión. Inténtalo de nuevo desde esta página.",
       "denied": "No se dio acceso a Google, así que no se ha conectado nada.",

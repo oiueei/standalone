@@ -311,3 +311,63 @@ class TestOnlyWhileTheyRunTheCollection:
             call_command("sync_google_calendars", stdout=out)
 
         assert "dropped (no longer curators): 1" in out.getvalue()
+
+
+class TestACalendarDeletedInGoogle:
+    """The person may delete the "OIUEEI · …" calendar from Google. Putting an event
+    there then answers 404 (or 410) on every pass: the link turns BROKEN, so the page
+    offers to connect again, instead of failing quietly forever. A 404 deleting one
+    *event* is that event, already gone, and counts as done."""
+
+    @pytest.mark.parametrize("status", [404, 410])
+    def test_putting_into_a_calendar_that_is_gone_breaks_the_link(
+        self, google, three_reservations, status
+    ):
+        _shed_, _bookings, link = three_reservations
+        google.put.side_effect = gc.GoogleCalendarError(
+            f"Google answered {status}", retryable=False, status=status
+        )
+
+        result = gc.sync_link(link)
+
+        assert result["broken"] is True
+        assert google.put.call_count == 1
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.BROKEN
+        assert link.last_synced_at is None
+
+    def test_a_broken_google_is_not_a_deleted_calendar(self, google, three_reservations):
+        _shed_, _bookings, link = three_reservations
+        google.put.side_effect = gc.GoogleCalendarError(
+            "Google answered 500", retryable=True, status=500
+        )
+
+        first = gc.sync_link(link)
+        google.put.side_effect = None
+        google.put.reset_mock()
+        second = gc.sync_link(link)
+
+        assert first["broken"] is False and first["error"]
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.OK
+        assert second["put"] == 3
+
+    def test_an_event_google_no_longer_has_is_deleted_without_breaking_anything(
+        self, three_reservations
+    ):
+        _shed_, bookings, link = three_reservations
+        GoogleCalendarEvent.objects.create(link=link, booking_code="GONE01", fingerprint="x")
+        gone = mock.Mock(status_code=404, ok=False)
+        gone.json.return_value = {"error": {"status": "NOT_FOUND"}}
+        created = mock.Mock(status_code=200, ok=True)
+        with (
+            mock.patch.object(gc, "access_token", return_value="access"),
+            mock.patch.object(gc.requests, "request") as http,
+        ):
+            http.side_effect = lambda method, url, **kw: gone if method == "DELETE" else created
+            result = gc.sync_link(link)
+
+        assert result == {"put": 3, "deleted": 1, "broken": False, "error": "", "dropped": False}
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.OK
+        assert not link.events.filter(booking_code="GONE01").exists()

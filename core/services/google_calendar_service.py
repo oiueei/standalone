@@ -252,7 +252,8 @@ def sync_link(link):
     ledger has and the reservations no longer do is deleted from the calendar, unless
     it simply ended (a loan that came back stays in the calendar as what happened).
     The ledger is written **event by event**, so a failure half way repeats nothing
-    already done. A refused token marks the link ``BROKEN`` and stops; a failure worth
+    already done. A refused token, or a calendar deleted from the Google account (a
+    404/410 putting an event), marks the link ``BROKEN`` and stops; a failure worth
     retrying stops and is left for the next pass; ``last_synced_at`` moves only when the
     pass ends whole.
 
@@ -286,7 +287,15 @@ def sync_link(link):
             known = ledger.get(code)
             if known is not None and known.fingerprint == stamp:
                 continue
-            put_event(token, link.calendar_id, event_id(link.code, code), fields)
+            try:
+                put_event(token, link.calendar_id, event_id(link.code, code), fields)
+            except GoogleCalendarError as exc:
+                # Putting an event in a calendar Google no longer has: the calendar was
+                # deleted from the Google account, and every pass would fail the same
+                # way. (A 404 deleting an *event* is that event, and counts as done.)
+                if exc.status in (404, 410):
+                    exc.calendar_gone = True
+                raise
             GoogleCalendarEvent.objects.update_or_create(
                 link=link, booking_code=code, defaults={"fingerprint": stamp}
             )
@@ -304,7 +313,8 @@ def sync_link(link):
             ledger[code].delete()
     except GoogleCalendarError as exc:
         result["error"] = str(exc)
-        if exc.reason == "invalid_grant" or not link.opened_refresh_token():
+        refused = exc.reason == "invalid_grant" or not link.opened_refresh_token()
+        if refused or getattr(exc, "calendar_gone", False):
             GoogleCalendarLink.objects.filter(pk=link.pk).update(
                 status=GoogleCalendarLink.Status.BROKEN
             )

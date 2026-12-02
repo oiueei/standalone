@@ -1436,7 +1436,7 @@
     "disconnectBody": "OIUEEI stops updating it. The calendar stays in your Google account with what it already holds; you can delete it from Google.",
     "disconnected": "Disconnected. The calendar stays in Google.",
     "brokenLabel": "The connection stopped working",
-    "brokenBody": "Google no longer accepts it (access was removed, or it expired). Connect again to keep the calendar up to date.",
+    "brokenBody": "Google no longer accepts it (access was removed, or it expired), or the calendar was deleted from Google. Connect again to keep it up to date: if the calendar is gone, a new one is created.",
     "errors": {
       "state": "That connection could not be finished. Try again from this page.",
       "denied": "Google was not given access, so nothing was connected.",
