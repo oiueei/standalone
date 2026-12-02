@@ -331,6 +331,7 @@ python manage.py close_transfers   # close overdue loan transfers
 python manage.py send_reminders    # loan pickup and return reminders (both sides) + reservation arrival reminders (daily)
 python manage.py send_join_summaries  # who joined since the last summary, to each group's curators (daily, before send_digests)
 python manage.py send_digests      # weekly/monthly digest emails (daily)
+python manage.py sync_google_calendars  # every 10 minutes, a job of its own; does nothing without the Google client
 
 # Look at every email in a real mail client — sample data, every builder, one address.
 # It can mail nobody but --to and it leaves the database untouched (see the module

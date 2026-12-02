@@ -19,9 +19,11 @@ that no longer works: revoked from the Google account, or expired).
 """
 
 import hashlib
+import json
 
 import requests
 from django.conf import settings
+from django.utils import timezone
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -209,3 +211,86 @@ def delete_event(token, calendar_id, event_code):
 def revoke(refresh_token):
     """Tell Google the token is no longer wanted."""
     _call("POST", REVOKE_URL, data={"token": refresh_token})
+
+
+# ── Sync ─────────────────────────────────────────────────────────────────────
+
+
+def fingerprint(fields):
+    """The SHA-256 of an event's fields: what the ledger compares to send nothing twice."""
+    return hashlib.sha256(
+        json.dumps(fields, sort_keys=True, default=str, ensure_ascii=False).encode()
+    ).hexdigest()
+
+
+def _desired_events(link):
+    """``{booking_code: fields}`` of what the link's calendar should hold: the ``.ics``'s
+    reservations, as the person who connected it may see them, in their language."""
+    from core.services.calendar_export_service import (
+        CALENDAR_TEXTS,
+        event_fields,
+        upcoming_bookings,
+    )
+    from core.services.email_service import resolve_email_language
+
+    collection = link.collection
+    lang = resolve_email_language(user=link.user, collection=collection)
+    texts = CALENDAR_TEXTS.get(lang, CALENDAR_TEXTS["en"])
+    return {
+        booking.code: event_fields(booking, texts, lang, collection.headline)
+        for booking in upcoming_bookings(collection, link.user)
+    }
+
+
+def sync_link(link):
+    """Make the link's calendar match the collection's reservations.
+
+    What is not in the ledger, or changed since (its fingerprint), is put; what the
+    ledger has and the reservations no longer do is deleted from the calendar, unless
+    it simply ended (a loan that came back stays in the calendar as what happened).
+    The ledger is written **event by event**, so a failure half way repeats nothing
+    already done. A refused token marks the link ``BROKEN`` and stops; a failure worth
+    retrying stops and is left for the next pass; ``last_synced_at`` moves only when the
+    pass ends whole. Returns ``{"put": n, "deleted": n, "broken": bool, "error": str}``.
+    """
+    from core.models import BookingPeriod
+    from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
+
+    result = {"put": 0, "deleted": 0, "broken": False, "error": ""}
+    ledger = {event.booking_code: event for event in link.events.all()}
+    try:
+        token = access_token(link.opened_refresh_token())
+        desired = _desired_events(link)
+        for code, fields in desired.items():
+            stamp = fingerprint(fields)
+            known = ledger.get(code)
+            if known is not None and known.fingerprint == stamp:
+                continue
+            put_event(token, link.calendar_id, event_id(link.code, code), fields)
+            GoogleCalendarEvent.objects.update_or_create(
+                link=link, booking_code=code, defaults={"fingerprint": stamp}
+            )
+            result["put"] += 1
+        gone = [code for code in ledger if code not in desired]
+        ended = set(
+            BookingPeriod.objects.filter(
+                code__in=gone, end_date__lt=timezone.localdate()
+            ).values_list("code", flat=True)
+        )
+        for code in gone:
+            if code not in ended:
+                delete_event(token, link.calendar_id, event_id(link.code, code))
+                result["deleted"] += 1
+            ledger[code].delete()
+    except GoogleCalendarError as exc:
+        result["error"] = str(exc)
+        if exc.reason == "invalid_grant" or not link.opened_refresh_token():
+            GoogleCalendarLink.objects.filter(pk=link.pk).update(
+                status=GoogleCalendarLink.Status.BROKEN
+            )
+            link.status = GoogleCalendarLink.Status.BROKEN
+            result["broken"] = True
+        return result
+    link.last_synced_at = timezone.now()
+    GoogleCalendarLink.objects.filter(pk=link.pk).update(last_synced_at=link.last_synced_at)
+    return result
