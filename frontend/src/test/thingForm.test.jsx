@@ -900,3 +900,158 @@ describe('EditThingPage — what no price means', () => {
     );
   });
 });
+
+// ════════════════════════════════════════════════════════════════════════
+// A machine's own schedule, in a shed that allows it
+// ════════════════════════════════════════════════════════════════════════
+describe('ThingForm — a machine’s own schedule', () => {
+  const SHED = (unit, on = true) => ({
+    kind: 'SHED',
+    mode: 'PROPRIETARY',
+    allowed_thing_types: ['RESERVE_THING'],
+    reservation_unit: unit,
+    things_own_schedule: on,
+  });
+  const posted = () => {
+    const call = apiFetch.mock.calls.find(
+      (c) => c[0] === '/api/v1/things/' && c[1]?.method === 'POST'
+    );
+    return call ? JSON.parse(call[1].body) : null;
+  };
+  const patched = () => {
+    const call = apiFetch.mock.calls.find((c) => c[1]?.method === 'PATCH');
+    return call ? JSON.parse(call[1].body) : null;
+  };
+  const following = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const create = async (container) => {
+    fireEvent.change(container.querySelector('#add-thing-headline'), {
+      target: { value: 'Lathe' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await settle(apiFetch);
+  };
+  const SHED_THING = (unit, own) => ({
+    code: 'THG001',
+    type: 'RESERVE_THING',
+    headline: 'Lathe',
+    collection_kind: 'SHED',
+    collection_code: 'COL001',
+    reservation_unit: unit,
+    collection_things_own_schedule: true,
+    ...own,
+  });
+
+  test('by the hour, its hours come after the place and before the photo', async () => {
+    const { container } = await renderAdd({ collection: SHED('HOUR') });
+
+    const hours = container.querySelector('#add-thing-own-hours');
+    expect(hours).toBeTruthy();
+    expect(screen.getByLabelText("This machine's hours")).toBe(hours);
+    expect(screen.getByText("Leave it blank to follow the shed's hours.")).toBeInTheDocument();
+    expect(following(container.querySelector('#add-thing-location'), hours)).toBe(true);
+    expect(following(hours, container.querySelector('[id^="add-thing-thumbnail"]'))).toBe(true);
+  });
+
+  test('by the day, its days are asked instead', async () => {
+    const { container } = await renderAdd({ collection: SHED('DAY') });
+
+    expect(screen.getByText("This machine's days")).toBeInTheDocument();
+    expect(container.querySelector('#add-thing-own-hours')).toBeNull();
+  });
+
+  test.each([
+    ['a shed with the switch off', SHED('HOUR', false)],
+    ['a library', { kind: 'LIBRARY', mode: 'PROPRIETARY', things_own_schedule: true }],
+  ])('%s asks for none and sends none', async (_label, collection) => {
+    const { container } = await renderAdd({ collection });
+
+    expect(screen.queryByText(/This machine's/)).toBeNull();
+    await create(container);
+    expect(posted()).not.toHaveProperty('own_opening_hours');
+    expect(posted()).not.toHaveProperty('own_open_weekdays');
+  });
+
+  test('left blank, the POST says null: it follows the shed', async () => {
+    const { container } = await renderAdd({ collection: SHED('HOUR') });
+
+    await create(container);
+
+    expect(posted().own_opening_hours).toBeNull();
+  });
+
+  test('the hours typed reach the POST', async () => {
+    const { container } = await renderAdd({ collection: SHED('HOUR') });
+    const field = container.querySelector('#add-thing-own-hours');
+
+    fireEvent.change(field, { target: { value: '{"5": [["16:00","20:00"]]}' } });
+    fireEvent.blur(field);
+    await create(container);
+
+    expect(posted().own_opening_hours).toEqual({ 5: [['16:00', '20:00']] });
+  });
+
+  test('unreadable hours are refused before sending, as in Availability', async () => {
+    const { container } = await renderAdd({ collection: SHED('HOUR') });
+    const field = container.querySelector('#add-thing-own-hours');
+
+    fireEvent.change(field, { target: { value: '{"5": [' } });
+    fireEvent.blur(field);
+    await create(container);
+
+    expect(posted()).toBeNull();
+    expect(await screen.findByText(en.openingHours.invalidOnSave)).toBeInTheDocument();
+  });
+
+  test('the days chosen reach the POST', async () => {
+    const { container } = await renderAdd({ collection: SHED('DAY') });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Saturday' }));
+    await create(container);
+
+    expect(posted().own_open_weekdays).toEqual([5]);
+  });
+
+  test('editing loads the days it had and the PATCH keeps them', async () => {
+    await renderEdit({ thing: SHED_THING('DAY', { own_open_weekdays: [5] }) });
+    const saturday = await screen.findByRole('button', { name: 'Saturday' });
+    expect(saturday).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await settle(apiFetch);
+
+    expect(patched().own_open_weekdays).toEqual([5]);
+  });
+
+  test('editing, emptying the days sends null: it follows the shed again', async () => {
+    await renderEdit({ thing: SHED_THING('DAY', { own_open_weekdays: [5] }) });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Saturday' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await settle(apiFetch);
+
+    expect(patched().own_open_weekdays).toBeNull();
+  });
+
+  test('editing loads the hours it had', async () => {
+    const { container } = await renderEdit({
+      thing: SHED_THING('HOUR', { own_opening_hours: { 5: [['16:00', '20:00']] } }),
+    });
+
+    await waitFor(() => expect(container.querySelector('#edit-thing-own-hours')).toBeTruthy());
+    expect(JSON.parse(container.querySelector('#edit-thing-own-hours').value)).toEqual({
+      5: [['16:00', '20:00']],
+    });
+  });
+
+  test('editing a thing of a shed without the switch shows and sends nothing', async () => {
+    const { container } = await renderEdit({
+      thing: SHED_THING('DAY', { collection_things_own_schedule: false }),
+    });
+
+    await waitFor(() => expect(container.querySelector('#edit-thing-headline')).toBeTruthy());
+    expect(screen.queryByText(/This machine's/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await settle(apiFetch);
+    expect(patched()).not.toHaveProperty('own_open_weekdays');
+  });
+});

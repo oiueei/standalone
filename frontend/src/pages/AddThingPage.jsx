@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
 import { DETAIL_TYPES, clampUnits, deriveThingType, kindHasUnits } from '../constants/things';
 import { membersPriceFromVerbs } from '../utils/collectionKind';
+import { ownScheduleBody } from '../utils/rental';
 import { apiFetch, extractApiError } from '../services/api';
 import PageLayout from '../components/PageLayout';
 import ThingForm from '../components/ThingForm';
@@ -43,6 +44,11 @@ export default function AddThingPage() {
   const [condition, setCondition] = useState('');
   const [isEndless, setIsEndless] = useState(false);
   const [units, setUnits] = useState(1);
+  // A shed that lets each thing keep its own schedule asks for it here, in its unit.
+  const [scheduleUnit, setScheduleUnit] = useState(null);
+  const [ownOpeningHours, setOwnOpeningHours] = useState({});
+  const [ownOpenWeekdays, setOwnOpenWeekdays] = useState([]);
+  const [ownHoursValid, setOwnHoursValid] = useState(true);
   const [gallery, setGallery] = useState([]);
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -96,6 +102,9 @@ export default function AddThingPage() {
         setCollectionHeadline(data.headline || '');
         const allowed = data.allowed_thing_types || [];
         setKind(data.kind || 'STALL');
+        setScheduleUnit(
+          data.kind === 'SHED' && data.things_own_schedule ? data.reservation_unit || 'DAY' : null
+        );
         setCollectionAllowedTypes(allowed);
         setIsNetwork(data.mode === 'NETWORK');
         setContributingToCommunity(data.mode === 'COMMUNITY' && !!data.is_member);
@@ -125,6 +134,10 @@ export default function AddThingPage() {
   const handleSubmit = async () => {
     setSubmitAttempted(true);
     if (Object.keys(computeErrors()).length > 0) return;
+    if (scheduleUnit === 'HOUR' && !ownHoursValid) {
+      setToast({ type: 'error', message: t('openingHours.invalidOnSave') });
+      return;
+    }
     setSubmitting(true);
     setToast(null);
 
@@ -157,6 +170,7 @@ export default function AddThingPage() {
     }
     // Only a shed's space and a library's thing have several identical ones.
     if (kindHasUnits(kind)) body.units = clampUnits(units);
+    Object.assign(body, ownScheduleBody(scheduleUnit, ownOpeningHours, ownOpenWeekdays));
     try {
       const res = await apiFetch('/api/v1/things/', {
         method: 'POST',
@@ -227,6 +241,12 @@ export default function AddThingPage() {
           setThumbnail={setThumbnail}
           gallery={gallery}
           setGallery={setGallery}
+          scheduleUnit={scheduleUnit}
+          ownOpeningHours={ownOpeningHours}
+          setOwnOpeningHours={setOwnOpeningHours}
+          ownOpenWeekdays={ownOpenWeekdays}
+          setOwnOpenWeekdays={setOwnOpenWeekdays}
+          onOwnHoursValidityChange={setOwnHoursValid}
         />
       </div>
 

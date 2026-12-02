@@ -12,6 +12,10 @@ import BoundedNumberInput from './BoundedNumberInput';
 import ImageUpload from './ImageUpload';
 import GalleryUpload from './GalleryUpload';
 import LocalizedInfo from './LocalizedInfo';
+import FieldNotice from './FieldNotice';
+import OpeningHoursField from './OpeningHoursField';
+import WeekdayChips from './WeekdayChips';
+import { OPENING_HOURS_EXAMPLE } from '../utils/rental';
 import ApprovalNotice from './ApprovalNotice';
 import { useLocalized, localizedHelper } from '../utils/localized';
 import hdsLang from '../utils/hdsLang';
@@ -39,6 +43,10 @@ import hdsLang from '../utils/hdsLang';
  * not happen, so the label is the neutral one and the line is left out.
  * A shed's space and a library's thing also ask how many identical ones there are
  * (`units`, 1 to 20): up to that many can be booked, or lent out, at once.
+ * A space in a shed that lets each thing keep its own schedule (`scheduleUnit`: `'HOUR'`
+ * or `'DAY'`, the shed's unit; `null` everywhere else) is asked for it right after its
+ * place: its own opening hours (the JSON field of the Availability page) or its own
+ * days. Left blank, it follows the shed's.
  * `idPrefix` is `add-thing` or `edit-thing`.
  */
 export default function ThingForm({
@@ -80,6 +88,12 @@ export default function ThingForm({
   thumbnailUrl,
   gallery,
   setGallery,
+  scheduleUnit = null,
+  ownOpeningHours = {},
+  setOwnOpeningHours = () => {},
+  ownOpenWeekdays = [],
+  setOwnOpenWeekdays = () => {},
+  onOwnHoursValidityChange,
 }) {
   const { t, i18n } = useTranslation();
   const L = useLocalized();
@@ -239,6 +253,36 @@ export default function ThingForm({
             />
           )}
         </>
+      )}
+      {scheduleUnit === 'HOUR' && (
+        <div>
+          <FieldNotice
+            id={`${idPrefix}-own-hours-notice`}
+            label={t('thingForm.ownHoursLabel')}
+            example={OPENING_HOURS_EXAMPLE}
+            after={t('openingHours.noticeAfter')}
+          >
+            {t('openingHours.noticeBefore')}
+          </FieldNotice>
+          <OpeningHoursField
+            id={`${idPrefix}-own-hours`}
+            label={t('thingForm.ownHoursLabel')}
+            required={false}
+            helperText={t('thingForm.ownScheduleHelp')}
+            value={ownOpeningHours}
+            onChange={setOwnOpeningHours}
+            onValidityChange={onOwnHoursValidityChange}
+          />
+        </div>
+      )}
+      {scheduleUnit === 'DAY' && (
+        <WeekdayChips
+          labelId={`${idPrefix}-own-days-label`}
+          labelKey="thingForm.ownDaysLabel"
+          helperKey="thingForm.ownScheduleHelp"
+          weekdays={ownOpenWeekdays}
+          setWeekdays={setOwnOpenWeekdays}
+        />
       )}
       {collectionTags.length > 0 && (
         <Select

@@ -1379,6 +1379,9 @@
     "malformedDate": "Enter a date as DD/MM/YYYY."
   },
   "thingForm": {
+    "ownHoursLabel": "This machine's hours",
+    "ownDaysLabel": "This machine's days",
+    "ownScheduleHelp": "Leave it blank to follow the shed's hours.",
     "priceStall": "Price (optional)",
     "priceStallHelp": "No price, it's a gift.",
     "priceLibrary": "Rental price (optional)",

@@ -498,3 +498,22 @@ export const reservationMaxDays = (thing) => Math.max(1, thing?.reservation_max_
 /** How far ahead a reservation may be booked, in days: the collection's own limit,
  *  not the fixed 90 the rental picker uses. */
 export const reservationHorizonDays = (thing) => thing?.reservation_horizon_days || 90;
+
+/** The example the opening-hours notices show (Availability, and a thing's own hours). */
+export const OPENING_HOURS_EXAMPLE =
+  '{"0": [["10:00","14:00"],["16:00","20:00"]], "1": [["12:00","16:00"]]}';
+
+/**
+ * What a thing's form sends of its own schedule: nothing when the box is not on screen
+ * (`unit` null), else `own_opening_hours` (HOUR) or `own_open_weekdays` (DAY), `null`
+ * when blank, which is "follows the shed's".
+ */
+export function ownScheduleBody(unit, openingHours, openWeekdays) {
+  if (unit === 'HOUR') {
+    return { own_opening_hours: hasOpeningHours(openingHours) ? openingHours : null };
+  }
+  if (unit === 'DAY') {
+    return { own_open_weekdays: openWeekdays.length ? openWeekdays : null };
+  }
+  return {};
+}

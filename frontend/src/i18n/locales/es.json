@@ -1379,6 +1379,9 @@
     "malformedDate": "Escribe una fecha como DD/MM/AAAA."
   },
   "thingForm": {
+    "ownHoursLabel": "Horario de esta máquina",
+    "ownDaysLabel": "Días de esta máquina",
+    "ownScheduleHelp": "Déjalo en blanco para que siga el horario del taller.",
     "priceStall": "Precio (opcional)",
     "priceStallHelp": "Sin precio, es un regalo.",
     "priceLibrary": "Precio del alquiler (opcional)",

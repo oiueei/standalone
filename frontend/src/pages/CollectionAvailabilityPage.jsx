@@ -22,6 +22,7 @@ import {
   durationLabel,
   closedDatesToDisplay,
   hasOpeningHours,
+  OPENING_HOURS_EXAMPLE,
 } from '../utils/rental';
 import hdsLang from '../utils/hdsLang';
 
@@ -31,8 +32,6 @@ const REQUEST_INFO_EXAMPLE =
   '{"es": "La recogida es solo los martes.", "ca": "La recollida és només els dimarts."}';
 const POLICY_EXAMPLE =
   '{"es": "Se devuelve al comprobar que se entrega correctamente", "ca": "Es retorna en comprovar que es lliura correctament"}';
-const OPENING_HOURS_EXAMPLE =
-  '{"0": [["10:00","14:00"],["16:00","20:00"]], "1": [["12:00","16:00"]]}';
 
 /**
  * When the collection can be asked for: the note on the request page, the closed
