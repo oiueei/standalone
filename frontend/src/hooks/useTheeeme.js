@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { linkColorToken } from '../utils/linkColor';
+import { chipColors, linkColorToken } from '../utils/linkColor';
 import { useDeclaredCollectionTheeeme } from './useCollectionTheeeme';
 
 /**
@@ -30,6 +30,10 @@ import { useDeclaredCollectionTheeeme } from './useCollectionTheeeme';
  * - `tableTheme`: the `theme` of an HDS `Table` (header fill `color_03`, header text `color_05`).
  * - `toggleTheme`: the `theme` of an HDS `ToggleButton` (`--toggle-button-color` is `color_01`);
  *   `undefined` without one. `test/themedToggles.test.js` sweeps for every toggle that omits it.
+ * - `chipTheme`: the CSS variables of the filter chips (`.tag-chip`, read by `App.css`):
+ *   pressed `color_01` with `color_06` text, unpressed `color_01`'s light shade with the
+ *   text `chipColors` judges readable; `undefined` without `color_01` (the stylesheet's
+ *   `bus` defaults stand).
  * - `uploadStyle`: the `--upload-*` CSS vars for the ImageUpload/GalleryUpload wrapper.
  */
 
@@ -144,6 +148,16 @@ export default function useTheeeme() {
     const toggleTheme = tc.color_01
       ? { '--toggle-button-color': `var(--color-${tc.color_01})` }
       : undefined;
+    // The filter chips above a collection's things.
+    const chip = chipColors(tc);
+    const chipTheme = chip
+      ? {
+          '--chip-pressed-bg': `var(--color-${tc.color_01})`,
+          '--chip-pressed-color': primaryColor,
+          '--chip-bg': chip.background,
+          '--chip-color': chip.text,
+        }
+      : undefined;
     // The colour of the text links in the page's content (`App.css` reads it).
     const linkToken = linkColorToken(tc);
     return {
@@ -154,6 +168,7 @@ export default function useTheeeme() {
       uploadStyle,
       tableTheme,
       toggleTheme,
+      chipTheme,
       linkToken,
     };
   }, [colorsKey, koro]);
