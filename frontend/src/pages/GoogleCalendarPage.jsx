@@ -17,12 +17,16 @@ import { formatDate, formatDateTime } from '../utils/rental';
 
 const ERRORS = ['state', 'denied', 'google'];
 
+// The connection is each curator's own, so any of them may open the page.
+const everyCurator = (collection) => !!collection?.is_curator;
+
 /**
  * A curator's own Google Calendar for this collection: connect it, see when it last
  * synced, sync now, disconnect. Every curator has their own link and reads only theirs
- * (`GET /collections/{code}/google-calendar/`). Reading and access are
- * `useCollectionForm`'s, like the settings pages: whoever cannot edit the collection
- * goes back to it. A deployment with no Google client has no such page.
+ * (`GET /collections/{code}/google-calendar/`). Reading is `useCollectionForm`'s, like
+ * the settings pages, but not its rule of access: the connection is each person's, not a
+ * setting of the group, so **every curator** comes in (in a network the dinamizadores
+ * too, not only the founder); anyone else goes back to the collection. A deployment with no Google client has no such page.
  *
  * Connecting leaves the app for Google's consent page (`POST …/connect/` gives the
  * address); Google sends the curator back here with `?connected=1` or `?error=<code>`,
@@ -34,7 +38,9 @@ export default function GoogleCalendarPage() {
   const { code } = useParams();
   const [searchParams] = useSearchParams();
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
-  const { loading, loaded, collection, refusal, base } = useCollectionForm(code);
+  const { loading, loaded, collection, refusal, base } = useCollectionForm(code, {
+    mayOpen: everyCurator,
+  });
   const [link, setLink] = useState(null);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState(() => {

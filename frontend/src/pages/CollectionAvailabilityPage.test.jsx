@@ -951,3 +951,24 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
     expect(patchBody()).not.toHaveProperty('lending_asks_terms');
   });
 });
+
+/**
+ * The settings of a network are its founder's: a dinamizador (a co-curator) is sent
+ * back to the collection. `useCollectionForm` keeps that rule by default; only a page
+ * that is each curator's own (Google Calendar) asks it for another.
+ */
+test('a co-curator of a network is sent back to the collection', async () => {
+  mockApi({ collection: { ...LIBRARY, mode: 'NETWORK', owner: 'FOUN01' } });
+  localStorage.setItem('userCode', 'ABC123');
+  render(
+    <MemoryRouter initialEntries={['/library/COL001/settings/availability']}>
+      <Routes>
+        <Route path="/:kind/:code/settings/availability" element={<CollectionAvailabilityPage />} />
+        <Route path="/:kind/:code" element={<div data-testid="the-collection" />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  expect(await screen.findByTestId('the-collection')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { level: 1, name: 'Availability' })).toBeNull();
+});

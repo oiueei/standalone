@@ -223,3 +223,33 @@ test('a deployment with no Google client has no such page', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: en.notFound.title })).toBeVisible();
   expect(calls(/\/google-calendar\/$/, 'GET')).toHaveLength(0);
 });
+
+/**
+ * The connection is each curator's own, not a setting of the group: in a network every
+ * dinamizador opens the page, not only the founder (the settings pages' rule), and a
+ * member still does not.
+ */
+describe('GoogleCalendarPage — who comes in', () => {
+  test('a co-curator of a network sees the page', async () => {
+    mockApi({ collection: { ...COLLECTION, mode: 'NETWORK', owner: 'FOUN01' } });
+    await renderPage();
+
+    expect(screen.getByRole('button', { name: GC.connect })).toBeInTheDocument();
+    expect(screen.queryByTestId('navigated')).toBeNull();
+  });
+
+  test('a member is sent back to the collection', async () => {
+    mockApi({ collection: { ...COLLECTION, is_curator: false, is_member: true } });
+    render(
+      <MemoryRouter initialEntries={['/library/COL001/google-calendar']}>
+        <Routes>
+          <Route path="/:kind/:code/google-calendar" element={<GoogleCalendarPage />} />
+          <Route path="*" element={<div data-testid="navigated" />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByTestId('navigated')).toBeInTheDocument();
+    expect(calls(/\/google-calendar\/$/, 'GET')).toHaveLength(0);
+  });
+});
