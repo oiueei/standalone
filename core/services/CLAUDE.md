@@ -434,7 +434,7 @@ A curator downloads their collection's upcoming **date-based** reservations (LEN
 
 **Why `.ics` and not the CSV this was until 2026-09-28.** The CSV shipped `Start Date`/`End Date` as `MM/DD/YYYY` on the documented claim that Google Calendar's importer parses that format "regardless of account locale". That claim was never true: the importer reads dates in the **importing account's own locale**, and it was only ever verified against a US-locale account (2026-09-10). In production, an early adopter's day/month account imported a reservation dated `10/01/2026` (meant as 1 October) as **10 January** — the exact kind of misread a plain string of digits can't defend against. iCalendar's `DTSTART`/`DTEND` are unambiguous (`YYYYMMDD` or `YYYYMMDDTHHMMSSZ`) and carry their own timezone; Google, Apple Calendar and Outlook all import it, and on a phone opening the file is enough — no importer dialog with its own date-format assumption stands between the file and the calendar.
 
-**`event_fields(booking, texts, lang, collection_headline)`** is what one reservation is as an event — `uid`, `summary`, `description`, `location` (plain text), `all_day`, `start` / `end` (dates, the end exclusive, or UTC datetimes for an hourly one) and `cancelled` — and `_event_lines` only writes it as a VEVENT; **`upcoming_bookings(collection, user=None)`** is the selection below. Both are public so that something else can put the same events in a calendar. `test_calendar_event_fields.py` holds the file to the bytes it had before the split.
+**`event_fields(booking, texts, lang, collection_headline)`** is what one reservation is as an event — `uid`, `summary`, `description`, `location` (plain text), `all_day`, `start` / `end` (dates, the end exclusive, or UTC datetimes for an hourly one) and `cancelled` — and `_event_lines` only writes it as a VEVENT; **`upcoming_bookings(collection, user=None)`** is the selection below. Both are public so that something else can put the same events in a calendar: the Google Calendar sync does. `test_calendar_event_fields.py` holds the file to the bytes it had before the split.
 
 | Function | Returns |
 |---|---|
@@ -460,6 +460,10 @@ A curator downloads their collection's upcoming **date-based** reservations (LEN
 `CALENDAR_TEXTS` (en/es/ca) is an inline catalogue like `export_service.README_TEXTS`, kept in parity by `test_calendar_export_service.py` — it's a file for a machine, not a message, so it stays out of `email_texts/`.
 
 ---
+
+### `google_calendar_service.py` — A curator's Google Calendar
+
+The whole of what OIUEEI says to Google, through `requests` against the documented REST endpoints (no client library): `auth_url(state)` (offline, `prompt=consent`, the one permission `calendar.app.created`), `exchange_code(code)`, `access_token(refresh_token)`, `create_calendar(token, name)` (in `TIME_ZONE`), `calendar_exists`, `put_event(token, calendar_id, event_id, fields)` (insert; a 409 becomes an update), `delete_event` (a 404/410 counts as done) and `revoke`. `GOOGLE_CALENDAR_REDIRECT_URI` is used, unchanged, in both halves of the OAuth exchange. Timeout 10 s. Every failure is a `GoogleCalendarError` with `retryable` (a timeout, a dropped connection, a 429 or a 5xx), `reason` (Google's word: `invalid_grant` is a dead token) and `status`. **`google_calendar_enabled()`** — both `GOOGLE_CALENDAR_CLIENT_ID` and `_SECRET` set — is the feature's switch. `event_id(link_code, booking_code)` is the SHA-1 hex of the two codes, stable, so a second put updates the same event.
 
 ### `membership_service.py` — Ending a Membership
 

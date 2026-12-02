@@ -783,6 +783,15 @@ The name a collection can take as its web address, `/c/<name>`. Optional, no bac
 
 ---
 
+## GoogleCalendarLink, GoogleCalendarEvent
+
+A curator's own Google Calendar connected to one collection (`core/models/google_calendar.py`, migration 0184), and the ledger of what the sync last put there. Only present in a deployment that configured a Google OAuth client; see `google_calendar_service` in `core/services/CLAUDE.md`.
+
+| Model | Fields | Notes |
+|-------|--------|-------|
+| `GoogleCalendarLink` | `code` (6), `collection` FK CASCADE, `user` FK CASCADE (unique together: `one_google_calendar_per_curator`), `refresh_token` (`TextField`, **sealed**), `calendar_id` (255), `connected_at`, `last_synced_at` (null), `status` (`OK` / `BROKEN`) | `keep_refresh_token(token)` seals it (`contact_seal.seal`), `opened_refresh_token()` opens it (`""` when it cannot: `SECRET_KEY` rotated). `BROKEN` once Google refuses the token; the sync skips it until the curator connects again. Deleting the collection or the account deletes it. **Not in the account's data export**: it holds an OAuth token and a calendar id, not something the person wrote or did |
+| `GoogleCalendarEvent` | `code` (6), `link` FK CASCADE, `booking_code` (6, **not a FK**), `fingerprint` (64) | One per `(link, booking_code)` (`one_google_event_per_booking`). Not a FK so the sync can still delete the event of a reservation that is gone. `fingerprint` is the SHA-256 of the event's fields |
+
 ## CalendarExportMark (leaving the schema)
 
 The model and its table are gone: migration `0159_forget_calendar_export_marks` took the model out of the state and emptied the table, and `0162_drop_calendar_export_marks` dropped it a release later.

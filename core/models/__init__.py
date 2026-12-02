@@ -5,6 +5,7 @@ from .collection import Collection
 from .collection_slug import CollectionSlug, CollectionSlugChange, RetiredSlug
 from .event import Event
 from .faq import FAQ
+from .google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 from .invitation_record import InvitationRecord
 from .language import Language
 from .network_point import NetworkPoint
@@ -34,6 +35,8 @@ __all__ = [
     "InAppNotification",
     "Report",
     "InvitationProposal",
+    "GoogleCalendarEvent",
+    "GoogleCalendarLink",
     "InvitationRecord",
     "NetworkPoint",
     "Event",

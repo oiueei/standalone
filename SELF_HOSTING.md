@@ -331,6 +331,28 @@ details still kept unreadable** (they show as empty and nothing breaks); they li
 
 ---
 
+## 8. Google Calendar — your own OAuth client, or none
+
+A curator (the founder or a co-curator) of a library or a shed can connect their own Google
+Calendar to that collection; OIUEEI creates a calendar there and keeps the collection's loans,
+rentals and reservations in it, with exactly what the `.ics` download carries. It asks Google for
+one permission only, `calendar.app.created` (the calendars it created, nothing else).
+
+**Without your own client the feature does not exist**: no menu entry, 404 endpoints, and the
+`sync_google_calendars` command does nothing. To turn it on:
+
+1. In the Google Cloud console, enable the **Google Calendar API** and create an **OAuth client ID**
+   of type *Web application*, with your callback (`https://YOUR-DOMAIN/api/v1/google-calendar/callback/`)
+   as an authorised redirect URI, character for character.
+2. Set `GOOGLE_CALENDAR_CLIENT_ID`, `GOOGLE_CALENDAR_CLIENT_SECRET` and `GOOGLE_CALENDAR_REDIRECT_URI`.
+3. Schedule `python manage.py sync_google_calendars` every 10 minutes (a job of its own, not the
+   daily chain).
+
+Refresh tokens are kept **sealed** (a key derived from `SECRET_KEY`, like the contact details
+above): rotating `SECRET_KEY` breaks every link, and each curator connects again.
+
+---
+
 ## What upstream deliberately does not have
 
 - **No open sign-up.** `POST /auth/join/` creates nothing without a valid share
