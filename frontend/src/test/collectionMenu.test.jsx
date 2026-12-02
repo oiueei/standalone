@@ -30,6 +30,8 @@ import { apiFetch } from '../services/api';
 import downloadBlob from '../utils/downloadBlob';
 import CollectionPage from '../pages/CollectionPage';
 import declarePalette from './declarePalette';
+import { iconOf } from './menuEntryIcon';
+import { IconGoogle } from 'hds-react';
 
 const LEND_THING = {
   code: 'THG001',
@@ -1264,6 +1266,18 @@ describe('the Google Calendar entry of the collection menu', () => {
     const download = within(panel()).getByRole('button', { name: CALENDAR });
     expect(download.nextElementSibling).toBe(link);
     expect(link.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  test('it carries the Google icon, and no other', async () => {
+    const { container: alone } = render(<IconGoogle aria-hidden="true" />);
+    const google = alone.querySelector('svg');
+    renderCollection(LIBRARY);
+    await openMenu();
+
+    const link = entry(en.googleCalendar.menuConnect);
+    const label = iconOf(link, en.googleCalendar.menuConnect);
+    expect(label).toBe(google.getAttribute('aria-label'));
+    expect(link.querySelector('svg').innerHTML).toBe(google.innerHTML);
   });
 
   test('once connected it is just "Google Calendar"', async () => {

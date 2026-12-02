@@ -4,12 +4,12 @@ import { useTranslation } from 'react-i18next';
 import {
   IconBell,
   IconBellCrossed,
-  IconCalendar,
   IconCalendarEvent,
   IconCompany,
   IconDocument,
   IconDocumentGroup,
   IconDownload,
+  IconGoogle,
   IconGraphColumns,
   IconGroup,
   IconPlus,
@@ -216,7 +216,7 @@ export default function CollectionMenu({
               )}
               {hasDateThings && googleCalendar?.enabled && (
                 <Link to={`${base}/google-calendar`} onClick={close}>
-                  <IconCalendar aria-hidden="true" />
+                  <IconGoogle aria-hidden="true" />
                   <span>
                     {googleCalendar.connected
                       ? t('googleCalendar.menuConnected')
