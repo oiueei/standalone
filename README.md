@@ -600,10 +600,9 @@ Every theeeme palette has been verified for WCAG contrast compliance across all 
 
 | Compliance | Theeemes |
 |------------|----------|
-| AAA for all colour roles | Bussi, Kupari, Engel, Hopea, Suomenlinna, Tiili, Vaakuna |
-| AAA for all roles except AA for normal text in koros section | Metro, Spåra |
-| AAA for all roles except AA for normal text in primary button | Kesä, Sumu |
-| AAA for all roles except AA for normal text in koros section and primary button | Kulta |
+| AAA for all colour roles | Bussi, Engel, Hopea, Kupari |
+| AAA for all roles except AA for normal text in koros section | Kesä, Kulta, Sumu, Suomenlinna |
+| AAA for all roles except AA for normal text in primary button | Metro, Spåra, Tiili, Vaakuna |
 
 All theeemes meet AA or higher for every colour combination. No theeeme falls below AA for any role.
 
