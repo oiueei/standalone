@@ -2,8 +2,9 @@
 
 Run every 10 minutes (Heroku Scheduler or cron). Each link in ``OK`` is synced on its
 own (``google_calendar_service.sync_link``): one that fails never stops the others,
-and a link whose token Google refuses turns ``BROKEN`` and is left alone until its
-curator connects again. Without ``GOOGLE_CALENDAR_CLIENT_ID`` and
+a link whose token Google refuses turns ``BROKEN`` and is left alone until its
+curator connects again, and a link of someone who no longer runs the collection is
+revoked and deleted. Without ``GOOGLE_CALENDAR_CLIENT_ID`` and
 ``GOOGLE_CALENDAR_CLIENT_SECRET`` it does nothing, and says so.
 
 Nothing in the booking flow calls Google: this pass compares what there is with what
@@ -28,7 +29,7 @@ class Command(BaseCommand):
             self.stdout.write("Google Calendar is not configured here: nothing to do.")
             return
         links = GoogleCalendarLink.objects.filter(status=GoogleCalendarLink.Status.OK)
-        totals = {"links": 0, "put": 0, "deleted": 0, "broken": 0, "failed": 0}
+        totals = {"links": 0, "put": 0, "deleted": 0, "broken": 0, "dropped": 0, "failed": 0}
         for link in links.select_related("collection", "user"):
             totals["links"] += 1
             try:
@@ -39,11 +40,14 @@ class Command(BaseCommand):
                 continue
             totals["put"] += result["put"]
             totals["deleted"] += result["deleted"]
-            if result["broken"]:
+            if result["dropped"]:
+                totals["dropped"] += 1
+            elif result["broken"]:
                 totals["broken"] += 1
             elif result["error"]:
                 totals["failed"] += 1
         self.stdout.write(
             "Links: {links} · put: {put} · deleted: {deleted} · broken: {broken} · "
+            "dropped (no longer curators): {dropped} · "
             "left for the next pass: {failed}".format(**totals)
         )

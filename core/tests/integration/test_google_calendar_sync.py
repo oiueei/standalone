@@ -94,7 +94,7 @@ class TestAPass:
 
         result = gc.sync_link(link)
 
-        assert result == {"put": 3, "deleted": 0, "broken": False, "error": ""}
+        assert result == {"put": 3, "deleted": 0, "broken": False, "error": "", "dropped": False}
         assert _put_codes(google) == sorted(gc.event_id(link.code, b.code) for b in bookings)
         assert set(link.events.values_list("booking_code", flat=True)) == {b.code for b in bookings}
         link.refresh_from_db()
@@ -222,9 +222,11 @@ class TestTheCommand:
         call_command("sync_google_calendars", stdout=out)
 
         assert good.events.count() == 3
-        assert "Links: 2 · put: 3 · deleted: 0 · broken: 0 · left for the next pass: 1" in (
-            out.getvalue()
+        summary = (
+            "Links: 2 · put: 3 · deleted: 0 · broken: 0 · dropped (no longer curators): 0 · "
+            "left for the next pass: 1"
         )
+        assert summary in out.getvalue()
 
 
 def test_the_ledger_never_holds_two_rows_for_one_reservation(google, three_reservations):
@@ -235,3 +237,77 @@ def test_the_ledger_never_holds_two_rows_for_one_reservation(google, three_reser
     gc.sync_link(link)
 
     assert GoogleCalendarEvent.objects.filter(link=link).count() == 3
+
+
+class TestOnlyWhileTheyRunTheCollection:
+    """A link belongs to someone who runs the collection. Once they no longer do, the
+    next pass sends nothing more to their Google account: it revokes and forgets."""
+
+    @pytest.fixture
+    def co_curated(self, google):
+        shed, room = _shed("GSSHD5")
+        lele = User.objects.create(code="GSLEL5", email="lele5@your-domain.test", name="Lele")
+        shed.invites.add(lele)
+        shed.co_owners.add(lele)
+        _reserve(room, shed.owner, 2, "GSBK50")
+        link = GoogleCalendarLink(collection=shed, user=lele, calendar_id="cal")
+        link.keep_refresh_token("lele-refresh")
+        link.save()
+        GoogleCalendarEvent.objects.create(link=link, booking_code="GSBK50", fingerprint="x")
+        return shed, lele, link
+
+    def test_a_demoted_co_curator_gets_nothing_more_and_the_link_goes(self, google, co_curated):
+        shed, lele, link = co_curated
+        shed.co_owners.remove(lele)
+
+        with mock.patch.object(gc, "revoke") as revoke:
+            result = gc.sync_link(link)
+
+        assert result["dropped"] is True
+        google.token.assert_not_called()
+        google.put.assert_not_called()
+        google.delete.assert_not_called()
+        revoke.assert_called_once_with("lele-refresh")
+        assert not GoogleCalendarLink.objects.filter(pk=link.pk).exists()
+        assert not GoogleCalendarEvent.objects.filter(link_id=link.pk).exists()
+
+    def test_a_refused_revoke_still_forgets_the_link(self, google, co_curated):
+        shed, lele, link = co_curated
+        shed.co_owners.remove(lele)
+
+        with mock.patch.object(
+            gc, "revoke", side_effect=gc.GoogleCalendarError("down", retryable=True)
+        ):
+            result = gc.sync_link(link)
+
+        assert result["dropped"] is True
+        assert not GoogleCalendarLink.objects.filter(pk=link.pk).exists()
+
+    def test_a_co_curator_who_still_runs_it_is_synced(self, google, co_curated):
+        _shed_, _lele, link = co_curated
+
+        with mock.patch.object(gc, "revoke") as revoke:
+            result = gc.sync_link(link)
+
+        assert result["dropped"] is False
+        revoke.assert_not_called()
+        assert google.put.call_count == 1
+
+    def test_the_founder_is_synced(self, google, three_reservations):
+        _shed_, _bookings, link = three_reservations
+
+        with mock.patch.object(gc, "revoke") as revoke:
+            result = gc.sync_link(link)
+
+        assert result == {"put": 3, "deleted": 0, "broken": False, "error": "", "dropped": False}
+        revoke.assert_not_called()
+
+    def test_the_command_counts_the_links_it_dropped(self, google, co_curated):
+        shed, lele, _link = co_curated
+        shed.co_owners.remove(lele)
+        out = StringIO()
+
+        with mock.patch.object(gc, "revoke"):
+            call_command("sync_google_calendars", stdout=out)
+
+        assert "dropped (no longer curators): 1" in out.getvalue()
