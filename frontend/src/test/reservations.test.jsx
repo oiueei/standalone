@@ -1231,3 +1231,85 @@ describe('InboxNotifications — reservation notices render (not the blank broad
     expect(screen.getByText('Lala cancelled a reservation of Sala 2.')).toBeInTheDocument();
   });
 });
+
+/**
+ * A list of one is no choice: an hourly reservation whose length or start has a
+ * single option comes with it checked, still drawn as a radio so the reader sees what
+ * will be booked. With two or more nothing is checked, as before.
+ */
+describe('RequestThingPage — an hourly reservation with a single option', () => {
+  // Four hours exactly. Wednesday has two starts (10:00, 16:00), Thursday and Friday
+  // one each (12:00, 09:00).
+  const FOUR_HOURS = {
+    ...HOURLY_RESERVE_THING,
+    reservation_min_minutes: 240,
+    reservation_max_minutes: 240,
+    opening_hours: {
+      2: [
+        ['10:00', '14:00'],
+        ['16:00', '20:00'],
+      ],
+      3: [['12:00', '16:00']],
+      4: [['09:00', '13:00']],
+    },
+  };
+
+  test('the only length is checked, no start is, and Reserve takes focus to the starts', async () => {
+    setApi({ thing: FOUR_HOURS });
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+    typeHourlyPickup(container, '03/06/2026'); // Wednesday
+
+    expect(await screen.findByRole('radio', { name: '4 hours' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '10:00' })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: '16:00' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
+    expect(await screen.findByText('Please choose a start time')).toBeVisible();
+    expect(screen.getByRole('radio', { name: '10:00' })).toHaveFocus();
+    expect(reservePosts()).toHaveLength(0);
+  });
+
+  test('a day with one start left has both checked, says the slot and books it', async () => {
+    setApi({ thing: FOUR_HOURS });
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+    typeHourlyPickup(container, '04/06/2026'); // Thursday
+
+    expect(await screen.findByRole('radio', { name: '4 hours' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '12:00' })).toBeChecked();
+    expect(
+      await screen.findByText('Reserved on 04/06/2026, from 12:00 to 16:00.')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
+
+    await screen.findByText(/Your reservation is confirmed/);
+    const body = JSON.parse(reservePosts()[0][1].body);
+    expect(body).toMatchObject({ start_time: '12:00', end_time: '16:00' });
+  });
+
+  test('with three lengths none is checked, as before', async () => {
+    setApi({ thing: HOURLY_RESERVE_THING });
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+    typeHourlyPickup(container, '03/06/2026');
+
+    await screen.findByRole('radio', { name: '1 hour' });
+    expect(screen.queryByRole('radio', { checked: true })).toBeNull();
+  });
+
+  test('a new day derives its own only start, never the old one', async () => {
+    setApi({ thing: FOUR_HOURS });
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+    typeHourlyPickup(container, '04/06/2026'); // Thursday: 12:00
+    expect(await screen.findByRole('radio', { name: '12:00' })).toBeChecked();
+    typeHourlyPickup(container, '05/06/2026'); // Friday: 09:00
+
+    expect(await screen.findByRole('radio', { name: '09:00' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: '12:00' })).toBeNull();
+  });
+});

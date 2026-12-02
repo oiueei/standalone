@@ -114,10 +114,17 @@ export default function useThingActions(
   // NB: a pending booking of the viewer's own does NOT disable the button here.
   // That term was SHARE-only (one transfer request per person) and left with it —
   // a date-based thing must stay requestable for a second, non-overlapping range.
-  const buttonDisabled = isPaused || thing?.status === 'TAKEN' || submitting || requested;
-  // Anonymous (loginToAct) buttons only gate on pause/TAKEN — the click routes to
-  // the join page, so submitting/requested don't apply.
-  const loginButtonDisabled = isPaused || thing?.status === 'TAKEN';
+  // A thing with a calendar (LEND/RENT/RESERVE) and no free day within the window
+  // the server walks (`Thing.availability_window`: the shed's horizon, 90 days for
+  // a loan) — the same span the request page's picker offers, so the button would
+  // only lead to a calendar of grey. Strictly `false`: a thing with no calendar
+  // carries `available_today: null`.
+  const noFreeDaySoon = thing?.available_today === false && thing?.next_available == null;
+  const buttonDisabled =
+    isPaused || thing?.status === 'TAKEN' || noFreeDaySoon || submitting || requested;
+  // Anonymous (loginToAct) buttons only gate on pause/TAKEN/no free day — the click
+  // routes to the join page, so submitting/requested don't apply.
+  const loginButtonDisabled = isPaused || thing?.status === 'TAKEN' || noFreeDaySoon;
   const buttonLabel = submitting
     ? t('common.sending')
     : isMine
@@ -126,7 +133,9 @@ export default function useThingActions(
         ? t('thingCard.notAvailable')
         : isPaused
           ? t('thingCard.paused')
-          : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') });
+          : noFreeDaySoon
+            ? t('thingCard.notAvailable')
+            : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') });
 
   return {
     ...booking,

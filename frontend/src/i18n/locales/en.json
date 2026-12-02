@@ -207,7 +207,9 @@
     "collectionNotificationsDefault": "Notifications — OIUEEI",
     "collectionAvailability": "Availability of {{headline}} — OIUEEI",
     "collectionAvailabilityDefault": "Availability — OIUEEI",
-    "organisation": "My organisation — OIUEEI"
+    "organisation": "My organisation — OIUEEI",
+    "googleCalendar": "Google Calendar of {{headline}} — OIUEEI",
+    "googleCalendarDefault": "Google Calendar — OIUEEI"
   },
   "login": {
     "title": "OIUEEI",
@@ -1117,6 +1119,7 @@
     "maxActiveLabel": "Maximum active reservations per member",
     "maxActiveHelper": "From 1 to 50. Default 10 — how many of a member's own reservations in this collection may be active at once.",
     "asksPhoneFull": "Ask for a contact phone when booking (optional)",
+    "thingsOwnScheduleFull": "Each machine or space can have its own days and hours. You set them when you add or edit it; left blank, it follows the shed's.",
     "phoneLabel": "Could you leave us a contact phone number? It's in case something unexpected happens with what you've booked or with the booking. We'll delete it the day after the booking.",
     "phoneInvalid": "Enter a phone number: digits, spaces and + ( ) . -, at least 6 digits.",
     "unitLabel": "How is it booked?",
@@ -1298,6 +1301,7 @@
     "priced_things_remain": "Some things in this group have a price. Take it off them, or remove them, before turning off prices for members.",
     "opening_hours_required": "To book by the hour, add at least one time range to “Weekly opening hours”.",
     "units_below_booked": "There are bookings that need at least {{min}} at the same time.",
+    "schedule_only_in_sheds": "Only a machine or a space in a shed can have its own schedule.",
     "donations_info_required": "Write the instructions, or turn donations off.",
     "rental_length_not_allowed": "This collection only allows periods of {{allowed}} days.",
     "rental_pickup_weekday": "Pickup isn't possible on that day of the week.",
@@ -1377,6 +1381,9 @@
     "malformedDate": "Enter a date as DD/MM/YYYY."
   },
   "thingForm": {
+    "ownHoursLabel": "This machine's hours",
+    "ownDaysLabel": "This machine's days",
+    "ownScheduleHelp": "Leave it blank to follow the shed's hours.",
     "priceStall": "Price (optional)",
     "priceStallHelp": "No price, it's a gift.",
     "priceLibrary": "Rental price (optional)",
@@ -1405,6 +1412,37 @@
         "limit": "The name has been changed too many times lately. Try again in a few days.",
         "too_many": "This group already keeps 10 old names. Go back to one of them instead of choosing a new one."
       }
+    }
+  },
+  "googleCalendar": {
+    "menuConnect": "Connect with Google Calendar",
+    "menuConnected": "Google Calendar",
+    "pageTitle": "Google Calendar",
+    "whatGoes": "Every loan, rental and reservation of this group appears in a calendar of its own in your Google account, with what the downloadable calendar (ICS) carries: which thing, when, and the name of whoever asked for it. Cancellations, returns and changes of dates follow.",
+    "ownAccount": "It is your own Google account: OIUEEI creates one calendar there and can reach nothing else in it. The rest of the team does not see it unless you share it from Google.",
+    "delay": "Changes take up to 10 minutes to show up.",
+    "connect": "Connect with Google Calendar",
+    "connecting": "Opening Google…",
+    "reconnect": "Connect again",
+    "connectedNotice": "Connected. Your calendar is filling up.",
+    "connectedSince": "Connected since {{date}}.",
+    "lastSync": "Last synced: {{when}}.",
+    "notSyncedYet": "Not synced yet.",
+    "syncNow": "Sync now",
+    "syncing": "Syncing…",
+    "synced": "Synced.",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect Google Calendar?",
+    "disconnectBody": "OIUEEI stops updating it. The calendar stays in your Google account with what it already holds; you can delete it from Google.",
+    "disconnected": "Disconnected. The calendar stays in Google.",
+    "brokenLabel": "The connection stopped working",
+    "brokenBody": "Google no longer accepts it (access was removed, or it expired), or the calendar was deleted from Google. Connect again to keep it up to date: if the calendar is gone, a new one is created.",
+    "errors": {
+      "state": "That connection could not be finished. Try again from this page.",
+      "denied": "Google was not given access, so nothing was connected.",
+      "google": "Google could not be reached. Try again in a moment.",
+      "sync": "The sync did not finish. It will try again in a few minutes.",
+      "loading": "The state of your Google Calendar could not be read."
     }
   }
 }

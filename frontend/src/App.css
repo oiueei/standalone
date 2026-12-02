@@ -994,8 +994,10 @@ div[class*='Linkbox-module_linkbox'] {
 
 .tag-chip {
   border: 1px solid transparent;
-  background-color: var(--color-bus-light);
-  color: var(--color-bus);
+  /* The palette's colours arrive as variables on the bar (`useTheeeme().chipTheme`);
+     without a palette, the bus pair. */
+  background-color: var(--chip-bg, var(--color-bus-light));
+  color: var(--chip-color, var(--color-bus));
   border-radius: 24px;
   padding: 0 20px;
   /* 48px tall: above the 44px tap target WCAG 2.5.5 asks for. */
@@ -1011,12 +1013,12 @@ div[class*='Linkbox-module_linkbox'] {
 }
 
 .tag-chip:hover {
-  border-color: var(--color-bus);
+  border-color: var(--chip-pressed-bg, var(--color-bus));
 }
 
 .tag-chip[aria-pressed='true'] {
-  background-color: var(--color-bus);
-  color: var(--color-white);
+  background-color: var(--chip-pressed-bg, var(--color-bus));
+  color: var(--chip-pressed-color, var(--color-white));
 }
 
 /* One keyboard-focus ring for the whole app, and it is TWO-TONE on purpose.

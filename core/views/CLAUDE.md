@@ -1270,6 +1270,20 @@ Response: `text/calendar; charset=utf-8` attachment named `{code}-calendar.ics`,
 
 ---
 
+## Google Calendar Views (`core/views/google_calendar.py`)
+
+All four answer **404 while the deployment has no Google client** (`google_calendar_enabled`). The collection ones are for its curators only (`require_collection_curator`, 403 otherwise), and the link is always **the reader's own**.
+
+| Endpoint | What it does |
+|----------|--------------|
+| `GET /api/v1/collections/{code}/google-calendar/` | `{enabled, connected, status, connected_at, last_synced_at}` of the reader's link |
+| `POST …/google-calendar/connect/` | `{url}`: Google's consent page, with a `state` signed by `TimestampSigner` (salt `google-calendar-connect`, 10 minutes) carrying the user, the collection and a nonce |
+| `POST …/google-calendar/sync/` | Syncs the reader's link now (`sync_link`); 6/h per user; the status plus `error` |
+| `DELETE …/google-calendar/` | Revokes the token (a refusal is logged and the link forgotten anyway) and deletes the link and its ledger; 204. The calendar stays in Google |
+| `GET /api/v1/google-calendar/callback/?code&state` | Where Google sends the curator back. `AllowAny`, so a browser with no session is redirected rather than shown a 401: a state that is tampered, expired, not the signed-in person's or of someone who no longer curates the collection redirects to `/{kind}/{code}/google-calendar?error=state` and saves nothing (`/?google_calendar_error=state` when it names no collection); a refusal at Google's end `?error=denied`; a failed exchange or calendar creation `?error=google`. Otherwise it saves the link (token sealed; a reconnection replaces the token and keeps the calendar while Google still has it, or starts a new one and empties the ledger), runs a first sync whose failure does not undo the connection, and redirects to `…/google-calendar?connected=1`. The calendar is named `OIUEEI · <title in the collection's language>` |
+
+Pinned in `test_google_calendar_views.py` (Google mocked).
+
 ## Collection addresses (`config/urls.py`)
 
 **`/c/<name>`** (`^c/(?P<slug>[A-Za-z0-9-]{1,64})(?P<rest>/.*)?$`, `collection_name_page`) is a collection's web address and every page under it. It serves the SPA **without redirecting** — the app resolves the name through `GET /api/v1/collections/by-slug/<name>/` — and is registered ahead of the deployments' routes and the catch-all, so `/c/` is the product's. The visit spends the visitor's share of `ANON_API_RATE` and gets its link card through `spa_index` (see [`link_preview`](../services/CLAUDE.md)); a closed collection and an unknown name are answered with the same bytes.

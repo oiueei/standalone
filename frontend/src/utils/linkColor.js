@@ -57,3 +57,40 @@ export function linkColorToken(tc) {
     contrastRatio(link, page) >= AA_NORMAL;
   return readable ? tc.color_01 : tc.color_04 || null;
 }
+
+/** `hex` mixed with white, `share` (0–1) of it: what CSS's `color-mix(in srgb, …)` gives. */
+export function mixWithWhite(hex, share) {
+  const h = hex.replace('#', '');
+  const channel = (i) => {
+    const c = parseInt(h.slice(i, i + 2), 16);
+    return Math.round(c * share + 255 * (1 - share))
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(2)}${channel(4)}`;
+}
+
+/** How much of `color_01` the app's own palette puts in an unpressed chip's fill. */
+export const APP_CHIP_SHARE = 0.1;
+
+/**
+ * The colours of an unpressed filter chip in a theeeme: the fill is the light shade of
+ * `color_01` (`<token>-light` for an HDS token; for the app's own hexadecimal palette,
+ * which has no shades, `color_01` mixed 10% into white), and the text is `color_01`
+ * where it reaches 4.5:1 on that fill, else `color_04`. Returns
+ * `{ background, text }` as CSS values, or `null` for a theeeme without `color_01`.
+ */
+export function chipColors(tc) {
+  if (!tc?.color_01) return null;
+  const isApp = tc.color_01.startsWith('braaanding-');
+  const background = isApp
+    ? `color-mix(in srgb, var(--color-${tc.color_01}) ${APP_CHIP_SHARE * 100}%, white)`
+    : `var(--color-${tc.color_01}-light)`;
+  const ink = tokenHex(tc.color_01);
+  const fillHex = isApp
+    ? ink && mixWithWhite(ink, APP_CHIP_SHARE)
+    : tokenHex(`${tc.color_01}-light`);
+  const readable = ink && fillHex && contrastRatio(ink, fillHex) >= AA_NORMAL;
+  const textToken = readable || !tc.color_04 ? tc.color_01 : tc.color_04;
+  return { background, text: `var(--color-${textToken})` };
+}

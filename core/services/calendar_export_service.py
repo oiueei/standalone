@@ -185,7 +185,7 @@ def _fmt_utc(moment):
     return moment.strftime("%Y%m%dT%H%M%SZ")
 
 
-def _upcoming_bookings(collection, user=None):
+def upcoming_bookings(collection, user=None):
     """The collection's date-based, not-yet-finished reservations that belong
     in a calendar, oldest start first: every confirmed one, and every
     reservation cancelled after it was confirmed (RESERVE_THING, the only verb
@@ -228,8 +228,16 @@ def _is_cancelled(booking):
     return booking.status == BookingPeriod.Status.CANCELLED
 
 
-def _event_lines(booking, texts, lang, collection_headline, now):
-    """One VEVENT for one reservation."""
+def event_fields(booking, texts, lang, collection_headline):
+    """What one reservation is as a calendar event, apart from how it is written.
+
+    A dict: ``uid``; ``summary``, ``description`` and ``location`` (plain text,
+    unescaped; ``location`` empty when the thing has none); ``all_day``, and
+    ``start`` / ``end`` — dates for an all-day event (``end`` exclusive: the day the
+    thing is free again), UTC datetimes for an hourly one; ``cancelled``. The .ics
+    writes it (``_event_lines``) and so can anything else that puts the same event
+    in a calendar.
+    """
     thing = booking.thing_code
     headline = resolve_localized(thing.headline, lang)
     if booking.quantity > 1:
@@ -251,37 +259,56 @@ def _event_lines(booking, texts, lang, collection_headline, now):
         texts["provenance"].format(collection=resolve_localized(collection_headline, lang))
     )
 
+    all_day = booking.start_time is None or booking.end_time is None
+    if all_day:
+        # iCalendar's all-day end is exclusive — exactly OIUEEI's own `end_date`, the
+        # day the thing is free again (matches `has_overlap` and the availability walk).
+        # A one-week loan picked up Monday the 14th has `end_date` the 21st, blocks the
+        # 14th–20th, and leaves the 21st open. Do NOT "fix" this by subtracting a day.
+        start, end = booking.start_date, booking.end_date
+    else:
+        # An HOUR-unit reservation: both clock times on `start_date`. Never `end_date`,
+        # which for an hourly booking stores `start_date + 1` purely as the day-based
+        # "free again" marker every other consumer reads — using it would push the
+        # event a day late.
+        start = _utc(booking.start_date, booking.start_time)
+        end = _utc(booking.start_date, booking.end_time)
+    return {
+        # Stable across downloads: a calendar that re-imports the file updates this
+        # event in place instead of growing a duplicate.
+        "uid": f"{booking.code}@oiueei",
+        "summary": summary,
+        "description": " — ".join(description),
+        "location": (thing.location or "").strip(),
+        "all_day": all_day,
+        "start": start,
+        "end": end,
+        "cancelled": _is_cancelled(booking),
+    }
+
+
+def _event_lines(booking, texts, lang, collection_headline, now):
+    """One VEVENT for one reservation."""
+    event = event_fields(booking, texts, lang, collection_headline)
     lines = [
         "BEGIN:VEVENT",
-        # Stable across downloads: a calendar that re-imports the file updates
-        # this event in place instead of growing a duplicate.
-        f"UID:{booking.code}@oiueei",
+        f"UID:{event['uid']}",
         f"DTSTAMP:{_fmt_utc(now)}",
         # A cancellation is the event's one revision, so it outranks the
         # confirmed copy a calendar already holds (RFC 5545 §3.8.7.4).
-        f"SEQUENCE:{1 if _is_cancelled(booking) else 0}",
-        f"STATUS:{'CANCELLED' if _is_cancelled(booking) else 'CONFIRMED'}",
+        f"SEQUENCE:{1 if event['cancelled'] else 0}",
+        f"STATUS:{'CANCELLED' if event['cancelled'] else 'CONFIRMED'}",
     ]
-    if booking.start_time is not None and booking.end_time is not None:
-        # An HOUR-unit reservation: a timed event, both clock times on
-        # `start_date`. Never `end_date`, which for an hourly booking stores
-        # `start_date + 1` purely as the day-based "free again" marker every
-        # other consumer reads — using it would push the event a day late.
-        lines.append(f"DTSTART:{_fmt_utc(_utc(booking.start_date, booking.start_time))}")
-        lines.append(f"DTEND:{_fmt_utc(_utc(booking.start_date, booking.end_time))}")
+    if event["all_day"]:
+        lines.append(f"DTSTART;VALUE=DATE:{event['start']:%Y%m%d}")
+        lines.append(f"DTEND;VALUE=DATE:{event['end']:%Y%m%d}")
     else:
-        # A whole-day booking: iCalendar's all-day DTEND is exclusive — exactly
-        # OIUEEI's own `end_date`, the day the thing is free again (matches
-        # `has_overlap` and the availability walk). A one-week loan picked up
-        # Monday the 14th has `end_date` the 21st, blocks the 14th–20th, and
-        # leaves the 21st open. Do NOT "fix" this by subtracting a day.
-        lines.append(f"DTSTART;VALUE=DATE:{booking.start_date:%Y%m%d}")
-        lines.append(f"DTEND;VALUE=DATE:{booking.end_date:%Y%m%d}")
-    lines.append(f"SUMMARY:{_esc(summary)}")
-    lines.append(f"DESCRIPTION:{_esc(' — '.join(description))}")
-    location = (thing.location or "").strip()
-    if location:
-        lines.append(f"LOCATION:{_esc(location)}")
+        lines.append(f"DTSTART:{_fmt_utc(event['start'])}")
+        lines.append(f"DTEND:{_fmt_utc(event['end'])}")
+    lines.append(f"SUMMARY:{_esc(event['summary'])}")
+    lines.append(f"DESCRIPTION:{_esc(event['description'])}")
+    if event["location"]:
+        lines.append(f"LOCATION:{_esc(event['location'])}")
     lines.append("END:VEVENT")
     return lines
 
@@ -326,7 +353,7 @@ def build_calendar_export(collection, user=None):
 
     **``user`` also decides which reservations are in it** in a COMMUNITY
     collection: only those of things they own, none without a ``user`` (see
-    ``_upcoming_bookings``); a PROPRIETARY collection's file holds them all.
+    ``upcoming_bookings``); a PROPRIETARY collection's file holds them all.
 
     The event copy speaks the downloading curator's language, then the group's,
     then the deployment default — the same hierarchy every email follows
@@ -335,7 +362,7 @@ def build_calendar_export(collection, user=None):
     lang = resolve_email_language(user=user, collection=collection)
     texts = CALENDAR_TEXTS.get(lang, CALENDAR_TEXTS["en"])
 
-    bookings = list(_upcoming_bookings(collection, user))
+    bookings = list(upcoming_bookings(collection, user))
     cancelled = sum(1 for booking in bookings if _is_cancelled(booking))
     return (
         _ics_bytes(bookings, texts, lang, collection),

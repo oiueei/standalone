@@ -62,7 +62,7 @@ export default function HourlyReservationFields({
             label={t('reservation.durationLabelHourly')}
             placeholder={t('rental.chooseDurationPlaceholder')}
             options={hourly.durationPickerOptions}
-            value={hourly.duration}
+            value={hourly.chosenDuration}
             onChange={hourly.chooseDuration}
             errorText={
               attempted && hourly.durationMissing ? t('rental.durationRequired') : undefined
@@ -70,7 +70,7 @@ export default function HourlyReservationFields({
           />
         </>
       )}
-      {hourly.duration && hourly.startTimeChoices.length > 0 && (
+      {hourly.chosenDuration && hourly.startTimeChoices.length > 0 && (
         <>
           <div className="spacer-xxxs" />
           <OptionPicker
@@ -109,7 +109,7 @@ export default function HourlyReservationFields({
             })}
           </p>
         )}
-        {hourly.duration && hourly.startTimeChoices.length === 0 && (
+        {hourly.chosenDuration && hourly.startTimeChoices.length === 0 && (
           <>
             <div className="spacer-xxxs" />
             {/* `notificationAriaLabel` distinguishes this landmark from

@@ -64,7 +64,7 @@ export default function ThingsSection({
 }) {
   const { t, i18n } = useTranslation();
   const language = uiLanguage(i18n);
-  const { btnSecondaryStyle } = useTheeeme();
+  const { btnSecondaryStyle, chipTheme } = useTheeeme();
   const L = useLocalized();
   const navigate = useNavigate();
   // The dinamizador of a network the page is filtered by lives in the address
@@ -150,7 +150,7 @@ export default function ThingsSection({
             worth knowing if either one's look changes (found in review,
             2026-09-18). */}
       {visibleThings.length > 0 && collectionTags.length > 0 && (
-        <div className="tag-filter-bar">
+        <div className="tag-filter-bar" style={chipTheme}>
           <button
             type="button"
             className="tag-chip"
@@ -186,7 +186,12 @@ export default function ThingsSection({
           same button twice, so there is no row until there are two — or until the address
           filters by that one, when one button says where you are and the other how to leave. */}
       {visibleThings.length > 0 && showLenderRow && (
-        <div className="tag-filter-bar" role="group" aria-label={t('networkPoint.filterLabel')}>
+        <div
+          className="tag-filter-bar"
+          style={chipTheme}
+          role="group"
+          aria-label={t('networkPoint.filterLabel')}
+        >
           <button
             type="button"
             className="tag-chip"

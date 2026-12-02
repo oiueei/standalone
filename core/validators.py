@@ -8,6 +8,7 @@ Provides secure validation for user inputs including:
 """
 
 import re
+from datetime import datetime
 
 from rest_framework import serializers
 
@@ -314,3 +315,61 @@ RESERVED_COLLECTION_SLUGS = frozenset(
         "demo",
     }
 )
+
+
+_OPENING_HOURS_DAY_KEYS = {"0", "1", "2", "3", "4", "5", "6"}
+_OPENING_HOURS_MAX_BLOCKS_PER_DAY = 4
+
+
+def _parse_hhmm(value):
+    """ "HH:MM" -> `datetime.time`. Raises ValueError on anything else — an
+    out-of-range hour/minute included, since `time()` itself rejects those."""
+    if not isinstance(value, str):
+        raise ValueError("not a string")
+    hour_str, _, minute_str = value.partition(":")
+    if not minute_str:
+        raise ValueError("not HH:MM")
+    return datetime.strptime(f"{int(hour_str):02d}:{int(minute_str):02d}", "%H:%M").time()
+
+
+def validate_opening_hours(value):
+    """Validate + normalise per-weekday opening hours: an HOUR-unit shed's, or one of
+    its things' own (``Thing.opening_hours``).
+
+    ``value`` is ``{"0".."6": [["HH:MM","HH:MM"], ...]}`` — Django's own string
+    form of ``weekday()`` (0=Mon…6=Sun) as the JSON key, each a list of that
+    day's opening blocks. Missing key / empty list = closed that day. Blocks
+    are sorted and must not overlap; each one's start must be strictly before
+    its end. Raises ``ValidationError`` on any other shape.
+    """
+    if not isinstance(value, dict):
+        raise serializers.ValidationError("Opening hours must be a day-keyed object.")
+    cleaned = {}
+    for key, blocks in value.items():
+        if key not in _OPENING_HOURS_DAY_KEYS:
+            raise serializers.ValidationError(f"'{key}' is not a day of the week (use 0-6).")
+        if not isinstance(blocks, list):
+            raise serializers.ValidationError(f"Day {key}: expected a list of time ranges.")
+        if len(blocks) > _OPENING_HOURS_MAX_BLOCKS_PER_DAY:
+            raise serializers.ValidationError(
+                f"Day {key}: at most {_OPENING_HOURS_MAX_BLOCKS_PER_DAY} opening blocks."
+            )
+        parsed = []
+        for block in blocks:
+            if not isinstance(block, (list, tuple)) or len(block) != 2:
+                raise serializers.ValidationError(f"Day {key}: each block is [start, end].")
+            try:
+                start, end = _parse_hhmm(block[0]), _parse_hhmm(block[1])
+            except ValueError:
+                raise serializers.ValidationError(f"Day {key}: times must be HH:MM.")
+            if start >= end:
+                raise serializers.ValidationError(
+                    f"Day {key}: a block's start must be before its end."
+                )
+            parsed.append((start, end))
+        parsed.sort()
+        for (_start, end), (next_start, _end) in zip(parsed, parsed[1:]):
+            if next_start < end:
+                raise serializers.ValidationError(f"Day {key}: opening blocks overlap.")
+        cleaned[key] = [[s.strftime("%H:%M"), e.strftime("%H:%M")] for s, e in parsed]
+    return cleaned

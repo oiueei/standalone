@@ -22,6 +22,7 @@ import {
   durationLabel,
   closedDatesToDisplay,
   hasOpeningHours,
+  OPENING_HOURS_EXAMPLE,
 } from '../utils/rental';
 import hdsLang from '../utils/hdsLang';
 
@@ -31,8 +32,6 @@ const REQUEST_INFO_EXAMPLE =
   '{"es": "La recogida es solo los martes.", "ca": "La recollida és només els dimarts."}';
 const POLICY_EXAMPLE =
   '{"es": "Se devuelve al comprobar que se entrega correctamente", "ca": "Es retorna en comprovar que es lliura correctament"}';
-const OPENING_HOURS_EXAMPLE =
-  '{"0": [["10:00","14:00"],["16:00","20:00"]], "1": [["12:00","16:00"]]}';
 
 /**
  * When the collection can be asked for: the note on the request page, the closed
@@ -61,6 +60,8 @@ export default function CollectionAvailabilityPage() {
   const [reservationHorizonDays, setReservationHorizonDays] = useState(90);
   const [reservationMaxActivePerMember, setReservationMaxActivePerMember] = useState(10);
   const [reservationAsksPhone, setReservationAsksPhone] = useState(false);
+  // A shed may let each machine or space keep its own days or hours, set on the thing.
+  const [thingsOwnSchedule, setThingsOwnSchedule] = useState(false);
   // A library may ask whoever borrows for a full name, address, phone and identity document.
   const [lendingAsksContact, setLendingAsksContact] = useState(false);
   // ... and to accept the library's terms, which are its welcome document: with none there is
@@ -90,6 +91,7 @@ export default function CollectionAvailabilityPage() {
         setReservationHorizonDays(data.reservation_horizon_days ?? 90);
         setReservationMaxActivePerMember(data.reservation_max_active_per_member ?? 10);
         setReservationAsksPhone(!!data.reservation_asks_phone);
+        setThingsOwnSchedule(!!data.things_own_schedule);
         setLendingAsksContact(!!data.lending_asks_contact);
         setLendingAsksTerms(!!data.lending_asks_terms);
         setHasWelcomeDoc(!!data.welcome_doc);
@@ -106,6 +108,19 @@ export default function CollectionAvailabilityPage() {
   );
 
   const isShed = kind === 'SHED';
+  // Right under the shed's own hours (by hour) or days (by day): what a thing may replace.
+  const ownScheduleToggle = (
+    <div style={{ marginTop: 'var(--spacing-s)' }}>
+      <ToggleButton
+        id="availability-things-own-schedule"
+        variant="inline"
+        label={t('reservation.thingsOwnScheduleFull')}
+        checked={thingsOwnSchedule}
+        onChange={(val) => setThingsOwnSchedule(!val)}
+        theme={toggleTheme}
+      />
+    </div>
+  );
   const isLibrary = kind === 'LIBRARY';
   const requestInfoCount = localizedCounter(requestInfo, 512);
   const depositCount = localizedCounter(depositPolicy, 256);
@@ -143,6 +158,7 @@ export default function CollectionAvailabilityPage() {
       body.reservation_horizon_days = reservationHorizonDays;
       body.reservation_max_active_per_member = reservationMaxActivePerMember;
       body.reservation_asks_phone = reservationAsksPhone;
+      body.things_own_schedule = thingsOwnSchedule;
       body.reservation_unit = reservationUnit;
       if (reservationUnit === 'HOUR') {
         body.reservation_min_minutes = reservationMinMinutes;
@@ -340,6 +356,7 @@ export default function CollectionAvailabilityPage() {
                     onChange={setOpeningHours}
                     onValidityChange={reportHoursValidity}
                   />
+                  {ownScheduleToggle}
                   {/* An hourly space with no opening hours is closed every day; it does
                       not block the save on its own (someone may be about to write them). */}
                   {openingHoursValid && !hasOpeningHours(openingHours) && (
@@ -372,6 +389,7 @@ export default function CollectionAvailabilityPage() {
                   weekdays={rentalWeekdays}
                   setWeekdays={setRentalWeekdays}
                 />
+                {ownScheduleToggle}
               </>
             )}
           </>

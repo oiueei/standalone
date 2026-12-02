@@ -412,6 +412,18 @@ MAGIC_LINK_BASE_URL = os.environ.get(
     "MAGIC_LINK_BASE_URL",
     "http://localhost:3000/verify",
 )
+# Google Calendar (a curator connects their own calendar to a collection). Off unless both
+# are set: with either missing the menu entry, the endpoints and the sync command do not
+# exist (core.services.google_calendar_service.google_calendar_enabled).
+GOOGLE_CALENDAR_CLIENT_ID = os.environ.get("GOOGLE_CALENDAR_CLIENT_ID", "")
+GOOGLE_CALENDAR_CLIENT_SECRET = os.environ.get("GOOGLE_CALENDAR_CLIENT_SECRET", "")
+# Where Google sends the curator back. Never built from the request: the Vite proxy
+# rewrites the origin (Django sees localhost:8000) and Google compares the URI character
+# for character with the one registered for the client.
+GOOGLE_CALENDAR_REDIRECT_URI = os.environ.get(
+    "GOOGLE_CALENDAR_REDIRECT_URI",
+    "http://localhost:3000/api/v1/google-calendar/callback/",
+)
 RSVP_BASE_URL = os.environ.get(
     "RSVP_BASE_URL",
     "http://localhost:3000/rsvp",

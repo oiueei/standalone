@@ -3,7 +3,7 @@ import { renderHook } from '@testing-library/react';
 import { describe, test, expect } from 'vitest';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
-import { linkColorToken } from '../utils/linkColor';
+import { chipColors, linkColorToken } from '../utils/linkColor';
 import COLOR_TOKENS from '../utils/colorTokens';
 
 // jsdom can't run axe's colour-contrast rule (it needs real layout/paint), so we
@@ -479,5 +479,32 @@ describe('the header of a table reads on the hero colour', () => {
       expect(src, page).toContain('theme={tableTheme}');
       expect(src, page).not.toContain('--header-background-color');
     }
+  });
+});
+
+// ── The filter chips ───────────────────────────────────────────────────
+// An unpressed chip is `color_01`'s light shade with `color_01` text where that
+// reads at 4.5:1, else `color_04`. Judged with this file's own formula.
+describe('the text of an unpressed filter chip', () => {
+  const tokens = loadTokenHexMap();
+  const tokenOf = (cssValue) => tokenNameFrom(cssValue, 'chip text');
+
+  test.each(THEEEMES)('$name — the chip text meets AA on its light fill', (theeeme) => {
+    const { text, background } = chipColors(theeeme);
+    expect(background).toBe(`var(--color-${theeeme.color_01}-light)`);
+    const ratio = contrastRatio(tokens[tokenOf(text)], tokens[`${theeeme.color_01}-light`]);
+    expect(ratio, `${theeeme.name}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(AA_NORMAL);
+  });
+
+  test('only Bussi keeps color_01 as the text; the other eleven take color_04', () => {
+    const keeps = THEEEMES.filter((t) => chipColors(t).text === `var(--color-${t.color_01})`).map(
+      (t) => t.name
+    );
+    expect(keeps).toEqual(['Bussi']);
+  });
+
+  test('a theeeme without color_01 has no chip colours (the stylesheet decides)', () => {
+    expect(chipColors({})).toBeNull();
+    expect(chipColors(null)).toBeNull();
   });
 });

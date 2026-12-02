@@ -46,6 +46,17 @@ def kind_for_thing_type(thing_type):
     return None
 
 
+def schedule_is_set(value):
+    """Whether a thing's own schedule says anything: opening hours with at least one
+    block on some day, or a non-empty list of weekdays. ``None``, ``{}``, ``[]`` and a
+    schedule whose every day is empty are "follow the shed's"."""
+    if isinstance(value, dict):
+        return any(value.values())
+    if isinstance(value, list):
+        return bool(value)
+    return False
+
+
 def generate_share_token():
     """22-char URL-safe token for public share links. Bearer credential — must be unguessable."""
     return secrets.token_urlsafe(16)
@@ -246,6 +257,11 @@ class Collection(models.Model):
     # keeping both risked the two disagreeing. Default {} = every day closed
     # (an owner switching to HOUR mode must set hours before anyone can book).
     opening_hours = models.JSONField(default=dict, blank=True)
+    # SHED only. Whether each thing may keep its own opening hours (HOUR) or open
+    # weekdays (DAY), which then replace the shed's for that thing (``Thing.opening_hours``
+    # / ``open_weekdays``). Off: what each thing holds is kept but not applied. Carries a
+    # database default for the previous release's dynos, which insert without naming it.
+    things_own_schedule = models.BooleanField(default=False, db_default=False)
     # HOUR unit only. The shortest a single reservation may run, in minutes —
     # also the step every duration/start-time choice is offered in (15 here
     # means 15/30/45/... up to the max, and start times fall every 15 minutes
@@ -680,7 +696,7 @@ class Collection(models.Model):
         slug = self.current_slug()
         return f"/c/{slug}" if slug else self.path()
 
-    def reservation_violation(self, start_date, duration_days, today=None):
+    def reservation_violation(self, start_date, duration_days, today=None, thing=None):
         """Return an error string if a RESERVE booking breaks this collection's
         reservation rules, else ``None``. Mirrors ``rental_violation``'s shape.
 
@@ -717,7 +733,7 @@ class Collection(models.Model):
                 "reservation_beyond_horizon",
                 days=self.reservation_horizon_days,
             )
-        weekdays = self.rental_weekdays or []
+        weekdays = self.open_weekdays_for(thing) or []
         closed = self.closed_date_set()
         for offset in range(duration_days):
             day = start_date + timedelta(days=offset)
@@ -733,13 +749,33 @@ class Collection(models.Model):
                 )
         return None
 
+    def _thing_schedule_applies(self, thing, value):
+        return (
+            thing is not None
+            and self.kind == self.Kind.SHED
+            and self.things_own_schedule
+            and schedule_is_set(value)
+        )
+
+    def opening_hours_for(self, thing=None):
+        """The opening hours that govern ``thing`` here: its own when this shed lets
+        things keep one and it has any, else the shed's. ``None`` = the shed's."""
+        own = getattr(thing, "opening_hours", None)
+        return own if self._thing_schedule_applies(thing, own) else self.opening_hours
+
+    def open_weekdays_for(self, thing=None):
+        """The open weekdays (DAY unit) that govern ``thing`` here, chosen like
+        ``opening_hours_for``. Empty = any day."""
+        own = getattr(thing, "open_weekdays", None)
+        return own if self._thing_schedule_applies(thing, own) else self.rental_weekdays
+
     def is_hourly_reservations(self):
         """True for a reservations collection booked in HOUR slots rather than
         whole DAYs. Meaningless (and unchecked) on a non-reservations collection —
         callers guard with ``is_reservations_collection()`` first."""
         return self.reservation_unit == self.ReservationUnit.HOUR
 
-    def day_opening_blocks(self, day):
+    def day_opening_blocks(self, day, thing=None):
         """The HOUR-unit opening blocks for one date, as a sorted list of
         ``(time, time)`` pairs — e.g. ``[(10:00, 14:00), (16:00, 20:00)]``.
 
@@ -749,7 +785,7 @@ class Collection(models.Model):
         """
         from datetime import time as _time
 
-        raw = (self.opening_hours or {}).get(str(day.weekday()), [])
+        raw = (self.opening_hours_for(thing) or {}).get(str(day.weekday()), [])
         blocks = []
         for pair in raw:
             try:
@@ -760,7 +796,9 @@ class Collection(models.Model):
                 continue
         return sorted(blocks)
 
-    def reservation_hour_violation(self, start_date, start_time, end_time, today=None, now=None):
+    def reservation_hour_violation(
+        self, start_date, start_time, end_time, today=None, now=None, thing=None
+    ):
         """The HOUR-unit twin of ``reservation_violation``: an error string if an
         ``[start_time, end_time)`` reservation on ``start_date`` breaks this
         collection's hourly rules, else ``None``.
@@ -838,7 +876,7 @@ class Collection(models.Model):
             return Refusal("That time has already begun.", "reservation_already_begun")
         if start_date in self.closed_date_set():
             return Refusal("This collection is closed that day.", "reservation_closed_that_day")
-        blocks = self.day_opening_blocks(start_date)
+        blocks = self.day_opening_blocks(start_date, thing)
         if not blocks:
             return Refusal("This collection isn't open that day.", "reservation_not_open_that_day")
         if (start_time, end_time) == (blocks[0][0], blocks[-1][1]):

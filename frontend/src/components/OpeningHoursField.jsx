@@ -75,6 +75,11 @@ export default function OpeningHoursField({
   value = {},
   onChange = noop,
   onValidityChange = noop,
+  // A thing's own hours may be left blank (it follows its shed's), so the field there
+  // has its own label, is not required and says so under it.
+  label,
+  required = true,
+  helperText,
 }) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(() => JSON.stringify(value));
@@ -124,8 +129,9 @@ export default function OpeningHoursField({
     <>
       <TextArea
         id={id}
-        label={t('openingHours.label')}
-        required
+        label={label ?? t('openingHours.label')}
+        required={required}
+        helperText={helperText}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}

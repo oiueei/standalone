@@ -46,6 +46,14 @@ def object_storage_configured(settings):
 
 
 @pytest.fixture(autouse=True)
+def google_calendar_off(settings):
+    """The suite runs as a deployment with no Google OAuth client, CI's case, whatever
+    the developer's own `.env` holds; the Google Calendar tests turn it on themselves."""
+    settings.GOOGLE_CALENDAR_CLIENT_ID = ""
+    settings.GOOGLE_CALENDAR_CLIENT_SECRET = ""
+
+
+@pytest.fixture(autouse=True)
 def anonymous_api_counts_start_at_zero():
     """Every test starts with no anonymous request counted.
 

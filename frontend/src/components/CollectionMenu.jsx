@@ -9,6 +9,7 @@ import {
   IconDocument,
   IconDocumentGroup,
   IconDownload,
+  IconGoogle,
   IconGraphColumns,
   IconGroup,
   IconPlus,
@@ -81,7 +82,10 @@ const PANEL_ID = 'collection-menu-panel';
  * always was); `hasDateThings` and `downloads` (a curator's); `welcomeDocUrl`
  * (the API serves it to curators and members only, so its presence is the whole
  * condition); `digest` (a member's: `useDigestPreference`'s answer, passed only
- * when the group sends a summary).
+ * when the group sends a summary); `googleCalendar` (`{ enabled, connected }`, a curator's:
+ * with the deployment's Google client, an entry to the collection's Google Calendar page
+ * right after the calendar download and on the same condition, worded "Google Calendar"
+ * once the reader connected theirs).
  */
 export default function CollectionMenu({
   code,
@@ -92,6 +96,7 @@ export default function CollectionMenu({
   downloads,
   welcomeDocUrl = '',
   digest = null,
+  googleCalendar = null,
 }) {
   const { t } = useTranslation();
   // The group's own address: by its kind when the page knows it, else the prefix
@@ -208,6 +213,16 @@ export default function CollectionMenu({
                   <IconCalendarEvent aria-hidden="true" />
                   <span>{t('calendarExport.downloadButton')}</span>
                 </button>
+              )}
+              {hasDateThings && googleCalendar?.enabled && (
+                <Link to={`${base}/google-calendar`} onClick={close}>
+                  <IconGoogle aria-hidden="true" />
+                  <span>
+                    {googleCalendar.connected
+                      ? t('googleCalendar.menuConnected')
+                      : t('googleCalendar.menuConnect')}
+                  </span>
+                </Link>
               )}
               <button
                 type="button"

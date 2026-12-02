@@ -6,10 +6,14 @@ from django.db.models import Count, Prefetch
 from django.utils import timezone
 from rest_framework import serializers
 
+from core.exceptions import RefusedField
 from core.models import Collection, NetworkPoint, Thing
 from core.models.booking import DATE_BASED_TYPES, BookingPeriod
+from core.models.collection import schedule_is_set
+from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.theeeme import theeeme_colors
-from core.utils import asset_url, doc_asset_url
+from core.services.google_calendar_service import google_calendar_enabled
+from core.utils import Refusal, asset_url, doc_asset_url
 from core.validators import (
     LOCALIZED_DESCRIPTION_STORAGE,
     LOCALIZED_DESCRIPTION_VISIBLE,
@@ -19,6 +23,7 @@ from core.validators import (
     LocalizedTextField,
     SafeHeadlineField,
     reject_spreadsheet_formula,
+    validate_opening_hours,
 )
 
 # The only two verbs a deposit can mean anything under: you get back what you
@@ -65,6 +70,55 @@ def validate_units_for_type(thing_type, units):
                 )
             }
         )
+
+
+SCHEDULE_FIELDS = ("opening_hours", "open_weekdays")
+
+
+def validate_schedule_for_type(thing_type, attrs):
+    """A thing's own schedule means something for a space in a shed only: on any other
+    type, naming one is refused. Judged from every door that writes it."""
+    for field in SCHEDULE_FIELDS:
+        if attrs.get(field) is not None and thing_type != Thing.Type.RESERVE_THING:
+            raise RefusedField(
+                f"own_{field}",
+                Refusal(
+                    "Only a machine or a space in a shed can have its own schedule.",
+                    "schedule_only_in_sheds",
+                ),
+            )
+
+
+def _own_opening_hours(value):
+    """The thing's own opening hours as stored: validated like a shed's, and ``None``
+    when they say nothing (``{}``, ``null``, every day empty)."""
+    if value is None:
+        return None
+    cleaned = validate_opening_hours(value)
+    return cleaned if schedule_is_set(cleaned) else None
+
+
+class OwnScheduleFields(serializers.Serializer):
+    """``own_opening_hours`` / ``own_open_weekdays``, written to ``Thing.opening_hours`` /
+    ``open_weekdays``. Empty is stored as ``None`` (follows the shed's)."""
+
+    own_opening_hours = serializers.JSONField(
+        source="opening_hours", required=False, allow_null=True
+    )
+    own_open_weekdays = serializers.ListField(
+        source="open_weekdays",
+        child=serializers.IntegerField(min_value=0, max_value=6),
+        max_length=7,
+        required=False,
+        allow_null=True,
+        allow_empty=True,
+    )
+
+    def validate_own_opening_hours(self, value):
+        return _own_opening_hours(value)
+
+    def validate_own_open_weekdays(self, value):
+        return sorted(set(value)) if value else None
 
 
 MAX_PAUSE_DAYS = 365
@@ -447,6 +501,11 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
     collection_is_onboarding = serializers.SerializerMethodField()
     collection_request_info = serializers.SerializerMethodField()
     collection_reservation_asks_phone = serializers.SerializerMethodField()
+    collection_things_own_schedule = serializers.SerializerMethodField()
+    # The thing's own schedule as stored (null = follows the shed's), for the edit form;
+    # ``opening_hours`` / ``rental_weekdays`` are the effective ones.
+    own_opening_hours = serializers.JSONField(source="opening_hours", read_only=True)
+    own_open_weekdays = serializers.JSONField(source="open_weekdays", read_only=True)
     collection_lending_asks_contact = serializers.SerializerMethodField()
     collection_lending_asks_terms = serializers.SerializerMethodField()
     deposit_policy = serializers.SerializerMethodField()
@@ -510,6 +569,9 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "collection_is_onboarding",
             "collection_request_info",
             "collection_reservation_asks_phone",
+            "collection_things_own_schedule",
+            "own_opening_hours",
+            "own_open_weekdays",
             "collection_lending_asks_contact",
             "collection_lending_asks_terms",
             "deposit_policy",
@@ -684,6 +746,13 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         first = self._viewable_collection(obj)
         return bool(first.reservation_asks_phone) if first else False
 
+    def get_collection_things_own_schedule(self, obj):
+        """Whether the shed this reader sees the thing through lets each thing keep its own
+        schedule, so the edit page knows whether to ask for one. Resolved like
+        ``collection_reservation_asks_phone``; false anywhere but a shed."""
+        first = self._viewable_collection(obj)
+        return bool(first and first.kind == Collection.Kind.SHED and first.things_own_schedule)
+
     def get_collection_lending_asks_contact(self, obj):
         """Whether the request page asks the borrower for full contact details: the switch
         of the collection this reader sees the thing through, resolved like
@@ -832,6 +901,15 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "digest_frequency": collection.digest_frequency,
             "is_digest_muted": is_digest_muted,
             "has_date_things": has_date_things,
+            # The Google Calendar entry, a curator's, as on the collection's page.
+            "google_calendar_enabled": google_calendar_enabled(),
+            "google_calendar_connected": bool(
+                is_curator
+                and google_calendar_enabled()
+                and GoogleCalendarLink.objects.filter(
+                    collection=collection, user=request.user
+                ).exists()
+            ),
         }
 
     def get_rental_durations(self, obj):
@@ -845,7 +923,12 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
 
         Reused for RESERVE_THING as "days reservations are allowed"."""
         first = self._viewable_collection(obj)
-        return first.rental_rules_for(obj.owner_id).weekdays if first else []
+        if first is None:
+            return []
+        # A space follows its own open days when its shed lets it keep them.
+        if obj.type == Thing.Type.RESERVE_THING:
+            return list(first.open_weekdays_for(obj) or [])
+        return first.rental_rules_for(obj.owner_id).weekdays
 
     def get_reservation_max_days(self, obj):
         """The longest a RESERVE_THING may be booked for, from its reservations
@@ -890,7 +973,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         if obj.type != Thing.Type.RESERVE_THING:
             return {}
         first = self._viewable_collection(obj)
-        return dict(first.opening_hours) if first else {}
+        return dict(first.opening_hours_for(obj) or {}) if first else {}
 
     def get_reservation_min_minutes(self, obj):
         """HOUR-unit only: the shortest a single reservation may run, in
@@ -931,7 +1014,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         return result
 
 
-class ThingCreateSerializer(serializers.ModelSerializer):
+class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
     """Serializer for creating a thing."""
 
     headline = LocalizedHeadlineField(max_length=64)
@@ -980,6 +1063,8 @@ class ThingCreateSerializer(serializers.ModelSerializer):
             "condition",
             "is_endless",
             "units",
+            "own_opening_hours",
+            "own_open_weekdays",
         ]
 
     def validate(self, attrs):
@@ -988,10 +1073,11 @@ class ThingCreateSerializer(serializers.ModelSerializer):
         if "type" in attrs:
             validate_deposit_for_type(attrs["type"], attrs.get("deposit"))
             validate_units_for_type(attrs["type"], attrs.get("units"))
+            validate_schedule_for_type(attrs["type"], attrs)
         return attrs
 
 
-class ThingUpdateSerializer(serializers.ModelSerializer):
+class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
     """Serializer for updating a thing."""
 
     headline = LocalizedHeadlineField(max_length=64, required=False)
@@ -1045,6 +1131,8 @@ class ThingUpdateSerializer(serializers.ModelSerializer):
             "units",
             "paused_from",
             "paused_until",
+            "own_opening_hours",
+            "own_open_weekdays",
         ]
         read_only_fields = ["status"]
 
@@ -1071,6 +1159,7 @@ class ThingUpdateSerializer(serializers.ModelSerializer):
             validate_units_for_type(
                 attrs.get("type", stored.type if stored else None), attrs["units"]
             )
+        validate_schedule_for_type(attrs.get("type", stored.type if stored else None), attrs)
         return attrs
 
     def validate_tags(self, value):

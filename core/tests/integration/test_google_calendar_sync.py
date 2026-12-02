@@ -1,0 +1,373 @@
+"""Syncing a collection's reservations to a linked Google calendar.
+
+Google itself is replaced by the client's functions mocked: what is checked is what the
+sync decides to send. It sends what is new or changed and nothing else, takes out what
+is gone, writes its ledger event by event so a failure half way repeats nothing, stops
+for good on a refused token, and leaves a slow Google for the next pass.
+"""
+
+import datetime
+from io import StringIO
+from unittest import mock
+
+import pytest
+from django.core.management import call_command
+from django.utils import timezone
+
+from core.models import BookingPeriod, Collection, Thing, User
+from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
+from core.services import google_calendar_service as gc
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def configured(settings):
+    settings.GOOGLE_CALENDAR_CLIENT_ID = "client-id"
+    settings.GOOGLE_CALENDAR_CLIENT_SECRET = "client-secret"
+
+
+@pytest.fixture
+def google():
+    """The client's three calls a pass makes, mocked; ``token`` answers a fresh token."""
+    with (
+        mock.patch.object(gc, "access_token", return_value="access") as token,
+        mock.patch.object(gc, "put_event") as put,
+        mock.patch.object(gc, "delete_event") as delete,
+    ):
+        yield mock.Mock(token=token, put=put, delete=delete)
+
+
+def _shed(code="GSSHD1"):
+    owner = User.objects.create(code=f"O{code[1:]}", email=f"{code}@your-domain.test", name="Lala")
+    shed = Collection.objects.create(
+        code=code,
+        owner=owner,
+        headline="The shed",
+        kind=Collection.Kind.SHED,
+        allowed_thing_types=["RESERVE_THING"],
+    )
+    room = Thing.objects.create(
+        code=f"T{code[1:]}", type=Thing.Type.RESERVE_THING, owner=owner, headline="Room"
+    )
+    shed.things.add(room)
+    return shed, room
+
+
+def _reserve(room, who, days_ahead, code):
+    start = timezone.localdate() + datetime.timedelta(days=days_ahead)
+    return BookingPeriod.objects.create(
+        code=code,
+        thing_code=room,
+        thing_type=room.type,
+        requester_code=who,
+        requester_email=who.email,
+        owner_code=room.owner,
+        start_date=start,
+        end_date=start + datetime.timedelta(days=1),
+        status=BookingPeriod.Status.ACCEPTED,
+    )
+
+
+def _link(shed):
+    link = GoogleCalendarLink(collection=shed, user=shed.owner, calendar_id="cal")
+    link.keep_refresh_token("refresh")
+    link.save()
+    return link
+
+
+@pytest.fixture
+def three_reservations():
+    shed, room = _shed()
+    lele = User.objects.create(code="GSLELE", email="lele@your-domain.test", name="Lele")
+    bookings = [_reserve(room, lele, n + 1, f"GSBK0{n}") for n in range(3)]
+    return shed, bookings, _link(shed)
+
+
+def _put_codes(google):
+    return sorted(call.args[2] for call in google.put.call_args_list)
+
+
+class TestAPass:
+    def test_the_first_pass_puts_every_reservation(self, google, three_reservations):
+        _shed_, bookings, link = three_reservations
+
+        result = gc.sync_link(link)
+
+        assert result == {"put": 3, "deleted": 0, "broken": False, "error": "", "dropped": False}
+        assert _put_codes(google) == sorted(gc.event_id(link.code, b.code) for b in bookings)
+        assert set(link.events.values_list("booking_code", flat=True)) == {b.code for b in bookings}
+        link.refresh_from_db()
+        assert link.last_synced_at is not None
+
+    def test_a_second_pass_with_nothing_changed_sends_nothing(self, google, three_reservations):
+        _shed_, _bookings, link = three_reservations
+        gc.sync_link(link)
+        google.put.reset_mock()
+
+        result = gc.sync_link(link)
+
+        google.put.assert_not_called()
+        google.delete.assert_not_called()
+        assert result["put"] == 0
+
+    def test_a_cancelled_reservation_is_put_again_as_cancelled(self, google, three_reservations):
+        _shed_, bookings, link = three_reservations
+        gc.sync_link(link)
+        google.put.reset_mock()
+        BookingPeriod.objects.filter(pk=bookings[1].pk).update(
+            status=BookingPeriod.Status.CANCELLED
+        )
+
+        gc.sync_link(link)
+
+        assert google.put.call_count == 1
+        _token, _calendar, event_code, fields = google.put.call_args.args
+        assert event_code == gc.event_id(link.code, bookings[1].code)
+        assert fields["cancelled"] is True
+
+    def test_a_reservation_that_disappears_is_deleted(self, google, three_reservations):
+        _shed_, bookings, link = three_reservations
+        gc.sync_link(link)
+        # Erasing the account of whoever reserved takes the reservation with it.
+        User.objects.filter(code="GSLELE").delete()
+
+        result = gc.sync_link(link)
+
+        assert result["deleted"] == 3
+        assert sorted(call.args[2] for call in google.delete.call_args_list) == sorted(
+            gc.event_id(link.code, b.code) for b in bookings
+        )
+        assert not link.events.exists()
+
+    def test_a_reservation_that_ended_stays_in_the_calendar(self, google, three_reservations):
+        _shed_, bookings, link = three_reservations
+        gc.sync_link(link)
+        yesterday = timezone.localdate() - datetime.timedelta(days=1)
+        BookingPeriod.objects.filter(pk=bookings[0].pk).update(
+            start_date=yesterday - datetime.timedelta(days=1), end_date=yesterday
+        )
+
+        gc.sync_link(link)
+
+        google.delete.assert_not_called()
+        assert not link.events.filter(booking_code=bookings[0].code).exists()
+
+
+class TestFailures:
+    def test_a_refused_token_breaks_the_link_and_sends_nothing(self, google, three_reservations):
+        _shed_, _bookings, link = three_reservations
+        google.token.side_effect = gc.GoogleCalendarError(
+            "Google answered 400 invalid_grant", retryable=False, reason="invalid_grant"
+        )
+
+        result = gc.sync_link(link)
+
+        assert result["broken"] is True
+        google.put.assert_not_called()
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.BROKEN
+        assert link.last_synced_at is None
+
+    def test_a_timeout_half_way_keeps_what_was_done_and_the_next_pass_goes_on(
+        self, google, three_reservations
+    ):
+        _shed_, _bookings, link = three_reservations
+        google.put.side_effect = [None, gc.GoogleCalendarError("slow", retryable=True), None]
+
+        first = gc.sync_link(link)
+
+        assert first["put"] == 1 and first["error"] and not first["broken"]
+        assert link.events.count() == 1
+        link.refresh_from_db()
+        assert link.last_synced_at is None
+        assert link.status == GoogleCalendarLink.Status.OK
+
+        google.put.reset_mock()
+        google.put.side_effect = None
+        second = gc.sync_link(link)
+
+        assert second["put"] == 2
+        assert link.events.count() == 3
+
+
+class TestTheCommand:
+    def test_without_the_variables_it_does_nothing_and_says_so(self, google, settings):
+        settings.GOOGLE_CALENDAR_CLIENT_ID = ""
+        out = StringIO()
+
+        call_command("sync_google_calendars", stdout=out)
+
+        assert "not configured" in out.getvalue()
+        google.token.assert_not_called()
+
+    def test_one_failing_link_does_not_stop_the_others(self, google, three_reservations):
+        _shed_, _bookings, good = three_reservations
+        other_shed, other_room = _shed("GSSHD2")
+        _reserve(other_room, other_shed.owner, 2, "GSBK10")
+        bad = _link(other_shed)
+        broken_shed, _room = _shed("GSSHD3")
+        resting = _link(broken_shed)
+        GoogleCalendarLink.objects.filter(pk=resting.pk).update(
+            status=GoogleCalendarLink.Status.BROKEN
+        )
+
+        def put(token, calendar, event_code, fields):
+            if event_code == gc.event_id(bad.code, "GSBK10"):
+                raise RuntimeError("unexpected")
+
+        google.put.side_effect = put
+        out = StringIO()
+
+        call_command("sync_google_calendars", stdout=out)
+
+        assert good.events.count() == 3
+        summary = (
+            "Links: 2 · put: 3 · deleted: 0 · broken: 0 · dropped (no longer curators): 0 · "
+            "left for the next pass: 1"
+        )
+        assert summary in out.getvalue()
+
+
+def test_the_ledger_never_holds_two_rows_for_one_reservation(google, three_reservations):
+    _shed_, bookings, link = three_reservations
+    gc.sync_link(link)
+    BookingPeriod.objects.filter(pk=bookings[0].pk).update(project_note="New note")
+
+    gc.sync_link(link)
+
+    assert GoogleCalendarEvent.objects.filter(link=link).count() == 3
+
+
+class TestOnlyWhileTheyRunTheCollection:
+    """A link belongs to someone who runs the collection. Once they no longer do, the
+    next pass sends nothing more to their Google account: it revokes and forgets."""
+
+    @pytest.fixture
+    def co_curated(self, google):
+        shed, room = _shed("GSSHD5")
+        lele = User.objects.create(code="GSLEL5", email="lele5@your-domain.test", name="Lele")
+        shed.invites.add(lele)
+        shed.co_owners.add(lele)
+        _reserve(room, shed.owner, 2, "GSBK50")
+        link = GoogleCalendarLink(collection=shed, user=lele, calendar_id="cal")
+        link.keep_refresh_token("lele-refresh")
+        link.save()
+        GoogleCalendarEvent.objects.create(link=link, booking_code="GSBK50", fingerprint="x")
+        return shed, lele, link
+
+    def test_a_demoted_co_curator_gets_nothing_more_and_the_link_goes(self, google, co_curated):
+        shed, lele, link = co_curated
+        shed.co_owners.remove(lele)
+
+        with mock.patch.object(gc, "revoke") as revoke:
+            result = gc.sync_link(link)
+
+        assert result["dropped"] is True
+        google.token.assert_not_called()
+        google.put.assert_not_called()
+        google.delete.assert_not_called()
+        revoke.assert_called_once_with("lele-refresh")
+        assert not GoogleCalendarLink.objects.filter(pk=link.pk).exists()
+        assert not GoogleCalendarEvent.objects.filter(link_id=link.pk).exists()
+
+    def test_a_refused_revoke_still_forgets_the_link(self, google, co_curated):
+        shed, lele, link = co_curated
+        shed.co_owners.remove(lele)
+
+        with mock.patch.object(
+            gc, "revoke", side_effect=gc.GoogleCalendarError("down", retryable=True)
+        ):
+            result = gc.sync_link(link)
+
+        assert result["dropped"] is True
+        assert not GoogleCalendarLink.objects.filter(pk=link.pk).exists()
+
+    def test_a_co_curator_who_still_runs_it_is_synced(self, google, co_curated):
+        _shed_, _lele, link = co_curated
+
+        with mock.patch.object(gc, "revoke") as revoke:
+            result = gc.sync_link(link)
+
+        assert result["dropped"] is False
+        revoke.assert_not_called()
+        assert google.put.call_count == 1
+
+    def test_the_founder_is_synced(self, google, three_reservations):
+        _shed_, _bookings, link = three_reservations
+
+        with mock.patch.object(gc, "revoke") as revoke:
+            result = gc.sync_link(link)
+
+        assert result == {"put": 3, "deleted": 0, "broken": False, "error": "", "dropped": False}
+        revoke.assert_not_called()
+
+    def test_the_command_counts_the_links_it_dropped(self, google, co_curated):
+        shed, lele, _link = co_curated
+        shed.co_owners.remove(lele)
+        out = StringIO()
+
+        with mock.patch.object(gc, "revoke"):
+            call_command("sync_google_calendars", stdout=out)
+
+        assert "dropped (no longer curators): 1" in out.getvalue()
+
+
+class TestACalendarDeletedInGoogle:
+    """The person may delete the "OIUEEI · …" calendar from Google. Putting an event
+    there then answers 404 (or 410) on every pass: the link turns BROKEN, so the page
+    offers to connect again, instead of failing quietly forever. A 404 deleting one
+    *event* is that event, already gone, and counts as done."""
+
+    @pytest.mark.parametrize("status", [404, 410])
+    def test_putting_into_a_calendar_that_is_gone_breaks_the_link(
+        self, google, three_reservations, status
+    ):
+        _shed_, _bookings, link = three_reservations
+        google.put.side_effect = gc.GoogleCalendarError(
+            f"Google answered {status}", retryable=False, status=status
+        )
+
+        result = gc.sync_link(link)
+
+        assert result["broken"] is True
+        assert google.put.call_count == 1
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.BROKEN
+        assert link.last_synced_at is None
+
+    def test_a_broken_google_is_not_a_deleted_calendar(self, google, three_reservations):
+        _shed_, _bookings, link = three_reservations
+        google.put.side_effect = gc.GoogleCalendarError(
+            "Google answered 500", retryable=True, status=500
+        )
+
+        first = gc.sync_link(link)
+        google.put.side_effect = None
+        google.put.reset_mock()
+        second = gc.sync_link(link)
+
+        assert first["broken"] is False and first["error"]
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.OK
+        assert second["put"] == 3
+
+    def test_an_event_google_no_longer_has_is_deleted_without_breaking_anything(
+        self, three_reservations
+    ):
+        _shed_, bookings, link = three_reservations
+        GoogleCalendarEvent.objects.create(link=link, booking_code="GONE01", fingerprint="x")
+        gone = mock.Mock(status_code=404, ok=False)
+        gone.json.return_value = {"error": {"status": "NOT_FOUND"}}
+        created = mock.Mock(status_code=200, ok=True)
+        with (
+            mock.patch.object(gc, "access_token", return_value="access"),
+            mock.patch.object(gc.requests, "request") as http,
+        ):
+            http.side_effect = lambda method, url, **kw: gone if method == "DELETE" else created
+            result = gc.sync_link(link)
+
+        assert result == {"put": 3, "deleted": 1, "broken": False, "error": "", "dropped": False}
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.OK
+        assert not link.events.filter(booking_code="GONE01").exists()

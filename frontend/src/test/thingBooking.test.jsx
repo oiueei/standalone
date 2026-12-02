@@ -229,6 +229,69 @@ describe('ThingLinkbox — status and pause gating', () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════
+// No free day within the booking window
+// The server walks the same window the request page's picker offers
+// (`Thing.availability_window`) and answers `available_today: false` with
+// `next_available: null` when nothing is free in it: the button would only lead
+// to a calendar of grey, so it is disabled and says why.
+// ════════════════════════════════════════════════════════════════════════
+describe('the request button with no free day within the window', () => {
+  const fullyBooked = { type: 'RESERVE_THING', available_today: false, next_available: null };
+
+  test('on the card: disabled, "Not available"', () => {
+    renderLinkbox({ thing: makeThing(fullyBooked), userCode: 'GUEST1' });
+    expect(screen.getByRole('button', { name: 'Not available' })).toBeDisabled();
+  });
+
+  test('on the thing page: disabled, "Not available"', async () => {
+    setApi({ thing: makeThing(fullyBooked) });
+    renderThingPage();
+    expect(await screen.findByRole('button', { name: 'Not available' })).toBeDisabled();
+  });
+
+  test.each([
+    ['a first free day ahead', { available_today: false, next_available: '2026-12-20' }],
+    ['free today', { available_today: true, next_available: null }],
+  ])('with %s it stays active', (_label, availability) => {
+    renderLinkbox({
+      thing: makeThing({ type: 'RESERVE_THING', ...availability }),
+      userCode: 'GUEST1',
+    });
+    expect(screen.getByRole('button', { name: 'Reserve' })).toBeEnabled();
+  });
+
+  test('a gift has no calendar (null, not false): the button stays active', () => {
+    renderLinkbox({
+      thing: makeThing({ type: 'GIFT_THING', available_today: null, next_available: null }),
+      userCode: 'GUEST1',
+    });
+    expect(screen.getByRole('button', { name: 'Claim' })).toBeEnabled();
+  });
+
+  test('signed out on a public group: disabled, and pressing it goes nowhere', () => {
+    localStorage.removeItem('userCode');
+    renderLinkbox({ thing: makeThing(fullyBooked), loginToAct: true, collectionCode: 'PUB001' });
+    const btn = screen.getByRole('button', { name: 'Not available' });
+    expect(btn).toBeDisabled();
+    fireEvent.click(btn);
+    expect(screen.queryByTestId('navigated')).toBeNull();
+  });
+
+  test('whoever already asked still sees that they asked', () => {
+    renderLinkbox({
+      thing: makeThing({ ...fullyBooked, my_pending_booking: 'BK9' }),
+      userCode: 'GUEST1',
+    });
+    expect(screen.getByRole('button', { name: 'Waiting for confirmation' })).toBeDisabled();
+  });
+
+  test("the collection's pause still wins and says so", () => {
+    renderLinkbox({ thing: makeThing(fullyBooked), userCode: 'GUEST1', isPaused: true });
+    expect(screen.getByRole('button', { name: 'Paused' })).toBeDisabled();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════
 // ThingLinkbox — owner button matrix
 // ════════════════════════════════════════════════════════════════════════
 describe('ThingLinkbox — owner button matrix', () => {

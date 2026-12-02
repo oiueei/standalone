@@ -12,10 +12,12 @@ from rest_framework import serializers
 from core.exceptions import RefusedField
 from core.models import RSVP, Collection, InvitationProposal, Theeeme, Thing
 from core.models.collection import KIND_THING_TYPES, kind_for_thing_type
+from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.network_point import NetworkPointSerializer
 from core.serializers.theeeme import theeeme_colors
 from core.serializers.thing import ThingComputedFieldsMixin
 from core.services.collection_slugs import SlugRefused, set_slug, slug_refusal
+from core.services.google_calendar_service import google_calendar_enabled
 from core.utils import Refusal, asset_url, doc_asset_url
 from core.validators import (
     LOCALIZED_DESCRIPTION_STORAGE,
@@ -25,6 +27,7 @@ from core.validators import (
     LocalizedHeadlineField,
     LocalizedTextField,
     SafeTextField,
+    validate_opening_hours,
 )
 
 NO_MIXED_KINDS = "A collection holds one kind of thing: stall, library or shed."
@@ -125,6 +128,8 @@ class CollectionSerializer(serializers.ModelSerializer):
     is_digest_muted = serializers.SerializerMethodField()
     pending_proposals = serializers.SerializerMethodField()
     email_note = serializers.SerializerMethodField()
+    google_calendar_enabled = serializers.SerializerMethodField()
+    google_calendar_connected = serializers.SerializerMethodField()
     # The name the collection answers to at ``/c/<name>``, or null. Public like the
     # code: whoever holds the address knows the collection exists.
     slug = serializers.SerializerMethodField()
@@ -168,6 +173,7 @@ class CollectionSerializer(serializers.ModelSerializer):
             "accepts_donations",
             "donations_info",
             "reservation_asks_phone",
+            "things_own_schedule",
             "lending_asks_contact",
             "lending_asks_terms",
             "reservation_unit",
@@ -196,6 +202,8 @@ class CollectionSerializer(serializers.ModelSerializer):
             "points",
             "is_digest_muted",
             "pending_proposals",
+            "google_calendar_enabled",
+            "google_calendar_connected",
         ]
         read_only_fields = [
             "code",
@@ -362,6 +370,20 @@ class CollectionSerializer(serializers.ModelSerializer):
         """
         return obj.email_note if self._requester_is_curator(obj) else ""
 
+    def get_google_calendar_enabled(self, obj):
+        """Whether this deployment offers Google Calendar (its own OAuth client is set):
+        the curators' menu shows its entry only then."""
+        return google_calendar_enabled()
+
+    def get_google_calendar_connected(self, obj):
+        """Whether the reader, a curator, has connected their Google Calendar here (the
+        menu says "Google Calendar" instead of "Connect…"). False for anyone else and
+        when the feature is off, which asks nothing."""
+        request = self.context.get("request")
+        if not (google_calendar_enabled() and self._requester_is_curator(obj)):
+            return False
+        return GoogleCalendarLink.objects.filter(collection=obj, user=request.user).exists()
+
     def get_is_digest_muted(self, obj):
         # Whether *this* viewer has silenced this collection's digest. It goes to the
         # members and the founder, so the answer is theirs to read; a reader who is
@@ -454,6 +476,8 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
     # Sheds only: whether the request page asks for an optional contact phone.
     # A True on any other kind is refused (``_validate_phone_switch``).
     reservation_asks_phone = serializers.BooleanField(required=False)
+    # Sheds only: whether each thing may keep its own schedule. Ignored on any other kind.
+    things_own_schedule = serializers.BooleanField(required=False)
     # Libraries only: whether the request page asks the borrower for full contact details.
     # A True on any other kind is refused (``_validate_lending_contact_switch``).
     lending_asks_contact = serializers.BooleanField(required=False)
@@ -531,6 +555,7 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
             "reservation_horizon_days",
             "reservation_max_active_per_member",
             "reservation_asks_phone",
+            "things_own_schedule",
             "lending_asks_contact",
             "lending_asks_terms",
             "reservation_unit",
@@ -584,6 +609,8 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
         attrs["kind"] = kind
         attrs["allowed_thing_types"] = normalize_allowed_thing_types(kind, mode, listed)
         _validate_phone_switch(kind, attrs.get("reservation_asks_phone", False))
+        if kind != Collection.Kind.SHED:
+            attrs.pop("things_own_schedule", None)
         _validate_lending_contact_switch(kind, attrs.get("lending_asks_contact", False))
         _validate_lending_terms_switch(
             kind, attrs.get("lending_asks_terms", False), attrs.get("welcome_doc", "")
@@ -764,61 +791,8 @@ def _parse_closed_dates(raw):
     return result
 
 
-_OPENING_HOURS_DAY_KEYS = {"0", "1", "2", "3", "4", "5", "6"}
-_OPENING_HOURS_MAX_BLOCKS_PER_DAY = 4
-
-
-def _parse_hhmm(value):
-    """ "HH:MM" -> `datetime.time`. Raises ValueError on anything else — an
-    out-of-range hour/minute included, since `time()` itself rejects those."""
-    if not isinstance(value, str):
-        raise ValueError("not a string")
-    hour_str, _, minute_str = value.partition(":")
-    if not minute_str:
-        raise ValueError("not HH:MM")
-    return datetime.strptime(f"{int(hour_str):02d}:{int(minute_str):02d}", "%H:%M").time()
-
-
-def _validate_opening_hours(value):
-    """Validate + normalise a HOUR-unit collection's per-weekday opening hours.
-
-    ``value`` is ``{"0".."6": [["HH:MM","HH:MM"], ...]}`` — Django's own string
-    form of ``weekday()`` (0=Mon…6=Sun) as the JSON key, each a list of that
-    day's opening blocks. Missing key / empty list = closed that day. Blocks
-    are sorted and must not overlap; each one's start must be strictly before
-    its end. Raises ``ValidationError`` on any other shape.
-    """
-    if not isinstance(value, dict):
-        raise serializers.ValidationError("Opening hours must be a day-keyed object.")
-    cleaned = {}
-    for key, blocks in value.items():
-        if key not in _OPENING_HOURS_DAY_KEYS:
-            raise serializers.ValidationError(f"'{key}' is not a day of the week (use 0-6).")
-        if not isinstance(blocks, list):
-            raise serializers.ValidationError(f"Day {key}: expected a list of time ranges.")
-        if len(blocks) > _OPENING_HOURS_MAX_BLOCKS_PER_DAY:
-            raise serializers.ValidationError(
-                f"Day {key}: at most {_OPENING_HOURS_MAX_BLOCKS_PER_DAY} opening blocks."
-            )
-        parsed = []
-        for block in blocks:
-            if not isinstance(block, (list, tuple)) or len(block) != 2:
-                raise serializers.ValidationError(f"Day {key}: each block is [start, end].")
-            try:
-                start, end = _parse_hhmm(block[0]), _parse_hhmm(block[1])
-            except ValueError:
-                raise serializers.ValidationError(f"Day {key}: times must be HH:MM.")
-            if start >= end:
-                raise serializers.ValidationError(
-                    f"Day {key}: a block's start must be before its end."
-                )
-            parsed.append((start, end))
-        parsed.sort()
-        for (_start, end), (next_start, _end) in zip(parsed, parsed[1:]):
-            if next_start < end:
-                raise serializers.ValidationError(f"Day {key}: opening blocks overlap.")
-        cleaned[key] = [[s.strftime("%H:%M"), e.strftime("%H:%M")] for s, e in parsed]
-    return cleaned
+# Moved to core.validators so a thing's own opening hours are checked by the same rule.
+_validate_opening_hours = validate_opening_hours
 
 
 def _normalize_tags(tags):
@@ -935,6 +909,8 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
     # Sheds only: whether the request page asks for an optional contact phone.
     # A True on any other kind is refused (``_validate_phone_switch``).
     reservation_asks_phone = serializers.BooleanField(required=False)
+    # Sheds only: whether each thing may keep its own schedule. Ignored on any other kind.
+    things_own_schedule = serializers.BooleanField(required=False)
     # Libraries only: whether the request page asks the borrower for full contact details.
     # A True on any other kind is refused (``_validate_lending_contact_switch``).
     lending_asks_contact = serializers.BooleanField(required=False)
@@ -1018,6 +994,7 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
             "accepts_donations",
             "donations_info",
             "reservation_asks_phone",
+            "things_own_schedule",
             "lending_asks_contact",
             "lending_asks_terms",
             "reservation_unit",
@@ -1087,6 +1064,8 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
         kind = instance.kind if instance else Collection.Kind.STALL
         allowed_thing_types = normalize_allowed_thing_types(kind, mode, allowed_thing_types)
         _validate_phone_switch(kind, attrs.get("reservation_asks_phone", False))
+        if kind != Collection.Kind.SHED:
+            attrs.pop("things_own_schedule", None)
         _validate_lending_contact_switch(kind, attrs.get("lending_asks_contact", False))
         if instance is not None:
             _validate_lending_terms_switch(

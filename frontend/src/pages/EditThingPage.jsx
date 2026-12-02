@@ -23,7 +23,7 @@ import useCapabilities, { isOfferable } from '../hooks/useCapabilities';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import { useLocalized, localizedCounter } from '../utils/localized';
 import { collectionPath, collectionThingPath } from '../utils/collectionPath';
-import { displayToIso, isoToDisplay } from '../utils/rental';
+import { displayToIso, isoToDisplay, ownScheduleBody } from '../utils/rental';
 import { membersPriceFromVerbs } from '../utils/collectionKind';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
@@ -59,6 +59,10 @@ export default function EditThingPage() {
   const [condition, setCondition] = useState('');
   const [isEndless, setIsEndless] = useState(false);
   const [units, setUnits] = useState(1);
+  const [scheduleUnit, setScheduleUnit] = useState(null);
+  const [ownOpeningHours, setOwnOpeningHours] = useState({});
+  const [ownOpenWeekdays, setOwnOpenWeekdays] = useState([]);
+  const [ownHoursValid, setOwnHoursValid] = useState(true);
   // The pause: on or off, its two days as the date inputs hold them (DD/MM/YYYY), what
   // the server said about each, and the bookings the manager already receives, which
   // the warning before saving counts.
@@ -110,6 +114,14 @@ export default function EditThingPage() {
           if (data.collection_tags) setCollectionTags(data.collection_tags);
           if (data.is_endless) setIsEndless(true);
           setUnits(data.units || 1);
+          // Its shed lets each thing keep its own schedule: the box shows what it has.
+          setScheduleUnit(
+            data.type === 'RESERVE_THING' && data.collection_things_own_schedule
+              ? data.reservation_unit || 'DAY'
+              : null
+          );
+          setOwnOpeningHours(data.own_opening_hours || {});
+          setOwnOpenWeekdays(data.own_open_weekdays || []);
           // A pause in force comes back with its days; one that has passed comes back empty.
           if (data.paused_from && data.paused_until) {
             setPauseOn(true);
@@ -186,6 +198,10 @@ export default function EditThingPage() {
 
   const handleSubmit = async () => {
     if (!validate()) return;
+    if (scheduleUnit === 'HOUR' && !ownHoursValid) {
+      setToast({ type: 'error', message: t('openingHours.invalidOnSave') });
+      return;
+    }
     setSubmitting(true);
     setToast(null);
     setPauseErrors({});
@@ -219,6 +235,7 @@ export default function EditThingPage() {
     }
     // Only a shed's space and a library's thing have several identical ones.
     if (kindHasUnits(kind)) body.units = clampUnits(units);
+    Object.assign(body, ownScheduleBody(scheduleUnit, ownOpeningHours, ownOpenWeekdays));
     // Only a thing with a calendar can be paused. Off sends both days empty: that is
     // what takes a pause off.
     if (hasCalendar) {
@@ -306,6 +323,12 @@ export default function EditThingPage() {
           thumbnailUrl={thumbnailUrl}
           gallery={gallery}
           setGallery={setGallery}
+          scheduleUnit={scheduleUnit}
+          ownOpeningHours={ownOpeningHours}
+          setOwnOpeningHours={setOwnOpeningHours}
+          ownOpenWeekdays={ownOpenWeekdays}
+          setOwnOpenWeekdays={setOwnOpenWeekdays}
+          onOwnHoursValidityChange={setOwnHoursValid}
         />
         {hasCalendar && (
           <PauseFields

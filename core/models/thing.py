@@ -133,6 +133,14 @@ class Thing(models.Model):
     # touched. ``pause_period`` is the one reading of it.
     paused_from = models.DateField(null=True, blank=True)
     paused_until = models.DateField(null=True, blank=True)
+    # RESERVE_THING in a shed that lets each thing keep its own schedule
+    # (``Collection.things_own_schedule``): the thing's own opening hours (HOUR unit,
+    # the shape of ``Collection.opening_hours``) or open weekdays (DAY unit, 0=Mon…6=Sun,
+    # the shape of ``Collection.rental_weekdays``). NULL = follows the shed's; kept but
+    # not applied while the shed's switch is off. ``Collection.opening_hours_for`` /
+    # ``open_weekdays_for`` are the one reading of them.
+    opening_hours = models.JSONField(null=True, blank=True, default=None)
+    open_weekdays = models.JSONField(null=True, blank=True, default=None)
     deal = models.ManyToManyField(
         "User",
         blank=True,
@@ -381,12 +389,14 @@ class Thing(models.Model):
             blocked = self.served_periods(blocked)
             rc = collection or resolve_reservations_collection(self)
             if rc and rc.is_hourly_reservations():
-                available_today, next_available = compute_hourly_availability(blocked, rc)
+                available_today, next_available = compute_hourly_availability(
+                    blocked, rc, thing=self
+                )
             else:
                 available_today, next_available = compute_availability(
                     blocked,
                     horizon_days=rc.reservation_horizon_days if rc else horizon_days,
-                    allowed_weekdays=rc.rental_weekdays if rc else None,
+                    allowed_weekdays=rc.open_weekdays_for(self) if rc else None,
                     closed_dates=rc.closed_date_set() if rc else None,
                 )
             self._availability_window_cache = {

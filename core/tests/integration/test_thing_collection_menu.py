@@ -163,6 +163,8 @@ class TestWhatItHolds:
             "digest_frequency": group.digest_frequency,
             "is_digest_muted": False,
             "has_date_things": False,
+            "google_calendar_enabled": False,
+            "google_calendar_connected": False,
         }
 
     def test_the_welcome_document_goes_to_both_kinds_of_reader(self, group, thing, member, user):

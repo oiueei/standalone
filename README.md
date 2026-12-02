@@ -331,6 +331,7 @@ python manage.py close_transfers   # close overdue loan transfers
 python manage.py send_reminders    # loan pickup and return reminders (both sides) + reservation arrival reminders (daily)
 python manage.py send_join_summaries  # who joined since the last summary, to each group's curators (daily, before send_digests)
 python manage.py send_digests      # weekly/monthly digest emails (daily)
+python manage.py sync_google_calendars  # every 10 minutes, a job of its own; does nothing without the Google client
 
 # Look at every email in a real mail client — sample data, every builder, one address.
 # It can mail nobody but --to and it leaves the database untouched (see the module
@@ -416,6 +417,8 @@ DATABASE_URL=postgres://user:pass@localhost:5432/oiueei_test pytest -q
 | `OBJECT_STORAGE_ACCESS_KEY` | Uploads | S3 access key, scoped to that bucket alone |
 | `OBJECT_STORAGE_SECRET_KEY` | Uploads | S3 secret key |
 | `MEDIA_PUBLIC_BASE_URL` | Optional | Where files are **read** from. Defaults to the bucket's own URL; set it to put a CDN or a custom domain in front. Uploads are unaffected — a presigned URL is always signed for the bucket, so the Content-Security-Policy allows both hosts and splitting them does not break writing. A wrong value shows up as images that refuse to load |
+| `GOOGLE_CALENDAR_CLIENT_ID` / `GOOGLE_CALENDAR_CLIENT_SECRET` | No | Your own Google OAuth client, for curators to connect their Google Calendar to a collection. **Unset (the default), the feature does not exist**: no menu entry, the endpoints answer 404 and `sync_google_calendars` does nothing. See `SELF_HOSTING.md` § 8 |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | With the two above | Where Google sends the curator back, exactly as registered for the client (default in dev: `http://localhost:3000/api/v1/google-calendar/callback/`). Never built from the request |
 | `CONTACT_EMAIL` | No | Recipient of the `/contact` support form (default: `DEFAULT_FROM_EMAIL` — the operator mails themselves) |
 | `SEED_EMAIL_DOMAIN` | No | Domain of the five demo characters `seed_demo` creates (`lala@…`, `lele@…`…). Default `your-domain.test`: `.test` is a reserved domain, so a notice addressed to a demo character reaches nobody. Set a domain you control to receive those mails; re-run `seed_demo` to apply it (it updates the five accounts in place) |
 | `INVITE_EMAILS_PER_DAY` | No | Cap on invitation **emails** one account may send per day — single, bulk and approved member recommendations combined, whether the owner approves in the app or from the link in their email. **Unset or `0` = no limit**, which is the standalone default: this guards *your* sending domain's reputation, so the number is yours to choose. Ignored when `RATELIMIT_ENABLE` is off. |

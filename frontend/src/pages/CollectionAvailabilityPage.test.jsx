@@ -192,6 +192,7 @@ describe('CollectionAvailabilityPage — a shed by day', () => {
       'reservation_max_active_per_member',
       'reservation_max_days',
       'reservation_unit',
+      'things_own_schedule',
     ]);
   });
 
@@ -237,6 +238,7 @@ describe('CollectionAvailabilityPage — a shed by hour', () => {
       'reservation_max_minutes',
       'reservation_min_minutes',
       'reservation_unit',
+      'things_own_schedule',
     ]);
   });
 
@@ -258,6 +260,7 @@ describe('CollectionAvailabilityPage — a shed by hour', () => {
       reservation_min_minutes: 30,
       reservation_max_minutes: 240,
       opening_hours: HOURS,
+      things_own_schedule: false,
     });
   });
 
@@ -592,6 +595,78 @@ describe('CollectionAvailabilityPage — the fields of a shed', () => {
   });
 });
 
+/**
+ * A shed may let each machine or space keep its own days or hours (set on the thing).
+ * The switch sits right under what a thing may replace: the open weekdays by day, the
+ * opening hours by hour. A library has no such thing.
+ */
+describe('CollectionAvailabilityPage — each machine with its own schedule', () => {
+  const SWITCH = /Each machine or space can have its own days and hours/;
+  const following = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  test('by day, the switch comes right after the open weekdays', async () => {
+    mockApi({ collection: SHED_DAYS });
+    const { container } = renderPage('shed');
+    await loaded();
+
+    const toggle = screen.getByLabelText(SWITCH);
+    const days = container.querySelector('#availability-reservation-weekdays-label');
+    const chipsField = days.closest('.weekday-field');
+    expect(following(chipsField, toggle)).toBe(true);
+    expect(chipsField.nextElementSibling).toContainElement(toggle);
+  });
+
+  test('by hour, the switch comes right after the opening hours', async () => {
+    mockApi({ collection: SHED_HOURS });
+    const { container } = renderPage('shed');
+    await loaded();
+
+    const toggle = screen.getByLabelText(SWITCH);
+    const hours = container.querySelector('#availability-opening-hours');
+    expect(following(hours, toggle)).toBe(true);
+    // Nothing that is a field stands between the hours and the switch.
+    const between = [...document.querySelectorAll('input, textarea, button')].filter(
+      (el) => following(hours, el) && following(el, toggle)
+    );
+    expect(between).toEqual([]);
+  });
+
+  test('a library has no such switch', async () => {
+    mockApi({ collection: LIBRARY });
+    renderPage('library');
+    await loaded();
+
+    expect(screen.queryByLabelText(SWITCH)).toBeNull();
+    await save();
+    expect(patchBody()).not.toHaveProperty('things_own_schedule');
+  });
+
+  test('it loads as saved and the PATCH carries it off and on', async () => {
+    mockApi({ collection: { ...SHED_DAYS, things_own_schedule: true } });
+    renderPage('shed');
+    await loaded();
+    const toggle = () => screen.getByLabelText(SWITCH);
+    expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(toggle());
+    await save();
+    expect(patchBody().things_own_schedule).toBe(false);
+
+    apiFetch.mockClear();
+    fireEvent.click(toggle());
+    await save();
+    expect(patchBody().things_own_schedule).toBe(true);
+  });
+
+  test('has no accessibility violations with the switch on', async () => {
+    mockApi({ collection: { ...SHED_HOURS, things_own_schedule: true } });
+    const { container } = renderPage('shed');
+    await loaded();
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
 describe('CollectionAvailabilityPage — an hourly space with no opening hours', () => {
   const NONE_OPEN = 'With no opening hours, nobody can book: add at least one time range.';
 
@@ -875,4 +950,25 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
 
     expect(patchBody()).not.toHaveProperty('lending_asks_terms');
   });
+});
+
+/**
+ * The settings of a network are its founder's: a dinamizador (a co-curator) is sent
+ * back to the collection. `useCollectionForm` keeps that rule by default; only a page
+ * that is each curator's own (Google Calendar) asks it for another.
+ */
+test('a co-curator of a network is sent back to the collection', async () => {
+  mockApi({ collection: { ...LIBRARY, mode: 'NETWORK', owner: 'FOUN01' } });
+  localStorage.setItem('userCode', 'ABC123');
+  render(
+    <MemoryRouter initialEntries={['/library/COL001/settings/availability']}>
+      <Routes>
+        <Route path="/:kind/:code/settings/availability" element={<CollectionAvailabilityPage />} />
+        <Route path="/:kind/:code" element={<div data-testid="the-collection" />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  expect(await screen.findByTestId('the-collection')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { level: 1, name: 'Availability' })).toBeNull();
 });

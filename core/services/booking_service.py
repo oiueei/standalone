@@ -170,7 +170,7 @@ def compute_availability(
     return (False, None)
 
 
-def _day_has_a_free_hour(day, collection, blocked_periods, *, closed=None, earliest=0):
+def _day_has_a_free_hour(day, collection, blocked_periods, *, closed=None, earliest=0, thing=None):
     """Does ``day`` have at least one free slot — of the collection's own
     ``reservation_min_minutes``, not a fixed hour — within an HOUR-unit
     collection's opening blocks, given the thing's booked periods?
@@ -203,10 +203,13 @@ def _day_has_a_free_hour(day, collection, blocked_periods, *, closed=None, earli
     ``earliest`` (minutes since midnight) skips grid starts before it — for
     today, the current minute, so a gap that has already slipped into the past
     doesn't make a day "available" nobody can book any more.
+
+    ``thing`` is the space being asked about: in a shed that lets each thing keep its
+    own hours, they are its blocks (``Collection.opening_hours_for``).
     """
     if day in (collection.closed_date_set() if closed is None else closed):
         return False
-    blocks = collection.day_opening_blocks(day)
+    blocks = collection.day_opening_blocks(day, thing)
     if not blocks:
         return False
     step = collection.reservation_min_minutes
@@ -246,7 +249,7 @@ def _day_has_a_free_hour(day, collection, blocked_periods, *, closed=None, earli
     return False
 
 
-def compute_hourly_availability(blocked_periods, collection, today=None, now=None):
+def compute_hourly_availability(blocked_periods, collection, today=None, now=None, thing=None):
     """The HOUR-unit twin of ``compute_availability``: same
     ``(available_today, next_available)`` shape, so ``Thing.availability_window``
     treats both units alike, but "available" means *some* opening block that
@@ -272,7 +275,7 @@ def compute_hourly_availability(blocked_periods, collection, today=None, now=Non
     while cursor <= horizon:
         earliest = now_minutes if cursor == today else 0
         if _day_has_a_free_hour(
-            cursor, collection, blocked_periods, closed=closed, earliest=earliest
+            cursor, collection, blocked_periods, closed=closed, earliest=earliest, thing=thing
         ):
             return (cursor == today, cursor)
         cursor += timedelta(days=1)
@@ -1022,7 +1025,7 @@ def request_reservation(
                 "This space is booked by the hour — pick a start and end time.",
                 code="reservation_needs_times",
             )
-        violation = rc.reservation_hour_violation(start_date, start_time, end_time)
+        violation = rc.reservation_hour_violation(start_date, start_time, end_time, thing=thing)
         if violation:
             raise BookingRequestError(violation)
         end_date = start_date + timedelta(days=1)
@@ -1034,7 +1037,7 @@ def request_reservation(
             )
         # reservation_violation covers duration, the every-day-open-weekday rule
         # AND the collection's "how far ahead" horizon — one backstop.
-        violation = rc.reservation_violation(start_date, duration_days)
+        violation = rc.reservation_violation(start_date, duration_days, thing=thing)
         if violation:
             raise BookingRequestError(violation)
         end_date = start_date + timedelta(days=duration_days)
