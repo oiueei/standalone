@@ -44,7 +44,7 @@
     "switchLabel": "Demanar que acceptin les condicions en prestar",
     "needsWelcomeDoc": "Primer puja un document de benvinguda a <0>Notificacions</0>: són les condicions que accepten.",
     "accept": "He llegit i accepto les condicions de préstec",
-    "read": "Llegir-les"
+    "readLink": "Llegeix les condicions de préstec"
   },
   "profileNudge": {
     "label": "Explica'ns una mica de tu",

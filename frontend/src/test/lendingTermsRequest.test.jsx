@@ -89,7 +89,7 @@ const dates = (container) => {
 const box = () =>
   screen.getByRole('checkbox', { name: /I have read and accept the lending terms/ });
 const maybeBox = () => screen.queryByRole('checkbox');
-const link = () => screen.getByRole('link', { name: /Read them/ });
+const link = () => screen.getByRole('link', { name: new RegExp(`^${en.lendingTerms.readLink}`) });
 const borrow = () => screen.getByRole('button', { name: 'Borrow' });
 const posted = () =>
   apiFetch.mock.calls.find(([url, o]) => /\/request\/$/.test(url) && o?.method === 'POST');
@@ -142,7 +142,20 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     expect(link()).toHaveAttribute('target', '_blank');
     expect(link().getAttribute('rel')).toMatch(/noopener/);
     expect(link().getAttribute('rel')).toMatch(/noreferrer/);
-    expect(link()).toHaveAccessibleName(`${en.lendingTerms.read}. ${en.common.opensInNewTab}`);
+    expect(link()).toHaveAccessibleName(`${en.lendingTerms.readLink}. ${en.common.opensInNewTab}`);
+  });
+
+  test('the link sits just above the box, outside its label, and the box is named by its text alone', async () => {
+    setApi(LEND_THING);
+    renderPage(LEND_THING);
+    await pageReady();
+
+    expect(link().closest('label')).toBeNull();
+    expect(box().labels[0]).not.toContainElement(link());
+    expect(box()).toHaveAccessibleName(en.lendingTerms.accept);
+    const follows = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(follows(screen.getByText(en.request.contactShared), link())).toBeTruthy();
+    expect(follows(link(), box())).toBeTruthy();
   });
 
   test('following the link does not tick the box', async () => {

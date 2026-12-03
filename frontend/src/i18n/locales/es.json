@@ -44,7 +44,7 @@
     "switchLabel": "Pedir que acepten las condiciones al prestar",
     "needsWelcomeDoc": "Primero sube un documento de bienvenida en <0>Notificaciones</0>: son las condiciones que aceptan.",
     "accept": "He leído y acepto las condiciones de préstamo",
-    "read": "Leerlas"
+    "readLink": "Lee las condiciones de préstamo"
   },
   "profileNudge": {
     "label": "Cuéntanos un poco de ti",

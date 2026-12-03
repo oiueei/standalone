@@ -44,7 +44,7 @@
     "switchLabel": "Ask borrowers to accept the terms",
     "needsWelcomeDoc": "Upload a welcome document in <0>Notifications</0> first: it is the terms they accept.",
     "accept": "I have read and accept the lending terms",
-    "read": "Read them"
+    "readLink": "Read the lending terms"
   },
   "profileNudge": {
     "label": "Tell us a little about yourself",
