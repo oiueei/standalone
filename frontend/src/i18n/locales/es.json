@@ -37,7 +37,8 @@
     "addressHelp": "Calle, número, piso, código postal y población.",
     "phone": "Teléfono",
     "identityDocument": "Documento de identificación",
-    "identityDocumentHelp": "Documento de identidad, pasaporte u otro documento oficial. Tráelo cuando vengas a recogerlo."
+    "identityDocumentHelp": "Documento de identidad, pasaporte u otro documento oficial. Tráelo cuando vengas a recogerlo.",
+    "fieldRequired": "Rellénalo para pedir prestado a esta biblioteca."
   },
   "lendingTerms": {
     "switchLabel": "Pedir que acepten las condiciones al prestar",

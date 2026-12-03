@@ -37,7 +37,8 @@
     "addressHelp": "Street, number, floor, postcode and town.",
     "phone": "Phone",
     "identityDocument": "Identity document",
-    "identityDocumentHelp": "ID card, passport or another official document. Bring it when you pick the thing up."
+    "identityDocumentHelp": "ID card, passport or another official document. Bring it when you pick the thing up.",
+    "fieldRequired": "Fill this in to borrow from this library."
   },
   "lendingTerms": {
     "switchLabel": "Ask borrowers to accept the terms",

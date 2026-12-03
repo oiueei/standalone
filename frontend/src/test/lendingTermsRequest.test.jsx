@@ -159,28 +159,47 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     expect(box()).toBeChecked();
   });
 
-  test('the button waits for the tick', async () => {
+  test('the button can be pressed with the box unticked', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     dates(container);
 
-    expect(borrow()).toBeDisabled();
-    fireEvent.click(box());
     expect(borrow()).toBeEnabled();
-    fireEvent.click(box());
-    expect(borrow()).toBeDisabled();
   });
 
-  test('when contact details are asked too, the button needs both', async () => {
+  test('pressing it unticked sends nothing, says so on the box and focuses it', async () => {
+    setApi(LEND_THING);
+    const { container } = renderPage(LEND_THING);
+    await pageReady();
+    dates(container);
+
+    fireEvent.click(borrow());
+
+    expect(box()).toHaveAccessibleDescription(en.requestErrors.terms_required);
+    expect(box()).toHaveFocus();
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
+
+    fireEvent.click(box());
+    expect(screen.queryByText(en.requestErrors.terms_required)).toBeNull();
+  });
+
+  test('when contact details are asked too, a press says both and focuses the first detail', async () => {
     const both = { ...LEND_THING, collection_lending_asks_contact: true };
     setApi(both);
     const { container } = renderPage(both);
     await pageReady();
     dates(container);
 
-    fireEvent.click(box());
-    expect(borrow()).toBeDisabled();
+    fireEvent.click(borrow());
+
+    expect(screen.getByLabelText(/^Full name/)).toHaveFocus();
+    expect(screen.getAllByText(en.lendingContact.fieldRequired)).toHaveLength(4);
+    expect(box()).toHaveAccessibleDescription(en.requestErrors.terms_required);
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
+
     for (const [label, value] of [
       [/^Full name/, 'Laura Pérez'],
       [/^Address/, 'C/ Fusteria 12'],
@@ -189,9 +208,12 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     ]) {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
-    expect(borrow()).toBeEnabled();
-    fireEvent.click(box());
-    expect(borrow()).toBeDisabled();
+    fireEvent.click(borrow());
+
+    // The details are all there; the box is what is left, so it gets the focus.
+    expect(box()).toHaveFocus();
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
   });
 
   test('the request says it was accepted, beside the dates and the group', async () => {

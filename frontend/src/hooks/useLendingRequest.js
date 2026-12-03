@@ -4,6 +4,15 @@ import { useTranslation } from 'react-i18next';
 // The details a library may ask a borrower for, in the order the form shows them.
 export const LENDING_FIELDS = ['full_name', 'address', 'phone', 'identity_document'];
 
+// The ids of the fields, which the form gives them and a press that finds one missing focuses.
+export const LENDING_FIELD_IDS = {
+  full_name: 'request-lending-full-name',
+  address: 'request-lending-address',
+  phone: 'request-lending-phone',
+  identity_document: 'request-lending-identity-document',
+};
+export const TERMS_CHECKBOX_ID = 'request-accepts-terms';
+
 const EMPTY = { full_name: '', address: '', phone: '', identity_document: '' };
 const isLoan = (thing) => thing?.type === 'LEND_THING' || thing?.type === 'RENT_THING';
 
@@ -15,6 +24,10 @@ const isLoan = (thing) => thing?.type === 'LEND_THING' || thing?.type === 'RENT_
  * - `asksLendingContact`: a loan or rental of a library that asks for the contact details.
  * - `asksTerms`: a loan or rental of a library that asks for its terms to be accepted and has
  *   a welcome document to link (`termsUrl`).
+ * - `flagMissing({ focus })`: a press with something of this still missing says so on each
+ *   empty field and on the unticked box and, with `focus`, moves the focus to the first of
+ *   them (the details in their order, then the box); `true` when something was missing, so
+ *   nothing is sent.
  * - `bodyFields()`: what the request body carries for them.
  * - `applyRefusal(data)`: paints a 400 about them on their own fields, in the reader's
  *   language; `true` when it did, so the caller shows no toast.
@@ -27,7 +40,6 @@ export default function useLendingRequest(thing) {
   const [termsError, setTermsError] = useState('');
 
   const asksLendingContact = !!thing?.collection_lending_asks_contact && isLoan(thing);
-  const lendingComplete = LENDING_FIELDS.every((field) => lending[field].trim());
   const termsUrl = thing?.collection_menu?.welcome_doc_url;
   const asksTerms = !!thing?.collection_lending_asks_terms && !!termsUrl && isLoan(thing);
 
@@ -39,6 +51,27 @@ export default function useLendingRequest(thing) {
   const setTerms = (checked) => {
     setAcceptsTerms(checked);
     setTermsError('');
+  };
+
+  const flagMissing = ({ focus }) => {
+    const missing = asksLendingContact
+      ? LENDING_FIELDS.filter((field) => !lending[field].trim())
+      : [];
+    const termsMissing = asksTerms && !acceptsTerms;
+    if (!missing.length && !termsMissing) return false;
+    if (missing.length) {
+      const message = t('lendingContact.fieldRequired');
+      setLendingErrors((prev) => ({
+        ...prev,
+        ...Object.fromEntries(missing.map((field) => [field, message])),
+      }));
+    }
+    if (termsMissing) setTermsError(t('requestErrors.terms_required'));
+    if (focus) {
+      const first = missing.length ? LENDING_FIELD_IDS[missing[0]] : TERMS_CHECKBOX_ID;
+      document.getElementById(first)?.focus();
+    }
+    return true;
   };
 
   const bodyFields = () => ({
@@ -89,7 +122,7 @@ export default function useLendingRequest(thing) {
     termsUrl,
     asksLendingContact,
     asksTerms,
-    lendingComplete,
+    flagMissing,
     bodyFields,
     applyRefusal,
   };

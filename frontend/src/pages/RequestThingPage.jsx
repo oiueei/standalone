@@ -132,10 +132,10 @@ export default function RequestThingPage() {
   // Several identical ones to a loan or a rental: the field, and what it asks for.
   const hasQuantity = !!thing && thing.type !== 'RESERVE_THING' && thing.units > 1;
   // A loan or a rental of a library that asks for the borrower's contact details, or for its
-  // terms to be accepted: both are required, so asking is disabled until they are there.
+  // terms to be accepted: both are required, and a press with something missing says which.
   // Gifts, sales and reservations never show them.
   const lendingRequest = useLendingRequest(thing);
-  const { asksLendingContact, asksTerms, lendingComplete, acceptsTerms } = lendingRequest;
+  const { asksLendingContact, asksTerms } = lendingRequest;
   const askedQuantity = hasQuantity
     ? Math.min(thing.units, Math.max(1, Math.round(Number(quantity)) || 1))
     : 1;
@@ -427,10 +427,15 @@ export default function RequestThingPage() {
   const handleSubmit = async () => {
     setAttempted(true);
     const body = buildReservationBody();
+    // The library's details and terms never hold the button back: a press says, on each
+    // field, what is missing. The dates come first on the page, so while one of them is
+    // missing it keeps the focus question to itself.
+    const lendingMissing = lendingRequest.flagMissing({ focus: !!body });
     if (!body) {
       hourly.focusMissingChoice();
       return;
     }
+    if (lendingMissing) return;
 
     setSubmitting(true);
     setToast(null);
@@ -724,22 +729,13 @@ export default function RequestThingPage() {
             </p>
             {asksTerms && (
               <LendingTermsCheckbox
-                checked={acceptsTerms}
+                checked={lendingRequest.acceptsTerms}
                 onChange={lendingRequest.setTerms}
                 errorText={lendingRequest.termsError}
                 termsUrl={lendingRequest.termsUrl}
               />
             )}
-            <Button
-              fullWidth
-              disabled={
-                submitting ||
-                (asksLendingContact && !lendingComplete) ||
-                (asksTerms && !acceptsTerms)
-              }
-              onClick={handleSubmit}
-              style={btnStyle}
-            >
+            <Button fullWidth disabled={submitting} onClick={handleSubmit} style={btnStyle}>
               {submitting
                 ? t('common.sending')
                 : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') })}

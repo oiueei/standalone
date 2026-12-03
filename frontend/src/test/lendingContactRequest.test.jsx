@@ -4,6 +4,7 @@ import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import en from '../i18n/locales/en.json';
 import declarePalette from './declarePalette';
+import { settle } from './settle';
 import { requestPageReady } from './requestPageReady';
 
 expect.extend(toHaveNoViolations);
@@ -156,28 +157,76 @@ describe('RequestThingPage — a library that asks for contact details', () => {
     expect(follows(FIELDS.identity_document(), deposit)).toBeTruthy();
   });
 
-  test('the button waits until all four are there', async () => {
+  test('the button can be pressed with the four empty', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     dates(container);
-    expect(borrow()).toBeDisabled();
-
-    for (const field of Object.keys(DETAILS)) {
-      fireEvent.change(FIELDS[field](), { target: { value: DETAILS[field] } });
-      if (field !== 'identity_document') expect(borrow()).toBeDisabled();
-    }
 
     expect(borrow()).toBeEnabled();
   });
 
+  test('pressing it with some missing sends nothing, says so on each empty one and focuses the first', async () => {
+    setApi(LEND_THING);
+    const { container } = renderPage(LEND_THING);
+    await pageReady();
+    dates(container);
+    fireEvent.change(FIELDS.full_name(), { target: { value: DETAILS.full_name } });
+
+    fireEvent.click(borrow());
+
+    for (const field of ['address', 'phone', 'identity_document']) {
+      expect(FIELDS[field]()).toHaveAccessibleDescription(
+        expect.stringContaining(en.lendingContact.fieldRequired)
+      );
+    }
+    expect(hasError('full_name')).toBe(false);
+    expect(FIELDS.address()).toHaveFocus();
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
+  });
+
   test('a detail of only spaces is still missing', async () => {
     setApi(LEND_THING);
-    renderPage(LEND_THING);
+    const { container } = renderPage(LEND_THING);
     await pageReady();
+    dates(container);
     fill({ ...DETAILS, phone: '   ' });
 
-    expect(borrow()).toBeDisabled();
+    fireEvent.click(borrow());
+
+    expect(hasError('phone')).toBe(true);
+    expect(FIELDS.phone()).toHaveFocus();
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
+  });
+
+  test('filling a field in takes its error away, and the others keep theirs', async () => {
+    setApi(LEND_THING);
+    const { container } = renderPage(LEND_THING);
+    await pageReady();
+    dates(container);
+    fireEvent.click(borrow());
+    expect(hasError('full_name')).toBe(true);
+
+    fireEvent.change(FIELDS.full_name(), { target: { value: DETAILS.full_name } });
+
+    expect(hasError('full_name')).toBe(false);
+    expect(hasError('address')).toBe(true);
+  });
+
+  test('with a date missing too, the dates keep the focus question to themselves', async () => {
+    setApi(LEND_THING);
+    const { container } = renderPage(LEND_THING);
+    await pageReady();
+    typeInto(container, '#request-start-date', '06/06/2026');
+
+    fireEvent.click(borrow());
+
+    expect(hasError('full_name')).toBe(true);
+    expect(FIELDS.full_name()).not.toHaveFocus();
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
   });
 
   test('the request carries the four, trimmed, beside the dates and the group', async () => {

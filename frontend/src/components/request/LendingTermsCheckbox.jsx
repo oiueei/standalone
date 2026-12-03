@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from 'hds-react';
+import { TERMS_CHECKBOX_ID } from '../../hooks/useLendingRequest';
 
 /**
  * The box a library that asks borrowers to accept its terms waits for, with a link to the
@@ -10,7 +11,7 @@ export default function LendingTermsCheckbox({ checked, onChange, errorText, ter
 
   return (
     <Checkbox
-      id="request-accepts-terms"
+      id={TERMS_CHECKBOX_ID}
       required
       checked={checked}
       onChange={(e) => onChange(e.target.checked)}

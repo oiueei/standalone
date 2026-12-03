@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { TextArea, TextInput } from 'hds-react';
+import { LENDING_FIELD_IDS } from '../../hooks/useLendingRequest';
 
 /**
  * The borrower's contact details a library may ask for: an explanation, then the four
@@ -22,7 +23,7 @@ export default function LendingContactFields({ values, errors, onChange }) {
       <p>{t('lendingContact.intro')}</p>
       <div className="form-grid">
         <TextInput
-          id="request-lending-full-name"
+          id={LENDING_FIELD_IDS.full_name}
           autoComplete="name"
           maxLength={128}
           label={t('lendingContact.fullName')}
@@ -30,7 +31,7 @@ export default function LendingContactFields({ values, errors, onChange }) {
           {...fieldProps('full_name')}
         />
         <TextArea
-          id="request-lending-address"
+          id={LENDING_FIELD_IDS.address}
           autoComplete="street-address"
           maxLength={256}
           label={t('lendingContact.address')}
@@ -38,7 +39,7 @@ export default function LendingContactFields({ values, errors, onChange }) {
           {...fieldProps('address')}
         />
         <TextInput
-          id="request-lending-phone"
+          id={LENDING_FIELD_IDS.phone}
           type="tel"
           autoComplete="tel"
           maxLength={32}
@@ -46,7 +47,7 @@ export default function LendingContactFields({ values, errors, onChange }) {
           {...fieldProps('phone')}
         />
         <TextInput
-          id="request-lending-identity-document"
+          id={LENDING_FIELD_IDS.identity_document}
           autoComplete="off"
           maxLength={32}
           label={t('lendingContact.identityDocument')}
