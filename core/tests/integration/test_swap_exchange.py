@@ -104,7 +104,9 @@ class TestTheHandsChange:
             ("TEST02", "HELM01"),
             ("TEST02", "LAMP01"),
         ]
-        to_lili = [m for m in mail.outbox if m.to == [swap["asker"].email]]
+        to_lili = [
+            m for m in mail.outbox if m.to == [swap["asker"].email] and "is yours now" in m.subject
+        ]
         assert len(to_lili) == 1 and "'Bike' is yours now" in to_lili[0].body
         assert RSVP.objects.filter(action="SWAP_REPUBLISH", user_code="LILI01").count() == 1
 

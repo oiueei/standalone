@@ -46,6 +46,7 @@ from core.services.email_service import (
     send_return_due_email,
     send_return_reminder_email,
 )
+from core.services.swap_service import remind_swaps
 from core.services.team import managers_ready_collections
 
 # The team behind each thing, loaded with the bookings: `Thing.managers()` then
@@ -174,6 +175,9 @@ class Command(BaseCommand):
                 for manager in _team_of(booking)
             ]
             total += self._send_each(booking, sends)
+
+        # Swaps that lapse tomorrow: whoever's turn it is, once a turn.
+        total += remind_swaps()
 
         self.stdout.write(self.style.SUCCESS(f"Sent {total} reminder emails"))
 

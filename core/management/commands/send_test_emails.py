@@ -499,6 +499,43 @@ def _(w):
     )
 
 
+def _sample_swap(w):
+    """Lele asks for your folding bike in the swap; you offer his helmet and his lamp."""
+    from core.models import SwapRequest
+
+    bike = w._thing(Thing.Type.SWAP_THING, "Bicicleta plegable", home=w.swap)
+    helmet = Thing.objects.create(type="SWAP_THING", owner=w.member, headline="Casco")
+    lamp = Thing.objects.create(type="SWAP_THING", owner=w.member, headline="Lámpara")
+    w.swap.things.add(helmet, lamp)
+    swap = SwapRequest.objects.create(
+        thing=bike, owner=w.owner, requester=w.member, collection=w.swap
+    )
+    swap.offered.set([helmet, lamp])
+    return swap
+
+
+@sample("swap_asked", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(w.to, _sample_swap(w), "ask", reader_side="OWNER", other_name="Lele")
+
+
+@sample("swap_offer", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(
+        w.to, _sample_swap(w), "offer", reader_side="REQUESTER", other_name="Lala"
+    )
+
+
+@sample("swap_agreed", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(w.to, _sample_swap(w), "accept", reader_side="OWNER", other_name="Lele")
+
+
+@sample("swap_reminder", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(w.to, _sample_swap(w), "remind", reader_side="OWNER", other_name="Lele")
+
+
 @sample("swap_closed", "send_swap_closed_email")
 def _(w):
     es.send_swap_closed_email(w.to, "Bicicleta plegable", w.swap)

@@ -414,6 +414,29 @@ TEXTS = {
     "cede_done_team_intro": "{holder} ha cedido su reserva a {requester}:",
     "cede_done_team_plain": "{holder} ha cedido su reserva de '{thing}' {when} a {requester}.",
     # Trueques
+    "swap_move_ask_subject": "{other} quiere tu '{thing}'",
+    "swap_move_ask_intro": "{other} quiere intercambiar tu '{thing}' por algo suyo.",
+    "swap_move_offer_subject": "Nueva propuesta por '{thing}'",
+    "swap_move_offer_intro": "{other} propone, por '{thing}':",
+    "swap_move_accept_subject": "¡Hecho! El trueque de '{thing}' está acordado",
+    "swap_move_accept_owner_intro": "¡Hecho! Das '{thing}' a {other} y recibes:",
+    "swap_move_accept_requester_intro": "¡Hecho! Recibes '{thing}' de {other} y das:",
+    "swap_move_reject_subject": "{other} ha rechazado el trueque de '{thing}'",
+    "swap_move_reject_intro": "{other} ha rechazado el trueque de '{thing}'.",
+    "swap_move_withdraw_subject": "{other} ha retirado su petición de '{thing}'",
+    "swap_move_withdraw_intro": "{other} ha retirado su petición de '{thing}'.",
+    "swap_move_expire_subject": "El trueque de '{thing}' ha caducado",
+    "swap_move_expire_intro": (
+        "Nadie ha movido ficha en el trueque de '{thing}' con {other} en 7 días, así que "
+        "ha caducado."
+    ),
+    "swap_move_remind_subject": "Te toca en el trueque de '{thing}'",
+    "swap_move_remind_intro": (
+        "Te toca en el trueque de '{thing}' con {other}: caduca mañana si nadie mueve ficha."
+    ),
+    "swap_turn_line": "Te toca: acepta, contrapropón o recházalo.",
+    "swap_meet_line": "Quedad con {other} en dónde y cuándo veros.",
+    "swap_cta": "Ver el trueque",
     "swap_closed_subject": "El trueque de '{thing}' se ha cerrado",
     "swap_closed_intro": (
         "Una de las cosas de tu trueque de '{thing}' ya no está para intercambiar, así que "

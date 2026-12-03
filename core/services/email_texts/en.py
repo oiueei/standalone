@@ -418,6 +418,28 @@ TEXTS = {
     "cede_done_team_intro": "{holder} gave their booking to {requester}:",
     "cede_done_team_plain": "{holder} gave their booking of '{thing}' {when} to {requester}.",
     # Swaps
+    "swap_move_ask_subject": "{other} would like your '{thing}'",
+    "swap_move_ask_intro": "{other} would like to swap your '{thing}' for something of theirs.",
+    "swap_move_offer_subject": "New proposal for '{thing}'",
+    "swap_move_offer_intro": "{other} proposes, for '{thing}':",
+    "swap_move_accept_subject": "Done! The swap for '{thing}' is agreed",
+    "swap_move_accept_owner_intro": "Done! You give '{thing}' to {other} and get:",
+    "swap_move_accept_requester_intro": "Done! You get '{thing}' from {other} and give:",
+    "swap_move_reject_subject": "{other} turned down the swap for '{thing}'",
+    "swap_move_reject_intro": "{other} turned down the swap for '{thing}'.",
+    "swap_move_withdraw_subject": "{other} withdrew their request for '{thing}'",
+    "swap_move_withdraw_intro": "{other} withdrew their request for '{thing}'.",
+    "swap_move_expire_subject": "The swap for '{thing}' has lapsed",
+    "swap_move_expire_intro": (
+        "Nobody moved in the swap for '{thing}' with {other} for 7 days, so it has lapsed."
+    ),
+    "swap_move_remind_subject": "It's your turn in the swap for '{thing}'",
+    "swap_move_remind_intro": (
+        "It's your turn in the swap for '{thing}' with {other}: it lapses tomorrow if nobody moves."
+    ),
+    "swap_turn_line": "It's your turn: accept, counter or turn it down.",
+    "swap_meet_line": "Agree with {other} where and when to meet.",
+    "swap_cta": "See the swap",
     "swap_closed_subject": "The swap for '{thing}' is closed",
     "swap_closed_intro": (
         "One of the things in your swap for '{thing}' is no longer there to swap, so the "

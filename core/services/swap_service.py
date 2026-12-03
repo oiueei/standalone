@@ -6,6 +6,8 @@ never both count: the second finds the turn gone. A refusal is a ``SwapError`` c
 its HTTP status and code, which the views answer with.
 """
 
+from datetime import timedelta
+
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -99,6 +101,7 @@ def request_swap(thing, requester, note=""):
         )
         _record(swap, SwapRequest.Turn.REQUESTER, "ask")
         swap.save()
+    notify(swap, "ask", SwapRequest.Turn.REQUESTER)
     return swap
 
 
@@ -144,6 +147,7 @@ def offer(swap, user, thing_codes):
         locked.moved_at = timezone.now()
         locked.reminded_at = None
         locked.save(update_fields=["turn", "history", "moved_at", "reminded_at"])
+    notify(locked, "offer", side)
     return locked
 
 
@@ -198,6 +202,7 @@ def accept(swap, user):
                 if p.code not in (locked.owner_id, locked.requester_id)
             ],
         )
+    notify(locked, "accept", side)
     _offer_to_put_back(asked, locked.requester, locked.collection)
     for thing in given:
         _offer_to_put_back(thing, locked.owner, locked.collection)
@@ -208,7 +213,9 @@ def reject(swap, user):
     """Turn it down (whoever's turn it is): REJECTED."""
     with transaction.atomic():
         locked, side = _locked_turn(swap, user)
-        return _settle(locked, side, "reject", SwapRequest.Status.REJECTED)
+        _settle(locked, side, "reject", SwapRequest.Status.REJECTED)
+    notify(locked, "reject", side)
+    return locked
 
 
 def withdraw(swap, user):
@@ -217,7 +224,9 @@ def withdraw(swap, user):
         locked, side = _locked_turn(swap, user, any_time_side=SwapRequest.Turn.REQUESTER)
         if side != SwapRequest.Turn.REQUESTER:
             raise SwapError(Refusal("Only whoever asked can withdraw.", "not_allowed"), 403)
-        return _settle(locked, side, "withdraw", SwapRequest.Status.WITHDRAWN)
+        _settle(locked, side, "withdraw", SwapRequest.Status.WITHDRAWN)
+    notify(locked, "withdraw", side)
+    return locked
 
 
 def _settle(locked, side, move, status):
@@ -366,3 +375,88 @@ def put_back(thing, user):
     ).delete()
     RSVP.objects.filter(action=RSVP.Action.SWAP_REPUBLISH, target_code=thing.code).delete()
     return thing
+
+
+# How long a negotiation waits for a move before it lapses, and so when whoever's turn
+# it is gets reminded (the day before).
+SWAP_EXPIRY_DAYS = 7
+
+
+def notify(swap, move, mover_side=None):
+    """Tell whoever a move concerns now, by email and a ``SWAP_MOVE`` notice: asking
+    reaches the owner, an offer the side whose turn it is now, a rejection or a
+    withdrawal the other side, an agreement and a lapse both sides, a reminder whose
+    turn it is."""
+    from core.services.email_service import send_swap_move_email
+
+    swap = (
+        SwapRequest.objects.select_related("thing", "owner", "requester", "collection")
+        .prefetch_related("offered")
+        .get(code=swap.code)
+    )
+    sides = {SwapRequest.Turn.OWNER: swap.owner, SwapRequest.Turn.REQUESTER: swap.requester}
+    if move in ("accept", "expire"):
+        readers = list(sides)
+    elif move == "remind":
+        readers = [swap.turn]
+    else:
+        readers = [s for s in sides if s != mover_side]
+    for side in readers:
+        reader = sides[side]
+        other = sides[
+            SwapRequest.Turn.REQUESTER if side == SwapRequest.Turn.OWNER else SwapRequest.Turn.OWNER
+        ]
+        InAppNotification.objects.create(
+            user=reader,
+            type=InAppNotification.Type.SWAP_MOVE,
+            payload={
+                "move": move,
+                "swap_code": swap.code,
+                "other_name": other.name,
+                "thing_headline": swap.thing.headline,
+                "thing_code": swap.thing_id,
+                "things": [t.headline for t in swap.offered.all()],
+            },
+        )
+        if reader.email:
+            send_swap_move_email(reader.email, swap, move, reader_side=side, other_name=other.name)
+
+
+def expire_swaps(now=None):
+    """Lapse every OPEN negotiation with no move in ``SWAP_EXPIRY_DAYS`` (EXPIRED), and
+    tell both sides. Returns how many."""
+    now = now or timezone.now()
+    cutoff = now - timedelta(days=SWAP_EXPIRY_DAYS)
+    lapsed = []
+    for code in SwapRequest.objects.filter(
+        status=SwapRequest.Status.OPEN, moved_at__lte=cutoff
+    ).values_list("code", flat=True):
+        with transaction.atomic():
+            swap = SwapRequest.objects.select_for_update().get(code=code)
+            if swap.status != SwapRequest.Status.OPEN or swap.moved_at > cutoff:
+                continue
+            swap.status = SwapRequest.Status.EXPIRED
+            swap.closed_at = now
+            swap.save(update_fields=["status", "closed_at"])
+        lapsed.append(swap)
+    for swap in lapsed:
+        notify(swap, "expire")
+    return len(lapsed)
+
+
+def remind_swaps(now=None):
+    """Remind whoever's turn it is, once a turn, of an OPEN negotiation that lapses within
+    a day (no move for ``SWAP_EXPIRY_DAYS - 1`` days). A move clears ``reminded_at``, so
+    the next turn can be reminded again. Returns how many."""
+    now = now or timezone.now()
+    due = now - timedelta(days=SWAP_EXPIRY_DAYS - 1)
+    claimed = []
+    for code in SwapRequest.objects.filter(
+        status=SwapRequest.Status.OPEN, moved_at__lte=due, reminded_at__isnull=True
+    ).values_list("code", flat=True):
+        # Claimed with one conditional update: two runs at once remind once.
+        if SwapRequest.objects.filter(code=code, reminded_at__isnull=True).update(reminded_at=now):
+            claimed.append(SwapRequest.objects.get(code=code))
+    for swap in claimed:
+        notify(swap, "remind")
+    return len(claimed)

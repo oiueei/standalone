@@ -2785,6 +2785,49 @@ def send_order_cancelled_email(recipient_email, other_name, thing, booking, *, t
     )
 
 
+def send_swap_move_email(recipient_email, swap, move, *, reader_side, other_name):
+    """One email per move of a swap, to whoever it concerns now (``swap_service.notify``):
+    what is on the table (the things' titles) and a button to the negotiation.
+
+    ``move`` is ``ask`` (to the owner), ``offer`` (to the side whose turn it is now),
+    ``accept`` (to both: done, and what each one receives), ``reject`` / ``withdraw``
+    (to the other side), ``expire`` (to both) or ``remind`` (to whose turn it is, the
+    day before it lapses). ``reader_side`` is ``OWNER`` or ``REQUESTER``."""
+    user, lang = _recipient(recipient_email, swap.collection)
+    T, L = _texts(lang), _local(lang)
+    thing = L(swap.thing.headline)
+    other = _member_name(other_name, lang)
+    offered = [L(t.headline) for t in swap.offered.all()]
+    url = f"{_frontend_base_url()}/swaps/{swap.code}"
+    key = move
+    if move == "accept":
+        key = "accept_owner" if reader_side == "OWNER" else "accept_requester"
+    intro = T(f"swap_move_{key}_intro").format(other=other, thing=thing)
+    blocks = [_para(intro)]
+    lines = [intro]
+    if offered and move in ("offer", "accept", "remind"):
+        blocks.append(_list(offered))
+        lines += [f"  - {h}" for h in offered]
+    if move == "accept":
+        blocks.append(_para(T("swap_meet_line").format(other=other)))
+        lines.append(T("swap_meet_line").format(other=other))
+    if move in ("ask", "offer"):
+        blocks.append(_para(T("swap_turn_line")))
+        lines.append(T("swap_turn_line"))
+    blocks.append(_cta(url, T("swap_cta"), T("cta_fallback")))
+    html = _render_email(blocks, lang=lang, header=thing)
+    _send(
+        recipient_email,
+        T(f"swap_move_{move}_subject").format(other=other, thing=thing),
+        "\n".join([*lines, "", url]),
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=thing,
+    )
+
+
 def send_swap_closed_email(recipient_email, thing_headline, collection):
     """A swap is closed because one of its things is no longer there to swap (hidden,
     deleted, or gone in another swap). Named by headline; nobody is blamed."""

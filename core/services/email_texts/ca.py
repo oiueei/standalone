@@ -432,6 +432,29 @@ TEXTS = {
     "cede_done_team_intro": "{holder} ha cedit la seva reserva a {requester}:",
     "cede_done_team_plain": "{holder} ha cedit la seva reserva de '{thing}' {when} a {requester}.",
     # Bescanvis
+    "swap_move_ask_subject": "{other} vol la teva '{thing}'",
+    "swap_move_ask_intro": "{other} vol intercanviar la teva '{thing}' per alguna cosa seva.",
+    "swap_move_offer_subject": "Nova proposta per '{thing}'",
+    "swap_move_offer_intro": "{other} proposa, per '{thing}':",
+    "swap_move_accept_subject": "Fet! El bescanvi de '{thing}' està acordat",
+    "swap_move_accept_owner_intro": "Fet! Dones '{thing}' a {other} i reps:",
+    "swap_move_accept_requester_intro": "Fet! Reps '{thing}' de {other} i dones:",
+    "swap_move_reject_subject": "{other} ha rebutjat el bescanvi de '{thing}'",
+    "swap_move_reject_intro": "{other} ha rebutjat el bescanvi de '{thing}'.",
+    "swap_move_withdraw_subject": "{other} ha retirat la seva petició de '{thing}'",
+    "swap_move_withdraw_intro": "{other} ha retirat la seva petició de '{thing}'.",
+    "swap_move_expire_subject": "El bescanvi de '{thing}' ha caducat",
+    "swap_move_expire_intro": (
+        "Ningú no ha mogut fitxa en el bescanvi de '{thing}' amb {other} en 7 dies, així "
+        "que ha caducat."
+    ),
+    "swap_move_remind_subject": "Et toca en el bescanvi de '{thing}'",
+    "swap_move_remind_intro": (
+        "Et toca en el bescanvi de '{thing}' amb {other}: caduca demà si ningú no mou fitxa."
+    ),
+    "swap_turn_line": "Et toca: accepta, contraproposa o rebutja'l.",
+    "swap_meet_line": "Queda amb {other} on i quan veure-us.",
+    "swap_cta": "Veure el bescanvi",
     "swap_closed_subject": "El bescanvi de '{thing}' s'ha tancat",
     "swap_closed_intro": (
         "Una de les coses del teu bescanvi de '{thing}' ja no hi és per intercanviar, així "
