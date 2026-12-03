@@ -77,7 +77,7 @@ def _page(collection, query):
 class GoogleCalendarStatusView(APIView):
     """
     GET    /api/v1/collections/{code}/google-calendar/ — the reader's link, if any.
-    DELETE /api/v1/collections/{code}/google-calendar/ — revoke and forget it.
+    DELETE /api/v1/collections/{code}/google-calendar/ — forget it (which revokes it).
     """
 
     permission_classes = [IsAuthenticated]
@@ -97,11 +97,8 @@ class GoogleCalendarStatusView(APIView):
             return denied
         link = GoogleCalendarLink.objects.filter(collection=collection, user=request.user).first()
         if link is not None:
-            try:
-                gc.revoke(link.opened_refresh_token())
-            except gc.GoogleCalendarError:
-                # Forgotten here whatever Google says: the person asked to disconnect.
-                logger.info("Google refused to revoke the token of link %s", link.code)
+            # Deleting the link revokes its token once the delete commits
+            # (core.services.google_calendar_revocation); a refusal forgets it all the same.
             link.delete()
         return Response(status=204)
 

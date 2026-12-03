@@ -377,11 +377,16 @@ class TestOnlyWhileTheyRunTheCollection:
         GoogleCalendarEvent.objects.create(link=link, booking_code="GSBK50", fingerprint="x")
         return shed, lele, link
 
-    def test_a_demoted_co_curator_gets_nothing_more_and_the_link_goes(self, google, co_curated):
+    def test_a_demoted_co_curator_gets_nothing_more_and_the_link_goes(
+        self, google, co_curated, django_capture_on_commit_callbacks
+    ):
         shed, lele, link = co_curated
         shed.co_owners.remove(lele)
 
-        with mock.patch.object(gc, "revoke") as revoke:
+        with (
+            mock.patch.object(gc, "revoke") as revoke,
+            django_capture_on_commit_callbacks(execute=True),
+        ):
             result = gc.sync_link(link)
 
         assert result["dropped"] is True
@@ -392,15 +397,21 @@ class TestOnlyWhileTheyRunTheCollection:
         assert not GoogleCalendarLink.objects.filter(pk=link.pk).exists()
         assert not GoogleCalendarEvent.objects.filter(link_id=link.pk).exists()
 
-    def test_a_refused_revoke_still_forgets_the_link(self, google, co_curated):
+    def test_a_refused_revoke_still_forgets_the_link(
+        self, google, co_curated, django_capture_on_commit_callbacks
+    ):
         shed, lele, link = co_curated
         shed.co_owners.remove(lele)
 
-        with mock.patch.object(
-            gc, "revoke", side_effect=gc.GoogleCalendarError("down", retryable=True)
+        with (
+            mock.patch.object(
+                gc, "revoke", side_effect=gc.GoogleCalendarError("down", retryable=True)
+            ) as revoke,
+            django_capture_on_commit_callbacks(execute=True),
         ):
             result = gc.sync_link(link)
 
+        revoke.assert_called_once_with("lele-refresh")
         assert result["dropped"] is True
         assert not GoogleCalendarLink.objects.filter(pk=link.pk).exists()
 

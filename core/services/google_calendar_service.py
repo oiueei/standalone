@@ -20,7 +20,6 @@ that no longer works: revoked from the Google account, or expired).
 
 import hashlib
 import json
-import logging
 import time
 
 import requests
@@ -33,8 +32,6 @@ REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 CALENDAR_API = "https://www.googleapis.com/calendar/v3"
 SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
 TIMEOUT = 10
-
-logger = logging.getLogger(__name__)
 
 
 class GoogleCalendarError(Exception):
@@ -260,10 +257,11 @@ def sync_link(link, max_calls=None, deadline=None):
 
     **Only while the person still runs the collection.** A link whose user is no longer
     a curator (demoted, or no longer the founder) would keep receiving the group's new
-    reservations, with the names of whoever asked, every ten minutes: the token is
-    revoked (a refusal is logged and does not stop it), the link and its ledger are
-    deleted and nothing is sent. What was already sent stays in their Google account:
-    without the token it cannot be reached, and it is no longer OIUEEI's.
+    reservations, with the names of whoever asked, every ten minutes: the link and its
+    ledger are deleted (which revokes the token once the delete commits, a refusal
+    logged and stopping nothing) and nothing is sent. What was already sent stays in
+    their Google account: without the token it cannot be reached, and it is no longer
+    OIUEEI's.
 
     ``max_calls`` caps the calls to Google that write (each ``put_event`` and each
     ``delete_event``) for a pass run inside a web request: once that many are made the
@@ -291,10 +289,7 @@ def sync_link(link, max_calls=None, deadline=None):
         "partial": False,
     }
     if not link.collection.is_curator(link.user_id):
-        try:
-            revoke(link.opened_refresh_token())
-        except GoogleCalendarError:
-            logger.info("Google refused to revoke the token of dropped link %s", link.code)
+        # Deleting the link revokes its token (google_calendar_revocation).
         link.delete()
         result["dropped"] = True
         return result

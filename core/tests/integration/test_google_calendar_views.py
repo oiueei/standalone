@@ -351,21 +351,27 @@ class TestSyncAndDisconnect:
         assert data["partial"] is True
         assert data["connected"] is True
 
-    def test_disconnecting_revokes_and_leaves_no_row(
-        self, authenticated_client, shed, link, google
+    def test_disconnecting_revokes_once_committed_and_leaves_no_row(
+        self, authenticated_client, shed, link, google, django_capture_on_commit_callbacks
     ):
-        response = authenticated_client.delete(BASE.format(shed.code))
+        with django_capture_on_commit_callbacks(execute=True):
+            response = authenticated_client.delete(BASE.format(shed.code))
 
         assert response.status_code == 204
         google.revoke.assert_called_once_with("r1")
         assert not GoogleCalendarLink.objects.exists()
         assert not GoogleCalendarEvent.objects.exists()
 
-    def test_a_failed_revoke_still_forgets_the_link(self, authenticated_client, shed, link, google):
+    def test_a_failed_revoke_still_forgets_the_link(
+        self, authenticated_client, shed, link, google, django_capture_on_commit_callbacks
+    ):
         google.revoke.side_effect = gc.GoogleCalendarError("down", retryable=True)
 
-        authenticated_client.delete(BASE.format(shed.code))
+        with django_capture_on_commit_callbacks(execute=True):
+            response = authenticated_client.delete(BASE.format(shed.code))
 
+        assert response.status_code == 204
+        google.revoke.assert_called_once_with("r1")
         assert not GoogleCalendarLink.objects.exists()
 
 
