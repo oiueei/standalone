@@ -626,3 +626,85 @@ describe('a stretch, as the server reads it', () => {
     ).toBe('08/01/2027, 10:00–13:00');
   });
 });
+
+describe('the use of a pool’s shared things', () => {
+  const STATS = {
+    months: [
+      {
+        month: '2026-12',
+        things: [
+          {
+            code: 'VAN001',
+            headline: 'Van',
+            unit: 'HOUR',
+            occupancy: 12.5,
+            usage: [
+              { code: 'LELE01', name: 'Lele', amount: 30 },
+              { code: 'LILI01', name: null, amount: 1 },
+            ],
+          },
+          { code: 'DRN001', headline: 'Drone', unit: 'DAY', occupancy: 0, usage: [] },
+        ],
+        total: { unit: 'HOUR', usage: [{ code: 'LELE01', name: 'Lele', amount: 30 }] },
+      },
+    ],
+  };
+
+  async function renderStats(response) {
+    const { default: AssetStatsPage } = await import('../pages/AssetStatsPage');
+    apiFetch.mockImplementation(() => Promise.resolve(response));
+    render(
+      <MemoryRouter initialEntries={['/pool/POOL01/stats']}>
+        <Routes>
+          <Route path="/pool/:code/stats" element={<AssetStatsPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+  }
+
+  test('each month, each thing: how full it was and who used it, in its unit', async () => {
+    await renderStats(respond(STATS));
+
+    expect(await screen.findByRole('heading', { name: /December 2026/ })).toBeInTheDocument();
+    expect(screen.getByText('Booked 12.5% of the month')).toBeInTheDocument();
+    expect(screen.getAllByText('30 h').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(en.common.aMember).length).toBeGreaterThan(0);
+    expect(screen.getByText(en.assetStats.nobody)).toBeInTheDocument();
+    expect(
+      apiFetch.mock.calls.some(([url]) => url === '/api/v1/collections/POOL01/asset-stats/')
+    ).toBe(true);
+  });
+
+  test('a reader the server refuses is told so', async () => {
+    await renderStats(respond({ code: 'not_a_member' }, false, 403));
+
+    expect(await screen.findByText(en.assetStats.refused)).toBeInTheDocument();
+  });
+});
+
+describe('the way to the figures', () => {
+  test.each([
+    ['POOL', true],
+    ['SHED', false],
+  ])('a %s’s menu offers them: %s', async (kind, offered) => {
+    const { default: CollectionMenu } = await import('../components/CollectionMenu');
+    const download = { download: vi.fn(), downloading: false };
+    render(
+      <MemoryRouter>
+        <CollectionMenu
+          code="POOL01"
+          kind={kind}
+          headline="Group"
+          isCurator={false}
+          downloads={{ calendar: download, stats: download, collectionExport: download }}
+        />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collection options' }));
+
+    const link = screen.queryByRole('link', { name: en.assetStats.menuEntry });
+    expect(!!link).toBe(offered);
+    if (offered) expect(link).toHaveAttribute('href', '/pool/POOL01/stats');
+  });
+});

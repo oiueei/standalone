@@ -758,6 +758,20 @@
     "asking": "{{name}} demana {{when}}, a l'espera de resposta",
     "pause": "En pausa · {{when}}"
   },
+  "assetStats": {
+    "menuEntry": "Ús de les coses en comú",
+    "title": "Ús de les coses en comú",
+    "colPerson": "Qui",
+    "colUse": "Reservat",
+    "days_one": "{{count}} dia",
+    "days_other": "{{count}} dies",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h",
+    "occupancy": "Reservada el {{percent}} % del mes",
+    "total": "Totes les coses en comú",
+    "nobody": "Ningú no l'ha reservada aquest mes.",
+    "refused": "Només ho veuen els membres del grup."
+  },
   "manageInvites": {
     "alreadyAskedNotice": "Algunes persones ja van rebre una invitació i no se'ls en pot enviar una altra per correu. Envia'ls tu l'enllaç d'invitació.",
     "pageTitle": "Gestionar membres",

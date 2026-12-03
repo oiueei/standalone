@@ -764,6 +764,20 @@
     "asking": "{{name}} asks for {{when}}, waiting for an answer",
     "pause": "Paused · {{when}}"
   },
+  "assetStats": {
+    "menuEntry": "Use of the shared things",
+    "title": "Use of the shared things",
+    "colPerson": "Who",
+    "colUse": "Booked",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h",
+    "occupancy": "Booked {{percent}}% of the month",
+    "total": "All the shared things",
+    "nobody": "Nobody has booked it this month.",
+    "refused": "Only the group's members can see this."
+  },
   "manageInvites": {
     "alreadyAskedNotice": "Some people have already had an invitation and can't get another by email. Send them the invitation link yourself.",
     "pageTitle": "Manage members",

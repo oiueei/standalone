@@ -82,7 +82,8 @@ class TestSeedFileParity:
     """Every language file must translate the same rows and the same fields."""
 
     @pytest.mark.parametrize(
-        "entity", ["USERS", "COLLECTIONS", "THINGS", "FAQS", "NETWORK_POINTS", "ORDERS"]
+        "entity",
+        ["USERS", "COLLECTIONS", "THINGS", "FAQS", "NETWORK_POINTS", "ORDERS", "ASSET_BOOKINGS"],
     )
     def test_same_rows_and_fields_in_every_language(self, entity):
         key = _MERGE_KEYS[entity]

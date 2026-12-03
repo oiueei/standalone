@@ -174,6 +174,13 @@ export default function CollectionMenu({
               <span>{welcomeDocLabel}</span>
             </a>
           )}
+          {/* A pool's figures: who uses its shared things, and how full they are. */}
+          {kind === 'POOL' && (
+            <Link to={`${base}/stats`} onClick={close}>
+              <IconGraphColumns aria-hidden="true" />
+              <span>{t('assetStats.menuEntry')}</span>
+            </Link>
+          )}
           {isCurator ? (
             <>
               <Link to={`${base}/add`} onClick={close}>

@@ -77,6 +77,11 @@ COLLECTIONS = [
         "headline": "DEMO · L'obrador de la Lala: fet per encàrrec",
         "description": "Pastissos, galetes, pa i punt, fets quan els encarregues. Digues quants i per a quin dia, afegeix-hi una nota si vols, i la Lala respon que sí o que no. El pagament s'arregla en persona.",
     },
+    {
+        "code": "l0l0Po",
+        "headline": "DEMO · La furgoneta i el dron d'en Lolo",
+        "description": "Una furgoneta i un dron que comparteix el grup. Reserva un forat: si és lliure és teu de seguida; si trepitja la reserva d'algú, pots demanar-li que te la cedeixi, i decideix aquella persona.",
+    },
 ]
 
 THINGS = [
@@ -482,6 +487,16 @@ THINGS = [
         "headline": "Pa de massa mare",
         "description": "Un pa de massa mare d'un quilo, fet cada matí: es pot encarregar per al mateix dia.",
     },
+    {
+        "code": "l0l0A1",
+        "headline": "La furgoneta compartida",
+        "description": "Nou places o un maleter gran. Es reserva per hores, amb almenys dues hores de marge; la clau és a la caixa de l'entrada.",
+    },
+    {
+        "code": "l0l0A2",
+        "headline": "El dron",
+        "description": "Un dron amb càmera i dues bateries. Es reserva per dies, d'un a tres.",
+    },
 ]
 
 FAQS = [
@@ -556,4 +571,9 @@ ORDERS = [
         "note": "Per a l'aniversari de la meva àvia: un sense sucre per sobre, si us plau.",
     },
     {"code": "ORD002", "note": "Per a la parada de la fira de l'escola."},
+]
+
+# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
+ASSET_BOOKINGS = [
+    {"code": "ASK001", "note": "Per a la mudança: només el matí, la torno amb el dipòsit ple."},
 ]

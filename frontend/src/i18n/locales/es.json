@@ -758,6 +758,20 @@
     "asking": "{{name}} pide {{when}}, a la espera de respuesta",
     "pause": "En pausa · {{when}}"
   },
+  "assetStats": {
+    "menuEntry": "Uso de las cosas en común",
+    "title": "Uso de las cosas en común",
+    "colPerson": "Quién",
+    "colUse": "Reservado",
+    "days_one": "{{count}} día",
+    "days_other": "{{count}} días",
+    "hours_one": "{{count}} h",
+    "hours_other": "{{count}} h",
+    "occupancy": "Reservada el {{percent}} % del mes",
+    "total": "Todas las cosas en común",
+    "nobody": "Nadie la ha reservado este mes.",
+    "refused": "Solo lo ven los miembros del grupo."
+  },
   "manageInvites": {
     "alreadyAskedNotice": "Algunas personas ya recibieron una invitación y no se les puede enviar otra por correo. Mándales tú el enlace de invitación.",
     "pageTitle": "Gestionar miembros",

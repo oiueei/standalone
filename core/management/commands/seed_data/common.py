@@ -312,6 +312,21 @@ COLLECTIONS = [
         "kind": "STUDIO",
         "allowed_thing_types": ["ORDER_THING"],
     },
+    {
+        # Lolo's shared things: a van booked by the hour and a drone by the day. Every
+        # character is a member; a free stretch is theirs at once, and one over someone
+        # else's booking asks them to give it up.
+        "code": "l0l0Po",
+        "theeeme_id": "BUU331",
+        "koro": "basic",
+        "owner_code": "l0l0oh",
+        "mode": "PROPRIETARY",
+        "visibility": "PRIVATE",
+        "invites": ["La1aN1", "L3L3oo", "l1l13S", "1u1ucs"],
+        "is_onboarding": True,
+        "kind": "POOL",
+        "allowed_thing_types": ["ASSET_THING"],
+    },
 ]
 
 THINGS = [
@@ -1152,6 +1167,140 @@ ORDER_THINGS = [
     },
 ]
 THINGS += ORDER_THINGS
+
+# Lolo's shared things: a van by the hour (two hours' notice, up to 60 days ahead, one
+# hour to a day) and a drone by the day (one to three).
+ASSET_THINGS = [
+    {
+        "code": "l0l0A1",
+        "type": "ASSET_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l0l0Po"],
+        "asset_unit": "HOUR",
+        "asset_min": 60,
+        "asset_max": 1440,
+        "asset_notice_hours": 2,
+        "asset_horizon_days": 60,
+    },
+    {
+        "code": "l0l0A2",
+        "type": "ASSET_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l0l0Po"],
+        "asset_unit": "DAY",
+        "asset_min": 1,
+        "asset_max": 3,
+        "asset_horizon_days": 60,
+    },
+]
+THINGS += ASSET_THINGS
+
+# Bookings of Lolo's shared things, last month and next, so the figures have something
+# to say: each on a day of that month (``month`` -1 or +1, ``day``), by the hour (``at``,
+# ``hours``; the van) or by the day (``days``; the drone). One runs across midnight; one
+# was cancelled. ``ASK001`` is Lele asking Lili to give up her night with the van: a
+# request waiting for her answer (``displaces``). Re-seeding moves them all with the
+# calendar. The note is plain text and follows --lang.
+ASSET_BOOKINGS = [
+    {
+        "code": "AST001",
+        "thing_code": "l0l0A1",
+        "requester_code": "L3L3oo",
+        "month": -1,
+        "day": 5,
+        "at": "18:00",
+        "hours": 16,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST002",
+        "thing_code": "l0l0A1",
+        "requester_code": "La1aN1",
+        "month": -1,
+        "day": 12,
+        "at": "09:00",
+        "hours": 4,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST003",
+        "thing_code": "l0l0A1",
+        "requester_code": "1u1ucs",
+        "month": -1,
+        "day": 22,
+        "at": "10:00",
+        "hours": 6,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST004",
+        "thing_code": "l0l0A1",
+        "requester_code": "l1l13S",
+        "month": -1,
+        "day": 15,
+        "at": "10:00",
+        "hours": 2,
+        "status": "CANCELLED",
+    },
+    {
+        "code": "AST005",
+        "thing_code": "l0l0A2",
+        "requester_code": "l1l13S",
+        "month": -1,
+        "day": 8,
+        "days": 2,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST006",
+        "thing_code": "l0l0A2",
+        "requester_code": "L3L3oo",
+        "month": -1,
+        "day": 20,
+        "days": 1,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST007",
+        "thing_code": "l0l0A1",
+        "requester_code": "l1l13S",
+        "month": 1,
+        "day": 6,
+        "at": "18:00",
+        "hours": 16,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST008",
+        "thing_code": "l0l0A2",
+        "requester_code": "La1aN1",
+        "month": 1,
+        "day": 10,
+        "days": 3,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST009",
+        "thing_code": "l0l0A1",
+        "requester_code": "1u1ucs",
+        "month": 1,
+        "day": 14,
+        "at": "08:00",
+        "hours": 3,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "ASK001",
+        "thing_code": "l0l0A1",
+        "requester_code": "L3L3oo",
+        "month": 1,
+        "day": 7,
+        "at": "08:00",
+        "hours": 4,
+        "status": "PENDING",
+        "displaces": "AST007",
+    },
+]
 
 # Orders placed with Lala's studio, one waiting for her answer and one she accepted.
 # The day is counted from seed time (like the pending invitations below), so a re-seed

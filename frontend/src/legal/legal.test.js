@@ -155,6 +155,20 @@ describe('the note left with a reservation or an order', () => {
   });
 });
 
+describe('what the members of a group that shares things see', () => {
+  // The calendar of a shared thing names who holds each stretch, the figures say who
+  // used it how much, and asking for a booking reaches its holder: the text says so.
+  const SENTENCE = {
+    es: 'En un grupo que comparte cosas (un coche, un dron), sus miembros ven el nombre de quien tiene cada reserva y su franja, y cuánto las ha usado cada persona cada mes; nunca su email ni su nota. Pedir a alguien que te ceda su reserva le hace llegar tu nombre, la franja y tu nota.',
+    ca: 'En un grup que comparteix coses (un cotxe, un dron), els seus membres veuen el nom de qui té cada reserva i la seva franja, i quant les ha fet servir cada persona cada mes; mai el seu email ni la seva nota. Demanar a algú que et cedeixi la seva reserva li fa arribar el teu nom, la franja i la teva nota.',
+    en: 'In a group that shares things (a car, a drone), its members see the name of whoever holds each booking of them and its stretch, and how much each person used them each month; never their email nor their note. Asking someone to give up their booking tells them your name, the stretch and your note.',
+  };
+
+  test.each(CODES)('%s says it, once', (lang) => {
+    expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
+  });
+});
+
 describe('the contact details a library may ask a borrower for', () => {
   // The request page promises they are seen only by those who run the loan and deleted
   // when it comes back; they are also kept encrypted, and the privacy text says so.

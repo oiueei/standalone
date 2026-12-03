@@ -75,6 +75,11 @@ COLLECTIONS = [
         "headline": "DEMO · El obrador de Lala: hecho por encargo",
         "description": "Tartas, galletas, pan y punto, hechos cuando los encargas. Di cuántos y para qué día, añade una nota si quieres, y Lala responde que sí o que no. El pago se arregla en persona.",
     },
+    {
+        "code": "l0l0Po",
+        "headline": "DEMO · La furgoneta y el dron de Lolo",
+        "description": "Una furgoneta y un dron que comparte el grupo. Reserva un hueco: si está libre es tuyo al momento; si pisa la reserva de alguien, puedes pedirle que te la ceda, y decide esa persona.",
+    },
 ]
 
 THINGS = [
@@ -480,6 +485,16 @@ THINGS = [
         "headline": "Pan de masa madre",
         "description": "Una hogaza de masa madre de un kilo, horneada cada mañana: se puede encargar para el mismo día.",
     },
+    {
+        "code": "l0l0A1",
+        "headline": "La furgoneta compartida",
+        "description": "Nueve plazas o un maletero grande. Se reserva por horas, con al menos dos horas de margen; la llave está en la caja de la entrada.",
+    },
+    {
+        "code": "l0l0A2",
+        "headline": "El dron",
+        "description": "Un dron con cámara y dos baterías. Se reserva por días, de uno a tres.",
+    },
 ]
 
 FAQS = [
@@ -554,4 +569,12 @@ ORDERS = [
         "note": "Para el cumpleaños de mi abuela: una sin azúcar por encima, por favor.",
     },
     {"code": "ORD002", "note": "Para la parada de la feria del cole."},
+]
+
+# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
+ASSET_BOOKINGS = [
+    {
+        "code": "ASK001",
+        "note": "Para la mudanza: solo la mañana, la devuelvo con el depósito lleno.",
+    },
 ]

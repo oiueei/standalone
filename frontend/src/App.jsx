@@ -47,6 +47,7 @@ const CollectionAppearancePage = lazy(() => import('./pages/CollectionAppearance
 const CollectionNotificationsPage = lazy(() => import('./pages/CollectionNotificationsPage'));
 const CollectionAvailabilityPage = lazy(() => import('./pages/CollectionAvailabilityPage'));
 const GoogleCalendarPage = lazy(() => import('./pages/GoogleCalendarPage'));
+const AssetStatsPage = lazy(() => import('./pages/AssetStatsPage'));
 const EditCollectionPage = lazy(() => import('./pages/EditCollectionPage'));
 const EditProfilePage = lazy(() => import('./pages/EditProfilePage'));
 const DeleteAccountPage = lazy(() => import('./pages/DeleteAccountPage'));
@@ -150,6 +151,7 @@ const protectedCollectionRoutes = (prefix) =>
     ['settings/notifications', <CollectionNotificationsPage />],
     ['settings/availability', <CollectionAvailabilityPage />],
     ['google-calendar', <GoogleCalendarPage />],
+    ['stats', <AssetStatsPage />],
     ['delete', <DeleteCollectionPage />],
     ['invites', <ManageInvitesPage />],
     ['leave', <LeaveCollectionPage />],

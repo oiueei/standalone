@@ -72,6 +72,11 @@ COLLECTIONS = [
         "headline": "DEMO · Lala's studio: made to order",
         "description": "Cakes, cookies, bread and knitting, made when you order them. Say how many and for which day, add a note if you like, and Lala answers yes or no. Payment is settled in person.",
     },
+    {
+        "code": "l0l0Po",
+        "headline": "DEMO · Lolo's shared van and drone",
+        "description": "A van and a drone the group shares. Book a stretch: if it's free it's yours at once; if it overlaps someone's booking, you can ask them to give it to you, and they decide.",
+    },
 ]
 
 THINGS = [
@@ -477,6 +482,16 @@ THINGS = [
         "headline": "Sourdough loaf",
         "description": "A one-kilo sourdough loaf, baked every morning: it can be ordered for the same day.",
     },
+    {
+        "code": "l0l0A1",
+        "headline": "The shared van",
+        "description": "Nine seats or a big boot. Booked by the hour, at least two hours ahead; the key is in the box by the door.",
+    },
+    {
+        "code": "l0l0A2",
+        "headline": "The drone",
+        "description": "A camera drone with two batteries. Booked by the day, one to three days.",
+    },
 ]
 
 FAQS = [
@@ -548,4 +563,9 @@ NETWORK_POINTS = [
 ORDERS = [
     {"code": "ORD001", "note": "For my grandmother's birthday: one with no sugar on top, please."},
     {"code": "ORD002", "note": "For the school fair stall."},
+]
+
+# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
+ASSET_BOOKINGS = [
+    {"code": "ASK001", "note": "For the move: only the morning, I'll bring it back full."},
 ]

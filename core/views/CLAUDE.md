@@ -931,6 +931,8 @@ Lists the twelve palettes a curator can pick for a collection (`theeeme` in the 
 
 **A thing made to order (ORDER_THING)** serves anyone who is not managing it **only its pause**: orders never take a day from each other, so the request page's day picker greys out the pause and nothing else. A manager still gets the full list with names.
 
+**A shared thing (ASSET_THING)** serves its group's members (`has_a_seat`) each stretch with the **bare name** of whoever holds it (`BookingPeriodMemberCalendarSerializer`: dates, times, status, `requester_name`, `displaces` — the booking a waiting request asks for — and `pause`, true on the pause's stretch); never an email, a phone or a note. Anyone else reading it (a visitor of a public pool) gets the stretches with no names.
+
 Returns blocked periods for a thing's calendar — PENDING/ACCEPTED bookings not already over (`BookingPeriod.blocking_filter`: undated, or ending yesterday or later); a thing's past is not served, to anyone. A **manager** — the owner, or a curator of a PROPRIETARY collection it sits in (`Thing.can_manage`, 2026-09) — sees full details (`BookingPeriodOwnerCalendarSerializer`); guests see only dates and status (`BookingPeriodCalendarSerializer`).
 
 ### MyBookingsView
@@ -976,6 +978,24 @@ Allows the requester to cancel their own pending booking. Validates `booking.req
 | 403 | Not the requester (or, for a reservation, not the requester or a curator) |
 | 404 | Booking not found |
 
+### BookingCedeView
+
+| | |
+|---|---|
+| **Endpoint** | `POST /api/v1/bookings/{booking_code}/cede/` · `POST /api/v1/bookings/{booking_code}/keep/` |
+| **Permission** | `IsAuthenticated` + **the holder** of the booking the request displaces (`booking_code` is the request's) |
+
+The holder of a shared thing's booking answers a request to give it up: `cede` (`booking_service.cede_booking`) cancels their booking and accepts the request, or answers `{"outcome": "expired"}` when their booking had started or gone by then; `keep` declines it. 403 `cede_forbidden` for anyone else, 400 `cede_not_pending` once answered or withdrawn, 404 for a booking that is no such request. The same two answers as the email's links (`ASSET_CEDE` / `ASSET_KEEP` in `VerifyLinkView`, POST only, `{"action", "outcome", "thing_headline"}`).
+
+### CollectionAssetStatsView
+
+| | |
+|---|---|
+| **Endpoint** | `GET /api/v1/collections/{collection_code}/asset-stats/[?month=YYYY-MM]` |
+| **Permission** | `IsAuthenticated` + a curator or a member of the collection (403 `not_a_member`); 404 when it is not a pool |
+
+`{"months": [{"month", "things": [{"code", "headline", "unit", "occupancy", "usage": [{"code", "name", "amount"}]}], "total": {"unit": "HOUR", "usage": [...]}}]}` (`core.services.asset_stats`): per shared thing, each member's use in the thing's unit (days or hours), most first, and its occupancy in % of the month; each member's total in hours. Only ACCEPTED bookings count; one across the turn of a month counts its part in each. With no `month`, the month before today's and the one after it; a `month` not written `YYYY-MM` is a 400 `month_invalid`.
+
 ### BookingRemindReturnView
 
 | | |
@@ -997,6 +1017,8 @@ Order of answers: **404** unknown booking, **403** not a manager, **400** when `
 `send_return_overdue_email` mails the borrower in their own language, naming **whoever pressed** (bare `name`, "A member" when there is none — never the address) with their address as `Reply-To` — the borrower's natural answer ("I'll bring it tomorrow") goes to that person. That is a deliberate exception to the rule that a manager's address never reaches the requester (their request and acceptance emails carry no `Reply-To`): here the manager chose to write, in their own name — and is told before pressing, by a line above the table on `/owner-bookings`. It does not record an event or an in-app notice, and a borrower who has switched activity email off simply receives nothing (the day is spent all the same).
 
 ### BookingActionView
+
+A shed's reservation or a shared thing's booking (`SELF_BOOKED_TYPES`) is never accepted or declined here: 403 `not_allowed` (a request to give one up is answered by its holder, `BookingCedeView`).
 
 | | |
 |---|---|
@@ -1035,6 +1057,10 @@ Rejects a pending booking. Same permission and validation as accept. **In a NETW
 | **Rate limit** | 10 requests/hour per user |
 
 Creates a reservation/booking request. A loan or rental of a thing with several units (`Thing.units`) takes an optional **`quantity`** in the body (1 to `units`, default 1): outside the range, 400 `quantity_invalid` with `{max}`; a `quantity` other than 1 on a reservation, a gift or a sale is the same 400 with `max` 1. Under the Thing lock the service refuses first a person's second live request on overlapping dates (409 `loan_one_per_person`) and then one that does not fit among the units still free (409 `not_enough_units` with `{count}`); with one unit the clash stays `dates_taken`. The view is **thin**: it runs the shared guards (auth, own-thing, availability, INACTIVE/paused collection, owner email) and validates the type-specific serializers, then dispatches to the `request_*` functions in `core.services.booking_service` (`request_date_based_booking`, `request_standard_booking`, `request_reservation`) which own the locked create + status transition + email fan-out. A business-rule failure raises `BookingRequestError(message, status_code, code=None, params=None)`, which the view maps back with `exc.as_body()`: `{"error": message}` with the same status, plus top-level `"code"` and `"params"` keys when set. **Every rule refusal is coded** — the model's violations return a `core.utils.Refusal` (a `str` carrying `code` + `params`) that `BookingRequestError` picks up on its own, and the service's direct raises name theirs (`not_a_member`, `reservation_max_active` with `{max}`, `time_taken`/`dates_taken` on the 409, …). `core` has no gettext catalogue, so the English `error` sentence is what an unaware client shows; the SPA says the code in the reader's language (`requestErrors.<code>`, `apiErrorMessage` in `frontend/src/services/api.js`). `core/tests/unit/test_refusal_codes.py` reads the codes out of the source and fails if one has no string in any of the three locales. The membership code stays special beyond that: the frontend's auto-join tells that 403 apart from this same endpoint's *other* one (`get_viewable_thing`'s "not authorized", carrying no code) without pattern-matching English prose or treating every 403 alike. Routes based on thing type (RESERVE checked first, since it is also in `DATE_BASED_TYPES`):
+
+**ASSET_THING (`_request_asset`):**
+- Body `{ "start", "end", "note"? (≤512) }` via `AssetRequestSerializer`: ISO dates for a thing booked by days (`end` the day it is free again) or ISO date-times for one booked by hours, read in `TIME_ZONE`. `booking_service.request_asset_booking` judges the rest, each refusal coded: 403 `not_a_member`; 400 `asset_length` `{min, max, unit}`, `asset_off_grid`, `asset_too_soon` `{hours}`, `asset_too_far` `{days}`; 409 `thing_paused`, `asset_own_overlap`, `asset_overlaps_many`, `asset_cede_pending`.
+- Response `201 {"message", "booking_code", "status", "start", "end"}`: `ACCEPTED` for a free stretch (told like a shed's reservation), `PENDING` for a request that the one member whose booking it overlaps give it up.
 
 **ORDER_THING (`_request_order`):**
 - Body `{ "day", "quantity"? (default 1), "note"? (≤512) }` via `OrderRequestSerializer` (the shape only); `booking_service.request_order` judges the rest under the thing's lock, each refusal coded: 403 `not_a_member`; 400 `quantity_invalid` `{max}` outside 1 to `order_max_quantity`; 400 `order_too_soon` `{days}` before `today + order_notice_days`; 400 `order_too_far` more than 365 days ahead; 409 `thing_paused` on a day of the pause; 409 `already_requested` with a pending order of the same person for the thing.

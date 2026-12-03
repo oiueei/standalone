@@ -23,7 +23,7 @@ the text fields, and add the code to SUPPORTED_LANGS below.
 """
 
 import json
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from importlib import import_module
 from types import SimpleNamespace
 
@@ -91,6 +91,7 @@ _MERGE_KEYS = {
     "FAQS": "thing_code",
     "NETWORK_POINTS": "code",
     "ORDERS": "code",
+    "ASSET_BOOKINGS": "code",
 }
 
 
@@ -177,6 +178,7 @@ class Command(BaseCommand):
         self._seed_faqs(data.FAQS)
         self._seed_bookings(common.BOOKINGS)
         self._seed_orders(data.ORDERS)
+        self._seed_asset_bookings(data.ASSET_BOOKINGS)
         self._seed_transfers(common.TRANSFERS)
         self._seed_transfers(common.COMMUNITY_TRANSFERS)
 
@@ -187,6 +189,7 @@ class Command(BaseCommand):
                 f"{len(data.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
                 f"{len(common.BOOKINGS)} bookings, {len(data.ORDERS)} orders, "
+                f"{len(data.ASSET_BOOKINGS)} shared bookings, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
         )
@@ -353,6 +356,12 @@ class Command(BaseCommand):
                 # A studio's thing: how far ahead it is ordered and how many at a time.
                 "order_notice_days": data.get("order_notice_days", 1),
                 "order_max_quantity": data.get("order_max_quantity", 1),
+                # A pool's shared thing: its rules (the model's defaults elsewhere).
+                "asset_unit": data.get("asset_unit", "DAY"),
+                "asset_min": data.get("asset_min", 1),
+                "asset_max": data.get("asset_max", 3),
+                "asset_notice_hours": data.get("asset_notice_hours", 0),
+                "asset_horizon_days": data.get("asset_horizon_days", 60),
             }
             thing, _ = Thing.objects.update_or_create(code=data["code"], defaults=defaults)
             for col_code in data.get("collections", []):
@@ -417,6 +426,55 @@ class Command(BaseCommand):
                     # A pending order lapses after the expiry hours: a re-seed restarts
                     # its clock, as it does an invitation's.
                     "created": timezone.now(),
+                },
+            )
+
+    def _seed_asset_bookings(self, bookings):
+        """Bookings of the demo's shared things, on days of last month and next (so the
+        figures say something and a re-seed moves them with the calendar), and one
+        request to give a booking up. Stored as ``request_asset_booking`` stores them:
+        whole days, or ``end_date`` the day after the one the stretch ends on."""
+        first = timezone.localdate().replace(day=1)
+        months = {
+            -1: (first - timedelta(days=1)).replace(day=1),
+            1: (first + timedelta(days=32)).replace(day=1),
+        }
+        for data in bookings:  # ``displaces`` points back, so the order matters
+            thing = Thing.objects.get(code=data["thing_code"])
+            requester = User.objects.get(code=data["requester_code"])
+            day = months[data["month"]].replace(day=data["day"])
+            if "hours" in data:
+                hour, minute = (int(part) for part in data["at"].split(":"))
+                start = datetime.combine(day, time(hour, minute))
+                end = start + timedelta(hours=data["hours"])
+                stretch = {
+                    "start_date": start.date(),
+                    "start_time": start.time(),
+                    "end_date": end.date() + timedelta(days=1),
+                    "end_time": end.time(),
+                }
+            else:
+                stretch = {
+                    "start_date": day,
+                    "end_date": day + timedelta(days=data["days"]),
+                    "start_time": None,
+                    "end_time": None,
+                }
+            displaces = data.get("displaces")
+            BookingPeriod.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing_code": thing,
+                    "thing_type": thing.type,
+                    "owner_code": thing.owner,
+                    "requester_code": requester,
+                    "requester_email": requester.email,
+                    "status": data["status"],
+                    "project_note": data.get("note", ""),
+                    "displaces": BookingPeriod.objects.get(code=displaces) if displaces else None,
+                    # A waiting request lapses after the expiry hours: a re-seed restarts it.
+                    "created": timezone.now(),
+                    **stretch,
                 },
             )
 

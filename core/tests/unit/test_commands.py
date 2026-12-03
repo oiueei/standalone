@@ -1112,6 +1112,7 @@ class TestSeedDemoCommand:
             "1u1uRe": "SHED",
             "N3t0C1": "LIBRARY",
             "La1aOb": "STUDIO",
+            "l0l0Po": "POOL",
         }
         for collection in Collection.objects.filter(is_onboarding=True):
             assert set(collection.allowed_thing_types) <= set(KIND_THING_TYPES[collection.kind])
