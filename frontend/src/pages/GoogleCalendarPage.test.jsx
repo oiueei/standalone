@@ -162,6 +162,37 @@ describe('GoogleCalendarPage — connected', () => {
     expect(status).toBeTruthy();
   });
 
+  test('a sync the server left half done says the rest is on its way', async () => {
+    mockApi({
+      link: CONNECTED,
+      actions: { sync: () => ok({ ...CONNECTED, error: '', partial: true }) },
+    });
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: GC.syncNow }));
+    await settle(apiFetch);
+
+    const status = screen
+      .getAllByRole('status')
+      .find((r) => r.textContent.includes(GC.syncedPartly));
+    expect(status).toBeTruthy();
+    expect(screen.queryByText(GC.synced)).toBeNull();
+  });
+
+  test('a whole sync still just says it synced', async () => {
+    mockApi({
+      link: CONNECTED,
+      actions: { sync: () => ok({ ...CONNECTED, error: '', partial: false }) },
+    });
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: GC.syncNow }));
+    await settle(apiFetch);
+
+    expect(screen.getAllByRole('status').some((r) => r.textContent.includes(GC.synced))).toBe(true);
+    expect(screen.queryByText(GC.syncedPartly)).toBeNull();
+  });
+
   test('disconnecting first says the calendar stays in Google, then forgets it', async () => {
     mockApi({ link: CONNECTED });
     await renderPage();

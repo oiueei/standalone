@@ -17,6 +17,7 @@ from django.utils import timezone
 from core.models import BookingPeriod, Collection, Thing, User
 from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 from core.services import google_calendar_service as gc
+from core.views.google_calendar import INLINE_SYNC_MAX_CALLS
 
 pytestmark = pytest.mark.django_db
 
@@ -94,7 +95,14 @@ class TestAPass:
 
         result = gc.sync_link(link)
 
-        assert result == {"put": 3, "deleted": 0, "broken": False, "error": "", "dropped": False}
+        assert result == {
+            "put": 3,
+            "deleted": 0,
+            "broken": False,
+            "error": "",
+            "dropped": False,
+            "partial": False,
+        }
         assert _put_codes(google) == sorted(gc.event_id(link.code, b.code) for b in bookings)
         assert set(link.events.values_list("booking_code", flat=True)) == {b.code for b in bookings}
         link.refresh_from_db()
@@ -229,6 +237,83 @@ class TestTheCommand:
         assert summary in out.getvalue()
 
 
+class TestACappedPass:
+    """A sync run inside a web request stops after a number of calls to Google; the
+    scheduled command finishes what it left."""
+
+    @pytest.fixture
+    def five_reservations(self):
+        shed, room = _shed()
+        lele = User.objects.create(code="GSLELE", email="lele@your-domain.test", name="Lele")
+        bookings = [_reserve(room, lele, n + 1, f"GSBK0{n}") for n in range(5)]
+        return bookings, _link(shed)
+
+    def test_it_stops_at_the_cap_keeps_what_it_wrote_and_says_so(self, google, five_reservations):
+        _bookings, link = five_reservations
+
+        result = gc.sync_link(link, max_calls=2)
+
+        assert google.put.call_count == 2
+        assert link.events.count() == 2
+        assert result["put"] == 2
+        assert result["partial"] is True
+        assert result["error"] == ""
+        link.refresh_from_db()
+        assert link.last_synced_at is None
+
+    def test_a_pass_without_a_cap_puts_only_what_was_left(self, google, five_reservations):
+        bookings, link = five_reservations
+        gc.sync_link(link, max_calls=2)
+        done = set(link.events.values_list("booking_code", flat=True))
+        google.put.reset_mock()
+
+        result = gc.sync_link(link)
+
+        assert result["put"] == 3
+        assert result["partial"] is False
+        left = {b.code for b in bookings} - done
+        assert _put_codes(google) == sorted(gc.event_id(link.code, c) for c in left)
+        link.refresh_from_db()
+        assert link.last_synced_at is not None
+
+    def test_a_pass_that_needs_exactly_the_cap_ends_whole(self, google, five_reservations):
+        _bookings, link = five_reservations
+
+        result = gc.sync_link(link, max_calls=5)
+
+        assert result["put"] == 5
+        assert result["partial"] is False
+        link.refresh_from_db()
+        assert link.last_synced_at is not None
+
+    def test_deleting_an_event_counts_against_the_cap(self, google, five_reservations):
+        bookings, link = five_reservations
+        gc.sync_link(link)
+        BookingPeriod.objects.filter(pk__in=[bookings[0].pk, bookings[1].pk]).delete()
+
+        result = gc.sync_link(link, max_calls=1)
+
+        assert google.delete.call_count == 1
+        assert result["deleted"] == 1
+        assert result["partial"] is True
+        assert link.events.count() == 4
+
+    def test_the_command_puts_every_reservation_with_no_cap(self, google):
+        shed, room = _shed()
+        lele = User.objects.create(code="GSLELE", email="lele@your-domain.test", name="Lele")
+        many = INLINE_SYNC_MAX_CALLS + 1
+        for n in range(many):
+            _reserve(room, lele, n + 1, f"GSB{n:03d}")
+        link = _link(shed)
+
+        call_command("sync_google_calendars", stdout=StringIO())
+
+        assert google.put.call_count == many
+        assert link.events.count() == many
+        link.refresh_from_db()
+        assert link.last_synced_at is not None
+
+
 def test_the_ledger_never_holds_two_rows_for_one_reservation(google, three_reservations):
     _shed_, bookings, link = three_reservations
     gc.sync_link(link)
@@ -299,7 +384,14 @@ class TestOnlyWhileTheyRunTheCollection:
         with mock.patch.object(gc, "revoke") as revoke:
             result = gc.sync_link(link)
 
-        assert result == {"put": 3, "deleted": 0, "broken": False, "error": "", "dropped": False}
+        assert result == {
+            "put": 3,
+            "deleted": 0,
+            "broken": False,
+            "error": "",
+            "dropped": False,
+            "partial": False,
+        }
         revoke.assert_not_called()
 
     def test_the_command_counts_the_links_it_dropped(self, google, co_curated):
@@ -367,7 +459,14 @@ class TestACalendarDeletedInGoogle:
             http.side_effect = lambda method, url, **kw: gone if method == "DELETE" else created
             result = gc.sync_link(link)
 
-        assert result == {"put": 3, "deleted": 1, "broken": False, "error": "", "dropped": False}
+        assert result == {
+            "put": 3,
+            "deleted": 1,
+            "broken": False,
+            "error": "",
+            "dropped": False,
+            "partial": False,
+        }
         link.refresh_from_db()
         assert link.status == GoogleCalendarLink.Status.OK
         assert not link.events.filter(booking_code="GONE01").exists()

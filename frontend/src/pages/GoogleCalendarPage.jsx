@@ -122,11 +122,10 @@ export default function GoogleCalendarPage() {
       if (res.ok) {
         const data = await res.json();
         setLink(data);
-        setMessage(
-          data.error
-            ? { type: 'error', key: 'googleCalendar.errors.sync' }
-            : { type: 'success', key: 'googleCalendar.synced' }
-        );
+        let outcome = { type: 'success', key: 'googleCalendar.synced' };
+        if (data.error) outcome = { type: 'error', key: 'googleCalendar.errors.sync' };
+        else if (data.partial) outcome = { type: 'success', key: 'googleCalendar.syncedPartly' };
+        setMessage(outcome);
       } else if (res.status === 429) {
         setMessage({ type: 'error', key: 'common.tooManyAttempts' });
       } else {

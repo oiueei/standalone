@@ -1435,6 +1435,7 @@
     "syncNow": "Sincronitzar ara",
     "syncing": "Sincronitzant…",
     "synced": "Sincronitzat.",
+    "syncedPartly": "Sincronitzat en part: la resta arriba en menys de 10 minuts.",
     "disconnect": "Desconnectar",
     "disconnectTitle": "Desconnectar Google Calendar?",
     "disconnectBody": "OIUEEI deixa d'actualitzar-lo. El calendari es queda al teu compte de Google amb el que ja té; el pots esborrar des de Google.",

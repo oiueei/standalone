@@ -1435,6 +1435,7 @@
     "syncNow": "Sync now",
     "syncing": "Syncing…",
     "synced": "Synced.",
+    "syncedPartly": "Synced in part: the rest arrives within 10 minutes.",
     "disconnect": "Disconnect",
     "disconnectTitle": "Disconnect Google Calendar?",
     "disconnectBody": "OIUEEI stops updating it. The calendar stays in your Google account with what it already holds; you can delete it from Google.",

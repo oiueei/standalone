@@ -245,7 +245,7 @@ def _desired_events(link):
     }
 
 
-def sync_link(link):
+def sync_link(link, max_calls=None):
     """Make the link's calendar match the collection's reservations.
 
     What is not in the ledger, or changed since (its fingerprint), is put; what the
@@ -264,12 +264,26 @@ def sync_link(link):
     deleted and nothing is sent. What was already sent stays in their Google account:
     without the token it cannot be reached, and it is no longer OIUEEI's.
 
-    Returns ``{"put": n, "deleted": n, "broken": bool, "error": str, "dropped": bool}``.
+    ``max_calls`` caps the calls to Google that write (each ``put_event`` and each
+    ``delete_event``) for a pass run inside a web request: once that many are made the
+    pass stops, what it wrote stays in the ledger, ``partial`` is ``True`` and
+    ``last_synced_at`` does not move (the pass did not end whole); the next pass carries
+    on from the ledger. ``None`` (the scheduled command's) is no limit.
+
+    Returns ``{"put": n, "deleted": n, "broken": bool, "error": str, "dropped": bool,
+    "partial": bool}``.
     """
     from core.models import BookingPeriod
     from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 
-    result = {"put": 0, "deleted": 0, "broken": False, "error": "", "dropped": False}
+    result = {
+        "put": 0,
+        "deleted": 0,
+        "broken": False,
+        "error": "",
+        "dropped": False,
+        "partial": False,
+    }
     if not link.collection.is_curator(link.user_id):
         try:
             revoke(link.opened_refresh_token())
@@ -280,6 +294,12 @@ def sync_link(link):
         return result
     ledger = {event.booking_code: event for event in link.events.all()}
     calendar_gone = False
+
+    def spent():
+        if max_calls is not None and result["put"] + result["deleted"] >= max_calls:
+            result["partial"] = True
+        return result["partial"]
+
     try:
         token = access_token(link.opened_refresh_token())
         desired = _desired_events(link)
@@ -288,6 +308,8 @@ def sync_link(link):
             known = ledger.get(code)
             if known is not None and known.fingerprint == stamp:
                 continue
+            if spent():
+                return result
             try:
                 put_event(token, link.calendar_id, event_id(link.code, code), fields)
             except GoogleCalendarError as exc:
@@ -308,6 +330,8 @@ def sync_link(link):
         )
         for code in gone:
             if code not in ended:
+                if spent():
+                    return result
                 delete_event(token, link.calendar_id, event_id(link.code, code))
                 result["deleted"] += 1
             ledger[code].delete()

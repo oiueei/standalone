@@ -36,6 +36,10 @@ STATE_SALT = "google-calendar-connect"
 STATE_MAX_AGE = 10 * 60
 SYNC_RATE = "6/h"
 NOT_A_CURATOR = "Only the owner or a co-owner can connect a Google calendar"
+# The most calls to Google that write (an event put or deleted, up to 10 s each) a sync
+# run inside a web request makes: about 20 fit in the router's 30-second limit with room
+# to spare. Whatever is left is done by `sync_google_calendars`, every 10 minutes.
+INLINE_SYNC_MAX_CALLS = 20
 
 
 def _require_enabled():
@@ -124,9 +128,11 @@ class GoogleCalendarSyncView(APIView):
         if denied:
             return denied
         link = get_object_or_404(GoogleCalendarLink, collection=collection, user=request.user)
-        result = gc.sync_link(link)
+        result = gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS)
         link.refresh_from_db()
-        return Response({**_link_status(link), "error": result["error"]})
+        return Response(
+            {**_link_status(link), "error": result["error"], "partial": result["partial"]}
+        )
 
 
 def _calendar_name(collection):
@@ -140,11 +146,12 @@ class GoogleCalendarCallbackView(APIView):
 
     Checks the state and that the signed-in person is the one it was signed for,
     exchanges the code, creates the calendar (a reconnection keeps the one it had while
-    it still exists), saves the link and runs a first sync (a failure there does not
-    undo the connection). Redirects to ``/{kind}/{code}/google-calendar`` with
-    ``?connected=1``, or ``?error=<code>``. Open to anyone so that a browser with no
-    session is sent back to a page rather than shown a 401 body; the state names who
-    may finish it.
+    it still exists), saves the link and runs a first sync, capped at
+    ``INLINE_SYNC_MAX_CALLS`` calls (a failure there does not undo the connection; what
+    the cap leaves out arrives with the next scheduled pass). Redirects to
+    ``/{kind}/{code}/google-calendar`` with ``?connected=1``, or ``?error=<code>``. Open
+    to anyone so that a browser with no session is sent back to a page rather than shown
+    a 401 body; the state names who may finish it.
     """
 
     permission_classes = [AllowAny]
@@ -194,7 +201,7 @@ class GoogleCalendarCallbackView(APIView):
         link.save()
 
         try:
-            gc.sync_link(link)
+            gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS)
         except Exception:  # noqa: BLE001 — connected all the same; the next pass retries
             logger.exception("First Google Calendar sync failed for link %s", link.code)
         return _page(collection, "connected=1")

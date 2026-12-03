@@ -19,7 +19,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models import Collection, User
 from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 from core.services import google_calendar_service as gc
-from core.views.google_calendar import STATE_SALT
+from core.views.google_calendar import INLINE_SYNC_MAX_CALLS, STATE_SALT
 
 pytestmark = pytest.mark.django_db
 
@@ -212,7 +212,7 @@ class TestTheCallback:
         with mock.patch.object(gc, "sync_link") as sync:
             authenticated_client.get(CALLBACK, {"code": "c", "state": _state(user.code, shed.code)})
 
-        sync.assert_called_once()
+        sync.assert_called_once_with(link, max_calls=INLINE_SYNC_MAX_CALLS)
         link.refresh_from_db()
         google.exists.assert_called_once_with("a1", "old-cal")
         google.create.assert_not_called()
@@ -268,6 +268,25 @@ class TestSyncAndDisconnect:
         assert data["connected"] is True
         assert data["last_synced_at"] is not None
         assert data["error"] == ""
+
+    def test_sync_now_runs_a_capped_pass_and_says_it_was_whole(
+        self, authenticated_client, shed, link, google
+    ):
+        with mock.patch.object(gc, "sync_link", wraps=gc.sync_link) as sync:
+            data = authenticated_client.post(f"{BASE.format(shed.code)}sync/").data
+
+        sync.assert_called_once_with(link, max_calls=INLINE_SYNC_MAX_CALLS)
+        assert data["partial"] is False
+
+    def test_sync_now_says_when_the_rest_is_left_for_the_job(
+        self, authenticated_client, shed, link, google
+    ):
+        capped = {"put": 20, "deleted": 0, "broken": False, "error": "", "dropped": False}
+        with mock.patch.object(gc, "sync_link", return_value={**capped, "partial": True}):
+            data = authenticated_client.post(f"{BASE.format(shed.code)}sync/").data
+
+        assert data["partial"] is True
+        assert data["connected"] is True
 
     def test_disconnecting_revokes_and_leaves_no_row(
         self, authenticated_client, shed, link, google
