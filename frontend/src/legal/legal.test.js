@@ -169,6 +169,20 @@ describe('what the members of a group that shares things see', () => {
   });
 });
 
+describe('what a swap does', () => {
+  // Accepting a swap changes who owns each thing, and the thing enters hidden: the
+  // privacy text says so, and who sees a negotiation.
+  const SENTENCE = {
+    es: 'En un trueque, una negociación solo la ven sus dos partes, con sus nombres; aceptarla cambia para siempre de quién es cada cosa, cada una entra oculta para su nuevo dueño hasta que la vuelve a publicar, y el historial de cada cosa guarda el trueque.',
+    ca: "En un bescanvi, una negociació només la veuen les seves dues parts, amb els seus noms; acceptar-la canvia per sempre de qui és cada cosa, cadascuna entra amagada per al seu nou propietari fins que la torna a publicar, i l'historial de cada cosa guarda el bescanvi.",
+    en: 'In a swap, a negotiation is seen only by its two sides, with their names; accepting one changes who owns each thing for good, each enters hidden for its new owner until they put it back, and the history of each thing keeps the swap.',
+  };
+
+  test.each(CODES)('%s says it, once', (lang) => {
+    expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
+  });
+});
+
 describe('the contact details a library may ask a borrower for', () => {
   // The request page promises they are seen only by those who run the loan and deleted
   // when it comes back; they are also kept encrypted, and the privacy text says so.

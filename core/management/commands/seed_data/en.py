@@ -77,6 +77,11 @@ COLLECTIONS = [
         "headline": "DEMO · Lolo's shared van and drone",
         "description": "A van and a drone the group shares. Book a stretch: if it's free it's yours at once; if it overlaps someone's booking, you can ask them to give it to you, and they decide.",
     },
+    {
+        "code": "l1l1Sw",
+        "headline": "DEMO · Lili's swap",
+        "description": "Things to swap, from all of us. Put yours in, ask for someone else's, and propose and counter until you both agree: then each takes the other's.",
+    },
 ]
 
 THINGS = [
@@ -492,6 +497,41 @@ THINGS = [
         "headline": "The drone",
         "description": "A camera drone with two batteries. Booked by the day, one to three days.",
     },
+    {
+        "code": "L3L3S1",
+        "headline": "Folding bike",
+        "description": "A folding bike, 20-inch wheels, good brakes. It fits under a desk.",
+    },
+    {
+        "code": "l1l1S1",
+        "headline": "Bike helmet",
+        "description": "A helmet, size M, barely used.",
+    },
+    {
+        "code": "l1l1S2",
+        "headline": "Reading lamp",
+        "description": "A desk lamp with a warm bulb and a long arm.",
+    },
+    {
+        "code": "l0l0S1",
+        "headline": "Glass vase",
+        "description": "A tall glass vase, green, no chips.",
+    },
+    {
+        "code": "1u1uS1",
+        "headline": "Board game",
+        "description": "A cooperative board game for two to four, all pieces there.",
+    },
+    {
+        "code": "La1aS1",
+        "headline": "Denim jacket",
+        "description": "A denim jacket, size L, with an inside pocket.",
+    },
+    {
+        "code": "l0l0S2",
+        "headline": "Jazz records",
+        "description": "Five jazz records from the seventies, in their sleeves.",
+    },
 ]
 
 FAQS = [
@@ -568,4 +608,9 @@ ORDERS = [
 # What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
 ASSET_BOOKINGS = [
     {"code": "ASK001", "note": "For the move: only the morning, I'll bring it back full."},
+]
+
+# What Lili wrote asking Lele for his bike (plain text, follows --lang).
+SWAP_REQUESTS = [
+    {"code": "SWP001", "note": "Mine's broken and I cycle to work every day."},
 ]

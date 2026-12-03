@@ -83,7 +83,16 @@ class TestSeedFileParity:
 
     @pytest.mark.parametrize(
         "entity",
-        ["USERS", "COLLECTIONS", "THINGS", "FAQS", "NETWORK_POINTS", "ORDERS", "ASSET_BOOKINGS"],
+        [
+            "USERS",
+            "COLLECTIONS",
+            "THINGS",
+            "FAQS",
+            "NETWORK_POINTS",
+            "ORDERS",
+            "ASSET_BOOKINGS",
+            "SWAP_REQUESTS",
+        ],
     )
     def test_same_rows_and_fields_in_every_language(self, entity):
         key = _MERGE_KEYS[entity]

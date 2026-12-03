@@ -327,6 +327,20 @@ COLLECTIONS = [
         "kind": "POOL",
         "allowed_thing_types": ["ASSET_THING"],
     },
+    {
+        # Lili's swap: every character puts things in, and swaps are negotiated. Always
+        # COMMUNITY.
+        "code": "l1l1Sw",
+        "theeeme_id": "BUU331",
+        "koro": "basic",
+        "owner_code": "l1l13S",
+        "mode": "COMMUNITY",
+        "visibility": "PRIVATE",
+        "invites": ["La1aN1", "L3L3oo", "l0l0oh", "1u1ucs"],
+        "is_onboarding": True,
+        "kind": "SWAP",
+        "allowed_thing_types": ["SWAP_THING"],
+    },
 ]
 
 THINGS = [
@@ -1300,6 +1314,75 @@ ASSET_BOOKINGS = [
         "status": "PENDING",
         "displaces": "AST007",
     },
+]
+
+# The things in Lili's swap, from four characters. The jacket and the records changed
+# hands in a swap already done: each is its new owner's now, hidden, as a swapped thing
+# enters (``SWAP_REQUESTS`` below).
+SWAP_THINGS = [
+    {"code": "L3L3S1", "type": "SWAP_THING", "owner_code": "L3L3oo", "collections": ["l1l1Sw"]},
+    {"code": "l1l1S1", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
+    {"code": "l1l1S2", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
+    {"code": "l0l0S1", "type": "SWAP_THING", "owner_code": "l0l0oh", "collections": ["l1l1Sw"]},
+    {"code": "1u1uS1", "type": "SWAP_THING", "owner_code": "1u1ucs", "collections": ["l1l1Sw"]},
+    {
+        "code": "La1aS1",
+        "type": "SWAP_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l1l1Sw"],
+        "status": "INACTIVE",
+    },
+    {
+        "code": "l0l0S2",
+        "type": "SWAP_THING",
+        "owner_code": "La1aN1",
+        "collections": ["l1l1Sw"],
+        "status": "INACTIVE",
+    },
+]
+THINGS += SWAP_THINGS
+
+# Negotiations in Lili's swap. SWP001: Lili asks Lele for his bike; Lele proposed her
+# helmet and her lamp, she countered with the helmet alone: two rounds, and Lele's turn.
+# SWP002: Lolo asked Lala for her jacket, she proposed his records and he accepted - the
+# hands changed (``SWAP_TRANSFERS``). Each move is ``(side, move, things, days_ago)``,
+# counted from seed time, so a re-seed keeps the open one inside its week. The note is
+# plain text and follows --lang.
+SWAP_REQUESTS = [
+    {
+        "code": "SWP001",
+        "thing_code": "L3L3S1",
+        "owner_code": "L3L3oo",
+        "requester_code": "l1l13S",
+        "status": "OPEN",
+        "turn": "OWNER",
+        "offered": ["l1l1S1"],
+        "moves": [
+            ("REQUESTER", "ask", [], 3),
+            ("OWNER", "offer", ["l1l1S1", "l1l1S2"], 2),
+            ("REQUESTER", "offer", ["l1l1S1"], 1),
+        ],
+    },
+    {
+        "code": "SWP002",
+        "thing_code": "La1aS1",
+        "owner_code": "La1aN1",
+        "requester_code": "l0l0oh",
+        "status": "AGREED",
+        "turn": "REQUESTER",
+        "offered": ["l0l0S2"],
+        "moves": [
+            ("REQUESTER", "ask", [], 12),
+            ("OWNER", "offer", ["l0l0S2"], 11),
+            ("REQUESTER", "accept", ["l0l0S2"], 10),
+        ],
+    },
+]
+
+# The hands that changed in SWP002, for good (no return date): (thing, from, to, days_ago).
+SWAP_TRANSFERS = [
+    ("La1aS1", "La1aN1", "l0l0oh", 10),
+    ("l0l0S2", "l0l0oh", "La1aN1", 10),
 ]
 
 # Orders placed with Lala's studio, one waiting for her answer and one she accepted.

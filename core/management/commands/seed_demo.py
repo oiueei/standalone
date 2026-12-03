@@ -32,7 +32,16 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from core.models import FAQ, RSVP, BookingPeriod, Collection, NetworkPoint, Thing, User
+from core.models import (
+    FAQ,
+    RSVP,
+    BookingPeriod,
+    Collection,
+    NetworkPoint,
+    SwapRequest,
+    Thing,
+    User,
+)
 from core.models.transfer import ThingTransfer
 from core.services import storage
 
@@ -92,6 +101,7 @@ _MERGE_KEYS = {
     "NETWORK_POINTS": "code",
     "ORDERS": "code",
     "ASSET_BOOKINGS": "code",
+    "SWAP_REQUESTS": "code",
 }
 
 
@@ -179,6 +189,7 @@ class Command(BaseCommand):
         self._seed_bookings(common.BOOKINGS)
         self._seed_orders(data.ORDERS)
         self._seed_asset_bookings(data.ASSET_BOOKINGS)
+        self._seed_swaps(data.SWAP_REQUESTS, common.SWAP_TRANSFERS)
         self._seed_transfers(common.TRANSFERS)
         self._seed_transfers(common.COMMUNITY_TRANSFERS)
 
@@ -189,7 +200,7 @@ class Command(BaseCommand):
                 f"{len(data.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
                 f"{len(common.BOOKINGS)} bookings, {len(data.ORDERS)} orders, "
-                f"{len(data.ASSET_BOOKINGS)} shared bookings, "
+                f"{len(data.ASSET_BOOKINGS)} shared bookings, {len(data.SWAP_REQUESTS)} swaps, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
         )
@@ -342,7 +353,7 @@ class Command(BaseCommand):
                 "owner": owner,
                 "headline": data["headline"],
                 "description": data.get("description", ""),
-                "status": "ACTIVE",
+                "status": data.get("status", "ACTIVE"),
                 "fee": data.get("fee", None),
                 "deposit": data.get("deposit", None),
                 "condition": data.get("condition", ""),
@@ -476,6 +487,49 @@ class Command(BaseCommand):
                     "created": timezone.now(),
                     **stretch,
                 },
+            )
+
+    def _seed_swaps(self, swaps, transfers):
+        """Negotiations in the demo swap, their moves dated from seed time (so the open
+        one stays inside its week), and the hands a done one changed, for good."""
+        now = timezone.now()
+        collection = Collection.objects.get(code="l1l1Sw")
+        for data in swaps:
+            history = [
+                {
+                    "by": side,
+                    "move": move,
+                    "things": list(things),
+                    "at": (now - timedelta(days=days_ago)).isoformat(),
+                }
+                for side, move, things, days_ago in data["moves"]
+            ]
+            last = now - timedelta(days=data["moves"][-1][3])
+            swap, _ = SwapRequest.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing": Thing.objects.get(code=data["thing_code"]),
+                    "owner": User.objects.get(code=data["owner_code"]),
+                    "requester": User.objects.get(code=data["requester_code"]),
+                    "collection": collection,
+                    "status": data["status"],
+                    "turn": data["turn"],
+                    "note": data.get("note", ""),
+                    "history": history,
+                    "created": now - timedelta(days=data["moves"][0][3]),
+                    "moved_at": last,
+                    "reminded_at": None,
+                    "closed_at": None if data["status"] == "OPEN" else last,
+                },
+            )
+            swap.offered.set(Thing.objects.filter(code__in=data["offered"]))
+        today = timezone.localdate()
+        for thing_code, from_code, to_code, days_ago in transfers:
+            ThingTransfer.objects.get_or_create(
+                thing=Thing.objects.get(code=thing_code),
+                from_user=User.objects.get(code=from_code),
+                to_user=User.objects.get(code=to_code),
+                defaults={"lent_date": today - timedelta(days=days_ago), "returned_date": None},
             )
 
     def _seed_transfers(self, transfers):

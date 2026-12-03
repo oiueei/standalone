@@ -80,6 +80,11 @@ COLLECTIONS = [
         "headline": "DEMO · La furgoneta y el dron de Lolo",
         "description": "Una furgoneta y un dron que comparte el grupo. Reserva un hueco: si está libre es tuyo al momento; si pisa la reserva de alguien, puedes pedirle que te la ceda, y decide esa persona.",
     },
+    {
+        "code": "l1l1Sw",
+        "headline": "DEMO · El trueque de Lili",
+        "description": "Cosas para intercambiar, de todos. Sube las tuyas, pide las de otros, y proponed y contraproponed hasta que estéis de acuerdo: entonces cada cual se lleva la del otro.",
+    },
 ]
 
 THINGS = [
@@ -495,6 +500,41 @@ THINGS = [
         "headline": "El dron",
         "description": "Un dron con cámara y dos baterías. Se reserva por días, de uno a tres.",
     },
+    {
+        "code": "L3L3S1",
+        "headline": "Bici plegable",
+        "description": "Una bici plegable, ruedas de 20 pulgadas, buenos frenos. Cabe bajo una mesa.",
+    },
+    {
+        "code": "l1l1S1",
+        "headline": "Casco de bici",
+        "description": "Un casco, talla M, casi sin usar.",
+    },
+    {
+        "code": "l1l1S2",
+        "headline": "Lámpara de lectura",
+        "description": "Una lámpara de mesa con luz cálida y brazo largo.",
+    },
+    {
+        "code": "l0l0S1",
+        "headline": "Jarrón de cristal",
+        "description": "Un jarrón alto de cristal verde, sin desconchones.",
+    },
+    {
+        "code": "1u1uS1",
+        "headline": "Juego de mesa",
+        "description": "Un juego de mesa cooperativo de dos a cuatro, con todas las piezas.",
+    },
+    {
+        "code": "La1aS1",
+        "headline": "Chaqueta vaquera",
+        "description": "Una chaqueta vaquera, talla L, con bolsillo interior.",
+    },
+    {
+        "code": "l0l0S2",
+        "headline": "Discos de jazz",
+        "description": "Cinco discos de jazz de los setenta, en sus fundas.",
+    },
 ]
 
 FAQS = [
@@ -577,4 +617,9 @@ ASSET_BOOKINGS = [
         "code": "ASK001",
         "note": "Para la mudanza: solo la mañana, la devuelvo con el depósito lleno.",
     },
+]
+
+# What Lili wrote asking Lele for his bike (plain text, follows --lang).
+SWAP_REQUESTS = [
+    {"code": "SWP001", "note": "La mía está rota y voy en bici al trabajo cada día."},
 ]
