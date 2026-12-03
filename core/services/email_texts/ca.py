@@ -13,6 +13,8 @@ TEXTS = {
     # ("from the 13th to the 13th" was a loan for a single day, 2026-10-02).
     "when_range": "del {start} al {end}",
     "when_day": "el {start}",
+    "when_order_day": "per al {day}",
+    "order_day_label": "Dia",
     "dates_label": "Dates",
     # Com s'anomena algú que mai no ha posat nom, allà on qui llegeix no té dret
     # a la seva adreça. Vegeu "a_member" a en.py i `_member_name`.
@@ -33,6 +35,7 @@ TEXTS = {
     "action_noun_LEND_THING": "de préstec",
     "action_noun_RENT_THING": "de lloguer",
     "action_noun_RESERVE_THING": "de reserva",
+    "action_noun_ORDER_THING": "d'encàrrec",
     # Magic link
     "magic_subject": "Hola, et donem la benvinguda a OIUEEI!",
     "magic_subject_collection": "Hola, et donem la benvinguda a '{collection}' - OIUEEI!",
@@ -61,6 +64,7 @@ TEXTS = {
     "kind_what_SHED": (
         "Màquines i espais que es fan servir on són, amb reserva per dies o per hores."
     ),
+    "kind_what_STUDIO": "Coses fetes per encàrrec: qui encarrega tria quantes i per a quin dia.",
     # Collection invite
     "invite_subject": "Tens una invitació a '{collection}' - OIUEEI!",
     "invite_plain": (
@@ -192,6 +196,16 @@ TEXTS = {
         "Confirmar la sol·licitud: {accept} | Rebutjar la sol·licitud: {reject}"
     ),
     "booking_request_intro": "{requester} t'ha enviat una sol·licitud {action}:",
+    "order_request_subject": "Tens un encàrrec pendent",
+    "order_request_plain_dated": (
+        "{requester} t'ha fet un encàrrec de '{thing}' {when}. "
+        "Confirmar la sol·licitud: {accept} | Rebutjar la sol·licitud: {reject}"
+    ),
+    "order_request_plain": (
+        "{requester} t'ha fet un encàrrec de '{thing}'. "
+        "Confirmar la sol·licitud: {accept} | Rebutjar la sol·licitud: {reject}"
+    ),
+    "order_request_intro": "{requester} t'ha fet un encàrrec:",
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.
@@ -359,6 +373,13 @@ TEXTS = {
         "{other} ha cancel·lat la seva reserva de '{thing}' ({when})."
     ),
     "reservation_cancelled_to_owner_intro": "{other} ha cancel·lat la seva reserva de:",
+    "order_cancelled_subject": "Encàrrec cancel·lat: '{thing}'",
+    "order_cancelled_to_requester_plain": (
+        "{other} ha cancel·lat el teu encàrrec de '{thing}' {when}."
+    ),
+    "order_cancelled_to_requester_intro": "{other} ha cancel·lat el teu encàrrec:",
+    "order_cancelled_to_team_plain": "{other} ha cancel·lat un encàrrec de '{thing}' {when}.",
+    "order_cancelled_to_team_intro": "{other} ha cancel·lat un encàrrec:",
     "reservation_cancel_confirmation_subject_self": "La teva reserva de '{thing}' està cancel·lada",
     "reservation_cancel_confirmation_subject_other": "Has cancel·lat una reserva de '{thing}'",
     "reservation_cancel_confirmation_intro_self": "La teva reserva està cancel·lada:",

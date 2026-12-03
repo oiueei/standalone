@@ -1326,6 +1326,11 @@
     "not_enough_units": "No en queden {{count}} de lliures en aquestes dates.",
     "loan_one_per_person": "Ja tens una sol·licitud d'això en aquestes dates. Per canviar la quantitat, cancel·la-la i torna a demanar.",
     "quantity_invalid": "Demana'n entre 1 i {{max}}.",
+    "order_too_soon": "Encarrega-ho amb almenys {{days}} dies d'antelació.",
+    "order_too_far": "Es pot encarregar com a molt amb un any d'antelació.",
+    "order_day_reached": "Un encàrrec només es pot cancel·lar abans del seu dia.",
+    "order_inactive": "Aquest encàrrec ja no està actiu.",
+    "order_cancel_forbidden": "No pots cancel·lar aquest encàrrec.",
     "thing_paused": "Aquesta cosa està en pausa en aquestes dates.",
     "reservation_needs_days": "Això es reserva per dies: tria quants.",
     "reservation_needs_times": "Això es reserva per hores: tria una hora d'inici.",
@@ -1369,6 +1374,13 @@
       "what": "Màquines i espais que es fan servir on són, amb reserva per dies o per hores.",
       "withArticle": "un taller de màquines",
       "create": "Crear taller"
+    },
+    "STUDIO": {
+      "short": "Obrador",
+      "long": "Obrador",
+      "what": "Coses fetes per encàrrec: qui encarrega tria quantes i per a quin dia.",
+      "withArticle": "un obrador",
+      "create": "Crear obrador"
     }
   },
   "collectionForm": {

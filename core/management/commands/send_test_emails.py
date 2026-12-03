@@ -203,6 +203,24 @@ class World:
         )
         self.rooms.things.add(self.reserve)
 
+        # A studio: things made to order, asked for by the number and for a day.
+        self.studio = Collection.objects.create(
+            owner=self.owner,
+            kind=Collection.Kind.STUDIO,
+            headline="Obrador de Lala",
+            language=lang,
+            allowed_thing_types=[Thing.Type.ORDER_THING],
+        )
+        self.studio.invites.add(self.me, self.member)
+        self.order_thing = self._thing(
+            Thing.Type.ORDER_THING,
+            "Tarta de queso",
+            home=self.studio,
+            fee="18.00",
+            order_notice_days=2,
+            order_max_quantity=4,
+        )
+
     def _thing(self, kind, headline, home=None, **extra):
         thing = Thing.objects.create(type=kind, owner=self.owner, headline=headline, **extra)
         (home or self.collection).things.add(thing)
@@ -212,6 +230,21 @@ class World:
         """A link on the deployment's own address with a sample token: it looks
         right and does nothing."""
         return f"{es._frontend_base_url()}/{path}/SAMPLE"
+
+    def order(self, requester, *, accepted=False):
+        """An order of three cheesecakes for the sample start day, with a note."""
+        return BookingPeriod.objects.create(
+            thing_code=self.order_thing,
+            thing_type=self.order_thing.type,
+            requester_code=requester,
+            requester_email=requester.email,
+            owner_code=self.owner,
+            start_date=self.start,
+            end_date=self.start + timedelta(days=1),
+            quantity=3,
+            project_note="Sin azúcar en una de ellas, por favor.",
+            status=BookingPeriod.Status.ACCEPTED if accepted else BookingPeriod.Status.PENDING,
+        )
 
     def booking(self, thing, requester, *, dated=True, times=False, accepted=False, owner=None):
         kwargs = {}
@@ -384,6 +417,39 @@ def _(w):
         w.to,
         w.link("rsvp"),
         w.link("rsvp"),
+    )
+
+
+@sample("order_request", "send_booking_request_email")
+def _(w):
+    es.send_booking_request_email(
+        w.member, w.order_thing, w.order(w.member), w.to, w.link("rsvp"), w.link("rsvp")
+    )
+
+
+@sample("order_sent", "send_booking_confirmation_email")
+def _(w):
+    es.send_booking_confirmation_email(w.me, w.order_thing, w.order(w.me), collection=w.studio)
+
+
+@sample("order_confirmed", "send_booking_decision_email")
+def _(w):
+    es.send_booking_decision_email(
+        w.order(w.me, accepted=True), w.order_thing, accepted=True, collection=w.studio
+    )
+
+
+@sample("order_cancelled_by_the_team", "send_order_cancelled_email")
+def _(w):
+    es.send_order_cancelled_email(
+        w.to, "Lala", w.order_thing, w.order(w.me, accepted=True), to_requester=True
+    )
+
+
+@sample("order_cancelled_by_the_requester", "send_order_cancelled_email")
+def _(w):
+    es.send_order_cancelled_email(
+        w.to, "Lele", w.order_thing, w.order(w.member, accepted=True), to_requester=False
     )
 
 

@@ -20,11 +20,13 @@ logger = logging.getLogger(__name__)
 
 # Which verbs a kind of collection holds: the single source the serializers, the
 # policy and the routes read. A stall gives or sells, a library lends or rents,
-# a shed books. ``allowed_thing_types`` is always a subset of these.
+# a shed books, a studio takes orders. ``allowed_thing_types`` is always a subset
+# of these.
 KIND_THING_TYPES = {
     "STALL": ("GIFT_THING", "SELL_THING"),
     "LIBRARY": ("LEND_THING", "RENT_THING"),
     "SHED": ("RESERVE_THING",),
+    "STUDIO": ("ORDER_THING",),
 }
 
 # How a kind of collection may be run, the first one being what it is created as when
@@ -35,6 +37,7 @@ KIND_MODES = {
     "STALL": ("PROPRIETARY", "COMMUNITY"),
     "LIBRARY": ("PROPRIETARY", "COMMUNITY", "NETWORK"),
     "SHED": ("PROPRIETARY",),
+    "STUDIO": ("PROPRIETARY",),
 }
 
 # The first segment of a collection's address, one per kind (``/stall/AbC123``):
@@ -47,7 +50,8 @@ def derive_thing_type(kind, fee):
     """The verb a thing takes in a ``kind`` collection: it follows the price.
 
     A stall gives (no price) or sells (a price), a library lends or rents out, a
-    shed always books. ``fee`` of ``None`` or ``0`` is no price.
+    shed always books and a studio always takes orders (its price is information).
+    ``fee`` of ``None`` or ``0`` is no price.
     """
     free, *paid = KIND_THING_TYPES[kind]
     return paid[0] if paid and fee is not None and fee > 0 else free
@@ -110,6 +114,9 @@ class Collection(models.Model):
         STALL = "STALL", "Stall"
         LIBRARY = "LIBRARY", "Library"
         SHED = "SHED", "Shed"
+        # Things made to order: whoever orders picks how many and for which day,
+        # and whoever runs the studio accepts or declines. Always PROPRIETARY.
+        STUDIO = "STUDIO", "Studio"
 
     class Mode(models.TextChoices):
         PROPRIETARY = "PROPRIETARY", "Proprietary"

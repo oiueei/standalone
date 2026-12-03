@@ -101,6 +101,12 @@ _VERB_NAMES = {
     "LIBRARY": ("rental", "loan"),
 }
 
+# A kind with one verb, whatever the price: what its things always are.
+_ONE_VERB_NAMES = {
+    "SHED": "booked: its verb is always a reservation",
+    "STUDIO": "made to order: its verb is always an order",
+}
+
 
 def verb_from_price(collection, fee, given_type=None):
     """``(thing_type, None)`` for a thing in ``collection`` priced at ``fee``, or
@@ -116,7 +122,7 @@ def verb_from_price(collection, fee, given_type=None):
     kind = collection.kind.lower()
     names = _VERB_NAMES.get(collection.kind)
     if names is None:
-        return None, f"In a {kind} every thing is booked: its verb is always a reservation."
+        return None, f"In a {kind} every thing is {_ONE_VERB_NAMES[collection.kind]}."
     return None, (
         f"In a {kind} the verb follows the price: with a price it's a {names[0]}, "
         f"without one a {names[1]}."

@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from core.exceptions import RefusedField
 from core.models import Collection, NetworkPoint, Thing
-from core.models.booking import DATE_BASED_TYPES, BookingPeriod
+from core.models.booking import DATE_BASED_TYPES, PAUSABLE_TYPES, BookingPeriod
 from core.models.collection import schedule_is_set
 from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.theeeme import theeeme_colors
@@ -69,6 +69,25 @@ def validate_units_for_type(thing_type, units):
                     "several identical units."
                 )
             }
+        )
+
+
+ORDER_FIELDS = ("order_notice_days", "order_max_quantity")
+# What a thing that is not made to order carries, and what one goes back to when it
+# stops being one (``ThingViewSet.perform_update``).
+ORDER_FIELD_DEFAULTS = {"order_notice_days": 1, "order_max_quantity": 1}
+
+
+def validate_order_fields_for_type(thing_type, attrs):
+    """How far ahead an order is placed and how many fit in one mean something for a
+    thing made to order only: on any other verb, naming one is refused, like the
+    units. Judged on the row that results, from every door that writes them."""
+    if thing_type == Thing.Type.ORDER_THING:
+        return
+    named = [field for field in ORDER_FIELDS if attrs.get(field) is not None]
+    if named:
+        raise serializers.ValidationError(
+            {field: "Only a thing made to order has this." for field in named}
         )
 
 
@@ -145,8 +164,8 @@ def validate_pause(thing_type, paused_from, paused_until, *, today=None):
             errors["paused_until"] = f"A pause can last at most {MAX_PAUSE_DAYS} days."
         if paused_until < (today or timezone.localdate()):
             errors["paused_until"] = "The pause cannot end in the past."
-    if thing_type not in DATE_BASED_TYPES:
-        errors["paused_from"] = "Only a loan, a rental or a reservation can be paused."
+    if thing_type not in PAUSABLE_TYPES:
+        errors["paused_from"] = "Only a loan, a rental, a reservation or an order can be paused."
     if errors:
         raise serializers.ValidationError(errors)
 
@@ -594,6 +613,8 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "transfer_count",
             "is_endless",
             "units",
+            "order_notice_days",
+            "order_max_quantity",
         ]
         read_only_fields = [
             "code",
@@ -1072,6 +1093,8 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
         max_digits=10, decimal_places=2, min_value=0, required=False, allow_null=True
     )
     units = serializers.IntegerField(min_value=1, max_value=20, required=False)
+    order_notice_days = serializers.IntegerField(min_value=0, max_value=365, required=False)
+    order_max_quantity = serializers.IntegerField(min_value=1, max_value=99, required=False)
 
     class Meta:
         model = Thing
@@ -1091,6 +1114,8 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "units",
             "own_opening_hours",
             "own_open_weekdays",
+            "order_notice_days",
+            "order_max_quantity",
         ]
 
     def validate(self, attrs):
@@ -1100,6 +1125,7 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             validate_deposit_for_type(attrs["type"], attrs.get("deposit"))
             validate_units_for_type(attrs["type"], attrs.get("units"))
             validate_schedule_for_type(attrs["type"], attrs)
+            validate_order_fields_for_type(attrs["type"], attrs)
         return attrs
 
 
@@ -1137,6 +1163,8 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
     units = serializers.IntegerField(min_value=1, max_value=20, required=False)
     paused_from = serializers.DateField(required=False, allow_null=True)
     paused_until = serializers.DateField(required=False, allow_null=True)
+    order_notice_days = serializers.IntegerField(min_value=0, max_value=365, required=False)
+    order_max_quantity = serializers.IntegerField(min_value=1, max_value=99, required=False)
 
     class Meta:
         model = Thing
@@ -1159,6 +1187,8 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "paused_until",
             "own_opening_hours",
             "own_open_weekdays",
+            "order_notice_days",
+            "order_max_quantity",
         ]
         read_only_fields = ["status"]
 
@@ -1186,6 +1216,7 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
                 attrs.get("type", stored.type if stored else None), attrs["units"]
             )
         validate_schedule_for_type(attrs.get("type", stored.type if stored else None), attrs)
+        validate_order_fields_for_type(attrs.get("type", stored.type if stored else None), attrs)
         return attrs
 
     def validate_tags(self, value):

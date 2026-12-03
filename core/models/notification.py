@@ -53,6 +53,10 @@ class InAppNotification(models.Model):
         # trace of their own call. It carries no question, and it is not good
         # or bad news for its readers — a trail, so it renders as info.
         BOOKING_DECIDED = "BOOKING_DECIDED"
+        # An accepted order (ORDER_THING) was cancelled before its day, by whoever
+        # ordered or by whoever runs the studio: a notice to the side that did not
+        # cancel (the requester, or every manager bar the one who cancelled).
+        ORDER_CANCELLED = "ORDER_CANCELLED"
         # Someone joined a group the reader runs (`_join_collection`, every door):
         # one per sign-up, to the founder and each co-curator, never to the one
         # joining. Joining is neither blocked nor approved; the team is told.

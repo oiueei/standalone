@@ -49,6 +49,7 @@ export const KIND_THING_TYPES = {
   STALL: ['GIFT_THING', 'SELL_THING'],
   LIBRARY: ['LEND_THING', 'RENT_THING'],
   SHED: ['RESERVE_THING'],
+  STUDIO: ['ORDER_THING'],
 };
 
 // How each kind of collection may be run, the browser's copy of the server's
@@ -59,6 +60,7 @@ export const KIND_MODES = {
   STALL: ['PROPRIETARY', 'COMMUNITY'],
   LIBRARY: ['PROPRIETARY', 'COMMUNITY', 'NETWORK'],
   SHED: ['PROPRIETARY'],
+  STUDIO: ['PROPRIETARY'],
 };
 
 /**

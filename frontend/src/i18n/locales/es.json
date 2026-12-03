@@ -1326,6 +1326,11 @@
     "not_enough_units": "No quedan {{count}} libres en esas fechas.",
     "loan_one_per_person": "Ya tienes una solicitud de esto en esas fechas. Para cambiar la cantidad, cancélala y vuelve a pedir.",
     "quantity_invalid": "Pide entre 1 y {{max}}.",
+    "order_too_soon": "Encárgalo con al menos {{days}} días de antelación.",
+    "order_too_far": "Se puede encargar como mucho con un año de antelación.",
+    "order_day_reached": "Un encargo solo se puede cancelar antes de su día.",
+    "order_inactive": "Este encargo ya no está activo.",
+    "order_cancel_forbidden": "No puedes cancelar este encargo.",
     "thing_paused": "Esta cosa está en pausa en esas fechas.",
     "reservation_needs_days": "Esto se reserva por días: elige cuántos.",
     "reservation_needs_times": "Esto se reserva por horas: elige una hora de inicio.",
@@ -1369,6 +1374,13 @@
       "what": "Máquinas y espacios que se usan donde están, con reserva por días o por horas.",
       "withArticle": "un taller de máquinas",
       "create": "Crear taller"
+    },
+    "STUDIO": {
+      "short": "Obrador",
+      "long": "Obrador",
+      "what": "Cosas hechas por encargo: quien encarga elige cuántas y para qué día.",
+      "withArticle": "un obrador",
+      "create": "Crear obrador"
     }
   },
   "collectionForm": {

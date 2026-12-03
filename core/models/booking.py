@@ -4,6 +4,10 @@ BookingPeriod model - unified reservation/booking model for all thing types.
 This model handles all reservation scenarios:
 - GIFT_THING, SELL_THING: Single-use reservations (no dates, thing becomes INACTIVE)
 - LEND_THING, RENT_THING: Date-based bookings (start/end dates, thing stays ACTIVE on return)
+- ORDER_THING: an order for a day (``start_date``, with ``end_date`` the day after so
+  every reader by date sees one day) and a ``quantity``; PENDING → accept/reject like
+  SELL, but the thing never changes status, nothing changes hands, and orders never
+  clash with each other. See ``booking_service.request_order``.
 - RESERVE_THING: Date-based **and auto-confirmed** — created straight to ACCEPTED,
   no owner accept/reject step, no RSVP pair, and no ThingTransfer (the thing is
   used on the owner's premises and never leaves). Its create + cancel flow lives
@@ -33,6 +37,15 @@ SINGLE_USE_TYPES = ["GIFT_THING", "SELL_THING"]
 # Thing types booked for on-site use: auto-confirmed, and no ThingTransfer is
 # written on the booking (nothing changes hands).
 ON_SITE_TYPES = ["RESERVE_THING"]
+
+# Things made to order (a studio). Not single-use (the thing stays ACTIVE whatever
+# is ordered) and not date-based in the lending sense (an order blocks nobody's
+# calendar: two orders on the same day do not clash). No ThingTransfer is written.
+ORDER_TYPES = ["ORDER_THING"]
+
+# The types a thing can be paused on: those with a calendar, and an order, whose day
+# can fall in a pause.
+PAUSABLE_TYPES = [*DATE_BASED_TYPES, *ORDER_TYPES]
 
 # Date-based types whose thing is carried away and has to come back: a loan or a
 # rental. The ones a return can be due on (and so reminded about).
@@ -186,10 +199,11 @@ class BookingPeriod(models.Model):
     # carries a deposit, or the history it is meant to preserve starts with a
     # hole in it.
     deposit_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    # RESERVE_THING only: the requester's optional few lines about what they mean
-    # to do with the space ("Explica'ns breument el teu projecte"). Shown to the
-    # owner in the reservation-notice email and on their bookings page; blank for
-    # every other type, and blank when the requester left it empty.
+    # RESERVE_THING and ORDER_THING: the requester's optional few lines — what they
+    # mean to do with the space ("Explica'ns breument el teu projecte"), or what the
+    # order is for ("sin gluten, para un cumpleaños"). Shown to whoever manages the
+    # thing (the notice or request email, their bookings page) and to the requester;
+    # blank for every other type, and blank when the requester left it empty.
     project_note = models.CharField(max_length=512, blank=True, default="")
     # RESERVE_THING only, and only when the collection asks for it
     # (``Collection.reservation_asks_phone``): an optional phone number for a
@@ -289,9 +303,18 @@ class BookingPeriod(models.Model):
         return self.thing_type in SINGLE_USE_TYPES
 
     def is_valid(self):
-        """Check if the booking request is still valid (not expired and PENDING)."""
+        """Check if the booking request is still valid (not expired and PENDING).
+
+        An order also lapses when the day it was asked for begins: there is no
+        deciding on it after that (``expire_old_pending`` says the same)."""
         expiry_hours = getattr(settings, "BOOKING_EXPIRY_HOURS", 72)
         expiry_time = self.created + timedelta(hours=expiry_hours)
+        if (
+            self.thing_type in ORDER_TYPES
+            and self.start_date is not None
+            and self.start_date <= timezone.localdate()
+        ):
+            return False
         return timezone.now() < expiry_time and self.status == self.Status.PENDING
 
     def can_be_return_reminded(self, today=None):
@@ -472,7 +495,8 @@ class BookingPeriod(models.Model):
     @classmethod
     def expire_old_pending(cls):
         """
-        Expire all PENDING bookings that have passed the expiry time.
+        Expire all PENDING bookings that have passed the expiry time, and every
+        PENDING order whose day has begun, whichever comes first.
 
         For single-use types (GIFT/SELL), also restores the Thing to ACTIVE —
         the thing was set to TAKEN when the booking was created, and would
@@ -508,7 +532,10 @@ class BookingPeriod(models.Model):
             # A request that lapses is settled, so the "someone asked for this" notice
             # every manager holds has nothing left to ask. Collected first because the
             # `update()` below changes the status the filter reads.
-            expiring = cls.objects.filter(status=cls.Status.PENDING, created__lt=cutoff_time)
+            expiring = cls.objects.filter(status=cls.Status.PENDING).filter(
+                models.Q(created__lt=cutoff_time)
+                | models.Q(thing_type__in=ORDER_TYPES, start_date__lte=timezone.localdate())
+            )
             expiring_codes = list(expiring.values_list("code", flat=True))
 
             expired_count = expiring.update(status=cls.Status.EXPIRED, lending_contact="")

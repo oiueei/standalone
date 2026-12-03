@@ -1,7 +1,9 @@
 """The collection calendar export — date-based reservations as iCalendar (.ics).
 
-A curator downloads their collection's upcoming loans, rentals and on-site
-reservations as an RFC 5545 VCALENDAR. A whole-day booking (every LEND/RENT,
+A curator downloads their collection's upcoming loans, rentals, on-site
+reservations and accepted orders as an RFC 5545 VCALENDAR. An order (a studio's
+ORDER_THING) is one all-day event on the day it is for ("3 × Cheesecake · Ana").
+A whole-day booking (every LEND/RENT,
 and a DAY-unit RESERVE) is **one all-day event covering the days the thing is
 unavailable** — from the pickup day up to (not including) the return day, since
 the return day is already free for the next booking. A one-week loan picked up
@@ -31,7 +33,7 @@ upcoming reservation that was cancelled, under the same UID, with
 ``STATUS:CANCELLED`` and ``SEQUENCE:1`` (live events are ``SEQUENCE:0``): RFC
 5545 has a calendar accept a revision only when its SEQUENCE is higher than
 the copy it holds, and one that honours the status then drops or strikes out
-its copy. Only RESERVE_THING can get here — it is the one verb that goes from
+its copy. Only RESERVE_THING and ORDER_THING can get here — the verbs that go from
 ACCEPTED to CANCELLED; a loan or rental is only ever cancelled while PENDING,
 so it never reached a calendar in the first place. How an importing app treats
 a cancellation it receives by file differs from app to app; the file says what
@@ -63,7 +65,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.models import BookingPeriod, Collection
-from core.models.booking import DATE_BASED_TYPES
+from core.models.booking import DATE_BASED_TYPES, ORDER_TYPES
 from core.models.thing import Thing
 from core.services.email_service import resolve_email_language
 from core.utils import resolve_localized
@@ -86,6 +88,9 @@ CALENDAR_TEXTS = {
         "kind_RENT_THING": "Rental",
         "subject_RESERVE_THING": "{thing} — {person}",
         "kind_RESERVE_THING": "Reservation",
+        "subject_ORDER_THING": "{thing} · {person}",
+        "kind_ORDER_THING": "Order",
+        "order_note": "Note: {note}",
         "a_member": "a member",
         "return_by": "Return by {date}",
         "deposit": "Deposit: {amount}",
@@ -99,6 +104,9 @@ CALENDAR_TEXTS = {
         "kind_RENT_THING": "Alquiler",
         "subject_RESERVE_THING": "{thing} — {person}",
         "kind_RESERVE_THING": "Reserva",
+        "subject_ORDER_THING": "{thing} · {person}",
+        "kind_ORDER_THING": "Encargo",
+        "order_note": "Nota: {note}",
         "a_member": "un miembro",
         "return_by": "Devolución el {date}",
         "deposit": "Fianza: {amount}",
@@ -112,6 +120,9 @@ CALENDAR_TEXTS = {
         "kind_RENT_THING": "Lloguer",
         "subject_RESERVE_THING": "{thing} — {person}",
         "kind_RESERVE_THING": "Reserva",
+        "subject_ORDER_THING": "{thing} · {person}",
+        "kind_ORDER_THING": "Encàrrec",
+        "order_note": "Nota: {note}",
         "a_member": "un membre",
         "return_by": "Devolució el {date}",
         "deposit": "Dipòsit: {amount}",
@@ -203,10 +214,10 @@ def upcoming_bookings(collection, user=None):
             Q(status=BookingPeriod.Status.ACCEPTED)
             | Q(
                 status=BookingPeriod.Status.CANCELLED,
-                thing_type=Thing.Type.RESERVE_THING,
+                thing_type__in=(Thing.Type.RESERVE_THING, Thing.Type.ORDER_THING),
             ),
             thing_code__collections=collection,
-            thing_type__in=DATE_BASED_TYPES,
+            thing_type__in=[*DATE_BASED_TYPES, *ORDER_TYPES],
             end_date__gte=today,
         )
         .select_related("thing_code", "requester_code")
@@ -255,6 +266,8 @@ def event_fields(booking, texts, lang, collection_headline):
             description.append(texts["deposit"].format(amount=booking.deposit_amount))
     if booking.thing_type == Thing.Type.RESERVE_THING and booking.project_note.strip():
         description.append(texts["note"].format(note=booking.project_note.strip()))
+    if booking.thing_type == Thing.Type.ORDER_THING and booking.project_note.strip():
+        description.append(texts["order_note"].format(note=booking.project_note.strip()))
     description.append(
         texts["provenance"].format(collection=resolve_localized(collection_headline, lang))
     )

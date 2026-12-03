@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 from core.models import Collection, Thing
 from core.models.booking import DATE_BASED_TYPES, RETURNABLE_TYPES
 from core.serializers.booking import (
+    OrderRequestSerializer,
     ReservationRequestSerializer,
     ThingRequestWithDatesSerializer,
     clean_lending_contact,
@@ -32,6 +33,7 @@ from core.serializers.booking import (
 from core.services.booking_service import (
     BookingRequestError,
     request_date_based_booking,
+    request_order,
     request_reservation,
     request_standard_booking,
     resolve_rental_collection,
@@ -56,6 +58,7 @@ class ThingRequestView(APIView):
 
     All thing types now use BookingPeriod:
     - LEND/RENT: requires start_date and end_date
+    - ORDER: requires day, takes quantity and note
     - GIFT/SELL: no extra fields required
     """
 
@@ -134,6 +137,8 @@ class ThingRequestView(APIView):
         collection_code = body_dict(request).get("collection_code")
 
         try:
+            if thing.type == Thing.Type.ORDER_THING:
+                return self._request_order(request, thing, collection_code)
             if thing.type not in RETURNABLE_TYPES and _asks_for_several(request):
                 # Only a loan or a rental can hold several units: a reservation takes
                 # one space and a gift or a sale one thing.
@@ -152,6 +157,31 @@ class ThingRequestView(APIView):
                 )
         except BookingRequestError as exc:
             return Response(exc.as_body(), status=exc.status_code)
+
+    def _request_order(self, request, thing, collection_code):
+        """ORDER_THING — read the day, the quantity and the note, then delegate: the
+        service judges them against the thing and decides nothing (the order waits
+        for whoever runs the studio)."""
+        serializer = OrderRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        booking = request_order(
+            thing,
+            request.user,
+            serializer.validated_data["day"],
+            serializer.validated_data["quantity"],
+            serializer.validated_data.get("note", ""),
+            collection_code,
+        )
+        return Response(
+            {
+                "message": "Order sent",
+                "booking_code": booking.code,
+                "day": str(booking.start_date),
+                "quantity": booking.quantity,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
     def _request_reservation(self, request, thing, owner_email, collection_code):
         """RESERVE_THING — validate the request's shape, then delegate.

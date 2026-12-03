@@ -34,6 +34,7 @@ from core.serializers.booking import (
 from core.services.booking_service import (
     BookingRequestError,
     cancel_booking,
+    cancel_order,
     cancel_reservation,
     extend_overdue_loan,
     finalize_booking_decision,
@@ -85,6 +86,11 @@ class ThingCalendarView(APIView):
             # regardless of how many bookings it lists.
             blocked_periods = blocked_periods.select_related("requester_code")
             serializer = BookingPeriodOwnerCalendarSerializer(blocked_periods, many=True)
+        elif thing.type == Thing.Type.ORDER_THING:
+            # Orders never take a day from each other: what someone placing an order
+            # cannot ask for is only the thing's pause.
+            pause = thing.pause_period()
+            serializer = BookingPeriodCalendarSerializer([pause] if pause else [], many=True)
         else:
             # What is taken, for anyone asking to book: with several units only
             # where they are all on (``saturated_periods``), plus the thing's pause
@@ -177,8 +183,10 @@ class BookingCancelView(APIView):
     Allows the requester to cancel their own pending booking. For a confirmed
     on-site reservation (RESERVE_THING) **any curator of its collection may
     cancel too** (rule 4) — and only while it hasn't started; everyone who
-    didn't cancel is notified. The non-RESERVE branch stays requester-only: a
-    curator kills a hold by rejecting it (`BookingActionView`).
+    didn't cancel is notified. An **accepted order** (ORDER_THING) may likewise be
+    cancelled by its requester or by whoever manages the thing, before its day
+    (`cancel_order`). Every other branch stays requester-only: a curator kills a
+    hold by rejecting it (`BookingActionView`).
     """
 
     permission_classes = [IsAuthenticated]
@@ -196,6 +204,18 @@ class BookingCancelView(APIView):
             ),
             code=booking_code,
         )
+
+        # An accepted order may be cancelled before its day by either side; a pending
+        # one goes through the requester-only path below, like any request.
+        if (
+            booking.thing_type == Thing.Type.ORDER_THING
+            and booking.status == BookingPeriod.Status.ACCEPTED
+        ):
+            try:
+                cancel_order(booking, request.user)
+            except BookingRequestError as exc:
+                return Response(exc.as_body(), status=exc.status_code)
+            return Response({"status": "ok"}, status=status.HTTP_200_OK)
 
         if booking.thing_type == Thing.Type.RESERVE_THING:
             try:

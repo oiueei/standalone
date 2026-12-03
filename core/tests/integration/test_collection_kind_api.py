@@ -309,12 +309,12 @@ class TestThePolicyGatesKinds:
         assert caps["collection_kinds"] == ["STALL"]
         assert caps["thing_types"] == [GIFT, SELL]
 
-    def test_the_standalone_offers_all_three(self, authenticated_client, settings):
+    def test_the_standalone_offers_every_kind(self, authenticated_client, settings):
         settings.CREATOR_POLICY = "core.services.creator_policy.OpenCreatorPolicy"
 
         caps = authenticated_client.get("/api/v1/auth/me/").data["capabilities"]
 
-        assert caps["collection_kinds"] == ["STALL", "LIBRARY", "SHED"]
+        assert caps["collection_kinds"] == ["STALL", "LIBRARY", "SHED", "STUDIO"]
 
 
 class TestKindsAreDerivedFromVerbs:
@@ -323,6 +323,8 @@ class TestKindsAreDerivedFromVerbs:
         [
             ((RENT,), ("LIBRARY",)),
             ((GIFT, RESERVE), ("STALL", "SHED")),
+            # A studio is offered by the order verb, like any kind by its own verbs.
+            (("ORDER_THING",), ("STUDIO",)),
             ((), ()),
         ],
     )

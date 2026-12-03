@@ -12,7 +12,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.models import RSVP, Collection, Thing
-from core.models.booking import SINGLE_USE_TYPES, BookingPeriod
+from core.models.booking import ORDER_TYPES, SINGLE_USE_TYPES, BookingPeriod
 from core.models.event import Event
 from core.models.notification import InAppNotification
 from core.models.transfer import ThingTransfer
@@ -20,6 +20,9 @@ from core.services.contact_seal import seal, seal_phone
 from core.services.team import load_team
 
 DEFAULT_AVAILABILITY_HORIZON_DAYS = 90
+
+# How far ahead an order may be placed, whatever the thing's own notice.
+ORDER_HORIZON_DAYS = 365
 
 
 class BookingRequestError(Exception):
@@ -335,8 +338,10 @@ def accept_booking(booking):
                 thing.save(update_fields=["status"])
                 thing.deal.add(booking.requester_code)
 
-        # Record the transfer (item changing hands) — skip for endless things
-        if not thing.is_endless:
+        # Record the transfer (item changing hands) — skip for endless things, and
+        # for an order: what is made to order is a catalogue entry, not a unit that
+        # moves.
+        if not thing.is_endless and booking.thing_type not in ORDER_TYPES:
             ThingTransfer.objects.get_or_create(
                 thing=thing,
                 booking=booking,
@@ -370,6 +375,18 @@ def reject_booking(booking):
             thing.status = Thing.Status.ACTIVE
             thing.save(update_fields=["status"])
     return thing
+
+
+def _when_payload(booking):
+    """The dates an in-app notice about a request carries under its body: a loan or
+    a rental its ``start_date``/``end_date``, an order its ``day`` (the one it was
+    asked for; its stored ``end_date`` is only the day after), a gift or a sale
+    none."""
+    if not (booking.start_date and booking.end_date):
+        return {}
+    if booking.thing_type in ORDER_TYPES:
+        return {"day": str(booking.start_date)}
+    return {"start_date": str(booking.start_date), "end_date": str(booking.end_date)}
 
 
 def _delete_booking_rsvps(booking_code):
@@ -470,9 +487,7 @@ def _notify_team_of_decision(booking, thing, collection, decider, accepted):
         }
         if booking.quantity > 1:
             payload["quantity"] = booking.quantity
-        if booking.start_date and booking.end_date:
-            payload["start_date"] = str(booking.start_date)
-            payload["end_date"] = str(booking.end_date)
+        payload.update(_when_payload(booking))
         InAppNotification.objects.create(
             user=manager,
             type=InAppNotification.Type.BOOKING_DECIDED,
@@ -536,12 +551,10 @@ def finalize_booking_decision(booking, accepted, decided_by=None):
     }
     if booking.quantity > 1:
         payload["quantity"] = booking.quantity
-    if booking.start_date and booking.end_date:
-        # A loan or rental ran for dates: the requester's notice says which,
-        # under the body, the way their request told the owner (2026-09-29).
-        # GIFT/SELL carry none, and neither does a decision on one.
-        payload["start_date"] = str(booking.start_date)
-        payload["end_date"] = str(booking.end_date)
+    # A loan or rental ran for dates, an order is for a day: the requester's notice
+    # says which, under the body, the way their request told the owner. GIFT/SELL
+    # carry none, and neither does a decision on one.
+    payload.update(_when_payload(booking))
     InAppNotification.objects.create(
         user=booking.requester_code,
         type=(
@@ -877,6 +890,144 @@ def request_standard_booking(thing, requester, collection_code=None):
     return booking
 
 
+def request_order(thing, requester, day, quantity=1, note="", collection_code=None):
+    """ORDER_THING — ask a studio for ``quantity`` of a thing for ``day``, with a note.
+
+    The order is a PENDING ``BookingPeriod`` (``start_date`` = ``day``, ``end_date``
+    the day after, so every reader by date sees one day) decided like a SELL request
+    (``finalize_booking_decision``). The thing never changes status and orders never
+    clash with each other: two people may order the same thing for the same day.
+
+    Refused, each with its code: not a member of the group (403 ``not_a_member``); a
+    quantity outside 1 to the thing's ``order_max_quantity`` (400 ``quantity_invalid``);
+    a day before ``today + order_notice_days`` (400 ``order_too_soon``) or more than
+    ``ORDER_HORIZON_DAYS`` ahead (400 ``order_too_far``); a day inside the thing's
+    pause (409 ``thing_paused``); and a second pending order of the same person for the
+    same thing (409 ``already_requested``). Judged under the thing's lock.
+    """
+    require_a_seat(thing, requester)
+    today = timezone.localdate()
+    with transaction.atomic():
+        locked = Thing.objects.select_for_update().get(code=thing.code)
+
+        if quantity is None or not 1 <= quantity <= locked.order_max_quantity:
+            raise BookingRequestError(
+                f"Ask for between 1 and {locked.order_max_quantity}.",
+                code="quantity_invalid",
+                params={"max": locked.order_max_quantity},
+            )
+        if day < today + timedelta(days=locked.order_notice_days):
+            raise BookingRequestError(
+                f"Order this at least {locked.order_notice_days} days ahead.",
+                code="order_too_soon",
+                params={"days": locked.order_notice_days},
+            )
+        if day > today + timedelta(days=ORDER_HORIZON_DAYS):
+            raise BookingRequestError(
+                "Orders can be placed at most a year ahead.", code="order_too_far"
+            )
+        if locked.pause_overlaps(day, day + timedelta(days=1)):
+            raise _thing_paused()
+        if BookingPeriod.objects.filter(
+            thing_code=locked,
+            requester_code=requester,
+            status=BookingPeriod.Status.PENDING,
+        ).exists():
+            raise BookingRequestError(
+                "You already have a pending request for this thing",
+                status_code=409,
+                code="already_requested",
+            )
+
+        booking = BookingPeriod.objects.create(
+            thing_code=locked,
+            thing_type=locked.type,
+            requester_code=requester,
+            requester_email=requester.email,
+            owner_code=locked.owner,
+            start_date=day,
+            end_date=day + timedelta(days=1),
+            quantity=quantity,
+            project_note=note or "",
+        )
+
+    send_booking_request_notifications(requester, thing, booking, collection_code)
+    return booking
+
+
+def cancel_order(booking, by_user):
+    """Cancel an **accepted** order before its day — allowed to whoever ordered and to
+    whoever manages the thing (``Thing.can_manage``). The side that did not cancel is
+    told (an ``ORDER_CANCELLED`` notice and an email): the requester when the team
+    cancelled, every manager bar the one who cancelled either way.
+
+    A pending order is cancelled by its requester through ``cancel_booking``, like any
+    request; this is the one shape a team member may cancel as well.
+
+    Raises ``BookingRequestError``: 403 ``order_cancel_forbidden`` for anyone else, 400
+    ``order_day_reached`` on the day itself or after it, 400 ``order_inactive`` when
+    it is no longer accepted (checked again under the row's lock). Returns the booking.
+    """
+    thing = booking.thing_code
+    if booking.thing_type not in ORDER_TYPES:
+        raise BookingRequestError("Not an order.")
+    if by_user.code != booking.requester_code_id and not thing.can_manage(by_user.code):
+        raise BookingRequestError(
+            "You can't cancel this order.", status_code=403, code="order_cancel_forbidden"
+        )
+    if booking.start_date <= timezone.localdate():
+        raise BookingRequestError(
+            "An order can only be cancelled before its day.", code="order_day_reached"
+        )
+    with transaction.atomic():
+        locked = BookingPeriod.objects.select_for_update().get(code=booking.code)
+        if locked.status != BookingPeriod.Status.ACCEPTED:
+            raise BookingRequestError("This order is no longer active.", code="order_inactive")
+        locked.cancel()
+
+    _notify_order_cancelled(locked, thing, by_user)
+    return locked
+
+
+def _notify_order_cancelled(booking, thing, by_user):
+    """Tell everyone on the other side of an order that it is off: the requester (unless
+    they cancelled it) and every manager of the thing bar whoever cancelled. Each gets
+    an ``ORDER_CANCELLED`` notice and an email; ``other_name`` is always whoever
+    cancelled, and ``cancelled_by_team`` is true only on the requester's copy."""
+    from core.services.email_service import send_order_cancelled_email
+
+    requester_id = booking.requester_code_id
+    recipients = {}
+    if by_user.code != requester_id:
+        recipients[requester_id] = (booking.requester_code, booking.requester_email)
+    for manager in thing.managers():
+        if manager.code not in (by_user.code, requester_id):
+            recipients.setdefault(manager.code, (manager, manager.email))
+
+    collection = resolve_request_collection(thing)
+    payload = {
+        "thing_headline": thing.headline,
+        "other_name": by_user.name,
+        "booking_code": booking.code,
+        "thing_code": thing.code,
+        "collection_code": collection.code if collection else "",
+        **_when_payload(booking),
+    }
+    if booking.quantity > 1:
+        payload["quantity"] = booking.quantity
+    for code, (user, email) in recipients.items():
+        to_requester = code == requester_id
+        InAppNotification.objects.create(
+            user=user,
+            type=InAppNotification.Type.ORDER_CANCELLED,
+            payload={**payload, "cancelled_by_team": to_requester},
+        )
+        if email:
+            send_order_cancelled_email(
+                email, by_user.name, thing, booking, to_requester=to_requester
+            )
+
+
 def send_booking_request_notifications(requester, thing, booking, collection_code=None):
     """Fan out a hold request: to each manager an email with their own
     accept/reject links and an in-app notification, the requester's
@@ -931,11 +1082,9 @@ def send_booking_request_notifications(requester, thing, booking, collection_cod
     }
     if booking.quantity > 1:
         payload["quantity"] = booking.quantity
-    if booking.start_date and booking.end_date:
-        # A loan or rental asks for dates: the inbox says which, under the
-        # body, the way a reservation notice does. GIFT/SELL carry none.
-        payload["start_date"] = str(booking.start_date)
-        payload["end_date"] = str(booking.end_date)
+    # A loan or rental asks for dates, an order for a day: the inbox says which,
+    # under the body, the way a reservation notice does. GIFT/SELL carry none.
+    payload.update(_when_payload(booking))
     for manager in managers:
         InAppNotification.objects.create(
             user=manager,

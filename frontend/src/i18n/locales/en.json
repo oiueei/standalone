@@ -1326,6 +1326,11 @@
     "not_enough_units": "There aren't {{count}} free on those dates.",
     "loan_one_per_person": "You already have a request for this on those dates. To change how many, cancel it and ask again.",
     "quantity_invalid": "Ask for between 1 and {{max}}.",
+    "order_too_soon": "Order this at least {{days}} days ahead.",
+    "order_too_far": "Orders can be placed at most a year ahead.",
+    "order_day_reached": "An order can only be cancelled before its day.",
+    "order_inactive": "This order is no longer active.",
+    "order_cancel_forbidden": "You can't cancel this order.",
     "thing_paused": "This thing is paused on those dates.",
     "reservation_needs_days": "This is booked by the day — pick how many days.",
     "reservation_needs_times": "This is booked by the hour — pick a start time.",
@@ -1369,6 +1374,13 @@
       "what": "Machines and spaces used where they are, booked by the day or by the hour.",
       "withArticle": "a shed",
       "create": "Create shed"
+    },
+    "STUDIO": {
+      "short": "Studio",
+      "long": "Studio",
+      "what": "Things made to order: whoever orders picks how many and for which day.",
+      "withArticle": "a studio",
+      "create": "Create studio"
     }
   },
   "collectionForm": {

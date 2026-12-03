@@ -36,8 +36,8 @@ describe('a collection lives at /{kind}/{code}', () => {
   });
 
   test('every kind has its prefix, and the old one is kept beside them', () => {
-    expect(COLLECTION_KINDS.map(kindSegment)).toEqual(['stall', 'library', 'shed']);
-    expect(COLLECTION_PREFIXES).toEqual(['stall', 'library', 'shed', 'collections']);
+    expect(COLLECTION_KINDS.map(kindSegment)).toEqual(['stall', 'library', 'shed', 'studio']);
+    expect(COLLECTION_PREFIXES).toEqual(['stall', 'library', 'shed', 'studio', 'collections']);
   });
 
   test('a prefix names its kind, the old one names none', () => {

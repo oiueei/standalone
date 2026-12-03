@@ -15,6 +15,8 @@ TEXTS = {
     # ("from the 13th to the 13th" was a loan for a single day, 2026-10-02).
     "when_range": "from {start} to {end}",
     "when_day": "on {start}",
+    "when_order_day": "for {day}",
+    "order_day_label": "Day",
     "dates_label": "Dates",
     # What a person is called when they never set a name, wherever the reader is
     # someone who is not entitled to their address. `User.display_name` falls
@@ -33,6 +35,7 @@ TEXTS = {
     "action_noun_LEND_THING": "loan",
     "action_noun_RENT_THING": "rental",
     "action_noun_RESERVE_THING": "reservation",
+    "action_noun_ORDER_THING": "order",
     # Magic link
     "magic_subject": "Hello, welcome to OIUEEI!",
     "magic_subject_collection": "Hello, welcome to '{collection}' - OIUEEI!",
@@ -59,6 +62,7 @@ TEXTS = {
     "kind_what_STALL": "Things to sell or give away: whoever takes one keeps it.",
     "kind_what_LIBRARY": "Things to lend or rent out: people take them home and bring them back.",
     "kind_what_SHED": "Machines and spaces used where they are, booked by the day or by the hour.",
+    "kind_what_STUDIO": "Things made to order: whoever orders picks how many and for which day.",
     # Collection invite
     "invite_subject": "You have an invitation to '{collection}' - OIUEEI!",
     "invite_plain": (
@@ -188,6 +192,17 @@ TEXTS = {
         "Confirm request: {accept} | Decline request: {reject}"
     ),
     "booking_request_intro": "{requester} has sent a {action} request:",
+    # Order request (to whoever runs the studio): its own sentence, not "a {action} request".
+    "order_request_subject": "You have a pending order",
+    "order_request_plain_dated": (
+        "{requester} has placed an order for '{thing}' {when}. "
+        "Confirm request: {accept} | Decline request: {reject}"
+    ),
+    "order_request_plain": (
+        "{requester} has placed an order for '{thing}'. "
+        "Confirm request: {accept} | Decline request: {reject}"
+    ),
+    "order_request_intro": "{requester} has placed an order:",
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.
@@ -347,6 +362,11 @@ TEXTS = {
         "{other} has cancelled their reservation of '{thing}' ({when})."
     ),
     "reservation_cancelled_to_owner_intro": "{other} has cancelled their reservation of:",
+    "order_cancelled_subject": "Order cancelled: '{thing}'",
+    "order_cancelled_to_requester_plain": "{other} has cancelled your order of '{thing}' {when}.",
+    "order_cancelled_to_requester_intro": "{other} has cancelled your order:",
+    "order_cancelled_to_team_plain": "{other} has cancelled an order of '{thing}' {when}.",
+    "order_cancelled_to_team_intro": "{other} has cancelled an order:",
     "reservation_cancel_confirmation_subject_self": "Your reservation of '{thing}' is cancelled",
     "reservation_cancel_confirmation_subject_other": "You cancelled a reservation of '{thing}'",
     "reservation_cancel_confirmation_intro_self": "Your reservation is cancelled:",

@@ -37,6 +37,7 @@ ONLY_INFORM = {
     Type.PROMOTED_CO_OWNER,
     Type.DEMOTED_CO_OWNER,
     Type.THING_HIDDEN,
+    Type.ORDER_CANCELLED,
 }
 
 

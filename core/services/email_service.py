@@ -47,6 +47,7 @@ from django.utils.html import escape
 from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
+from core.models.booking import ORDER_TYPES
 from core.models.braaanding import braaanding
 from core.services.email_texts import T, viral_lines
 from core.services.palette_contrast import AA_NORMAL, WHITE, contrast_ratio
@@ -1128,9 +1129,17 @@ def _fmt_dates(start, end):
     return start if start == end else f"{start} - {end}"
 
 
+def _is_order(booking):
+    """Whether a booking is an order (ORDER_THING): it is for one day, not a range."""
+    return getattr(booking, "thing_type", None) in ORDER_TYPES
+
+
 def _when_phrase(booking, T):
     """The dates of a booking as a phrase inside a sentence, in the reader's
-    language: "from the 5th to the 8th", or "on the 5th" for a single day."""
+    language: "from the 5th to the 8th", or "on the 5th" for a single day — and,
+    for an order, the day it is for ("for the 14th")."""
+    if _is_order(booking):
+        return T("when_order_day").format(day=_fmt_date(booking.start_date))
     return _phrase_for(T, _fmt_date(booking.start_date), _fmt_date(booking.end_date))
 
 
@@ -1235,7 +1244,10 @@ def _loan_email_note(thing, collection):
 
 
 def _booking_detail_blocks(booking, lang=None):
-    """Date/quantity detail blocks shared by the three booking emails."""
+    """Date/quantity detail blocks shared by the three booking emails. An order shows
+    the one day it is for (its stored ``end_date`` is only the day after)."""
+    if _is_order(booking) and booking.start_date:
+        return [_field(T("order_day_label", lang), _fmt_date(booking.start_date))]
     if booking.start_date and booking.end_date:
         dates = _fmt_dates(_fmt_date(booking.start_date), _fmt_date(booking.end_date))
         return [_field(T("dates_label", lang), dates)]
@@ -1756,9 +1768,13 @@ def send_booking_request_email(requester, thing, booking, manager_email, accept_
     action = _action_noun(thing, lang)
     headline = _counted(L(thing.headline), booking.quantity, lang)
     header = headline  # the thing being requested is this email's parent
+    # An order says so in its own words ("has placed an order"): the generic
+    # sentence is built around "a {action} request".
+    is_order = _is_order(booking)
+    prefix = "order_request" if is_order else "booking_request"
 
     if booking.start_date and booking.end_date:
-        plain = T("booking_request_plain_dated").format(
+        plain = T(f"{prefix}_plain_dated").format(
             requester=requester_name,
             action=action,
             thing=headline,
@@ -1779,13 +1795,19 @@ def send_booking_request_email(requester, thing, booking, manager_email, accept_
     # the plain text; "Reply" reaches them through the Reply-To below.
     contact_plain, contact_blocks = _requester_contact(T, requester)
     plain += "\n\n" + contact_plain
+    # What the order is for, when they said: the reservation notice's "Their note".
+    note_blocks = []
+    if is_order and booking.project_note:
+        plain += "\n\n" + T("reservation_note_label") + ": " + booking.project_note
+        note_blocks = [_field(T("reservation_note_label"), booking.project_note)]
 
-    subject = T("booking_request_subject").format(action=action)
+    subject = T(f"{prefix}_subject").format(action=action)
     html = _render_email(
         [
-            _para(T("booking_request_intro").format(requester=requester_name, action=action)),
+            _para(T(f"{prefix}_intro").format(requester=requester_name, action=action)),
             *contact_blocks,
             *_booking_detail_blocks(booking, lang),
+            *note_blocks,
             # Confirming is the primary button, cancelling the secondary one, and
             # both links follow as text — the same two-answer shape as the
             # collection invitation.
@@ -2722,6 +2744,41 @@ def send_reservation_cancelled_email(
         user=user,
         lang=lang,
         header=header,
+    )
+
+
+def send_order_cancelled_email(recipient_email, other_name, thing, booking, *, to_requester):
+    """Tell one person on the other side of an accepted order that it is off
+    (``booking_service.cancel_order``): whoever ordered, when the team cancelled
+    ("{other} has cancelled your order"), or a manager of the thing ("{other} has
+    cancelled an order"). The thing, how many and the day; no button, nothing is
+    left to do about it."""
+    user, lang = _recipient(recipient_email)
+    T, L = _texts(lang), _local(lang)
+    other = _member_name(other_name, lang)
+    headline = _counted(L(thing.headline), booking.quantity, lang)
+    side = "to_requester" if to_requester else "to_team"
+    subject = T("order_cancelled_subject").format(thing=headline)
+    plain = T(f"order_cancelled_{side}_plain").format(
+        other=other, thing=headline, when=_when_phrase(booking, T)
+    )
+    html = _render_email(
+        [
+            _para(T(f"order_cancelled_{side}_intro").format(other=other)),
+            *_booking_detail_blocks(booking, lang),
+        ],
+        lang=lang,
+        header=headline,
+    )
+    _send(
+        recipient_email,
+        subject,
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
     )
 
 

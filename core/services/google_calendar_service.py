@@ -26,6 +26,8 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 
+from core.models.booking import ORDER_TYPES
+
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
@@ -237,9 +239,12 @@ def _desired_events(link):
     collection = link.collection
     lang = resolve_email_language(user=link.user, collection=collection)
     texts = CALENDAR_TEXTS.get(lang, CALENDAR_TEXTS["en"])
+    # A studio's orders are in the .ics but not synced to Google: the calendars this
+    # sync was built and tried for are a library's and a shed's.
     return {
         booking.code: event_fields(booking, texts, lang, collection.headline)
         for booking in upcoming_bookings(collection, link.user)
+        if booking.thing_type not in ORDER_TYPES
     }
 
 

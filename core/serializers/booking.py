@@ -350,6 +350,17 @@ class ReservationRequestSerializer(serializers.Serializer):
         return attrs
 
 
+class OrderRequestSerializer(serializers.Serializer):
+    """ORDER_THING request: the day it is for, how many, and an optional note. The
+    rules that depend on the thing (how far ahead, how many at most, the pause) are
+    judged by ``booking_service.request_order`` under the thing's lock, with coded
+    refusals; this only reads the shape."""
+
+    day = serializers.DateField()
+    quantity = serializers.IntegerField(required=False, default=1)
+    note = SafeTextField(max_length=512, required=False, allow_blank=True)
+
+
 class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
     """Serializer for user's own booking requests."""
 

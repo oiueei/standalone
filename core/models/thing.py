@@ -33,6 +33,12 @@ class Thing(models.Model):
         # PROPRIETARY, reservations-only collection an operator runs. `fee` is
         # optional; a COMMUNITY collection can never hold one.
         RESERVE_THING = "RESERVE_THING", "Reserve Thing"
+        # Made to order, in a studio: whoever orders asks for a number of them for a
+        # day, with a note, and whoever runs the studio accepts or declines. The
+        # thing itself never changes hands nor status (it is a catalogue entry, not
+        # a unit): no ThingTransfer, never TAKEN or INACTIVE through an order, and
+        # two orders on the same day never clash. `fee` is optional information.
+        ORDER_THING = "ORDER_THING", "Order Thing"
 
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
@@ -141,6 +147,14 @@ class Thing(models.Model):
     # ``open_weekdays_for`` are the one reading of them.
     opening_hours = models.JSONField(null=True, blank=True, default=None)
     open_weekdays = models.JSONField(null=True, blank=True, default=None)
+    # ORDER_THING only (the serializers refuse them on any other verb, and a thing
+    # that stops being one goes back to these defaults): how many days ahead an
+    # order must be placed (0 = for today; the day asked for is at least
+    # ``today + order_notice_days``), and how many may be asked for in one order.
+    # The database defaults are for the previous release's dynos, which insert
+    # without naming the columns.
+    order_notice_days = models.PositiveSmallIntegerField(default=1, db_default=1)
+    order_max_quantity = models.PositiveSmallIntegerField(default=1, db_default=1)
     deal = models.ManyToManyField(
         "User",
         blank=True,
