@@ -193,6 +193,8 @@ class TestThePhone:
     def test_a_phone_left_in_plain_text_by_the_release_before_is_read_as_it_is(self):
         assert unseal_phone("+34 600 123 456") == "+34 600 123 456"
         assert unseal_phone("(93) 123-45.67") == "(93) 123-45.67"
+        # Six digits is the shortest phone the request accepts, so it is one here too.
+        assert unseal_phone("612 345") == "612 345"
 
     def test_a_plain_phone_is_not_a_sealed_one(self):
         assert not is_sealed_phone("600123456")

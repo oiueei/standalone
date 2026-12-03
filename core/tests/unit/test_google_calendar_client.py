@@ -99,6 +99,10 @@ class TestOAuth:
         assert query["scope"] == "https://www.googleapis.com/auth/calendar.app.created"
         assert query["access_type"] == "offline"
         assert query["prompt"] == "consent"
+        # The authorization-code flow (a token in the URL would never reach the server),
+        # and only this one permission, never one granted to the client before.
+        assert query["response_type"] == "code"
+        assert query["include_granted_scopes"] == "false"
         assert query["client_id"] == "client-id"
         assert query["redirect_uri"] == (
             "https://app.example.test/api/v1/google-calendar/callback/"
@@ -133,9 +137,14 @@ class TestOAuth:
         http.return_value = _answer(body={"access_token": "a2"})
 
         assert gc.access_token("r1") == "a2"
-        _method, _url, kwargs = _sent(http)
-        assert kwargs["data"]["grant_type"] == "refresh_token"
-        assert kwargs["data"]["refresh_token"] == "r1"
+        method, url, kwargs = _sent(http)
+        assert (method, url) == ("POST", gc.TOKEN_URL)
+        assert kwargs["data"] == {
+            "refresh_token": "r1",
+            "client_id": "client-id",
+            "client_secret": "client-secret",
+            "grant_type": "refresh_token",
+        }
 
     def test_an_answer_without_an_access_token_is_worth_retrying(self, http):
         """A 200 with no token is Google answering badly, not refusing the grant: the
@@ -220,6 +229,7 @@ class TestCalendarAndEvents:
 
         method, url, kwargs = _sent(http)
         assert (method, url) == ("POST", f"{gc.CALENDAR_API}/calendars/cal/events")
+        assert kwargs["headers"] == {"Authorization": "Bearer token"}
         assert kwargs["json"] == {
             "id": "evt1",
             "summary": "Drill → Lele",
@@ -317,8 +327,9 @@ class TestCalendarAndEvents:
 
         gc.delete_event("token", "cal", "evt1")
 
-        method, url, _kwargs = _sent(http)
+        method, url, kwargs = _sent(http)
         assert (method, url) == ("DELETE", f"{gc.CALENDAR_API}/calendars/cal/events/evt1")
+        assert kwargs["headers"] == {"Authorization": "Bearer token"}
 
     def test_deleting_against_a_broken_google_still_fails(self, http):
         http.return_value = _answer(503)

@@ -20,6 +20,7 @@ from core.models import BookingPeriod, Collection, Thing, User
 from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 from core.services import google_calendar_service as gc
 from core.services.account_service import delete_account
+from core.services.calendar_export_service import CALENDAR_TEXTS, event_fields
 from core.views.google_calendar import INLINE_SYNC_MAX_CALLS
 
 pytestmark = pytest.mark.django_db
@@ -107,9 +108,57 @@ class TestAPass:
             "partial": False,
         }
         assert _put_codes(google) == sorted(gc.event_id(link.code, b.code) for b in bookings)
+        # Each event goes with the fresh token into the link's own calendar.
+        assert {call.args[:2] for call in google.put.call_args_list} == {("access", "cal")}
         assert set(link.events.values_list("booking_code", flat=True)) == {b.code for b in bookings}
         link.refresh_from_db()
         assert link.last_synced_at is not None
+
+    def test_each_event_speaks_the_curators_language_and_names_the_collection(
+        self, google, three_reservations
+    ):
+        """The same event as the curator's .ics: their language, the group's name."""
+        shed, bookings, link = three_reservations
+        User.objects.filter(pk=shed.owner_id).update(language="es")
+        link.refresh_from_db()
+
+        gc.sync_link(link)
+
+        sent = {call.args[2]: call.args[3] for call in google.put.call_args_list}
+        for booking in bookings:
+            booking.refresh_from_db()
+            expected = event_fields(booking, CALENDAR_TEXTS["es"], "es", shed.headline)
+            assert sent[gc.event_id(link.code, booking.code)] == expected
+
+    def test_in_a_community_group_only_the_curators_own_things_reach_their_calendar(self, google):
+        """A member's thing is theirs to run: the founder does not see who borrows it
+        in the app, so their Google calendar does not get it either."""
+        founder = User.objects.create(code="GSCOM1", email="lala7@your-domain.test", name="Lala")
+        member = User.objects.create(code="GSCOM2", email="lili7@your-domain.test", name="Lili")
+        borrower = User.objects.create(code="GSCOM3", email="lele8@your-domain.test", name="Lele")
+        library = Collection.objects.create(
+            code="GSCOML",
+            owner=founder,
+            headline="Biblioteca",
+            kind=Collection.Kind.LIBRARY,
+            mode=Collection.Mode.COMMUNITY,
+            allowed_thing_types=["LEND_THING"],
+        )
+        library.invites.add(member, borrower)
+        own = Thing.objects.create(
+            code="GSCOT1", owner=founder, headline="Drill", type="LEND_THING"
+        )
+        theirs = Thing.objects.create(
+            code="GSCOT2", owner=member, headline="Saw", type="LEND_THING"
+        )
+        library.things.add(own, theirs)
+        mine = _reserve(own, borrower, 2, "GSCOB1")
+        _reserve(theirs, borrower, 2, "GSCOB2")
+        link = _link(library)
+
+        gc.sync_link(link)
+
+        assert _put_codes(google) == [gc.event_id(link.code, mine.code)]
 
     def test_a_second_pass_with_nothing_changed_sends_nothing(self, google, three_reservations):
         _shed_, _bookings, link = three_reservations
@@ -163,6 +212,37 @@ class TestAPass:
 
         google.delete.assert_not_called()
         assert link.events.get(booking_code=bookings[0].code).ended is True
+
+    def test_two_that_ended_since_the_last_pass_are_both_kept(self, google, three_reservations):
+        _shed_, bookings, link = three_reservations
+        gc.sync_link(link)
+        _end(bookings[0])
+        _end(bookings[1])
+
+        gc.sync_link(link)
+
+        google.delete.assert_not_called()
+        assert set(link.events.filter(ended=True).values_list("booking_code", flat=True)) == {
+            bookings[0].code,
+            bookings[1].code,
+        }
+
+    def test_one_that_leaves_the_calendar_before_it_ends_is_taken_out(
+        self, google, three_reservations
+    ):
+        """Still in the database, still ahead, but no longer a reservation the calendar
+        shows: that is not a reservation that ended, and its event goes."""
+        _shed_, bookings, link = three_reservations
+        gc.sync_link(link)
+        BookingPeriod.objects.filter(pk=bookings[0].pk).update(status=BookingPeriod.Status.EXPIRED)
+
+        result = gc.sync_link(link)
+
+        assert result["deleted"] == 1
+        google.delete.assert_called_once_with(
+            "access", "cal", gc.event_id(link.code, bookings[0].code)
+        )
+        assert not link.events.filter(booking_code=bookings[0].code).exists()
 
 
 def _end(booking):
@@ -251,10 +331,26 @@ class TestFailures:
         result = gc.sync_link(link)
 
         assert result["broken"] is True
+        assert result["error"] == "Google answered 400 invalid_grant"
         google.put.assert_not_called()
         link.refresh_from_db()
         assert link.status == GoogleCalendarLink.Status.BROKEN
         assert link.last_synced_at is None
+
+    def test_google_down_while_refreshing_the_token_does_not_break_the_link(
+        self, google, three_reservations
+    ):
+        _shed_, _bookings, link = three_reservations
+        google.token.side_effect = gc.GoogleCalendarError(
+            "Google answered 503", retryable=True, status=503
+        )
+
+        result = gc.sync_link(link)
+
+        assert result["broken"] is False
+        assert result["error"] == "Google answered 503"
+        link.refresh_from_db()
+        assert link.status == GoogleCalendarLink.Status.OK
 
     def test_a_timeout_half_way_keeps_what_was_done_and_the_next_pass_goes_on(
         self, google, three_reservations

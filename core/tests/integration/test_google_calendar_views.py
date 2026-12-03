@@ -381,6 +381,18 @@ class TestSyncAndDisconnect:
         assert data["partial"] is True
         assert data["connected"] is True
 
+    def test_sync_now_says_at_once_that_google_refused_the_token(
+        self, authenticated_client, shed, link, google
+    ):
+        google.token.side_effect = gc.GoogleCalendarError(
+            "Google answered 400 invalid_grant", retryable=False, reason="invalid_grant"
+        )
+
+        data = authenticated_client.post(f"{BASE.format(shed.code)}sync/").data
+
+        assert data["status"] == GoogleCalendarLink.Status.BROKEN
+        assert data["error"] == "Google answered 400 invalid_grant"
+
     def test_disconnecting_revokes_once_committed_and_leaves_no_row(
         self, authenticated_client, shed, link, google, django_capture_on_commit_callbacks
     ):
