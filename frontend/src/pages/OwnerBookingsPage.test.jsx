@@ -1314,6 +1314,9 @@ describe('OwnerBookingsPage — "On loan now"', () => {
   const onLoanTable = () => screen.getByRole('table', { name: ON_LOAN });
   const answeredTable = () => screen.getByRole('table', { name: ANSWERED });
   const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  // Marking a return asks first: the press opens the dialog, and its own button sends.
+  const confirmReturn = () =>
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', MARK));
 
   test('a confirmed loan or rental that has started and was not marked is out; every other row is not', async () => {
     page(
@@ -1431,6 +1434,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/OUT001/returned/']));
     await waitFor(() => expect(screen.queryByRole('table', { name: ON_LOAN })).toBeNull());
@@ -1449,6 +1453,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     // The row's own line and the toast: two places, so a screen reader hears it.
     await waitFor(() => expect(screen.getAllByText('Returned on 07/10/2026')).toHaveLength(2));
@@ -1460,6 +1465,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     expect(await screen.findByText(en.requestErrors.not_on_loan)).toBeInTheDocument();
     expect(within(onLoanTable()).getByText('Drill')).toBeInTheDocument();
@@ -1472,6 +1478,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     expect(await screen.findByText(en.ownerBookings.errorActing)).toBeInTheDocument();
   });
@@ -1486,6 +1493,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     expect(await screen.findByText(en.common.connectionError)).toBeInTheDocument();
     expect(within(onLoanTable()).getByText('Drill')).toBeInTheDocument();
@@ -1557,6 +1565,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
       expect(within(card).getByRole('button', REMIND).parentElement).toBe(mark.parentElement);
 
       fireEvent.click(mark);
+      confirmReturn();
 
       await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/OUT001/returned/']));
       await waitFor(() => expect(screen.queryByRole('list', { name: ON_LOAN })).toBeNull());
@@ -1572,6 +1581,96 @@ describe('OwnerBookingsPage — "On loan now"', () => {
 
       await settle(apiFetch);
       expect(await axe(container, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+    });
+  });
+
+  describe('marking it returned asks first', () => {
+    const DETAILS = {
+      full_name: 'Lulu Lopez',
+      address: 'Carrer Gran 1',
+      phone: '600 000 000',
+      identity_document: 'X1234567Z',
+    };
+    const dialog = () => screen.getByRole('dialog');
+
+    test('the table’s icon opens the dialog and sends nothing until it is confirmed', async () => {
+      withPost([out()], { returned_at: '2026-10-07T10:00:00Z', end_date: '2026-10-07' });
+      renderPage();
+      await screen.findByText('Drill');
+
+      fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+
+      expect(dialog()).toHaveAccessibleName(en.ownerBookings.markReturnedConfirmTitle);
+      expect(within(dialog()).getByText(en.ownerBookings.markReturnedConfirmBody)).toBeVisible();
+      expect(within(dialog()).getByText('Drill')).toBeInTheDocument();
+      expect(within(dialog()).getByText(/— Asked by Lele/)).toBeInTheDocument();
+      await settle(apiFetch);
+      expect(postUrls()).toEqual([]);
+
+      confirmReturn();
+
+      await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/OUT001/returned/']));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    test('cancelling closes it and never sends', async () => {
+      page(out());
+      renderPage();
+      await screen.findByText('Drill');
+
+      fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+      fireEvent.click(within(dialog()).getByRole('button', { name: en.common.cancel }));
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await settle(apiFetch);
+      expect(postUrls()).toEqual([]);
+      expect(within(onLoanTable()).getByText('Drill')).toBeInTheDocument();
+    });
+
+    test('it says the contact details go only when the loan carries them', async () => {
+      page(
+        out({ code: 'A', thing_headline: 'With', lending_contact: DETAILS }),
+        out({ code: 'B', thing_headline: 'Without', lending_contact: null })
+      );
+      renderPage();
+      await screen.findByText('With');
+      const rows = within(onLoanTable()).getAllByRole('row');
+      const row = (name) => rows.find((r) => within(r).queryByText(name));
+
+      fireEvent.click(within(row('With')).getByRole('button', MARK));
+      expect(
+        within(dialog()).getByText(en.ownerBookings.markReturnedConfirmContact)
+      ).toBeInTheDocument();
+      fireEvent.click(within(dialog()).getByRole('button', { name: en.common.cancel }));
+
+      fireEvent.click(within(row('Without')).getByRole('button', MARK));
+      expect(within(dialog()).queryByText(en.ownerBookings.markReturnedConfirmContact)).toBeNull();
+    });
+
+    test('on a phone the card’s button asks too', async () => {
+      const media = mockMatchMedia({ [PHONE]: true });
+      try {
+        page(out());
+        renderPage();
+        const list = await screen.findByRole('list', { name: ON_LOAN });
+        fireEvent.click(within(list).getByRole('button', MARK));
+
+        expect(dialog()).toHaveAccessibleName(en.ownerBookings.markReturnedConfirmTitle);
+        await settle(apiFetch);
+        expect(postUrls()).toEqual([]);
+      } finally {
+        media.restore();
+      }
+    });
+
+    test('the open dialog has no axe violations', async () => {
+      page(out({ lending_contact: DETAILS }));
+      renderPage();
+      await screen.findByText('Drill');
+      fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+
+      await settle(apiFetch);
+      expect(await axe(dialog())).toHaveNoViolations();
     });
   });
 
