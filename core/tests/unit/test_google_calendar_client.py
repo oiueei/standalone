@@ -137,6 +137,16 @@ class TestOAuth:
         assert kwargs["data"]["grant_type"] == "refresh_token"
         assert kwargs["data"]["refresh_token"] == "r1"
 
+    def test_an_answer_without_an_access_token_is_worth_retrying(self, http):
+        """A 200 with no token is Google answering badly, not refusing the grant: the
+        link must stay connected and the next pass try again."""
+        http.return_value = _answer(body={"token_type": "Bearer"})
+
+        with pytest.raises(gc.GoogleCalendarError) as caught:
+            gc.access_token("r1")
+        assert caught.value.retryable is True
+        assert caught.value.reason == ""
+
     def test_invalid_grant_is_not_retried(self, http):
         http.return_value = _answer(400, {"error": "invalid_grant"})
 

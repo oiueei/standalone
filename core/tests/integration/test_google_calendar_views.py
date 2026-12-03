@@ -55,12 +55,20 @@ def google():
         ) as exchange,
         mock.patch.object(gc, "create_calendar", return_value="new-cal") as create,
         mock.patch.object(gc, "calendar_exists", return_value=True) as exists,
-        mock.patch.object(gc, "access_token", return_value="a1"),
-        mock.patch.object(gc, "put_event"),
-        mock.patch.object(gc, "delete_event"),
+        mock.patch.object(gc, "access_token", return_value="a1") as token,
+        mock.patch.object(gc, "put_event") as put,
+        mock.patch.object(gc, "delete_event") as delete,
         mock.patch.object(gc, "revoke") as revoke,
     ):
-        yield mock.Mock(exchange=exchange, create=create, exists=exists, revoke=revoke)
+        yield mock.Mock(
+            exchange=exchange,
+            create=create,
+            exists=exists,
+            token=token,
+            put=put,
+            delete=delete,
+            revoke=revoke,
+        )
 
 
 def _as(api_client, who):
@@ -93,6 +101,10 @@ class TestWhoMayAsk:
         ]
 
         assert [a.status_code for a in answers] == [403, 403, 403, 403]
+        for call in (google.exchange, google.create, google.exists, google.token, google.put):
+            call.assert_not_called()
+        google.delete.assert_not_called()
+        google.revoke.assert_not_called()
 
     def test_without_the_variables_everything_is_not_found(
         self, authenticated_client, shed, settings, google
@@ -379,6 +391,22 @@ class TestSyncAndDisconnect:
         google.revoke.assert_called_once_with("r1")
         assert not GoogleCalendarLink.objects.exists()
         assert not GoogleCalendarEvent.objects.exists()
+
+    def test_disconnecting_with_no_link_of_ones_own_touches_nobody_elses(
+        self, authenticated_client, shed, user2, google, django_capture_on_commit_callbacks
+    ):
+        shed.invites.add(user2)
+        shed.co_owners.add(user2)
+        theirs = GoogleCalendarLink(collection=shed, user=user2, calendar_id="their-cal")
+        theirs.keep_refresh_token("theirs")
+        theirs.save()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = authenticated_client.delete(BASE.format(shed.code))
+
+        assert response.status_code == 204
+        google.revoke.assert_not_called()
+        assert list(GoogleCalendarLink.objects.values_list("pk", flat=True)) == [theirs.pk]
 
     def test_a_failed_revoke_still_forgets_the_link(
         self, authenticated_client, shed, link, google, django_capture_on_commit_callbacks

@@ -315,6 +315,47 @@ class TestTheCommand:
         )
         assert summary in out.getvalue()
 
+    def test_the_summary_counts_a_broken_link_and_one_left_for_later(
+        self, google, three_reservations
+    ):
+        """A refused token marks its link broken; a busy Google leaves another for the
+        next pass. The summary tells the two apart, and the healthy link is synced."""
+        _shed_, _bookings, good = three_reservations
+        refused_shed, refused_room = _shed("GSSHD4")
+        _reserve(refused_room, refused_shed.owner, 2, "GSBK40")
+        refused = _link(refused_shed)
+        refused.keep_refresh_token("revoked")
+        refused.save()
+        busy_shed, busy_room = _shed("GSSHD5")
+        _reserve(busy_room, busy_shed.owner, 2, "GSBK50")
+        busy = _link(busy_shed)
+
+        def token(refresh):
+            if refresh == "revoked":
+                raise gc.GoogleCalendarError("400", retryable=False, reason="invalid_grant")
+            return "access"
+
+        def put(token_, calendar, event_code, fields):
+            if event_code == gc.event_id(busy.code, "GSBK50"):
+                raise gc.GoogleCalendarError("Google answered 503", retryable=True, status=503)
+
+        google.token.side_effect = token
+        google.put.side_effect = put
+        out = StringIO()
+
+        call_command("sync_google_calendars", stdout=out)
+
+        summary = (
+            "Links: 3 · put: 3 · deleted: 0 · broken: 1 · dropped (no longer curators): 0 · "
+            "left for the next pass: 1"
+        )
+        assert summary in out.getvalue()
+        refused.refresh_from_db()
+        busy.refresh_from_db()
+        assert refused.status == GoogleCalendarLink.Status.BROKEN
+        assert busy.status == GoogleCalendarLink.Status.OK
+        assert good.events.count() == 3
+
 
 class TestACappedPass:
     """A sync run inside a web request stops after a number of calls to Google; the
