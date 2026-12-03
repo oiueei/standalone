@@ -33,6 +33,7 @@ two cannot be mistaken for each other.
 """
 
 import base64
+import functools
 import json
 import re
 
@@ -51,8 +52,17 @@ CONTACT_PHONE_MIN_DIGITS = 6
 
 
 def _fernet(info):
+    """The Fernet for that ``info`` under the ``SECRET_KEY`` in force."""
+    return _fernet_for(info, settings.SECRET_KEY)
+
+
+@functools.lru_cache(maxsize=8)
+def _fernet_for(info, secret_key):
+    # Derived once per (info, secret): a page of bookings opens one token per row, and
+    # HKDF each time was that many derivations of the same key. The secret is part of
+    # the cache key, so a rotated SECRET_KEY (or a test's override) gets its own.
     key = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(
-        settings.SECRET_KEY.encode()
+        secret_key.encode()
     )
     return Fernet(base64.urlsafe_b64encode(key))
 
