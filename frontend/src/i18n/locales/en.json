@@ -30,20 +30,21 @@
   },
   "lendingContact": {
     "switchLabel": "Ask for a full contact when borrowing: you ask for it and answer for it; the platform only keeps it on your behalf",
-    "intro": "Could you leave us your contact details? They're so we know who has what you're taking and can find you if it doesn't come back. Only whoever lends it to you sees them, and we'll delete them when you return it.",
+    "intro": "Could you leave us your contact details? They're so we know who has what you're taking and can find you if it doesn't come back. Only the people lending it to you see them, and we'll delete them when you return it.",
     "fullName": "Full name",
     "fullNameHelp": "As it appears on your identity document.",
     "address": "Address",
     "addressHelp": "Street, number, floor, postcode and town.",
     "phone": "Phone",
     "identityDocument": "Identity document",
-    "identityDocumentHelp": "ID card, passport or another official document. Bring it when you pick the thing up."
+    "identityDocumentHelp": "ID card, passport or another official document. Bring it when you pick the thing up.",
+    "fieldRequired": "Fill this in to borrow from this library."
   },
   "lendingTerms": {
-    "switchLabel": "Ask borrowers to accept the terms",
+    "switchLabel": "Ask borrowers to accept the terms: whoever asks to borrow something will have to tick that they have read and accept your welcome document.",
     "needsWelcomeDoc": "Upload a welcome document in <0>Notifications</0> first: it is the terms they accept.",
     "accept": "I have read and accept the lending terms",
-    "read": "Read them"
+    "readLink": "Read the lending terms"
   },
   "profileNudge": {
     "label": "Tell us a little about yourself",
@@ -684,6 +685,9 @@
     "remindReturnNotice": "When you remind someone to return a thing, they can reply to you directly: they'll see your email address.",
     "onLoanHeading": "On loan now",
     "markReturned": "Mark as returned",
+    "markReturnedConfirmTitle": "Mark it as returned?",
+    "markReturnedConfirmBody": "It counts as back from today, and the thing can be lent again. This cannot be undone.",
+    "markReturnedConfirmContact": "The borrower's contact details are deleted for good.",
     "returnedOn": "Returned on {{date}}",
     "overdue": "Overdue",
     "remindExtended": "Reminder sent. It's now due back on {{date}}.",
@@ -1229,7 +1233,8 @@
     "infoLabel": "Instructions for donors",
     "infoHelper": "Markdown supported",
     "infoRequired": "Write the instructions, or turn donations off.",
-    "maxLength": "Maximum 2000 characters per language."
+    "maxLength": "Maximum 2000 characters per language.",
+    "preview": "See the page as it is saved"
   },
   "requestErrors": {
     "already_reminded_today": "You've already reminded them today.",
@@ -1381,8 +1386,8 @@
     "malformedDate": "Enter a date as DD/MM/YYYY."
   },
   "thingForm": {
-    "ownHoursLabel": "This machine's hours",
-    "ownDaysLabel": "This machine's days",
+    "ownHoursLabel": "Its own hours",
+    "ownDaysLabel": "Its own days",
     "ownScheduleHelp": "Leave it blank to follow the shed's hours.",
     "priceStall": "Price (optional)",
     "priceStallHelp": "No price, it's a gift.",
@@ -1410,7 +1415,7 @@
         "reserved": "This name is reserved. Choose another one.",
         "taken": "This name is already taken. Choose another one.",
         "limit": "The name has been changed too many times lately. Try again in a few days.",
-        "too_many": "This group already keeps 10 old names. Go back to one of them instead of choosing a new one."
+        "too_many": "This group has already had 10 names and can't take a new one. You can go back to one it had before."
       }
     }
   },
@@ -1431,6 +1436,7 @@
     "syncNow": "Sync now",
     "syncing": "Syncing…",
     "synced": "Synced.",
+    "syncedPartly": "Synced in part: the rest arrives within 10 minutes.",
     "disconnect": "Disconnect",
     "disconnectTitle": "Disconnect Google Calendar?",
     "disconnectBody": "OIUEEI stops updating it. The calendar stays in your Google account with what it already holds; you can delete it from Google.",

@@ -30,20 +30,21 @@
   },
   "lendingContact": {
     "switchLabel": "Pedir los datos de contacto completos al prestar: los pides tú y respondes de ellos; la plataforma solo los guarda por tu encargo",
-    "intro": "¿Nos dejas tus datos de contacto? Son para saber quién tiene lo que te llevas y poder localizarte si no vuelve. Solo los ve quien te lo presta, y los borraremos cuando lo devuelvas.",
+    "intro": "¿Nos dejas tus datos de contacto? Son para saber quién tiene lo que te llevas y poder localizarte si no vuelve. Solo los ven quienes te lo prestan, y los borraremos cuando lo devuelvas.",
     "fullName": "Nombre completo",
     "fullNameHelp": "Como aparece en tu documento de identificación.",
     "address": "Dirección",
     "addressHelp": "Calle, número, piso, código postal y población.",
     "phone": "Teléfono",
     "identityDocument": "Documento de identificación",
-    "identityDocumentHelp": "Documento de identidad, pasaporte u otro documento oficial. Tráelo cuando vengas a recogerlo."
+    "identityDocumentHelp": "Documento de identidad, pasaporte u otro documento oficial. Tráelo cuando vengas a recogerlo.",
+    "fieldRequired": "Rellénalo para pedir prestado a esta biblioteca."
   },
   "lendingTerms": {
-    "switchLabel": "Pedir que acepten las condiciones al prestar",
+    "switchLabel": "Pedir que acepten las condiciones al prestar: quien pida algo prestado tendrá que marcar que ha leído y acepta tu documento de bienvenida.",
     "needsWelcomeDoc": "Primero sube un documento de bienvenida en <0>Notificaciones</0>: son las condiciones que aceptan.",
     "accept": "He leído y acepto las condiciones de préstamo",
-    "read": "Leerlas"
+    "readLink": "Lee las condiciones de préstamo"
   },
   "profileNudge": {
     "label": "Cuéntanos un poco de ti",
@@ -678,6 +679,9 @@
     "remindReturnNotice": "Cuando recuerdas a alguien que devuelva una cosa, puede responderte directamente: verá tu dirección de correo.",
     "onLoanHeading": "Prestado ahora",
     "markReturned": "Marcar como devuelto",
+    "markReturnedConfirmTitle": "¿Marcar como devuelto?",
+    "markReturnedConfirmBody": "Cuenta como devuelta desde hoy y la cosa se puede volver a prestar. No se puede deshacer.",
+    "markReturnedConfirmContact": "Los datos de contacto de quien la pidió se borran para siempre.",
     "returnedOn": "Devuelto el {{date}}",
     "overdue": "Con retraso",
     "remindExtended": "Recordatorio enviado. Ahora debe volver el {{date}}.",
@@ -1229,7 +1233,8 @@
     "infoLabel": "Instrucciones para quien done",
     "infoHelper": "Admite Markdown",
     "infoRequired": "Escribe las instrucciones o desactiva las donaciones.",
-    "maxLength": "Máximo 2000 caracteres por idioma."
+    "maxLength": "Máximo 2000 caracteres por idioma.",
+    "preview": "Ver la página como está guardada"
   },
   "requestErrors": {
     "already_reminded_today": "Ya se lo has recordado hoy.",
@@ -1381,8 +1386,8 @@
     "malformedDate": "Escribe una fecha como DD/MM/AAAA."
   },
   "thingForm": {
-    "ownHoursLabel": "Horario de esta máquina",
-    "ownDaysLabel": "Días de esta máquina",
+    "ownHoursLabel": "Horario propio",
+    "ownDaysLabel": "Días propios",
     "ownScheduleHelp": "Déjalo en blanco para que siga el horario del taller.",
     "priceStall": "Precio (opcional)",
     "priceStallHelp": "Sin precio, es un regalo.",
@@ -1410,7 +1415,7 @@
         "reserved": "Este nombre está reservado. Elige otro.",
         "taken": "Este nombre ya está en uso. Elige otro.",
         "limit": "El nombre se ha cambiado demasiadas veces últimamente. Inténtalo de nuevo en unos días.",
-        "too_many": "Este grupo ya guarda 10 nombres antiguos. Vuelve a uno de ellos en lugar de elegir uno nuevo."
+        "too_many": "Este grupo ya ha tenido 10 nombres y no puede estrenar otro. Sí puedes volver a uno de los que ya tuvo."
       }
     }
   },
@@ -1431,6 +1436,7 @@
     "syncNow": "Sincronizar ahora",
     "syncing": "Sincronizando…",
     "synced": "Sincronizado.",
+    "syncedPartly": "Sincronizado en parte: el resto llega en menos de 10 minutos.",
     "disconnect": "Desconectar",
     "disconnectTitle": "¿Desconectar Google Calendar?",
     "disconnectBody": "OIUEEI deja de actualizarlo. El calendario se queda en tu cuenta de Google con lo que ya tiene; puedes borrarlo desde Google.",

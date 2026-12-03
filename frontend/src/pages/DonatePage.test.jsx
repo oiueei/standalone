@@ -58,6 +58,12 @@ function renderPage(data = COLLECTION, status = 200) {
   );
 }
 
+// The refusal's own way out, under the notice — not the corner's sign-in icon.
+const wayOut = () =>
+  screen
+    .queryAllByRole('link', { name: en.login.signIn })
+    .find((link) => !link.classList.contains('account-menu-trigger'));
+
 beforeEach(() => {
   dropHdsStyles();
   vi.clearAllMocks();
@@ -132,6 +138,24 @@ describe('DonatePage', () => {
     renderPage({}, 403);
 
     expect(await screen.findByText(en.collectionPage.noPermission)).toBeInTheDocument();
+  });
+
+  test('a 403 is the collection’s own refusal: its title, and the sign-in back to this page', async () => {
+    localStorage.removeItem('userCode');
+    renderPage({}, 403);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: en.collectionPage.noAccessTitle })
+    ).toBeInTheDocument();
+    expect(wayOut()).toHaveAttribute('href', '/login?next=%2Flibrary%2FCOL001%2Fdonate');
+  });
+
+  test('any other failure has no way out of a refusal: it is not one', async () => {
+    localStorage.removeItem('userCode');
+    renderPage({}, 500);
+
+    await screen.findByText(en.collectionPage.errorLoading);
+    expect(wayOut()).toBeUndefined();
   });
 
   test('any other failure is said, never an empty page', async () => {

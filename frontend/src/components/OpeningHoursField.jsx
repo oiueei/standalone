@@ -22,7 +22,7 @@ import { errorKey, translateError } from '../utils/errorKey';
  * the parent's last-known-good value and shows an inline error instead of
  * ever forwarding one — the deeper *shape* checks (day keys, HH:MM format,
  * overlap) still stay the backend's job, same as everywhere else in these
- * forms (`_validate_opening_hours`, surfaced as its own 400 via Toast).
+ * forms (`core.validators.validate_opening_hours`, surfaced as its own 400 via Toast).
  *
  * **The re-sync compares content, not the `value` reference, and does it
  * during render — not in an effect.** `BoundedNumberInput` can key its resync

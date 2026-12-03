@@ -21,6 +21,8 @@ import { normalizeSlug, slugFormatError } from '../utils/collectionSlug';
 
 // How long the typing has to rest before the name is asked about.
 export const SLUG_DEBOUNCE_MS = 400;
+// The refusals of a web address the field has words for (`collectionSettings.webAddress.errors.*`).
+const SLUG_ERRORS = ['format', 'reserved', 'taken', 'limit', 'too_many'];
 
 const TAGS_EXAMPLE = '{"es": "Juguetes", "ca": "Joguines"}';
 
@@ -88,7 +90,10 @@ export default function CollectionAppearancePage() {
         );
         if (!current || !res.ok) return;
         const data = await res.json();
-        if (current) setSlugCheck({ slug: typedSlug, reason: data.reason });
+        // A reason the page has no words for is no verdict: the server still judges the save.
+        if (current && (data.reason === null || SLUG_ERRORS.includes(data.reason))) {
+          setSlugCheck({ slug: typedSlug, reason: data.reason });
+        }
       } catch {
         // No answer is no verdict: the server still judges the save.
       }
@@ -106,7 +111,9 @@ export default function CollectionAppearancePage() {
 
   const handleSlugRefused = (data) => {
     const refusalCode = Array.isArray(data?.slug) ? data.slug[0] : null;
-    if (!refusalCode) return false;
+    // Only a refusal the field has words for is painted on it; any other goes to the toast,
+    // in the server's own words, never as the path of a missing key.
+    if (!SLUG_ERRORS.includes(refusalCode)) return false;
     setSlugRefused({ slug: typedSlug, code: refusalCode });
     return true;
   };

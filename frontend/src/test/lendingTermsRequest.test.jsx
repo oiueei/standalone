@@ -39,6 +39,7 @@ const LEND_THING = {
   deposit: null,
   collection_code: 'COL001',
   collection_lending_asks_terms: true,
+  collection_lending_terms_url: PDF,
   collection_menu: { is_member: true, welcome_doc_url: PDF },
   available_today: true,
   next_available: null,
@@ -61,13 +62,12 @@ function setApi(thing, post = res({ booking_code: 'B1' }, 201)) {
   });
 }
 
-function renderPage(thing) {
+function renderPage(thing, pathname = `/collections/COL001/things/${thing.code}/request`) {
   return render(
-    <MemoryRouter
-      initialEntries={[{ pathname: `/collections/COL001/things/${thing.code}/request`, state: {} }]}
-    >
+    <MemoryRouter initialEntries={[{ pathname, state: {} }]}>
       <Routes>
         <Route path="/collections/:code/things/:thingCode/request" element={<RequestThingPage />} />
+        <Route path="/things/:thingCode/request" element={<RequestThingPage />} />
         <Route path="*" element={<div data-testid="navigated" />} />
       </Routes>
     </MemoryRouter>
@@ -89,7 +89,7 @@ const dates = (container) => {
 const box = () =>
   screen.getByRole('checkbox', { name: /I have read and accept the lending terms/ });
 const maybeBox = () => screen.queryByRole('checkbox');
-const link = () => screen.getByRole('link', { name: /Read them/ });
+const link = () => screen.getByRole('link', { name: new RegExp(`^${en.lendingTerms.readLink}`) });
 const borrow = () => screen.getByRole('button', { name: 'Borrow' });
 const posted = () =>
   apiFetch.mock.calls.find(([url, o]) => /\/request\/$/.test(url) && o?.method === 'POST');
@@ -142,7 +142,20 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     expect(link()).toHaveAttribute('target', '_blank');
     expect(link().getAttribute('rel')).toMatch(/noopener/);
     expect(link().getAttribute('rel')).toMatch(/noreferrer/);
-    expect(link()).toHaveAccessibleName(`${en.lendingTerms.read}. ${en.common.opensInNewTab}`);
+    expect(link()).toHaveAccessibleName(`${en.lendingTerms.readLink}. ${en.common.opensInNewTab}`);
+  });
+
+  test('the link sits just above the box, outside its label, and the box is named by its text alone', async () => {
+    setApi(LEND_THING);
+    renderPage(LEND_THING);
+    await pageReady();
+
+    expect(link().closest('label')).toBeNull();
+    expect(box().labels[0]).not.toContainElement(link());
+    expect(box()).toHaveAccessibleName(en.lendingTerms.accept);
+    const follows = (a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(follows(screen.getByText(en.request.contactShared), link())).toBeTruthy();
+    expect(follows(link(), box())).toBeTruthy();
   });
 
   test('following the link does not tick the box', async () => {
@@ -159,28 +172,47 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     expect(box()).toBeChecked();
   });
 
-  test('the button waits for the tick', async () => {
+  test('the button can be pressed with the box unticked', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     dates(container);
 
-    expect(borrow()).toBeDisabled();
-    fireEvent.click(box());
     expect(borrow()).toBeEnabled();
-    fireEvent.click(box());
-    expect(borrow()).toBeDisabled();
   });
 
-  test('when contact details are asked too, the button needs both', async () => {
+  test('pressing it unticked sends nothing, says so on the box and focuses it', async () => {
+    setApi(LEND_THING);
+    const { container } = renderPage(LEND_THING);
+    await pageReady();
+    dates(container);
+
+    fireEvent.click(borrow());
+
+    expect(box()).toHaveAccessibleDescription(en.requestErrors.terms_required);
+    expect(box()).toHaveFocus();
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
+
+    fireEvent.click(box());
+    expect(screen.queryByText(en.requestErrors.terms_required)).toBeNull();
+  });
+
+  test('when contact details are asked too, a press says both and focuses the first detail', async () => {
     const both = { ...LEND_THING, collection_lending_asks_contact: true };
     setApi(both);
     const { container } = renderPage(both);
     await pageReady();
     dates(container);
 
-    fireEvent.click(box());
-    expect(borrow()).toBeDisabled();
+    fireEvent.click(borrow());
+
+    expect(screen.getByLabelText(/^Full name/)).toHaveFocus();
+    expect(screen.getAllByText(en.lendingContact.fieldRequired)).toHaveLength(4);
+    expect(box()).toHaveAccessibleDescription(en.requestErrors.terms_required);
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
+
     for (const [label, value] of [
       [/^Full name/, 'Laura Pérez'],
       [/^Address/, 'C/ Fusteria 12'],
@@ -189,9 +221,12 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     ]) {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
-    expect(borrow()).toBeEnabled();
-    fireEvent.click(box());
-    expect(borrow()).toBeDisabled();
+    fireEvent.click(borrow());
+
+    // The details are all there; the box is what is left, so it gets the focus.
+    expect(box()).toHaveFocus();
+    await settle(apiFetch);
+    expect(posted()).toBeUndefined();
   });
 
   test('the request says it was accepted, beside the dates and the group', async () => {
@@ -301,11 +336,7 @@ describe('RequestThingPage — when no terms are asked', () => {
   test.each([
     ['the library does not ask', { collection_lending_asks_terms: false }],
     ['the flag is missing', { collection_lending_asks_terms: undefined }],
-    [
-      'there is no document to read',
-      { collection_menu: { is_member: true, welcome_doc_url: null } },
-    ],
-    ['the page has no menu', { collection_menu: null }],
+    ['there is no document to read', { collection_lending_terms_url: null }],
     ['it is a gift', { type: 'GIVE_THING' }],
     ['it is a reservation', { type: 'RESERVE_THING' }],
   ])('%s: there is no box', async (_name, override) => {
@@ -340,5 +371,66 @@ describe('RequestThingPage — when no terms are asked', () => {
     await pageReady();
 
     expect(box()).toBeRequired();
+  });
+});
+
+describe('RequestThingPage — the terms box on every route a loan is asked from', () => {
+  // The collection's menu is only for its curators and members, and only through a
+  // collection: the box reads the terms from a field of their own, so neither of these
+  // reaches the server's refusal with no box to say it on.
+  const NO_MENU = { ...LEND_THING, collection_menu: null };
+  const posts = () =>
+    apiFetch.mock.calls.filter(([url, o]) => /\/request\/$/.test(url) && o?.method === 'POST');
+
+  test('a thing reached with no collection in its address shows the box and sends the tick', async () => {
+    setApi(NO_MENU);
+    const { container } = renderPage(NO_MENU, `/things/${NO_MENU.code}/request`);
+    await pageReady();
+    dates(container);
+
+    expect(box()).toBeRequired();
+    expect(link()).toHaveAttribute('href', PDF);
+    fireEvent.click(box());
+    fireEvent.click(borrow());
+
+    await waitFor(() => expect(posted()).toBeTruthy());
+    expect(JSON.parse(posted()[1].body).accepts_terms).toBe(true);
+  });
+
+  test('someone who joins a public library on the way still sends the tick on the retry', async () => {
+    const answers = [res({ code: 'not_a_member', detail: 'Join first.' }, 403), res({}, 201)];
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/things\/[^/]+\/request\//.test(url) && opts.method === 'POST') {
+        return Promise.resolve(answers.shift());
+      }
+      if (/\/things\/[^/]+\/calendar\//.test(url)) return Promise.resolve(res([]));
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(res(NO_MENU));
+      return Promise.resolve(res({}));
+    });
+    const { container } = renderPage(NO_MENU);
+    await pageReady();
+    dates(container);
+    fireEvent.click(box());
+
+    fireEvent.click(borrow());
+
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    expect(apiFetch.mock.calls.some(([url]) => /\/collections\/COL001\/join\/$/.test(url))).toBe(
+      true
+    );
+    expect(JSON.parse(posts()[1][1].body).accepts_terms).toBe(true);
+  });
+
+  test('a refusal about the terms with no box on the page is said in a toast', async () => {
+    const thing = { ...LEND_THING, collection_lending_terms_url: null };
+    setApi(thing, res({ code: 'terms_required', accepts_terms: ['x'] }, 400));
+    const { container } = renderPage(thing);
+    await pageReady();
+    dates(container);
+    expect(maybeBox()).toBeNull();
+
+    fireEvent.click(borrow());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.requestErrors.terms_required);
   });
 });

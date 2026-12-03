@@ -902,7 +902,7 @@ describe('EditThingPage — what no price means', () => {
 });
 
 // ════════════════════════════════════════════════════════════════════════
-// A machine's own schedule, in a shed that allows it
+// A thing's own schedule, in a shed that allows it
 // ════════════════════════════════════════════════════════════════════════
 describe('ThingForm — a machine’s own schedule', () => {
   const SHED = (unit, on = true) => ({
@@ -946,7 +946,7 @@ describe('ThingForm — a machine’s own schedule', () => {
 
     const hours = container.querySelector('#add-thing-own-hours');
     expect(hours).toBeTruthy();
-    expect(screen.getByLabelText("This machine's hours")).toBe(hours);
+    expect(screen.getByLabelText(en.thingForm.ownHoursLabel)).toBe(hours);
     expect(screen.getByText("Leave it blank to follow the shed's hours.")).toBeInTheDocument();
     expect(following(container.querySelector('#add-thing-location'), hours)).toBe(true);
     expect(following(hours, container.querySelector('[id^="add-thing-thumbnail"]'))).toBe(true);
@@ -955,7 +955,7 @@ describe('ThingForm — a machine’s own schedule', () => {
   test('by the day, its days are asked instead', async () => {
     const { container } = await renderAdd({ collection: SHED('DAY') });
 
-    expect(screen.getByText("This machine's days")).toBeInTheDocument();
+    expect(screen.getByText(en.thingForm.ownDaysLabel)).toBeInTheDocument();
     expect(container.querySelector('#add-thing-own-hours')).toBeNull();
   });
 
@@ -965,7 +965,8 @@ describe('ThingForm — a machine’s own schedule', () => {
   ])('%s asks for none and sends none', async (_label, collection) => {
     const { container } = await renderAdd({ collection });
 
-    expect(screen.queryByText(/This machine's/)).toBeNull();
+    expect(screen.queryByText(en.thingForm.ownHoursLabel)).toBeNull();
+    expect(screen.queryByText(en.thingForm.ownDaysLabel)).toBeNull();
     await create(container);
     expect(posted()).not.toHaveProperty('own_opening_hours');
     expect(posted()).not.toHaveProperty('own_open_weekdays');
@@ -1049,7 +1050,8 @@ describe('ThingForm — a machine’s own schedule', () => {
     });
 
     await waitFor(() => expect(container.querySelector('#edit-thing-headline')).toBeTruthy());
-    expect(screen.queryByText(/This machine's/)).toBeNull();
+    expect(screen.queryByText(en.thingForm.ownHoursLabel)).toBeNull();
+    expect(screen.queryByText(en.thingForm.ownDaysLabel)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await settle(apiFetch);
     expect(patched()).not.toHaveProperty('own_open_weekdays');

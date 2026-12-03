@@ -13,10 +13,12 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from django.conf import settings
 from django.db import connection
+from django.test import override_settings
 
 from core.models import BookingPeriod, Thing, User
 from core.services.contact_seal import (
     LENDING_INFO,
+    PHONE_INFO,
     _fernet,
     is_sealed_phone,
     seal,
@@ -87,10 +89,34 @@ class TestTheKeyIsDerivedFromTheSecretKey:
     def test_the_same_secret_opens_it_in_a_new_process(self, settings):
         token = seal(DETAILS)
 
-        # A fresh Fernet from the same settings: nothing is kept in memory.
+        # The key follows the setting in force, whatever was derived before.
         assert unseal(token) == DETAILS
         settings.SECRET_KEY = settings.SECRET_KEY + "-rotated"
         assert unseal(token) is None
+
+
+class TestTheKeyIsDerivedOncePerSecret:
+    """The derivation is remembered, and remembered per secret: a key derived under one
+    SECRET_KEY never opens what is read under another."""
+
+    def test_the_same_secret_gives_the_same_key_object(self):
+        assert _fernet(PHONE_INFO) is _fernet(PHONE_INFO)
+        assert _fernet(LENDING_INFO) is _fernet(LENDING_INFO)
+        assert _fernet(PHONE_INFO) is not _fernet(LENDING_INFO)
+
+    def test_a_token_sealed_before_does_not_open_under_another_secret(self):
+        details = seal(DETAILS)
+        phone = seal_phone("600123456")
+        # Both keys already derived under the first secret.
+        assert unseal(details) == DETAILS
+        assert unseal_phone(phone) == "600123456"
+
+        with override_settings(SECRET_KEY="another-secret-key-0123456789-0123456789"):
+            assert unseal(details) is None
+            assert unseal_phone(phone) == ""
+
+        assert unseal(details) == DETAILS
+        assert unseal_phone(phone) == "600123456"
 
 
 @pytest.mark.django_db
@@ -167,6 +193,8 @@ class TestThePhone:
     def test_a_phone_left_in_plain_text_by_the_release_before_is_read_as_it_is(self):
         assert unseal_phone("+34 600 123 456") == "+34 600 123 456"
         assert unseal_phone("(93) 123-45.67") == "(93) 123-45.67"
+        # Six digits is the shortest phone the request accepts, so it is one here too.
+        assert unseal_phone("612 345") == "612 345"
 
     def test_a_plain_phone_is_not_a_sealed_one(self):
         assert not is_sealed_phone("600123456")

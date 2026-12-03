@@ -15,6 +15,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models import RSVP, BookingPeriod, Collection, NetworkPoint, Thing
+from core.models.google_calendar import GoogleCalendarLink
 from core.models.transfer import ThingTransfer
 from core.tests.factories import (
     BookingPeriodFactory,
@@ -332,6 +333,57 @@ class TestNPlusOneGuards:
         assert r2.status_code == 200
         assert len(big) == len(small), (
             f"N+1 on collection-list pending_invites: {len(small)} vs {len(big)}"
+        )
+
+
+@pytest.mark.django_db
+class TestGoogleCalendarConnectedQueryBudget:
+    """With a Google client configured, each collection on a curator's list says
+    whether the reader connected their calendar to it. The answer is read once for
+    the whole list, not asked once per collection (the suite runs with Google off,
+    so the other budgets here never see the field ask anything)."""
+
+    URL = "/api/v1/collections/"
+
+    @pytest.fixture(autouse=True)
+    def google_on(self, settings):
+        settings.GOOGLE_CALENDAR_CLIENT_ID = "client-id"
+        settings.GOOGLE_CALENDAR_CLIENT_SECRET = "client-secret"
+
+    @staticmethod
+    def _link(collection, who):
+        GoogleCalendarLink.objects.create(
+            collection=collection, user=who, refresh_token="sealed", calendar_id="cal"
+        )
+
+    def test_the_list_costs_the_same_with_one_or_five_collections(
+        self, authenticated_client, user, user2
+    ):
+        linked = CollectionFactory(owner=user)
+        self._link(linked, user)
+        # Somebody else's link to the same group is not the reader's.
+        other = CollectionFactory(owner=user)
+        other.invites.add(user2)
+        other.co_owners.add(user2)
+        self._link(other, user2)
+        _warm_activity(authenticated_client)
+        with CaptureQueriesContext(connection) as few:
+            r1 = authenticated_client.get(self.URL)
+        assert r1.status_code == 200
+
+        CollectionFactory.create_batch(3, owner=user)
+        with CaptureQueriesContext(connection) as many:
+            r2 = authenticated_client.get(self.URL)
+        assert r2.status_code == 200
+        rows = r2.data["results"] if "results" in r2.data else r2.data
+        assert len(rows) == 5
+
+        assert {c["code"]: c["google_calendar_connected"] for c in rows} == {
+            c["code"]: c["code"] == linked.code for c in rows
+        }
+        assert len(many) == len(few), (
+            f"N+1 on google_calendar_connected: {len(few)} queries for 2 collections, "
+            f"{len(many)} for 5"
         )
 
 

@@ -91,6 +91,9 @@ class TestALibraryTurnsDonationsOn:
         )
 
         assert res.status_code == status.HTTP_200_OK, res.data
+        library.refresh_from_db()
+        assert library.accepts_donations is True
+        assert json.loads(library.donations_info)["es"] == "Libros"
 
     def test_clearing_the_text_while_on_is_refused_too(self, api_client, library):
         library.accepts_donations = True
@@ -130,6 +133,8 @@ class TestALibraryTurnsDonationsOn:
         res = _patch(api_client, library.owner, library, {"headline": "Renamed"})
 
         assert res.status_code == status.HTTP_200_OK, res.data
+        library.refresh_from_db()
+        assert library.headline == "Renamed"
 
 
 class TestOnlyALibraryHasDonations:
@@ -227,6 +232,9 @@ class TestTheTextLimitIsPerLanguage:
         res = _patch(api_client, library.owner, library, {"donations_info": "a" * 2001})
 
         assert res.status_code == status.HTTP_400_BAD_REQUEST
+        assert "donations_info" in res.data
+        library.refresh_from_db()
+        assert library.donations_info == ""
 
     def test_2000_in_each_of_the_three_languages_is_accepted(self, api_client, library):
         text = json.dumps({"es": "a" * 2000, "ca": "b" * 2000, "en": "c" * 2000})

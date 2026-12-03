@@ -36,7 +36,7 @@ export default function GoogleCalendarPage() {
   const { t } = useTranslation();
   const L = useLocalized();
   const { code } = useParams();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
   const { loading, loaded, collection, refusal, base } = useCollectionForm(code, {
     mayOpen: everyCurator,
@@ -54,6 +54,22 @@ export default function GoogleCalendarPage() {
     }
     return null;
   });
+
+  // Google's answer is read once, into the notice above, and then leaves the address: a
+  // reload (or a bookmark) would say "connected" or the error again. The page stays where it
+  // is — `keepFocus`, and the path does not change, so `RouteFocusReset` leaves the focus.
+  useEffect(() => {
+    if (!searchParams.has('connected') && !searchParams.has('error')) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('connected');
+        next.delete('error');
+        return next;
+      },
+      { replace: true, state: { keepFocus: true } }
+    );
+  }, [searchParams, setSearchParams]);
 
   const headline = collection ? L(collection.headline) : '';
   useDocumentTitle(
@@ -106,11 +122,10 @@ export default function GoogleCalendarPage() {
       if (res.ok) {
         const data = await res.json();
         setLink(data);
-        setMessage(
-          data.error
-            ? { type: 'error', key: 'googleCalendar.errors.sync' }
-            : { type: 'success', key: 'googleCalendar.synced' }
-        );
+        let outcome = { type: 'success', key: 'googleCalendar.synced' };
+        if (data.error) outcome = { type: 'error', key: 'googleCalendar.errors.sync' };
+        else if (data.partial) outcome = { type: 'success', key: 'googleCalendar.syncedPartly' };
+        setMessage(outcome);
       } else if (res.status === 429) {
         setMessage({ type: 'error', key: 'common.tooManyAttempts' });
       } else {

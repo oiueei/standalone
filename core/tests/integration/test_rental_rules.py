@@ -197,57 +197,57 @@ def test_parse_closed_dates_caps_the_list(db):
 
 
 def test_validate_opening_hours_sorts_and_normalises_blocks(db):
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
-    out = _validate_opening_hours({"0": [["16:00", "20:00"], ["10:00", "14:00"]]})
+    out = validate_opening_hours({"0": [["16:00", "20:00"], ["10:00", "14:00"]]})
     assert out == {"0": [["10:00", "14:00"], ["16:00", "20:00"]]}
 
 
 def test_validate_opening_hours_rejects_an_unknown_day_key(db):
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError):
-        _validate_opening_hours({"7": [["10:00", "14:00"]]})
+        validate_opening_hours({"7": [["10:00", "14:00"]]})
     with pytest.raises(serializers.ValidationError):
-        _validate_opening_hours({"monday": [["10:00", "14:00"]]})
+        validate_opening_hours({"monday": [["10:00", "14:00"]]})
 
 
 def test_validate_opening_hours_rejects_a_block_where_start_is_not_before_end(db):
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError):
-        _validate_opening_hours({"0": [["14:00", "10:00"]]})
+        validate_opening_hours({"0": [["14:00", "10:00"]]})
     with pytest.raises(serializers.ValidationError):
-        _validate_opening_hours({"0": [["10:00", "10:00"]]})
+        validate_opening_hours({"0": [["10:00", "10:00"]]})
 
 
 def test_validate_opening_hours_rejects_overlapping_blocks(db):
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError):
-        _validate_opening_hours({"0": [["10:00", "15:00"], ["14:00", "20:00"]]})
+        validate_opening_hours({"0": [["10:00", "15:00"], ["14:00", "20:00"]]})
 
 
 def test_validate_opening_hours_rejects_a_malformed_time(db):
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError):
-        _validate_opening_hours({"0": [["10h00", "14:00"]]})
+        validate_opening_hours({"0": [["10h00", "14:00"]]})
 
 
 def test_validate_opening_hours_accepts_empty_and_closed_days(db):
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
-    assert _validate_opening_hours({}) == {}
-    assert _validate_opening_hours({"5": [], "6": []}) == {"5": [], "6": []}
+    assert validate_opening_hours({}) == {}
+    assert validate_opening_hours({"5": [], "6": []}) == {"5": [], "6": []}
 
 
 # The rejections below each name the rule that fired (`match=`), not just "a
@@ -261,32 +261,32 @@ def test_validate_opening_hours_caps_each_day_at_four_blocks(db):
     allowed; the fifth is refused by the cap itself, not by some other rule."""
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     four = [["08:00", "09:00"], ["10:00", "11:00"], ["12:00", "13:00"], ["14:00", "15:00"]]
-    assert _validate_opening_hours({"0": four}) == {"0": four}
+    assert validate_opening_hours({"0": four}) == {"0": four}
 
     with pytest.raises(serializers.ValidationError, match="at most 4 opening blocks"):
-        _validate_opening_hours({"0": [*four, ["16:00", "17:00"]]})
+        validate_opening_hours({"0": [*four, ["16:00", "17:00"]]})
 
 
 @pytest.mark.parametrize("value", [[["10:00", "14:00"]], "10:00-14:00", None, 7])
 def test_validate_opening_hours_rejects_a_body_that_is_not_a_day_keyed_object(db, value):
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError, match="day-keyed object"):
-        _validate_opening_hours(value)
+        validate_opening_hours(value)
 
 
 def test_validate_opening_hours_rejects_a_day_that_is_not_a_list(db):
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError, match="Day 0: expected a list"):
-        _validate_opening_hours({"0": "10:00-14:00"})
+        validate_opening_hours({"0": "10:00-14:00"})
 
 
 @pytest.mark.parametrize(
@@ -296,10 +296,10 @@ def test_validate_opening_hours_rejects_a_day_that_is_not_a_list(db):
 def test_validate_opening_hours_rejects_a_block_that_is_not_a_start_end_pair(db, block):
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError, match=r"each block is \[start, end\]"):
-        _validate_opening_hours({"0": [block]})
+        validate_opening_hours({"0": [block]})
 
 
 @pytest.mark.parametrize(
@@ -310,10 +310,10 @@ def test_validate_opening_hours_rejects_a_time_that_is_not_a_real_hh_mm(db, bloc
     `_parse_hhmm` refuses a non-string outright, and `time()` refuses 25:00."""
     from rest_framework import serializers
 
-    from core.serializers.collection import _validate_opening_hours
+    from core.validators import validate_opening_hours
 
     with pytest.raises(serializers.ValidationError, match="times must be HH:MM"):
-        _validate_opening_hours({"0": [block]})
+        validate_opening_hours({"0": [block]})
 
 
 # --- booking enforcement (API) --------------------------------------------

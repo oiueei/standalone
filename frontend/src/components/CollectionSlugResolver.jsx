@@ -36,14 +36,19 @@ export default function CollectionSlugResolver() {
   const navigate = useNavigate();
   const { slug, '*': tail } = useParams();
   const { search, hash } = useLocation();
-  const [outcome, setOutcome] = useState(null);
-
   // What came after the name: `/things/AbC123`, `/join`, … (nothing for the collection).
   const rest = tail ? `/${tail}` : '';
+  // The answer is kept with the address it answers: the route stays mounted from one name
+  // to the next, so a "not found" for the last name must not stand for this one while its
+  // own answer is on the way.
+  const key = `${slug}${rest}`;
+  const [answer, setAnswer] = useState(null);
+  const outcome = answer?.key === key ? answer.outcome : null;
 
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    const setOutcome = (value) => setAnswer({ key: `${slug}${rest}`, outcome: value });
     (async () => {
       try {
         const res = await apiFetch(`/api/v1/collections/by-slug/${encodeURIComponent(slug)}/`, {

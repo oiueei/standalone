@@ -7,6 +7,7 @@ column the previous release shows as they are.
 """
 
 import importlib
+import importlib.util
 from datetime import timedelta
 
 import pytest
@@ -103,3 +104,22 @@ def test_the_reverse_leaves_a_plain_phone_as_it_is():
     migration.unseal_phones(apps, None)
 
     assert _stored("MIGP08") == "600123456"
+
+
+def test_the_migration_and_the_app_share_the_key():
+    """The copy frozen in the migration seals with the app's key and reads the app's
+    tokens: a phone it sealed is one the reservations pages can open, and back."""
+    assert unseal_phone(migration._seal("600123456")) == "600123456"
+    assert migration._unseal(seal_phone("+34 600 123 456")) == "+34 600 123 456"
+    assert migration._is_sealed(seal_phone("600123456"))
+    assert is_sealed_phone(migration._seal("600123456"))
+
+
+def test_the_migration_imports_no_live_sealing_code():
+    source = importlib.util.find_spec(migration.__name__).loader.get_source(migration.__name__)
+
+    imports = [
+        line.strip() for line in source.splitlines() if line.startswith(("import ", "from "))
+    ]
+    assert imports  # the walk found the module's imports
+    assert not [line for line in imports if "core" in line.split()[1]]

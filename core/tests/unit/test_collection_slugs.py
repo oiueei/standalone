@@ -62,6 +62,43 @@ def test_a_reserved_word_is_judged_after_normalizing():
     assert _refused(CollectionFactory(), "  Oiueei ") == "reserved"
 
 
+PRODUCT_NAME_INSIDE = ("oiueei-soporte", "ayuda-oiueei", "mioiueei")
+
+
+@pytest.mark.parametrize("name", PRODUCT_NAME_INSIDE)
+def test_a_name_with_the_products_name_inside_is_reserved_for_a_collection(name):
+    collection = CollectionFactory()
+    assert _refused(collection, name.upper()) == "reserved"
+    assert collection.current_slug() is None
+
+
+@pytest.mark.parametrize("name", PRODUCT_NAME_INSIDE)
+def test_a_name_with_the_products_name_inside_is_reserved_for_anyone(name):
+    assert slug_refusal(name, None) == "reserved"
+
+
+def _named_before_the_rule(collection, name, *, is_current=True):
+    """A name taken before names with the product's name inside were refused."""
+    return CollectionSlug.objects.create(collection=collection, slug=name, is_current=is_current)
+
+
+def test_a_collection_already_named_with_the_products_name_keeps_it_and_saves_it_again():
+    collection = CollectionFactory()
+    _named_before_the_rule(collection, "mioiueei")
+    assert slug_refusal("mioiueei", collection) is None
+    assert set_slug(collection, "MiOiueei") is None
+    assert collection.current_slug() == "mioiueei"
+    assert not CollectionSlugChange.objects.filter(collection=collection).exists()
+
+
+def test_going_back_to_an_own_alias_with_the_products_name_is_refused():
+    collection = CollectionFactory()
+    _named_before_the_rule(collection, "ayuda-oiueei", is_current=False)
+    set_slug(collection, "casa-del-mig", now=T0)
+    assert _refused(collection, "ayuda-oiueei", now=T0 + timedelta(days=40)) == "reserved"
+    assert collection.current_slug() == "casa-del-mig"
+
+
 # --- taking, renaming, going back ----------------------------------------------
 
 
@@ -133,6 +170,17 @@ def test_removing_a_name_it_does_not_have_changes_nothing():
     collection = CollectionFactory()
     assert set_slug(collection, "  ") is None
     assert CollectionSlugChange.objects.count() == 0
+
+
+def test_removing_a_name_it_does_not_have_is_never_refused_even_at_the_limit():
+    """The settings form sends the empty field with every save: a collection that
+    spent its three changes ending with no name must still be able to save."""
+    collection = CollectionFactory()
+    set_slug(collection, "name-one", now=T0)
+    set_slug(collection, "name-two", now=T0 + timedelta(days=1))
+    set_slug(collection, "", now=T0 + timedelta(days=2))
+    assert set_slug(collection, "", now=T0 + timedelta(days=3)) is None
+    assert collection.slug_changes.count() == 3
 
 
 def test_a_name_unknown_or_malformed_resolves_to_nothing():
@@ -225,6 +273,17 @@ def test_with_ten_aliases_going_back_to_an_own_alias_is_still_allowed():
     assert collection.current_slug() == names[0]
 
 
+def test_a_collection_with_no_name_and_ten_aliases_may_still_take_a_new_one():
+    """With no current name nothing becomes an alias, so ten stay ten."""
+    collection = CollectionFactory()
+    names = [f"name-{i:02d}" for i in range(SLUG_MAX_ALIASES)]
+    _rename(collection, *names)
+    set_slug(collection, "", now=T0 + timedelta(days=1000))
+    assert collection.slugs.filter(is_current=False).count() == SLUG_MAX_ALIASES
+    set_slug(collection, "one-more", now=T0 + timedelta(days=1100))
+    assert collection.current_slug() == "one-more"
+
+
 def test_removing_the_name_of_a_full_collection_is_allowed_but_a_new_one_still_is_not():
     collection = CollectionFactory()
     names = [f"name-{i:02d}" for i in range(SLUG_MAX_ALIASES + 1)]
@@ -282,6 +341,15 @@ def test_a_quarantined_name_is_taken_for_everyone_until_it_ends():
     assert _refused(second, "casa-del-mig", now=T0 + timedelta(days=89)) == "taken"
     set_slug(second, "casa-del-mig", now=T0 + timedelta(days=91))
     assert second.current_slug() == "casa-del-mig"
+
+
+def test_a_name_in_quarantine_blocks_only_itself():
+    first, second = CollectionFactory(), CollectionFactory()
+    set_slug(first, "casa-del-mig", now=T0)
+    with time_machine.travel(T0, tick=False):
+        first.slugs.get().delete()
+    set_slug(second, "casa-de-dalt", now=T0 + timedelta(days=1))
+    assert second.current_slug() == "casa-de-dalt"
 
 
 def test_the_quarantine_ends_for_the_one_who_released_it_too():

@@ -508,6 +508,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
     own_open_weekdays = serializers.JSONField(source="open_weekdays", read_only=True)
     collection_lending_asks_contact = serializers.SerializerMethodField()
     collection_lending_asks_terms = serializers.SerializerMethodField()
+    collection_lending_terms_url = serializers.SerializerMethodField()
     deposit_policy = serializers.SerializerMethodField()
     live_requesters_count = serializers.SerializerMethodField()
     collection_language = serializers.SerializerMethodField()
@@ -574,6 +575,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "own_open_weekdays",
             "collection_lending_asks_contact",
             "collection_lending_asks_terms",
+            "collection_lending_terms_url",
             "deposit_policy",
             "live_requesters_count",
             "collection_language",
@@ -767,6 +769,30 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         ``collection_lending_asks_contact``."""
         first = self._viewable_collection(obj)
         return bool(first and first.lending_asks_terms and first.welcome_doc)
+
+    def get_collection_lending_terms_url(self, obj):
+        """The document a borrower is asked to accept, for the box on the request page: the
+        welcome document of the library this reader sees the thing through, when it asks for
+        its terms to be accepted (``collection_lending_asks_terms``) and the reader is signed
+        in; ``None`` otherwise.
+
+        A deliberate exception to ``welcome_doc_url``, which only curators and members get
+        (``collection_menu``): a library that turns on "ask borrowers to accept the terms"
+        makes that document the terms of the loan, and whoever is about to accept them has
+        to be able to read them first — on every route a loan can be asked from, with no
+        ``?collection=`` and before joining a public library. A reader with no session never
+        reaches the request page, so the document stays off the open web."""
+        request = self.context.get("request")
+        if request is None or not request.user.is_authenticated:
+            return None
+        first = self._viewable_collection(obj)
+        if not (
+            first
+            and first.kind == first.Kind.LIBRARY
+            and self.get_collection_lending_asks_terms(obj)
+        ):
+            return None
+        return doc_asset_url(first.welcome_doc)
 
     def get_live_requesters_count(self, obj):
         """How many people would be emailed if the reader deleted this thing — those with a

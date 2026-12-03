@@ -30,20 +30,21 @@
   },
   "lendingContact": {
     "switchLabel": "Demanar les dades de contacte completes en prestar: les demanes tu i en respons; la plataforma només les guarda per encàrrec teu",
-    "intro": "Ens deixes les teves dades de contacte? Són per saber qui té el que t'emportes i poder-te localitzar si no torna. Només les veu qui t'ho presta, i les esborrarem quan ho tornis.",
+    "intro": "Ens deixes les teves dades de contacte? Són per saber qui té el que t'emportes i poder-te localitzar si no torna. Només les veuen els qui t'ho presten, i les esborrarem quan ho tornis.",
     "fullName": "Nom complet",
     "fullNameHelp": "Com apareix al teu document d'identificació.",
     "address": "Adreça",
     "addressHelp": "Carrer, número, pis, codi postal i població.",
     "phone": "Telèfon",
     "identityDocument": "Document d'identificació",
-    "identityDocumentHelp": "Document d'identitat, passaport o un altre document oficial. Porta'l quan vinguis a recollir-ho."
+    "identityDocumentHelp": "Document d'identitat, passaport o un altre document oficial. Porta'l quan vinguis a recollir-ho.",
+    "fieldRequired": "Omple-ho per demanar en préstec a aquesta biblioteca."
   },
   "lendingTerms": {
-    "switchLabel": "Demanar que acceptin les condicions en prestar",
+    "switchLabel": "Demanar que acceptin les condicions en prestar: qui demani alguna cosa en préstec haurà de marcar que ha llegit i accepta el teu document de benvinguda.",
     "needsWelcomeDoc": "Primer puja un document de benvinguda a <0>Notificacions</0>: són les condicions que accepten.",
     "accept": "He llegit i accepto les condicions de préstec",
-    "read": "Llegir-les"
+    "readLink": "Llegeix les condicions de préstec"
   },
   "profileNudge": {
     "label": "Explica'ns una mica de tu",
@@ -678,6 +679,9 @@
     "remindReturnNotice": "Quan recordes a algú que torni una cosa, et pot respondre directament: veurà la teva adreça de correu.",
     "onLoanHeading": "En préstec ara",
     "markReturned": "Marcar com a retornat",
+    "markReturnedConfirmTitle": "Vols marcar-ho com a retornat?",
+    "markReturnedConfirmBody": "Compta com a retornada des d'avui i la cosa es pot tornar a prestar. No es pot desfer.",
+    "markReturnedConfirmContact": "Les dades de contacte de qui la va demanar s'esborren per sempre.",
     "returnedOn": "Retornat el {{date}}",
     "overdue": "Amb retard",
     "remindExtended": "Recordatori enviat. Ara ha de tornar el {{date}}.",
@@ -1229,7 +1233,8 @@
     "infoLabel": "Instruccions per a qui doni",
     "infoHelper": "Admet Markdown",
     "infoRequired": "Escriu les instruccions o desactiva les donacions.",
-    "maxLength": "Màxim 2000 caràcters per idioma."
+    "maxLength": "Màxim 2000 caràcters per idioma.",
+    "preview": "Veure la pàgina tal com està desada"
   },
   "requestErrors": {
     "already_reminded_today": "Ja l'hi has recordat avui.",
@@ -1381,8 +1386,8 @@
     "malformedDate": "Escriu una data com DD/MM/AAAA."
   },
   "thingForm": {
-    "ownHoursLabel": "Horari d'aquesta màquina",
-    "ownDaysLabel": "Dies d'aquesta màquina",
+    "ownHoursLabel": "Horari propi",
+    "ownDaysLabel": "Dies propis",
     "ownScheduleHelp": "Deixa-ho en blanc perquè segueixi l'horari del taller.",
     "priceStall": "Preu (opcional)",
     "priceStallHelp": "Sense preu, és un regal.",
@@ -1410,7 +1415,7 @@
         "reserved": "Aquest nom està reservat. Tria'n un altre.",
         "taken": "Aquest nom ja està en ús. Tria'n un altre.",
         "limit": "El nom s'ha canviat massa vegades últimament. Torna-ho a provar d'aquí a uns dies.",
-        "too_many": "Aquest grup ja guarda 10 noms antics. Torna a un d'ells en lloc de triar-ne un de nou."
+        "too_many": "Aquest grup ja ha tingut 10 noms i no en pot estrenar cap altre. Sí que pots tornar a un dels que ja va tenir."
       }
     }
   },
@@ -1431,6 +1436,7 @@
     "syncNow": "Sincronitzar ara",
     "syncing": "Sincronitzant…",
     "synced": "Sincronitzat.",
+    "syncedPartly": "Sincronitzat en part: la resta arriba en menys de 10 minuts.",
     "disconnect": "Desconnectar",
     "disconnectTitle": "Desconnectar Google Calendar?",
     "disconnectBody": "OIUEEI deixa d'actualitzar-lo. El calendari es queda al teu compte de Google amb el que ja té; el pots esborrar des de Google.",

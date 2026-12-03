@@ -38,7 +38,7 @@ omit = ["*/migrations/*", "*/tests/*"]
 # coverage so a genuine drop is visible. Raise it as coverage grows — in this
 # file, in the workflow, and in the two places that quote it (CLAUDE.md, README
 # § Testing) in the same commit. Never lower one to make a red build pass.
-fail_under = 96
+fail_under = 96.5
 show_missing = true
 exclude_lines = [
     "pragma: no cover",

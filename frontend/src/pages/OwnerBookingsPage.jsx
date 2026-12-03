@@ -21,7 +21,7 @@ import Toast from '../components/Toast';
 import TooltipButton from '../components/TooltipButton';
 import useTheeeme from '../hooks/useTheeeme';
 import { useLocalized } from '../utils/localized';
-import { formatDate, formatBookingWhen } from '../utils/rental';
+import { formatDate, formatBookingWhen, toISODate } from '../utils/rental';
 import { markMixedVerbs } from '../utils/bookingRows';
 import { phoneHref } from '../utils/phone';
 import ButtonLink from '../components/ButtonLink';
@@ -97,6 +97,9 @@ export default function OwnerBookingsPage() {
   // longer has it, and there is no undo. A loan, a rental and an endless
   // gift all come back or never run out, so those accept straight away.
   const [transferRow, setTransferRow] = useState(null);
+  // Marking a loan returned closes it and deletes the borrower's contact details for good,
+  // so it asks first, from the table's icon and the card's button alike.
+  const [returnRow, setReturnRow] = useState(null);
   // A member's confirmed reservation waiting on the curator's confirm before it
   // is cancelled: it tells them, frees the slot and cannot be undone
   // (CancelReservationDialog). Declining a *pending* request stays one click.
@@ -297,10 +300,11 @@ export default function OwnerBookingsPage() {
 
   if (!bookings) return <LoadingSpinner />;
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  // The reader's own day, not UTC's: past midnight in Spain, UTC is still yesterday.
+  const todayIso = toISODate(new Date());
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - ON_LOAN_WINDOW_DAYS);
-  const cutoffIso = cutoff.toISOString().slice(0, 10);
+  const cutoffIso = toISODate(cutoff);
   // Out right now: a confirmed loan or rental that has started and nobody has said came
   // back, until 90 days after its return date.
   const isOnLoan = (b) =>
@@ -533,7 +537,7 @@ export default function OwnerBookingsPage() {
               {row._canMarkReturned && (
                 <TooltipButton
                   tooltip={t('ownerBookings.markReturned')}
-                  onClick={() => handleMarkReturned(row._code)}
+                  onClick={() => setReturnRow(row)}
                   disabled={acting === row._code}
                 >
                   <IconCheckCircle aria-hidden />
@@ -592,7 +596,7 @@ export default function OwnerBookingsPage() {
                 <Button
                   variant="secondary"
                   style={btnSecondaryStyle}
-                  onClick={() => handleMarkReturned(row._code)}
+                  onClick={() => setReturnRow(row)}
                   disabled={acting === row._code}
                 >
                   {t('ownerBookings.markReturned')}
@@ -753,6 +757,51 @@ export default function OwnerBookingsPage() {
               variant="secondary"
               style={btnSecondaryStyle}
               onClick={() => setTransferRow(null)}
+            >
+              {t('common.cancel')}
+            </Button>
+          </ThemedDialog.ActionButtons>
+        </ThemedDialog>
+      )}
+
+      {returnRow && (
+        <ThemedDialog
+          id="return-confirm"
+          aria-labelledby="return-confirm-title"
+          isOpen
+          close={() => setReturnRow(null)}
+          closeButtonLabelText={t('common.close')}
+        >
+          <ThemedDialog.Header
+            id="return-confirm-title"
+            title={t('ownerBookings.markReturnedConfirmTitle')}
+          />
+          <ThemedDialog.Content>
+            <p>{t('ownerBookings.markReturnedConfirmBody')}</p>
+            {returnRow._lendingContact && <p>{t('ownerBookings.markReturnedConfirmContact')}</p>}
+            <p style={{ marginBottom: 0 }}>
+              <strong>{returnRow._thingHeadline}</strong>
+              {` — ${t('ownerBookings.requestedBy', {
+                name: returnRow._requesterName || t('common.aMember'),
+              })}`}
+            </p>
+          </ThemedDialog.Content>
+          <ThemedDialog.ActionButtons>
+            <Button
+              style={btnStyle}
+              disabled={acting === returnRow._code}
+              onClick={() => {
+                const row = returnRow;
+                setReturnRow(null);
+                handleMarkReturned(row._code);
+              }}
+            >
+              {t('ownerBookings.markReturned')}
+            </Button>
+            <Button
+              variant="secondary"
+              style={btnSecondaryStyle}
+              onClick={() => setReturnRow(null)}
             >
               {t('common.cancel')}
             </Button>

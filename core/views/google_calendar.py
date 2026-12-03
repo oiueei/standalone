@@ -13,8 +13,10 @@ collection's page with ``?error=<code>`` without saving anything.
 
 import logging
 import secrets
+import time
 
 from django.core import signing
+from django.db import transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
@@ -36,6 +38,14 @@ STATE_SALT = "google-calendar-connect"
 STATE_MAX_AGE = 10 * 60
 SYNC_RATE = "6/h"
 NOT_A_CURATOR = "Only the owner or a co-owner can connect a Google calendar"
+# A sync run inside a web request stops at whichever of these comes first; whatever is
+# left is done by `sync_google_calendars`, every 10 minutes. A call to Google that writes
+# (an event put or deleted) usually takes well under a second, so 20 of them are a
+# moment, but each may take up to the client's 10-second timeout: 20 is not what keeps
+# the request inside the router's 30 seconds. The time limit is: no call is started once
+# 15 seconds of the request have gone, so the worst case is 15 plus one call of 10.
+INLINE_SYNC_MAX_CALLS = 20
+INLINE_SYNC_SECONDS = 15
 
 
 def _require_enabled():
@@ -67,7 +77,7 @@ def _page(collection, query):
 class GoogleCalendarStatusView(APIView):
     """
     GET    /api/v1/collections/{code}/google-calendar/ — the reader's link, if any.
-    DELETE /api/v1/collections/{code}/google-calendar/ — revoke and forget it.
+    DELETE /api/v1/collections/{code}/google-calendar/ — forget it (which revokes it).
     """
 
     permission_classes = [IsAuthenticated]
@@ -87,11 +97,8 @@ class GoogleCalendarStatusView(APIView):
             return denied
         link = GoogleCalendarLink.objects.filter(collection=collection, user=request.user).first()
         if link is not None:
-            try:
-                gc.revoke(link.opened_refresh_token())
-            except gc.GoogleCalendarError:
-                # Forgotten here whatever Google says: the person asked to disconnect.
-                logger.info("Google refused to revoke the token of link %s", link.code)
+            # Deleting the link revokes its token once the delete commits
+            # (core.services.google_calendar_revocation); a refusal forgets it all the same.
             link.delete()
         return Response(status=204)
 
@@ -119,14 +126,17 @@ class GoogleCalendarSyncView(APIView):
 
     @method_decorator(ratelimit(key="user", rate=SYNC_RATE, method="POST", block=True))
     def post(self, request, collection_code):
+        deadline = time.monotonic() + INLINE_SYNC_SECONDS
         _require_enabled()
         collection, denied = _curated(request, collection_code)
         if denied:
             return denied
         link = get_object_or_404(GoogleCalendarLink, collection=collection, user=request.user)
-        result = gc.sync_link(link)
+        result = gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS, deadline=deadline)
         link.refresh_from_db()
-        return Response({**_link_status(link), "error": result["error"]})
+        return Response(
+            {**_link_status(link), "error": result["error"], "partial": result["partial"]}
+        )
 
 
 def _calendar_name(collection):
@@ -140,16 +150,21 @@ class GoogleCalendarCallbackView(APIView):
 
     Checks the state and that the signed-in person is the one it was signed for,
     exchanges the code, creates the calendar (a reconnection keeps the one it had while
-    it still exists), saves the link and runs a first sync (a failure there does not
-    undo the connection). Redirects to ``/{kind}/{code}/google-calendar`` with
-    ``?connected=1``, or ``?error=<code>``. Open to anyone so that a browser with no
-    session is sent back to a page rather than shown a 401 body; the state names who
-    may finish it.
+    it still exists), saves the link and runs a first sync, capped at
+    ``INLINE_SYNC_MAX_CALLS`` calls and ``INLINE_SYNC_SECONDS`` from the start of the
+    request (a failure there does not undo the connection; what
+    the cap leaves out arrives with the next scheduled pass). Redirects to
+    ``/{kind}/{code}/google-calendar`` with ``?connected=1``, or ``?error=<code>``. Open
+    to anyone so that a browser with no session is sent back to a page rather than shown
+    a 401 body; the state names who may finish it.
     """
 
     permission_classes = [AllowAny]
 
     def get(self, request):
+        # From the start of the request: the code exchange and the calendar's creation
+        # spend part of the same 30 seconds the first sync has to fit in.
+        deadline = time.monotonic() + INLINE_SYNC_SECONDS
         _require_enabled()
         try:
             state = signing.TimestampSigner(salt=STATE_SALT).unsign_object(
@@ -183,18 +198,21 @@ class GoogleCalendarCallbackView(APIView):
             logger.warning("Connecting a Google calendar failed for %s", collection.code)
             return _page(collection, "error=google")
 
-        if link is None:
-            link = GoogleCalendarLink(collection=collection, user=request.user)
-        elif not keep_calendar:
-            # A new calendar holds none of what the old one did.
-            link.events.all().delete()
-        link.keep_refresh_token(tokens["refresh_token"])
-        link.calendar_id = calendar_id
-        link.status = GoogleCalendarLink.Status.OK
-        link.save()
+        # The emptied ledger and the link saved together: a ledger emptied for a link
+        # still pointing at the old calendar would put every event again into it.
+        with transaction.atomic():
+            if link is None:
+                link = GoogleCalendarLink(collection=collection, user=request.user)
+            elif not keep_calendar:
+                # A new calendar holds none of what the old one did.
+                link.events.all().delete()
+            link.keep_refresh_token(tokens["refresh_token"])
+            link.calendar_id = calendar_id
+            link.status = GoogleCalendarLink.Status.OK
+            link.save()
 
         try:
-            gc.sync_link(link)
+            gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS, deadline=deadline)
         except Exception:  # noqa: BLE001 — connected all the same; the next pass retries
             logger.exception("First Google Calendar sync failed for link %s", link.code)
         return _page(collection, "connected=1")

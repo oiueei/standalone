@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 
 // `codedErrorMessage` is the real one: the 429 of "remind them to return it" is
 // worded by `requestErrors.<code>`, and a copy of it here would test the copy.
@@ -1314,6 +1314,9 @@ describe('OwnerBookingsPage — "On loan now"', () => {
   const onLoanTable = () => screen.getByRole('table', { name: ON_LOAN });
   const answeredTable = () => screen.getByRole('table', { name: ANSWERED });
   const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+  // Marking a return asks first: the press opens the dialog, and its own button sends.
+  const confirmReturn = () =>
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', MARK));
 
   test('a confirmed loan or rental that has started and was not marked is out; every other row is not', async () => {
     page(
@@ -1431,6 +1434,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/OUT001/returned/']));
     await waitFor(() => expect(screen.queryByRole('table', { name: ON_LOAN })).toBeNull());
@@ -1449,6 +1453,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     // The row's own line and the toast: two places, so a screen reader hears it.
     await waitFor(() => expect(screen.getAllByText('Returned on 07/10/2026')).toHaveLength(2));
@@ -1460,6 +1465,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     expect(await screen.findByText(en.requestErrors.not_on_loan)).toBeInTheDocument();
     expect(within(onLoanTable()).getByText('Drill')).toBeInTheDocument();
@@ -1472,6 +1478,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     expect(await screen.findByText(en.ownerBookings.errorActing)).toBeInTheDocument();
   });
@@ -1486,6 +1493,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     await screen.findByText('Drill');
 
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+    confirmReturn();
 
     expect(await screen.findByText(en.common.connectionError)).toBeInTheDocument();
     expect(within(onLoanTable()).getByText('Drill')).toBeInTheDocument();
@@ -1557,6 +1565,7 @@ describe('OwnerBookingsPage — "On loan now"', () => {
       expect(within(card).getByRole('button', REMIND).parentElement).toBe(mark.parentElement);
 
       fireEvent.click(mark);
+      confirmReturn();
 
       await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/OUT001/returned/']));
       await waitFor(() => expect(screen.queryByRole('list', { name: ON_LOAN })).toBeNull());
@@ -1572,6 +1581,96 @@ describe('OwnerBookingsPage — "On loan now"', () => {
 
       await settle(apiFetch);
       expect(await axe(container, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+    });
+  });
+
+  describe('marking it returned asks first', () => {
+    const DETAILS = {
+      full_name: 'Lulu Lopez',
+      address: 'Carrer Gran 1',
+      phone: '600 000 000',
+      identity_document: 'X1234567Z',
+    };
+    const dialog = () => screen.getByRole('dialog');
+
+    test('the table’s icon opens the dialog and sends nothing until it is confirmed', async () => {
+      withPost([out()], { returned_at: '2026-10-07T10:00:00Z', end_date: '2026-10-07' });
+      renderPage();
+      await screen.findByText('Drill');
+
+      fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+
+      expect(dialog()).toHaveAccessibleName(en.ownerBookings.markReturnedConfirmTitle);
+      expect(within(dialog()).getByText(en.ownerBookings.markReturnedConfirmBody)).toBeVisible();
+      expect(within(dialog()).getByText('Drill')).toBeInTheDocument();
+      expect(within(dialog()).getByText(/— Asked by Lele/)).toBeInTheDocument();
+      await settle(apiFetch);
+      expect(postUrls()).toEqual([]);
+
+      confirmReturn();
+
+      await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/OUT001/returned/']));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    test('cancelling closes it and never sends', async () => {
+      page(out());
+      renderPage();
+      await screen.findByText('Drill');
+
+      fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+      fireEvent.click(within(dialog()).getByRole('button', { name: en.common.cancel }));
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      await settle(apiFetch);
+      expect(postUrls()).toEqual([]);
+      expect(within(onLoanTable()).getByText('Drill')).toBeInTheDocument();
+    });
+
+    test('it says the contact details go only when the loan carries them', async () => {
+      page(
+        out({ code: 'A', thing_headline: 'With', lending_contact: DETAILS }),
+        out({ code: 'B', thing_headline: 'Without', lending_contact: null })
+      );
+      renderPage();
+      await screen.findByText('With');
+      const rows = within(onLoanTable()).getAllByRole('row');
+      const row = (name) => rows.find((r) => within(r).queryByText(name));
+
+      fireEvent.click(within(row('With')).getByRole('button', MARK));
+      expect(
+        within(dialog()).getByText(en.ownerBookings.markReturnedConfirmContact)
+      ).toBeInTheDocument();
+      fireEvent.click(within(dialog()).getByRole('button', { name: en.common.cancel }));
+
+      fireEvent.click(within(row('Without')).getByRole('button', MARK));
+      expect(within(dialog()).queryByText(en.ownerBookings.markReturnedConfirmContact)).toBeNull();
+    });
+
+    test('on a phone the card’s button asks too', async () => {
+      const media = mockMatchMedia({ [PHONE]: true });
+      try {
+        page(out());
+        renderPage();
+        const list = await screen.findByRole('list', { name: ON_LOAN });
+        fireEvent.click(within(list).getByRole('button', MARK));
+
+        expect(dialog()).toHaveAccessibleName(en.ownerBookings.markReturnedConfirmTitle);
+        await settle(apiFetch);
+        expect(postUrls()).toEqual([]);
+      } finally {
+        media.restore();
+      }
+    });
+
+    test('the open dialog has no axe violations', async () => {
+      page(out({ lending_contact: DETAILS }));
+      renderPage();
+      await screen.findByText('Drill');
+      fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
+
+      await settle(apiFetch);
+      expect(await axe(dialog())).toHaveNoViolations();
     });
   });
 
@@ -1670,5 +1769,51 @@ describe('OwnerBookingsPage — the contact details a library asked the borrower
 
     await settle(apiFetch);
     expect(await axe(container, { rules: { region: { enabled: false } } })).toHaveNoViolations();
+  });
+});
+
+// "Today" is the reader's own day. At 10:00 on 4 December in UTC+14 it is still the 3rd in
+// UTC, so a page that took UTC's date would call a loan due back on the 3rd not yet late.
+describe('OwnerBookingsPage — today is the reader’s own day, not UTC’s', () => {
+  let tz;
+  beforeAll(() => {
+    tz = globalThis.process.env.TZ;
+    globalThis.process.env.TZ = 'Pacific/Kiritimati';
+  });
+  afterAll(() => {
+    if (tz === undefined) delete globalThis.process.env.TZ;
+    else globalThis.process.env.TZ = tz;
+  });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 4, 10, 0));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test('the clock really is past midnight here and before it in UTC', () => {
+    // Guards the test itself: if the zone did not take, the case below proves nothing.
+    expect(new Date().getDate()).toBe(4);
+    expect(new Date().toISOString().slice(0, 10)).toBe('2026-12-03');
+  });
+
+  test('a loan due back yesterday is overdue and one due back today is not', async () => {
+    const out = (over) =>
+      booking({ status: 'ACCEPTED', start_date: '2026-11-20', can_mark_returned: true, ...over });
+    mockApi([
+      {
+        results: [
+          out({ code: 'A', thing_headline: 'Due yesterday', end_date: '2026-12-03' }),
+          out({ code: 'B', thing_headline: 'Due today', end_date: '2026-12-04' }),
+        ],
+        next: null,
+      },
+    ]);
+    renderPage();
+
+    await screen.findByText('Due yesterday');
+    const rows = within(screen.getByRole('table', { name: 'On loan now' })).getAllByRole('row');
+    const row = (name) => rows.find((r) => within(r).queryByText(name));
+    expect(within(row('Due yesterday')).getByText('Overdue')).toBeInTheDocument();
+    expect(within(row('Due today')).queryByText('Overdue')).toBeNull();
   });
 });

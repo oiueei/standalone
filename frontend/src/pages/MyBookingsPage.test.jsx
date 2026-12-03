@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import MyBookingsPage from './MyBookingsPage';
 import { mockMatchMedia, PHONE } from '../test/matchMedia';
@@ -796,5 +796,61 @@ describe('MyBookingsPage — a request for several', () => {
     renderPage();
 
     expect(await screen.findByText('3 × Cordless drill')).toBeInTheDocument();
+  });
+});
+
+// "Today" is the reader's own day. At 10:00 on 4 December in UTC+14 it is still the 3rd in
+// UTC, so a page that took UTC's date would offer to cancel a reservation that began yesterday.
+describe('MyBookingsPage — today is the reader’s own day, not UTC’s', () => {
+  let tz;
+  beforeAll(() => {
+    tz = globalThis.process.env.TZ;
+    globalThis.process.env.TZ = 'Pacific/Kiritimati';
+  });
+  afterAll(() => {
+    if (tz === undefined) delete globalThis.process.env.TZ;
+    else globalThis.process.env.TZ = tz;
+  });
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 4, 10, 0));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test('a reservation that began yesterday cannot be cancelled; one that begins today can', async () => {
+    const reservation = (over) =>
+      booking({ thing_type: 'RESERVE_THING', status: 'ACCEPTED', end_date: null, ...over });
+    mockList([
+      reservation({ code: 'A', thing_headline: 'Began yesterday', start_date: '2026-12-03' }),
+      reservation({ code: 'B', thing_headline: 'Begins today', start_date: '2026-12-04' }),
+    ]);
+    renderPage();
+
+    await screen.findByText('Began yesterday');
+    const rows = screen.getAllByRole('row');
+    const row = (name) => rows.find((r) => within(r).queryByText(name));
+    const CANCEL = { name: 'Cancel reservation' };
+    expect(within(row('Began yesterday')).queryByRole('button', CANCEL)).toBeNull();
+    expect(within(row('Begins today')).getByRole('button', CANCEL)).toBeInTheDocument();
+  });
+});
+
+describe('MyBookingsPage — a row links its thing through its collection', () => {
+  // Through the collection the thing's page keeps the group's palette and menu, and its
+  // request page the collection's rules; with no collection the old address stays.
+  test('a thing in a collection is linked at /{kind}/{code}/things/{thing}', async () => {
+    mockList([booking({ collection_code: 'COL001', collection_kind: 'LIBRARY' })]);
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Cordless drill' });
+    expect(link).toHaveAttribute('href', '/library/COL001/things/THG001');
+  });
+
+  test('a thing in no collection keeps /things/{thing}', async () => {
+    mockList([booking({ collection_code: null, collection_kind: null })]);
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Cordless drill' });
+    expect(link).toHaveAttribute('href', '/things/THG001');
   });
 });

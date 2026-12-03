@@ -64,12 +64,20 @@ class GoogleCalendarEvent(models.Model):
     deleted (its requester's account erased, say) the sync still has to find its event
     and take it out. ``fingerprint`` is the SHA-256 of the event's fields
     (``calendar_export_service.event_fields``): an unchanged one is not sent again.
+
+    ``ended`` marks the event of a reservation that simply ended: it stays in Google
+    as what happened, and the sync no longer loads its row. Deleting the reservation
+    clears the mark (a ``post_delete`` receiver on ``BookingPeriod``), so the next
+    pass finds the row again, no reservation behind it, and takes the event out.
     """
 
     code = models.CharField(max_length=6, primary_key=True, default=generate_id)
     link = models.ForeignKey(GoogleCalendarLink, on_delete=models.CASCADE, related_name="events")
-    booking_code = models.CharField(max_length=6)
+    booking_code = models.CharField(max_length=6, db_index=True)
     fingerprint = models.CharField(max_length=64)
+    # db_default: the previous release's dynos insert without naming the column
+    # while the release phase runs.
+    ended = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         app_label = "core"

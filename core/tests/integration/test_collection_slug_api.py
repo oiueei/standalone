@@ -56,7 +56,10 @@ def test_a_co_curator_may_name_it_too(client_of):
     helper = UserFactory()
     collection.invites.add(helper)
     collection.co_owners.add(helper)
-    assert _patch(client_of(helper), collection, slug="casa-del-mig").status_code == 200
+    client = client_of(helper)
+    assert _patch(client, collection, slug="casa-del-mig").status_code == 200
+    assert collection.current_slug() == "casa-del-mig"
+    assert client.get(f"/api/v1/collections/{collection.code}/").data["slug"] == "casa-del-mig"
 
 
 def test_a_plain_member_and_a_stranger_cannot_name_it(client_of):
@@ -200,6 +203,11 @@ def test_a_reserved_name_and_a_malformed_one_say_why(client_of):
     assert _available(client, slug="admin").data["reason"] == "reserved"
     assert _available(client, slug="no_good").data["reason"] == "format"
     assert _available(client, slug="").data["reason"] == "format"
+
+
+def test_a_name_with_the_products_name_inside_reads_as_reserved(client_of):
+    response = _available(client_of(UserFactory()), slug="Oiueei-Soporte")
+    assert response.data == {"slug": "oiueei-soporte", "available": False, "reason": "reserved"}
 
 
 def test_a_quarantined_name_reads_as_taken(client_of):

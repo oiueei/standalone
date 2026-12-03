@@ -181,6 +181,8 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 |--------|-----|-------------|
 | GET | `/api/v1/collections/` | List own collections (owned or co-owned) |
 | POST | `/api/v1/collections/` | Create collection. Names its `kind` (`STALL`/`LIBRARY`/`SHED`); without one it is deduced from `allowed_thing_types`, and an empty or mixed list is a 400. The verb list is checked against the kind and normalised (PROPRIETARY takes both verbs; COMMUNITY may drop the paid one, never the free one). The kind cannot be changed afterwards |
+| GET | `/api/v1/collections/slug-available/?slug=&collection=` | Whether a name can be a collection's web address (`/c/<name>`): `{slug, available, reason}`, the reason one of `format`, `reserved`, `taken`, `limit`, `too_many`. With `collection` and a reader who curates it, its own names count as available. Signed-in only; rate limited: 30/min |
+| GET | `/api/v1/collections/by-slug/{name}/` | **Public.** Which collection a name serves: `{code, kind, slug, is_alias}`; 403 with no code or kind when the reader may not see it, 404 when no collection has that name. Rate limited: 60/min |
 | GET | `/api/v1/collections/{code}/` | View collection (owner, co-owner, or invited) |
 | PUT | `/api/v1/collections/{code}/` | Update collection (owner or co-owner) |
 | DELETE | `/api/v1/collections/{code}/` | Delete collection (owner only — never a co-owner) |
@@ -206,6 +208,10 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 | POST | `/api/v1/collections/{code}/calendar-export/` | Download the collection's upcoming LEND/RENT/RESERVE reservations as an iCalendar (`.ics`) file (owner or co-owner, rate limited: 20/h). Every upcoming reservation, every call — a stable per-booking UID lets the importing calendar dedupe a re-import, so there's no watermark to keep; `X-Calendar-Events` gives the count; upcoming reservations cancelled since they were confirmed ride along as `STATUS:CANCELLED` events under the same UID, counted in `X-Calendar-Cancelled`. POST kept for contract stability (the call used to mutate; it no longer does) |
 | POST | `/api/v1/collections/{code}/email-note/test/` | Email the acting curator their `email_note` draft (`{email_note}`, unsaved), rendered exactly as a member will get it — every language version under its own name (owner or co-owner, rate limited: 10/h). Goes to the requester's own address only |
 | POST | `/api/v1/collections/{code}/broadcast/` | Send a message to all invitees (owner or co-owner) |
+| GET / DELETE | `/api/v1/collections/{code}/google-calendar/` | The reader's own Google Calendar link for this collection (`{enabled, connected, status, connected_at, last_synced_at}`), or revoke and forget it (204; the calendar stays in Google). Curators only; 404 everywhere while the deployment has no Google client |
+| POST | `/api/v1/collections/{code}/google-calendar/connect/` | `{url}`: Google's consent page, with a signed `state` valid for 10 minutes (curators only) |
+| POST | `/api/v1/collections/{code}/google-calendar/sync/` | Sync the reader's link now, at most 20 calls to Google or 15 seconds; the status plus `error` and `partial` (the rest arrives with the 10-minute job). Rate limited: 6/h |
+| GET | `/api/v1/google-calendar/callback/?code&state` | Where Google sends the curator back: saves the link (token sealed), runs a first sync and redirects to the collection's Google Calendar page with `?connected=1` or `?error=state\|denied\|google` |
 | POST | `/api/v1/collections/{code}/things/bulk/` | Bulk-create things from a CSV (rate limited: 10/h). The `type` column is optional: the verb follows the fee, and a `type` that contradicts it is a row error |
 
 ### Things (ModelViewSet + Router)
@@ -230,6 +236,7 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 | GET | `/api/v1/owner-bookings/` | Bookings on my things, plus every booking on a thing in a PROPRIETARY collection I curate (with requester name) |
 | POST | `/api/v1/bookings/{code}/accept/` | Accept a pending booking — a manager of the thing (owner or PROPRIETARY-collection curator) |
 | POST | `/api/v1/bookings/{code}/reject/` | Reject a pending booking — a manager of the thing |
+| POST | `/api/v1/bookings/{code}/returned/` | "Mark as returned": a manager of the thing (in a network, its owner) says a started loan or rental came back; ends it today if it was still running and empties the borrower's contact details. 400 `not_on_loan` otherwise. Rate limited: 30/h |
 | POST | `/api/v1/bookings/{code}/remind-return/` | "Remind them to return it": a manager of the thing mails the borrower of an overdue loan or rental, once a day per booking (429 `already_reminded_today` after that) |
 | POST | `/api/v1/bookings/{code}/cancel/` | Cancel a booking. Own pending booking (requester); for a RESERVE_THING reservation that hasn't started, the requester or any curator (owner or co-curator) of the reservations collection |
 
@@ -307,7 +314,7 @@ python manage.py runserver                 # backend → http://localhost:8000
 cd frontend && npm install && npm run dev  # frontend → http://localhost:3000 (separate terminal)
 
 # 5. Tests & linting
-pytest -v --cov=core --cov-fail-under=96   # backend tests (SQLite locally)
+pytest -v --cov=core --cov-fail-under=96.5 # backend tests (SQLite locally)
 cd frontend && npm test                    # frontend tests (smoke + accessibility)
 # CI runs this same backend suite against PostgreSQL — see Testing below.
 ruff check .                               # lint + import sort (replaces flake8 + isort)
@@ -360,7 +367,7 @@ python manage.py backfill_events
 Backend `pytest` + `pytest-django`, frontend `vitest` + Testing Library + `jest-axe`.
 Coverage floors are **ratchets, not targets** — they sit a couple of points under
 the suite's real coverage so a regression is visible, and CI enforces both:
-backend 96%, frontend 93/89/89/94 (statements/branches/functions/lines).
+backend 96.5%, frontend 93/90/90/95 (statements/branches/functions/lines).
 
 **CI runs the backend suite against PostgreSQL, not SQLite.** That is not parity
 for its own sake. On SQLite, Django reports `has_select_for_update = False` and
@@ -552,7 +559,7 @@ Four outbound flows exist, all operational, all named — the app is a normal we
 
 **Portability is self-service too**: `GET /api/v1/auth/export/` hands you your whole account as a single JSON file — profile, collections, things, bookings, questions, handovers, notifications and your own activity rows. It carries no credentials (no `share_token`, no RSVP tokens) and no third-party data beyond what the app already shows you; photos and PDFs travel as links rather than bytes, which is why deleting the account breaks them — **download your images before you erase**. Collection owners get a second, separate download (`GET /api/v1/collections/{code}/export/`) with the whole group in it, so a library of things can be carried out rather than only deleted. That file holds other people's details, and whoever downloads it is the one answering for it.
 
-**Nothing is kept forever.** Each category of data has a period, and `purge_expired_data` is what enforces it: inactive accounts (24 months, with an email first and 30 days to answer it), invited guests who never came in (60 days), daily-activity rows (26 months), in-app notifications (12 months), reports (12 months), the contact phone a shed may ask for when someone books (emptied the day after the booking: the request page promises it, so the period is fixed and a deployment has to run `purge_expired_data --commit` daily — see [SELF_HOSTING.md](SELF_HOSTING.md)), and the record that an address was invited by email (12 months; it keeps only a fingerprint of the address, and unlike the others its period is a constant, not a setting, because the invitation email promises that year). The analytics log is **anonymised rather than deleted** at 14 months — what expires is the link to a person (`actor_code`), not the fact that something happened, so the aggregate history survives and stops being personal data. Every other period is a `RETENTION_*` setting and **0 means keep indefinitely**: the numbers above are the defaults one deployment settled on, and a self-hoster under a different regime sets their own.
+**Nothing is kept forever.** Each category of data has a period, and `purge_expired_data` is what enforces it: inactive accounts (24 months, with an email first and 30 days to answer it), invited guests who never came in (60 days), daily-activity rows (26 months), in-app notifications (12 months), reports (12 months), the contact phone a shed may ask for when someone books (emptied the day after the booking: the request page promises it, so the period is fixed and a deployment has to run `purge_expired_data --commit` daily — see [SELF_HOSTING.md](SELF_HOSTING.md)), the record that an address was invited by email (12 months; it keeps only a fingerprint of the address, and unlike the others its period is a constant, not a setting, because the invitation email promises that year), the contact details a library may ask a borrower for (emptied when the loan is marked returned, when the request is rejected, cancelled or expires, and 90 days after the return date at the latest) and a member's suggestion of somebody to invite (12 months after a curator decides it, 60 days if nobody answers). Those last two periods are fixed as well, not `RETENTION_*` settings: the request page and `/legal` promise them. The analytics log is **anonymised rather than deleted** at 14 months — what expires is the link to a person (`actor_code`), not the fact that something happened, so the aggregate history survives and stops being personal data. Every other period is a `RETENTION_*` setting and **0 means keep indefinitely**: the numbers above are the defaults one deployment settled on, and a self-hoster under a different regime sets their own.
 
 **If somebody else's address reached you, you're told so in the same email.** Being invited to a collection means somebody else typed your address in, not you — art. 14 GDPR requires that to be disclosed the first time it happens, so the invitation email says where the address came from and that declining or ignoring it ends the relationship. Every email, that one included, links to the instance's `/legal` page in its footer, whether or not you can opt out of the category it belongs to (`core/services/email_service.py`, `_render_email`).
 
@@ -606,7 +613,7 @@ Every theeeme palette has been verified for WCAG contrast compliance across all 
 
 All theeemes meet AA or higher for every colour combination. No theeeme falls below AA for any role.
 
-The app's own palette (`Braaanding`) lives in the database, so no test can see its values: the Django admin refuses to save one that fails 4.5:1 on any of those text-on-colour pairs (`Braaanding.clean`).
+The app's own palette (`Braaanding`) lives in the database, so no test can see its values: the Django admin refuses to save one that fails 4.5:1 on any of those text-on-colour pairs (`Braaanding.clean`). It refuses a collection theeeme in the same way, as well as one that names a colour HDS does not have (`Theeeme.clean`), so a hand edit in the admin cannot take an unreadable palette to the pages.
 
 ### HDS Accessibility Foundation
 

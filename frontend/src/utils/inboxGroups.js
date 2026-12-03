@@ -1,3 +1,5 @@
+import { toISODate } from './rental';
+
 /**
  * The inbox folds a manager's request and reservation notices into one summary
  * card once there are more than a few of them (`InboxNotifications`), and the
@@ -57,8 +59,7 @@ export function isTeamBookingNotice(notification) {
 
 /** Today as `YYYY-MM-DD` in the reader's own time zone, the way `start_date` is written. */
 export function localToday(now = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return toISODate(now);
 }
 
 /**

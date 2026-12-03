@@ -33,6 +33,7 @@ from core.models import (
 )
 from core.models.collection import generate_share_token
 from core.models.event import Event
+from core.models.google_calendar import GoogleCalendarLink
 from core.models.notification import InAppNotification
 from core.permissions import IsCollectionCurator, IsCollectionOwner
 from core.serializers import (
@@ -70,6 +71,7 @@ from core.services.email_service import (
     send_email_note_test_email,
 )
 from core.services.export_service import collection_stats_rows
+from core.services.google_calendar_service import google_calendar_enabled
 from core.services.invitation_service import (
     _ALREADY_ASKED_MESSAGE,
     _INVITE_QUOTA_MESSAGE,
@@ -154,6 +156,17 @@ def _optimise_collection_queryset(queryset, viewer=None):
                 to_attr="_pending_proposals",
             ),
         )
+        if google_calendar_enabled():
+            # Whether the reader connected their Google Calendar to each group the
+            # curators' menu is drawn for: one query for the whole list instead of
+            # one per collection. With the feature off nothing is asked at all.
+            queryset = queryset.prefetch_related(
+                Prefetch(
+                    "google_calendar_links",
+                    queryset=GoogleCalendarLink.objects.filter(user=viewer),
+                    to_attr="_viewer_google_links",
+                )
+            )
     return queryset
 
 

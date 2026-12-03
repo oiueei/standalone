@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 
@@ -72,9 +72,17 @@ const calls = (pattern, method) =>
     ([url, opts]) => pattern.test(url) && (opts?.method || 'GET') === method
   );
 
+// Where the router is now, so a test can read what the page did to the address.
+function Where() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="where">{`${pathname}${search}`}</output>;
+}
+const where = () => screen.getByTestId('where').textContent;
+
 async function renderPage(search = '') {
   const view = render(
     <MemoryRouter initialEntries={[`/library/COL001/google-calendar${search}`]}>
+      <Where />
       <Routes>
         <Route path="/:kind/:code/google-calendar" element={<GoogleCalendarPage />} />
         <Route path="*" element={<div data-testid="navigated" />} />
@@ -154,6 +162,37 @@ describe('GoogleCalendarPage — connected', () => {
     expect(status).toBeTruthy();
   });
 
+  test('a sync the server left half done says the rest is on its way', async () => {
+    mockApi({
+      link: CONNECTED,
+      actions: { sync: () => ok({ ...CONNECTED, error: '', partial: true }) },
+    });
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: GC.syncNow }));
+    await settle(apiFetch);
+
+    const status = screen
+      .getAllByRole('status')
+      .find((r) => r.textContent.includes(GC.syncedPartly));
+    expect(status).toBeTruthy();
+    expect(screen.queryByText(GC.synced)).toBeNull();
+  });
+
+  test('a whole sync still just says it synced', async () => {
+    mockApi({
+      link: CONNECTED,
+      actions: { sync: () => ok({ ...CONNECTED, error: '', partial: false }) },
+    });
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: GC.syncNow }));
+    await settle(apiFetch);
+
+    expect(screen.getAllByRole('status').some((r) => r.textContent.includes(GC.synced))).toBe(true);
+    expect(screen.queryByText(GC.syncedPartly)).toBeNull();
+  });
+
   test('disconnecting first says the calendar stays in Google, then forgets it', async () => {
     mockApi({ link: CONNECTED });
     await renderPage();
@@ -207,6 +246,25 @@ describe('GoogleCalendarPage — coming back from Google', () => {
 
     const region = screen.getAllByRole('status').find((r) => r.textContent.includes(text));
     expect(region).toBeTruthy();
+  });
+
+  test.each(['?connected=1', '?error=denied'])(
+    '%s leaves the address once read, and the notice stays',
+    async (search) => {
+      mockApi({ link: CONNECTED });
+      await renderPage(search);
+
+      expect(where()).toBe('/library/COL001/google-calendar');
+      const text = search === '?connected=1' ? GC.connectedNotice : GC.errors.denied;
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  );
+
+  test('any other parameter of the address is left where it was', async () => {
+    mockApi({ link: CONNECTED });
+    await renderPage('?connected=1&lang=ca');
+
+    expect(where()).toBe('/library/COL001/google-calendar?lang=ca');
   });
 });
 

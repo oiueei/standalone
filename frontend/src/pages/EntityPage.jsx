@@ -8,7 +8,7 @@ import ButtonLink from '../components/ButtonLink';
 import LoadingSpinner from '../components/LoadingSpinner';
 import MarkdownText from '../components/MarkdownText';
 import PageLayout from '../components/PageLayout';
-import RefusalWayOut from '../components/RefusalWayOut';
+import CollectionNoAccess from '../components/CollectionNoAccess';
 import NotFoundPage from './NotFoundPage';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
@@ -81,21 +81,13 @@ export default function EntityPage() {
   useDocumentTitle(isTeam ? t('titles.user', { name }) : t('titles.notFound'));
 
   if (error === 'notFound') return <NotFoundPage />;
+  if (error === 'collectionPage.noPermission') return <CollectionNoAccess />;
   if (error) {
-    const noAccess = error === 'collectionPage.noPermission';
     return (
-      <PageLayout
-        title={noAccess ? t('collectionPage.noAccessTitle') : t('common.error')}
-        backTo="/"
-        backLabel={t('common.home')}
-      >
-        <Notification
-          label={noAccess ? t('common.notice') : t('common.error')}
-          type={noAccess ? 'info' : 'error'}
-        >
+      <PageLayout title={t('common.error')} backTo="/" backLabel={t('common.home')}>
+        <Notification label={t('common.error')} type="error">
           {t(error)}
         </Notification>
-        {noAccess && <RefusalWayOut />}
       </PageLayout>
     );
   }

@@ -20,7 +20,7 @@ that no longer works: revoked from the Google account, or expired).
 
 import hashlib
 import json
-import logging
+import time
 
 import requests
 from django.conf import settings
@@ -32,8 +32,6 @@ REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 CALENDAR_API = "https://www.googleapis.com/calendar/v3"
 SCOPE = "https://www.googleapis.com/auth/calendar.app.created"
 TIMEOUT = 10
-
-logger = logging.getLogger(__name__)
 
 
 class GoogleCalendarError(Exception):
@@ -245,12 +243,14 @@ def _desired_events(link):
     }
 
 
-def sync_link(link):
+def sync_link(link, max_calls=None, deadline=None):
     """Make the link's calendar match the collection's reservations.
 
     What is not in the ledger, or changed since (its fingerprint), is put; what the
     ledger has and the reservations no longer do is deleted from the calendar, unless
-    it simply ended (a loan that came back stays in the calendar as what happened).
+    it simply ended (a loan that came back stays in the calendar as what happened): its
+    row is then marked ``ended`` and no pass loads it again, until the reservation is
+    deleted (``google_calendar_ledger``), when the next pass takes its event out.
     The ledger is written **event by event**, so a failure half way repeats nothing
     already done. A refused token, or a calendar deleted from the Google account (a
     404/410 putting an event), marks the link ``BROKEN`` and stops; a failure worth
@@ -259,26 +259,53 @@ def sync_link(link):
 
     **Only while the person still runs the collection.** A link whose user is no longer
     a curator (demoted, or no longer the founder) would keep receiving the group's new
-    reservations, with the names of whoever asked, every ten minutes: the token is
-    revoked (a refusal is logged and does not stop it), the link and its ledger are
-    deleted and nothing is sent. What was already sent stays in their Google account:
-    without the token it cannot be reached, and it is no longer OIUEEI's.
+    reservations, with the names of whoever asked, every ten minutes: the link and its
+    ledger are deleted (which revokes the token once the delete commits, a refusal
+    logged and stopping nothing) and nothing is sent. What was already sent stays in
+    their Google account: without the token it cannot be reached, and it is no longer
+    OIUEEI's.
 
-    Returns ``{"put": n, "deleted": n, "broken": bool, "error": str, "dropped": bool}``.
+    ``max_calls`` caps the calls to Google that write (each ``put_event`` and each
+    ``delete_event``) for a pass run inside a web request: once that many are made the
+    pass stops, what it wrote stays in the ledger, ``partial`` is ``True`` and
+    ``last_synced_at`` does not move (the pass did not end whole); the next pass carries
+    on from the ledger. ``None`` (the scheduled command's) is no limit.
+
+    ``deadline`` is the same stop on time: an instant of ``time.monotonic()`` past which
+    no further call that writes is started (it is looked at before each one, like the
+    cap), so a slow Google cannot keep a web request open for long. ``None`` is no
+    limit.
+
+    Returns ``{"put": n, "deleted": n, "broken": bool, "error": str, "dropped": bool,
+    "partial": bool}``.
     """
     from core.models import BookingPeriod
     from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 
-    result = {"put": 0, "deleted": 0, "broken": False, "error": "", "dropped": False}
+    result = {
+        "put": 0,
+        "deleted": 0,
+        "broken": False,
+        "error": "",
+        "dropped": False,
+        "partial": False,
+    }
     if not link.collection.is_curator(link.user_id):
-        try:
-            revoke(link.opened_refresh_token())
-        except GoogleCalendarError:
-            logger.info("Google refused to revoke the token of dropped link %s", link.code)
+        # Deleting the link revokes its token (google_calendar_revocation).
         link.delete()
         result["dropped"] = True
         return result
-    ledger = {event.booking_code: event for event in link.events.all()}
+    # An ended reservation's row stays out: its event is left in Google as it is.
+    ledger = {event.booking_code: event for event in link.events.filter(ended=False)}
+    calendar_gone = False
+
+    def spent():
+        if max_calls is not None and result["put"] + result["deleted"] >= max_calls:
+            result["partial"] = True
+        if deadline is not None and time.monotonic() >= deadline:
+            result["partial"] = True
+        return result["partial"]
+
     try:
         token = access_token(link.opened_refresh_token())
         desired = _desired_events(link)
@@ -287,17 +314,19 @@ def sync_link(link):
             known = ledger.get(code)
             if known is not None and known.fingerprint == stamp:
                 continue
+            if spent():
+                return result
             try:
                 put_event(token, link.calendar_id, event_id(link.code, code), fields)
             except GoogleCalendarError as exc:
                 # Putting an event in a calendar Google no longer has: the calendar was
                 # deleted from the Google account, and every pass would fail the same
                 # way. (A 404 deleting an *event* is that event, and counts as done.)
-                if exc.status in (404, 410):
-                    exc.calendar_gone = True
+                calendar_gone = exc.status in (404, 410)
                 raise
+            # A loan lent again after it ended (extend_overdue_loan) is live once more.
             GoogleCalendarEvent.objects.update_or_create(
-                link=link, booking_code=code, defaults={"fingerprint": stamp}
+                link=link, booking_code=code, defaults={"fingerprint": stamp, "ended": False}
             )
             result["put"] += 1
         gone = [code for code in ledger if code not in desired]
@@ -307,14 +336,21 @@ def sync_link(link):
             ).values_list("code", flat=True)
         )
         for code in gone:
-            if code not in ended:
-                delete_event(token, link.calendar_id, event_id(link.code, code))
-                result["deleted"] += 1
+            if code in ended:
+                # Kept in Google as what happened; deleting the reservation later
+                # clears the mark, and a pass then takes the event out.
+                ledger[code].ended = True
+                ledger[code].save(update_fields=["ended"])
+                continue
+            if spent():
+                return result
+            delete_event(token, link.calendar_id, event_id(link.code, code))
+            result["deleted"] += 1
             ledger[code].delete()
     except GoogleCalendarError as exc:
         result["error"] = str(exc)
         refused = exc.reason == "invalid_grant" or not link.opened_refresh_token()
-        if refused or getattr(exc, "calendar_gone", False):
+        if refused or calendar_gone:
             GoogleCalendarLink.objects.filter(pk=link.pk).update(
                 status=GoogleCalendarLink.Status.BROKEN
             )

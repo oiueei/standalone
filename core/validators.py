@@ -316,6 +316,12 @@ RESERVED_COLLECTION_SLUGS = frozenset(
     }
 )
 
+# Fragments no collection web address may contain anywhere, so that no group can
+# pass for the product or its operator (``oiueei-soporte``, ``ayuda-oiueei``). A
+# collection that already carries such a name keeps it: naming a collection what
+# it already is is never refused.
+RESERVED_COLLECTION_SLUG_FRAGMENTS = ("oiueei",)
+
 
 _OPENING_HOURS_DAY_KEYS = {"0", "1", "2", "3", "4", "5", "6"}
 _OPENING_HOURS_MAX_BLOCKS_PER_DAY = 4

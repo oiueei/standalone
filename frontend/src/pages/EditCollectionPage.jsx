@@ -73,6 +73,8 @@ export default function EditCollectionPage() {
   // A library's donations: the switch and the instructions its "Donate things" page shows.
   // Turning the switch off keeps the text, and the PATCH sends it as it stands.
   const [acceptsDonations, setAcceptsDonations] = useState(false);
+  // What is saved, not the switch being edited: with donations off `/donate` is not found.
+  const [savedAcceptsDonations, setSavedAcceptsDonations] = useState(false);
   const [donationsInfo, setDonationsInfo] = useState('');
   const [donationsError, setDonationsError] = useState('');
   const [pauseMessage, setPauseMessage] = useState('');
@@ -104,6 +106,7 @@ export default function EditCollectionPage() {
         setKind(data.kind || '');
         setMembersPrice(membersPriceFromVerbs(data.kind, data.allowed_thing_types));
         setAcceptsDonations(!!data.accepts_donations);
+        setSavedAcceptsDonations(!!data.accepts_donations);
         setDonationsInfo(data.donations_info || '');
         setPauseMessage(data.pause_message || '');
         setIsPaused(data.is_paused || false);
@@ -295,6 +298,7 @@ export default function EditCollectionPage() {
                     setDonationsError('');
                   },
                   error: donationsMissing ? t('donations.infoRequired') : donationsError,
+                  previewPath: savedAcceptsDonations ? `${base}/donate` : null,
                 }
               : null
           }

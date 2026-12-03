@@ -769,6 +769,68 @@ class TestMyBookingsAndOwnerBookings:
         assert len(response.data["results"]) == 1
         assert response.data["results"][0]["thing_code"] == lend_thing.code
 
+    def test_my_bookings_names_the_collection_of_the_thing(self, user, user2, lend_thing):
+        """Each row carries the code and kind of its thing's collection, so the app links
+        the row at `/{kind}/{code}/things/{thing}` and the page keeps the group's palette."""
+        from core.models import Collection
+
+        Collection.objects.filter(code="COLL01").update(kind=Collection.Kind.LIBRARY)
+        BookingPeriod.objects.create(
+            thing_code=lend_thing,
+            requester_code=user2,
+            requester_email=user2.email,
+            owner_code=user,
+            start_date=date.today(),
+            end_date=date.today() + timedelta(days=3),
+        )
+
+        row = get_client_for_user(user2).get("/api/v1/my-bookings/").data["results"][0]
+
+        assert row["collection_code"] == "COLL01"
+        assert row["collection_kind"] == "LIBRARY"
+
+    def test_my_bookings_names_no_collection_for_a_thing_in_none(self, user, user2):
+        loose = ThingFactory(owner=user, type="GIFT_THING")
+        BookingPeriod.objects.create(
+            thing_code=loose,
+            requester_code=user2,
+            requester_email=user2.email,
+            owner_code=user,
+            thing_type="GIFT_THING",
+        )
+
+        row = get_client_for_user(user2).get("/api/v1/my-bookings/").data["results"][0]
+
+        assert row["collection_code"] is None
+        assert row["collection_kind"] is None
+
+    def test_my_bookings_costs_the_same_queries_for_one_row_or_five(self, user, user2, collection):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        def book():
+            thing = ThingFactory(owner=user, type="GIFT_THING")
+            collection.add_thing(thing.code)
+            BookingPeriod.objects.create(
+                thing_code=thing,
+                requester_code=user2,
+                requester_email=user2.email,
+                owner_code=user,
+                thing_type="GIFT_THING",
+            )
+
+        client = get_client_for_user(user2)
+        book()
+        client.get("/api/v1/my-bookings/")
+        with CaptureQueriesContext(connection) as one:
+            assert len(client.get("/api/v1/my-bookings/").data["results"]) == 1
+        for _ in range(4):
+            book()
+        with CaptureQueriesContext(connection) as five:
+            assert len(client.get("/api/v1/my-bookings/").data["results"]) == 5
+
+        assert len(five) == len(one)
+
     def test_owner_bookings_returns_requests_for_owned_things(
         self, authenticated_client, user, user2, lend_thing
     ):

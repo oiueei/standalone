@@ -4,9 +4,14 @@ Theeeme model for OIUEEI.
 
 import random
 
+from django.core.exceptions import ValidationError
 from django.db import OperationalError, ProgrammingError, models
 
+from core.services.color_tokens import COLOR_TOKENS
+from core.services.palette_contrast import contrast_failures
 from core.utils import generate_id
+
+COLOR_ROLES = ("color_01", "color_02", "color_03", "color_04", "color_05", "color_06")
 
 # The Koros wave types, shared by every palette that carries one.
 KORO_CHOICES = [
@@ -67,3 +72,27 @@ class Theeeme(models.Model):
 
     def __str__(self):
         return self.code
+
+    def clean(self):
+        """Refuse a palette that names no HDS colour or would paint unreadable text.
+
+        Each role has to be a token of the HDS colour table; only when all six are
+        does the contrast check run (on their hex values, with the pairings
+        `Braaanding.clean` uses), so a typo shows its own error and not a ratio
+        computed on nothing.
+        """
+        super().clean()
+        unknown = {
+            role: "Unknown colour token."
+            for role in COLOR_ROLES
+            if getattr(self, role) not in COLOR_TOKENS
+        }
+        if unknown:
+            raise ValidationError(unknown)
+        failures = contrast_failures(
+            {role: COLOR_TOKENS[getattr(self, role)] for role in COLOR_ROLES}
+        )
+        if failures:
+            raise ValidationError(
+                ["This palette is not readable enough to paint a collection with:", *failures]
+            )

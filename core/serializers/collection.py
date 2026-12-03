@@ -382,6 +382,9 @@ class CollectionSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if not (google_calendar_enabled() and self._requester_is_curator(obj)):
             return False
+        if hasattr(obj, "_viewer_google_links"):
+            # Prefetched for the reader by the list views: no query per collection.
+            return bool(obj._viewer_google_links)
         return GoogleCalendarLink.objects.filter(collection=obj, user=request.user).exists()
 
     def get_is_digest_muted(self, obj):
@@ -490,7 +493,7 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
         choices=Collection.ReservationUnit.choices, required=False
     )
     # HOUR-unit collections only: per-weekday opening blocks. See
-    # `_validate_opening_hours` for the wire shape.
+    # `core.validators.validate_opening_hours` for the wire shape.
     opening_hours = serializers.JSONField(required=False)
     # HOUR-unit collections only, in minutes (replaced hour-granular
     # `reservation_max_hours` in 0150 — an early adopter wanted reservations
@@ -573,7 +576,7 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
         ]
 
     def validate_opening_hours(self, value):
-        return _validate_opening_hours(value)
+        return validate_opening_hours(value)
 
     def validate_tags(self, value):
         return _normalize_tags(value)
@@ -789,10 +792,6 @@ def _parse_closed_dates(raw):
             f"That's more than {_CLOSED_DATES_MAX} closure days — enter this year's."
         )
     return result
-
-
-# Moved to core.validators so a thing's own opening hours are checked by the same rule.
-_validate_opening_hours = validate_opening_hours
 
 
 def _normalize_tags(tags):
@@ -1032,7 +1031,7 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
         return _parse_closed_dates(value)
 
     def validate_opening_hours(self, value):
-        return _validate_opening_hours(value)
+        return validate_opening_hours(value)
 
     def validate(self, attrs):
         instance = self.instance

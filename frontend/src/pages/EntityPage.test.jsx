@@ -71,6 +71,12 @@ const renderPage = (userCode = 'TEAM01', path = '/library/COL001/organisation/')
 
 const heading = () => screen.findByRole('heading', { level: 1 });
 
+// The refusal's own way out, under the notice — not the corner's sign-in icon.
+const wayOut = () =>
+  screen
+    .queryAllByRole('link', { name: en.login.signIn })
+    .find((link) => !link.classList.contains('account-menu-trigger'));
+
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
@@ -236,6 +242,28 @@ describe('EntityPage — who has a page', () => {
     renderPage();
 
     expect(await screen.findByText(en.collectionPage.noPermission)).toBeInTheDocument();
+  });
+
+  test('a 403 is the collection’s own refusal: its title, and the sign-in back to this page', async () => {
+    mockCollection({}, 403);
+    renderPage();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: en.collectionPage.noAccessTitle })
+    ).toBeInTheDocument();
+    expect(wayOut()).toHaveAttribute(
+      'href',
+      '/login?next=%2Flibrary%2FCOL001%2Forganisation%2FTEAM01'
+    );
+  });
+
+  test('any other failure has no way out of a refusal: it is not one', async () => {
+    localStorage.removeItem('userCode');
+    mockCollection({}, 500);
+    renderPage();
+
+    await screen.findByText(en.collectionPage.errorLoading);
+    expect(wayOut()).toBeUndefined();
   });
 
   test('a group that does not exist is the page not found', async () => {

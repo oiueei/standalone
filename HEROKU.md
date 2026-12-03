@@ -343,7 +343,7 @@ heroku config:set \
 
 The app relies on seven management commands run on [Heroku Scheduler](https://devcenter.heroku.com/articles/scheduler). Run them as **one daily job** (05:00 UTC is a good choice), each guarded so that one failure does not cancel the rest:
 
-An eighth, `cleanup_orphan_images`, is **its own second job** — see the end of this section.
+An eighth, `cleanup_orphan_images`, is **its own second job**, and a ninth, `sync_google_calendars`, **a third, every 10 minutes** — see the end of this section.
 
 ```
 rc=0; python manage.py expire_bookings || rc=1; python manage.py cleanup_rsvps || rc=1; python manage.py close_transfers || rc=1; python manage.py send_reminders || rc=1; python manage.py send_join_summaries || rc=1; python manage.py send_digests || rc=1; python manage.py purge_expired_data --commit || rc=1; exit $rc
@@ -371,7 +371,8 @@ Heroku Scheduler config lives in the dashboard and nowhere else, so keep the das
 | `python manage.py send_reminders` | daily (chained) | Pickup reminders for loans and rentals that start tomorrow and return reminders for those that end tomorrow (to the borrower and to the team that runs the thing), and arrival reminders for on-site reservations that start tomorrow (to the member who booked). |
 | `python manage.py send_join_summaries` | daily (chained, **before** `send_digests`) | Tells each group's curators (founder and co-curators) who joined since the last summary, one email each; names only people still in the group; a curator who silenced the group's summaries (`Collection.digest_muted`) gets none, and each email carries the one-click link to do it. Safe to run twice: the day is claimed in `Collection.join_summary_sent_on` before anything is sent, and a day the Scheduler skipped is picked up (up to 7 days back). NULL there means "never looked at" (first summary: only yesterday); each pass dates the groups that had nothing to tell. |
 | `python manage.py send_digests` | daily (chained) | Weekly digests (Mondays) and monthly digests (1st); the command no-ops on other days. |
-| `python manage.py purge_expired_data --commit` | daily (chained) | Enforces the retention periods (GDPR art. 5.1.e): anonymises the analytics log, and deletes invited guests who never came in, old activity rows, notifications, reports, and inactive accounts after a warning email (at most 200 warnings per run — see `--max-warnings`). **Dry-run without `--commit`** — read the warning above before arming it. |
+| `python manage.py purge_expired_data --commit` | daily (chained) | Enforces the retention periods (GDPR art. 5.1.e): anonymises the analytics log, and deletes invited guests who never came in, old activity rows, notifications, reports, and inactive accounts after a warning email (at most 200 warnings per run — see `--max-warnings`). Also, on fixed periods that are not settings: invitation records after 12 months, members' suggestions of somebody to invite (12 months after a decision, 60 days unanswered), a reservation's contact phone the day after the booking (sealing any still in plain text first), and the contact details a library asked a borrower for, 90 days after the return date. **Dry-run without `--commit`** — read the warning above before arming it. |
+| `python manage.py sync_google_calendars` | every 10 minutes (its own job) | Brings each curator's connected Google Calendar up to date with their collection's reservations; one link failing never stops the others. Does nothing, and says so, while `GOOGLE_CALENDAR_CLIENT_ID` / `GOOGLE_CALENDAR_CLIENT_SECRET` are not set. **Not chained** — see the end of this section. |
 | `python manage.py cleanup_orphan_images --bucket <bucket> --commit` | daily (its own job, after the chain) | Deletes uploads that never became a record (a form opened, a photo uploaded, never submitted) from the bucket, between 24 hours and 30 days old. **Not chained**, and **dry-run without `--commit`** — see the end of this section. |
 
 The daily commands are safe to run every day — each checks the current state and no-ops when there's nothing to do, so a repeated run costs a few seconds and changes nothing.
@@ -394,6 +395,14 @@ python manage.py cleanup_orphan_images --bucket <bucket> --commit
 - **`--bucket` is mandatory** with `--commit`, as above.
 
 Before you arm it, run it **once by hand without `--commit`** and read what it says it would delete — it only lists, so that is safe at any time: `heroku run --app <app> "python manage.py cleanup_orphan_images"`.
+
+**Another job of its own, every 10 minutes:** `sync_google_calendars`, only if the deployment configured a Google OAuth client (without one it prints that there is nothing to do and exits, so arming it anyway costs a dyno start every 10 minutes and nothing else):
+
+```
+python manage.py sync_google_calendars
+```
+
+It is not in the daily chain on purpose: it runs far more often, it calls Google and can be slow or fail on its own, and a failing chain must not hide it any more than it should cancel the chain. It is also what finishes a sync a web request left half done: "Sync now" and the first sync after connecting stop after 20 calls to Google to stay inside the router's 30 seconds, and this pass carries on from where they stopped.
 
 ## Backups & the restore drill
 

@@ -714,3 +714,135 @@ class TestTwoReturnsAtOnceMarkOne:
         booking.refresh_from_db()
         assert booking.returned_at is not None
         assert booking.end_date == today
+
+
+# ── A web address: two renames at once count against the real limit ───────────
+# `set_slug` locks the collection's row before it counts the changes of the last
+# thirty days. Unlocked, two renames running together both count the same number
+# and both write, so a collection one change short of the limit ends one past it.
+
+
+class TestTwoRenamesAtOnceCountAgainstTheLimit:
+    def test_the_second_rename_waits_and_is_refused_at_the_limit(self, monkeypatch, user):
+        """With two changes in the window, two renames to different free names run
+        together. The barrier sits right after the first one has counted (under the
+        lock) and before it writes, so unlocked the second counts the same two and
+        both pass. Locked, the second waits for the first's commit, counts three and
+        is refused with `limit`."""
+        from core.models import CollectionSlugChange
+        from core.services import collection_slugs
+        from core.services.collection_slugs import SlugRefused, set_slug
+
+        group = Collection.objects.create(code="SLRC01", owner=user, headline="Taller")
+        set_slug(group, "casa-uno")
+        set_slug(group, "casa-dos")
+        assert CollectionSlugChange.objects.filter(collection=group).count() == 2
+        original = collection_slugs.slug_refusal
+        fired = threading.Event()
+
+        def rename(name):
+            try:
+                set_slug(Collection.objects.get(pk=group.pk), name)
+                return "ok"
+            except SlugRefused as refusal:
+                return refusal.code
+
+        def first(guard):
+            def counted_then_hold(*args, **kwargs):
+                answer = original(*args, **kwargs)
+                if not fired.is_set():
+                    fired.set()
+                    guard()
+                return answer
+
+            monkeypatch.setattr(collection_slugs, "slug_refusal", counted_then_hold)
+            try:
+                return rename("casa-tres")
+            finally:
+                monkeypatch.setattr(collection_slugs, "slug_refusal", original)
+
+        first_result, second_result, was_blocked = _run_both(first, lambda: rename("casa-cuatro"))
+
+        assert was_blocked, "the second rename counted the changes past the lock"
+        assert first_result == "ok"
+        assert second_result == "limit", second_result
+        assert CollectionSlugChange.objects.filter(collection=group).count() == 3
+        assert group.current_slug() == "casa-tres"
+
+
+# ── Google Calendar: the scheduled pass and "Sync now" at the same time ──────
+# `sync_link` writes its ledger with `update_or_create` and holds no lock. The job
+# (every ten minutes) and a curator's "Sync now" can run one link together: both
+# read an empty ledger, both put the event, both write its row. One row per
+# reservation must come out of it, and neither pass may fail.
+
+
+class TestTwoSyncsOfOneLinkAtOnce:
+    def test_both_passes_finish_and_each_reservation_has_one_row(self, monkeypatch, user, user2):
+        from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
+        from core.services import google_calendar_service as gc
+
+        shed = Collection.objects.create(
+            code="GCRC01",
+            owner=user,
+            headline="Shed",
+            kind=Collection.Kind.SHED,
+            allowed_thing_types=["RESERVE_THING"],
+        )
+        shed.invites.add(user2)
+        room = Thing.objects.create(
+            code="GCRT01", owner=user, headline="Room", type="RESERVE_THING"
+        )
+        shed.things.add(room)
+        today = date.today()
+        bookings = [
+            BookingPeriod.objects.create(
+                code=f"GCRB0{n}",
+                thing_code=room,
+                thing_type=room.type,
+                requester_code=user2,
+                requester_email=user2.email,
+                owner_code=user,
+                start_date=today + timedelta(days=n + 1),
+                end_date=today + timedelta(days=n + 2),
+                status=BookingPeriod.Status.ACCEPTED,
+            )
+            for n in range(2)
+        ]
+        link = GoogleCalendarLink(collection=shed, user=user, calendar_id="cal")
+        link.keep_refresh_token("refresh")
+        link.save()
+
+        # Google, faked: both passes are let past every put before either writes
+        # the ledger row of that put, which is where the two meet.
+        both_put = threading.Barrier(2, timeout=5)
+
+        def put_event(*args, **kwargs):
+            both_put.wait()
+
+        monkeypatch.setattr(gc, "access_token", lambda refresh: "access")
+        monkeypatch.setattr(gc, "put_event", put_event)
+        monkeypatch.setattr(gc, "delete_event", lambda *args, **kwargs: None)
+        results, errors = [], []
+
+        def sync():
+            try:
+                results.append(gc.sync_link(GoogleCalendarLink.objects.get(pk=link.pk)))
+            except BaseException as exc:  # noqa: BLE001 — reported below
+                errors.append(exc)
+            finally:
+                connections.close_all()
+
+        threads = [threading.Thread(target=sync) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=30)
+
+        assert not any(t.is_alive() for t in threads), "a pass never came back"
+        assert not errors, f"a pass raised instead of finishing: {errors!r}"
+        assert [r["error"] for r in results] == ["", ""], results
+        rows = GoogleCalendarEvent.objects.filter(link=link)
+        assert sorted(rows.values_list("booking_code", flat=True)) == sorted(
+            b.code for b in bookings
+        )

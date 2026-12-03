@@ -242,6 +242,8 @@ class TestTheSwitch:
         )
 
         assert res.status_code == status.HTTP_200_OK, res.data
+        library.refresh_from_db()
+        assert library.headline == "Renamed"
 
     def test_a_library_that_already_existed_is_off(self, owner):
         old = Collection.objects.create(code="LTOLD1", owner=owner, headline="Old", kind="LIBRARY")
@@ -277,6 +279,82 @@ class TestWhatTheRequestPageIsTold:
         res = client_for(borrower).get(f"/api/v1/things/{drill.code}/?collection=LTCOL1")
 
         assert res.data["collection_lending_asks_terms"] is False
+
+
+class TestTheTermsReachWhoeverMayAsk:
+    """`collection_lending_terms_url`: the document a borrower is asked to accept, on every
+    route the request page is reached from — not only through the collection's own menu,
+    which a read without `?collection=` and a signed-in non-member never get."""
+
+    def test_a_member_gets_it_without_naming_the_collection(self, drill, borrower):
+        res = client_for(borrower).get(f"/api/v1/things/{drill.code}/")
+
+        assert res.data["collection_menu"] is None
+        assert res.data["collection_lending_terms_url"].endswith(DOC)
+
+    def test_a_signed_in_non_member_of_a_public_library_gets_it(self, drill, library):
+        Collection.objects.filter(pk=library.pk).update(visibility=Collection.Visibility.PUBLIC)
+        stranger = User.objects.create(code="LTSTR1", email="lili12@your-domain.test")
+
+        res = client_for(stranger).get(f"/api/v1/things/{drill.code}/?collection=LTCOL1")
+
+        assert res.data["collection_menu"] is None
+        assert res.data["collection_lending_terms_url"].endswith(DOC)
+
+    def test_a_reader_without_a_session_does_not(self, drill, library):
+        Collection.objects.filter(pk=library.pk).update(visibility=Collection.Visibility.PUBLIC)
+
+        res = APIClient().get(f"/api/v1/things/{drill.code}/?collection=LTCOL1")
+
+        assert res.status_code == 200
+        assert res.data["collection_lending_terms_url"] is None
+
+    def test_not_with_the_switch_off(self, drill, library, borrower):
+        Collection.objects.filter(pk=library.pk).update(lending_asks_terms=False)
+
+        res = client_for(borrower).get(f"/api/v1/things/{drill.code}/")
+
+        assert res.data["collection_lending_terms_url"] is None
+
+    def test_not_with_the_switch_on_but_no_document(self, drill, library, borrower):
+        Collection.objects.filter(pk=library.pk).update(welcome_doc="")
+
+        res = client_for(borrower).get(f"/api/v1/things/{drill.code}/")
+
+        assert res.data["collection_lending_terms_url"] is None
+
+    def test_not_outside_a_library(self, owner, borrower):
+        stall = Collection.objects.create(
+            code="LTSTL1",
+            owner=owner,
+            headline="Stall",
+            kind=Collection.Kind.STALL,
+            allowed_thing_types=["GIFT_THING", "SELL_THING"],
+            welcome_doc=DOC,
+            lending_asks_terms=True,
+        )
+        stall.invites.add(borrower)
+        gift = Thing.objects.create(code="LTGF01", owner=owner, headline="Gift", type="GIFT_THING")
+        stall.things.add(gift)
+
+        res = client_for(borrower).get(f"/api/v1/things/{gift.code}/")
+
+        assert res.data["collection_lending_terms_url"] is None
+
+    def test_it_costs_no_query(self, drill, library, borrower):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        client = client_for(borrower)
+        url = f"/api/v1/things/{drill.code}/"
+        client.get(url)
+        with CaptureQueriesContext(connection) as asked:
+            client.get(url)
+        Collection.objects.filter(pk=library.pk).update(lending_asks_terms=False)
+        with CaptureQueriesContext(connection) as not_asked:
+            client.get(url)
+
+        assert len(asked) == len(not_asked)
 
 
 class TestWhenTheLibraryAsks:
