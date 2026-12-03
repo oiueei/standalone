@@ -11,7 +11,7 @@ from rest_framework import serializers
 
 from core.exceptions import RefusedField
 from core.models import RSVP, Collection, InvitationProposal, Theeeme, Thing
-from core.models.collection import KIND_THING_TYPES, kind_for_thing_type
+from core.models.collection import KIND_MODES, KIND_THING_TYPES, kind_for_thing_type
 from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.network_point import NetworkPointSerializer
 from core.serializers.theeeme import theeeme_colors
@@ -833,22 +833,27 @@ def normalize_allowed_thing_types(kind, mode, allowed_thing_types):
     Always within the kind's own verbs and never empty. PROPRIETARY takes both of
     them (its curators put the things in and set each price); a COMMUNITY stall or
     library takes both, or only the free one when its members may not set a price
-    (an empty list means both, "only the paid one" is refused); a shed takes
-    RESERVE alone and is always PROPRIETARY — an operator runs the premises.
+    (an empty list means both, "only the paid one" is refused); a kind with one
+    verb (a shed: RESERVE) takes it alone. The modes a kind may be run in are
+    ``KIND_MODES``: a shed is always PROPRIETARY — an operator runs the premises.
     """
     verbs = KIND_THING_TYPES[kind]
     listed = list(allowed_thing_types or [])
     invalid = [t for t in listed if t not in verbs]
     if invalid:
         raise serializers.ValidationError(f"These types are not allowed: {invalid}")
-    if mode == Collection.Mode.NETWORK and kind != Collection.Kind.LIBRARY:
-        raise serializers.ValidationError(NETWORK_ONLY_LIBRARY)
-    if kind == Collection.Kind.SHED:
-        if mode == Collection.Mode.COMMUNITY:
+    if mode not in KIND_MODES[kind]:
+        if mode == Collection.Mode.NETWORK:
+            raise serializers.ValidationError(NETWORK_ONLY_LIBRARY)
+        if kind == Collection.Kind.SHED:
             raise serializers.ValidationError(
                 "A reservations collection is run by one operator, so it can't "
                 "be a community collection."
             )
+        raise serializers.ValidationError(
+            f"A {kind.lower()} collection can't be a {mode.lower()} collection."
+        )
+    if len(verbs) == 1:
         return list(verbs)
     if (
         mode in (Collection.Mode.PROPRIETARY, Collection.Mode.NETWORK)

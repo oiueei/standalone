@@ -27,6 +27,21 @@ KIND_THING_TYPES = {
     "SHED": ("RESERVE_THING",),
 }
 
+# How a kind of collection may be run, the first one being what it is created as when
+# nothing else is asked for: a stall is run by its curators or by its members, a
+# library also as a network of entities, and a shed by one operator. The serializers
+# refuse any other pair. The keys are the same as ``KIND_THING_TYPES``'s.
+KIND_MODES = {
+    "STALL": ("PROPRIETARY", "COMMUNITY"),
+    "LIBRARY": ("PROPRIETARY", "COMMUNITY", "NETWORK"),
+    "SHED": ("PROPRIETARY",),
+}
+
+# The first segment of a collection's address, one per kind (``/stall/AbC123``):
+# what ``Collection.path`` writes and what the routes, the link previews and the
+# reserved web addresses read.
+KIND_PREFIXES = tuple(kind.lower() for kind in KIND_THING_TYPES)
+
 
 def derive_thing_type(kind, fee):
     """The verb a thing takes in a ``kind`` collection: it follows the price.

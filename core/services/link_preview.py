@@ -29,13 +29,14 @@ import re
 from django.utils.html import escape
 
 from core.models import Collection, Thing
+from core.models.collection import KIND_PREFIXES
 from core.services.collection_slugs import resolve_slug
 from core.services.email_texts import T
 from core.utils import asset_url, resolve_localized
 
 # The address of a collection's page: one prefix per kind, and the pre-kind one
 # (an unknown code reaches the SPA under it, and previews nothing).
-PREVIEW_COLLECTION_PREFIXES = ("collections", "stall", "library", "shed")
+PREVIEW_COLLECTION_PREFIXES = ("collections", *KIND_PREFIXES)
 
 DESCRIPTION_LIMIT = 200
 SITE_NAME = "OIUEEI"

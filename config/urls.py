@@ -12,6 +12,7 @@ from django_otp.admin import OTPAdminSite
 from django_ratelimit.decorators import ratelimit
 
 from core.models import Collection
+from core.models.collection import KIND_PREFIXES
 from core.services.app_palette import inject_app_palette
 from core.services.link_preview import (
     inject_preview,
@@ -197,7 +198,7 @@ urlpatterns += deployment_urlpatterns()
 urlpatterns += [
     re_path(r"^collections/new/?$", lambda request: HttpResponsePermanentRedirect("/new")),
     re_path(
-        r"^(?P<prefix>collections|stall|library|shed)/"
+        r"^(?P<prefix>" + "|".join(("collections", *KIND_PREFIXES)) + r")/"
         r"(?P<code>[A-Za-z0-9]{6})(?P<rest>/.*)?$",
         collection_address,
     ),

@@ -51,6 +51,16 @@ export const KIND_THING_TYPES = {
   SHED: ['RESERVE_THING'],
 };
 
+// How each kind of collection may be run, the browser's copy of the server's
+// `KIND_MODES`: the first one is what it is created as when nobody chooses. A kind
+// with a single mode (a shed: one operator) has nothing to choose, and the create
+// and edit forms show no mode at all.
+export const KIND_MODES = {
+  STALL: ['PROPRIETARY', 'COMMUNITY'],
+  LIBRARY: ['PROPRIETARY', 'COMMUNITY', 'NETWORK'],
+  SHED: ['PROPRIETARY'],
+};
+
 /**
  * Whether a price or a deposit is something to show. The API sends them as text
  * (`"0.00"`), and any non-empty text is truthy in JS, so a bare `thing.deposit &&`

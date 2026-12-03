@@ -1,9 +1,14 @@
 {
-  "_about": "Shared by core/tests/unit/test_kind_verb_parity.py and frontend/src/constants/things.test.js. `kinds` is the map from a collection's kind to the verbs it holds (server: core.models.collection.KIND_THING_TYPES; browser: constants/things.js) and `cases` the verb a thing takes for a kind and a price (server: derive_thing_type, which decides it; browser: deriveThingType, which decides what the form shows and which verb the deployment's policy is asked about). `fee` is what the form holds and the server receives: a string or null. An unknown kind is left out on purpose: the server refuses it (KeyError) while the browser falls back to a stall, so the two do not treat it alike.",
+  "_about": "Shared by core/tests/unit/test_kind_verb_parity.py and frontend/src/constants/things.test.js. `kinds` is the map from a collection's kind to the verbs it holds (server: core.models.collection.KIND_THING_TYPES; browser: constants/things.js) and `cases` the verb a thing takes for a kind and a price (server: derive_thing_type, which decides it; browser: deriveThingType, which decides what the form shows and which verb the deployment's policy is asked about). `fee` is what the form holds and the server receives: a string or null. An unknown kind is left out on purpose: the server refuses it (KeyError) while the browser falls back to a stall, so the two do not treat it alike. `modes` is the map from a kind to the ways it may be run, the first being the one it is created as when none is asked for (server: core.models.collection.KIND_MODES, which the collection serializers refuse any other pair by; browser: constants/things.js, which decides which modes the create and edit forms offer).",
   "kinds": {
     "STALL": ["GIFT_THING", "SELL_THING"],
     "LIBRARY": ["LEND_THING", "RENT_THING"],
     "SHED": ["RESERVE_THING"]
+  },
+  "modes": {
+    "STALL": ["PROPRIETARY", "COMMUNITY"],
+    "LIBRARY": ["PROPRIETARY", "COMMUNITY", "NETWORK"],
+    "SHED": ["PROPRIETARY"]
   },
   "cases": [
     {

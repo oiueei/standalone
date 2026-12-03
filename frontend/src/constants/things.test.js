@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   DETAIL_TYPES,
+  KIND_MODES,
   KIND_THING_TYPES,
   TAG_THEMES,
   deriveThingType,
@@ -15,6 +16,10 @@ import parity from '../test/kindVerbParity.json';
 describe('the form and the server agree on the verb a price makes', () => {
   test('the kinds hold exactly the verbs the server says', () => {
     expect(KIND_THING_TYPES).toEqual(parity.kinds);
+  });
+
+  test('each kind may be run in exactly the modes the server says', () => {
+    expect(KIND_MODES).toEqual(parity.modes);
   });
 
   test.each(parity.cases.map((c) => [c.kind, c.fee, c.verb, c.note]))(

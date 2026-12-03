@@ -10,8 +10,9 @@ import { KIND_THING_TYPES } from '../constants/things';
  * and only the free one when they may not. A shed takes RESERVE and nothing else.
  */
 
-/** Whether a kind's verbs depend on a price — a stall and a library; a shed books. */
-export const hasPriceVerbs = (kind) => kind === 'STALL' || kind === 'LIBRARY';
+/** Whether a kind's verbs depend on a price — a stall and a library, the kinds with a
+ *  free and a paid verb; a shed books whatever the price. */
+export const hasPriceVerbs = (kind) => (KIND_THING_TYPES[kind] || []).length > 1;
 
 /** The list a form sends for a kind, a mode and the "members can set a price" switch. */
 export function allowedVerbsFor(kind, mode, membersPrice) {

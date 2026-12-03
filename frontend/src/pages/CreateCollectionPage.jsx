@@ -15,6 +15,7 @@ import useTheeeme from '../hooks/useTheeeme';
 import ApprovalNotice from '../components/ApprovalNotice';
 import { collectionPath, kindOfPrefix } from '../utils/collectionPath';
 import { allowedVerbsFor } from '../utils/collectionKind';
+import { KIND_MODES } from '../constants/things';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { uiLanguage } from '../utils/uiLanguage';
 
@@ -88,13 +89,13 @@ function CreateCollectionForm({ kind }) {
   // group rather than disabling it — an unchoosable radio is noise — and
   // ApprovalNotice below is what says it exists and where to ask for it.
   const capabilities = useCapabilities();
-  // A shed is always PROPRIETARY — an operator runs the premises — so it has no
-  // mode to choose; a stall and a library choose, and the deployment may narrow it.
-  const isReservations = kind === 'SHED';
-  // A network is a way for a library to be run: no other kind offers it.
-  const KIND_MODE_OPTIONS = ALL_MODE_OPTIONS.filter(
-    (opt) => opt.value !== 'NETWORK' || kind === 'LIBRARY'
-  );
+  // The modes the kind may be run in (`KIND_MODES`): a shed is always PROPRIETARY —
+  // an operator runs the premises — so it has no mode to choose; a stall and a
+  // library choose, a network is a way for a library only, and the deployment may
+  // narrow the choice.
+  const kindModes = KIND_MODES[kind];
+  const choosesMode = kindModes.length > 1;
+  const KIND_MODE_OPTIONS = ALL_MODE_OPTIONS.filter((opt) => kindModes.includes(opt.value));
   const MODE_OPTIONS = KIND_MODE_OPTIONS.filter((opt) =>
     isOfferable(capabilities, 'collection_modes', opt.value)
   );
@@ -103,7 +104,7 @@ function CreateCollectionForm({ kind }) {
   // unless it withholds it), so the visibility below starts from the mode that is really
   // selected and not from a constant.
   const [mode, setMode] = useState(
-    isReservations ? 'PROPRIETARY' : (MODE_OPTIONS[0]?.value ?? 'PROPRIETARY')
+    choosesMode ? (MODE_OPTIONS[0]?.value ?? kindModes[0]) : kindModes[0]
   );
   // A group someone runs (proprietary, a network, a shed) starts public: whoever creates
   // it sees this switch, and it is the team that publishes. A community starts private.
@@ -160,7 +161,7 @@ function CreateCollectionForm({ kind }) {
     const body = {
       kind,
       headline: headline.trim(),
-      mode: isReservations ? 'PROPRIETARY' : mode,
+      mode: choosesMode ? mode : kindModes[0],
       visibility,
       allowed_thing_types: allowedVerbsFor(kind, mode, membersPrice),
       language,
@@ -218,7 +219,7 @@ function CreateCollectionForm({ kind }) {
           errorText={errors.description}
           helperText={localizedHelper(description, 2000, t)}
         />
-        {!isReservations && (
+        {choosesMode && (
           <CollectionModeField
             idPrefix="create-collection"
             label={t('createCollection.modeLabel')}
