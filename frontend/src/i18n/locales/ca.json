@@ -1385,8 +1385,8 @@
     "malformedDate": "Escriu una data com DD/MM/AAAA."
   },
   "thingForm": {
-    "ownHoursLabel": "Horari d'aquesta màquina",
-    "ownDaysLabel": "Dies d'aquesta màquina",
+    "ownHoursLabel": "Horari propi",
+    "ownDaysLabel": "Dies propis",
     "ownScheduleHelp": "Deixa-ho en blanc perquè segueixi l'horari del taller.",
     "priceStall": "Preu (opcional)",
     "priceStallHelp": "Sense preu, és un regal.",
