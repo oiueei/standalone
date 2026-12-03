@@ -155,6 +155,12 @@ export const formatBookingWhen = (booking, thingType = booking?.thing_type) => {
   if (!booking?.start_date || !booking?.end_date) return '';
   const date = formatDate(booking.start_date);
   if (booking.start_time && booking.end_time) {
+    // The stretch ends on `end_date - 1` (the server's `booking_span`): a shed's slot is
+    // on its own day; a shared thing's booking may end on a later one.
+    const lastDay = formatDate(addDays(booking.end_date.slice(0, 10), -1));
+    if (lastDay !== date) {
+      return `${date} ${booking.start_time.slice(0, 5)} — ${lastDay} ${booking.end_time.slice(0, 5)}`;
+    }
     return `${date}, ${booking.start_time.slice(0, 5)}–${booking.end_time.slice(0, 5)}`;
   }
   if (thingType === 'RESERVE_THING') {

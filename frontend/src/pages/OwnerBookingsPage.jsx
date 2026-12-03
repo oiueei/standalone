@@ -12,7 +12,7 @@ import {
   IconCrossCircle,
 } from 'hds-react';
 import ThemedDialog from '../components/ThemedDialog';
-import { DATE_TYPES } from '../constants/things';
+import { DATE_TYPES, SELF_BOOKED_TYPES } from '../constants/things';
 import { apiFetch, codedErrorMessage } from '../services/api';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -350,10 +350,15 @@ export default function OwnerBookingsPage() {
     _returnRemindedAt: b.return_reminded_at,
     _returnedAt: b.returned_at,
     _transfersOwnership: !DATE_TYPES.includes(b.thing_type) && !b.thing_is_endless,
+    // A shed's reservation or a shared thing's booking: nobody decides it. A pending one
+    // is a request to give a booking up, answered by whoever holds that booking.
+    _selfBooked: SELF_BOOKED_TYPES.includes(b.thing_type),
   }));
 
   const isFutureReservation = (row) =>
-    row._type === 'RESERVE_THING' && row._status === 'ACCEPTED' && row._startDate >= todayIso;
+    SELF_BOOKED_TYPES.includes(row._type) &&
+    row._status === 'ACCEPTED' &&
+    row._startDate >= todayIso;
   // An accepted order may be cancelled by the team too, until its day.
   const isFutureOrder = (row) =>
     row._type === 'ORDER_THING' && row._status === 'ACCEPTED' && row._startDate > todayIso;
@@ -508,7 +513,7 @@ export default function OwnerBookingsPage() {
       // and an empty <th> leaves the column nameless (axe empty-table-header).
       headerName: <span className="sr-only">{t('common.colActions')}</span>,
       transform: (row) =>
-        row._status === 'PENDING' ? (
+        row._status === 'PENDING' && !row._selfBooked ? (
           <div style={{ display: 'flex', gap: 'var(--spacing-xs)', justifyContent: 'flex-end' }}>
             {row._canDecide && (
               <TooltipButton
@@ -567,7 +572,7 @@ export default function OwnerBookingsPage() {
         ) : null,
       // The card's face: the same decisions as buttons that say what they do.
       cardTransform: (row) =>
-        row._status === 'PENDING' ? (
+        row._status === 'PENDING' && !row._selfBooked ? (
           <div className="button-row-wide">
             {row._canDecide && (
               <Button

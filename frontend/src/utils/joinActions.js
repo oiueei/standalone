@@ -28,6 +28,7 @@ const VERB_ORDER = [
   'RENT_THING',
   'RESERVE_THING',
   'ORDER_THING',
+  'ASSET_THING',
 ];
 const UNRESTRICTED = ['GIFT_THING', 'SELL_THING', 'LEND_THING', 'RENT_THING'];
 
@@ -40,6 +41,7 @@ const VERB = {
   RENT_THING: (t) => t('joinToAct.verb.RENT_THING'),
   RESERVE_THING: (t) => t('joinToAct.verb.RESERVE_THING'),
   ORDER_THING: (t) => t('joinToAct.verb.ORDER_THING'),
+  ASSET_THING: (t) => t('joinToAct.verb.ASSET_THING'),
 };
 
 export function joinActions({ allowedThingTypes, mode, t, locale }) {

@@ -13,6 +13,7 @@ import InlineConfirm from '../components/InlineConfirm';
 import ThingTags from '../components/ThingTags';
 import ThingInfoRows from '../components/ThingInfoRows';
 import NetworkPointLine from '../components/NetworkPointLine';
+import AssetCalendar from '../components/AssetCalendar';
 import OwnerBookingsList from '../components/OwnerBookingsList';
 import ThingReportFooter from '../components/ThingReportFooter';
 import ThingFaqSection from '../components/ThingFaqSection';
@@ -362,6 +363,11 @@ export default function ThingPage() {
           // filter above the grid already says who lends.
           lead={<NetworkPointLine point={thing.network_point} />}
         />
+
+        {/* A shared thing: its members see who holds each coming stretch. */}
+        {thing.type === 'ASSET_THING' && isAuthenticated && !canManage && (
+          <AssetCalendar thing={thing} />
+        )}
 
         {/* Owner bookings list */}
         <OwnerBookingsList

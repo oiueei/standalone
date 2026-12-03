@@ -92,6 +92,7 @@
       "RENT_THING": "llogar",
       "RESERVE_THING": "reservar",
       "ORDER_THING": "encarregar",
+      "ASSET_THING": "reservar",
       "addOwn": "afegir les teves coses"
     },
     "emailLabel": "Correu electrònic",
@@ -233,6 +234,12 @@
     "invitationDeclined": "Invitació rebutjada. S'ha avisat el propietari del grup.",
     "holdConfirmed": "La sol·licitud ha estat confirmada!",
     "holdRejected": "La sol·licitud ha estat rebutjada.",
+    "cededTitle": "Reserva cedida",
+    "ceded": "La teva reserva s'ha cancel·lat i el forat és seu. Ja l'hi hem dit.",
+    "keptTitle": "Te la quedes",
+    "kept": "La teva reserva continua com estava. Ja l'hi hem dit.",
+    "cedeLapsedTitle": "No hi ha res a cedir",
+    "cedeLapsed": "La teva reserva ja havia començat o ja no hi era, així que la petició ha caducat.",
     "invalidOrExpired": "Enllaç no vàlid o caducat.",
     "noLongerManages": "Ja no gestiones aquesta cosa, així que aquest enllaç ja no serveix per decidir la sol·licitud.",
     "expiredHelp": "Si el teu enllaç ha caducat, demana a qui t'ha convidat que t'en enviï un de nou, o sol·licita un nou enllaç màgic.",
@@ -340,6 +347,16 @@
     "orderCancelledLabel": "Encàrrec cancel·lat",
     "orderCancelledBody": "{{other_name}} ha cancel·lat un encàrrec de {{thing_headline}}.",
     "orderCancelledYoursBody": "{{other_name}} ha cancel·lat el teu encàrrec de {{thing_headline}}.",
+    "cedeRequestedLabel": "Et demanen la teva reserva",
+    "cedeRequestedBody": "{{requester_name}} et demana que li cedeixis la teva reserva de {{thing_headline}}. Decideixes tu: si no contestes, continua sent teva.",
+    "cedeAnswered": {
+      "cededLabel": "És teva",
+      "cededBody": "{{holder_name}} t'ha cedit la seva reserva de {{thing_headline}}.",
+      "keptLabel": "Se la queda",
+      "keptBody": "{{holder_name}} es queda la seva reserva de {{thing_headline}}. Mira un altre forat lliure.",
+      "expiredLabel": "La teva petició ha caducat",
+      "expiredBody": "La reserva de {{holder_name}} de {{thing_headline}} continua sent seva: no hi va haver resposta a temps, o ja ha començat."
+    },
     "reservationRegisteredAt": "Data i hora de registre: {{when}}",
     "reservationScheduledFor": "Data i horari de reserva: {{when}}",
     "requestedDates": "Dates sol·licitades: {{when}}",
@@ -472,7 +489,8 @@
       "RENT_THING": "Llogar",
       "LEND_THING": "Demanar prestat",
       "RESERVE_THING": "Reservar",
-      "ORDER_THING": "Encarregar"
+      "ORDER_THING": "Encarregar",
+      "ASSET_THING": "Reservar"
     }
   },
   "thingTags": {
@@ -495,6 +513,19 @@
     "orderDayRequired": "Tria el dia per al qual la vols.",
     "orderDayRange": "Tria un dia entre el primer per al qual es pot encarregar i d'aquí a un any.",
     "orderNoteLabel": "Alguna cosa a afegir? (opcional)",
+    "assetFirstDayLabel": "Primer dia",
+    "assetDaysLabel": "Quants dies?",
+    "assetStartLabel": "Des de (dia)",
+    "assetStartTimeLabel": "Des de (hora)",
+    "assetEndLabel": "Fins a (dia)",
+    "assetEndTimeLabel": "Fins a (hora)",
+    "assetDuration": "{{hours}} h",
+    "assetDayRange": "Tria un dia entre avui i el més lluny que es pot reservar aquesta cosa.",
+    "assetTimeRequired": "Tria una hora.",
+    "assetOverlapLabel": "Aquest forat està ocupat",
+    "assetOverlapsOne": "Aquest forat trepitja la reserva de {{name}} ({{when}}). Pots demanar-li que te la cedeixi: decideix {{name}}, i si no contesta, continua sent seva.",
+    "assetAskCede": "Demanar que me la cedeixi",
+    "assetCedeSent": "Hem demanat a {{name}} que te la cedeixi. Si no contesta, continua sent seva; t'avisarem en qualsevol cas.",
     "priceTotal": "Preu: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Fiança: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Inici",
@@ -671,7 +702,11 @@
     "cancelOrderConfirmBody": "Avisarem qui porta l'obrador. No es pot desfer.",
     "reservationCancelled": "Reserva cancel·lada.",
     "orderCancelled": "Encàrrec cancel·lat.",
-    "yourNote": "La teva nota: {{note}}"
+    "yourNote": "La teva nota: {{note}}",
+    "cedeAsked": "{{name}} et demana que li cedeixis aquesta reserva per a {{when}}.",
+    "cedeAsking": "Has demanat a {{name}} que et cedeixi la seva reserva.",
+    "ceded": "Reserva cedida.",
+    "kept": "Et quedes la teva reserva."
   },
   "ownerBookings": {
     "pageTitle": "Sol·licituds per a mi",
@@ -711,6 +746,17 @@
   },
   "order": {
     "cancelConfirmTitle": "Cancel·lar aquest encàrrec?"
+  },
+  "cede": {
+    "give": "Cedir la meva reserva",
+    "keep": "Quedar-me-la"
+  },
+  "assetCalendar": {
+    "title": "Properes reserves",
+    "empty": "Encara no hi ha res reservat.",
+    "held": "{{name}} · {{when}}",
+    "asking": "{{name}} demana {{when}}, a l'espera de resposta",
+    "pause": "En pausa · {{when}}"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunes persones ja van rebre una invitació i no se'ls en pot enviar una altra per correu. Envia'ls tu l'enllaç d'invitació.",
@@ -834,7 +880,8 @@
     "RENT_THING": "Lloguer",
     "LEND_THING": "Préstec",
     "RESERVE_THING": "Reserva",
-    "ORDER_THING": "Encàrrec"
+    "ORDER_THING": "Encàrrec",
+    "ASSET_THING": "Reserva compartida"
   },
   "availability": {
     "IMMEDIATE": "Immediata",
@@ -1454,7 +1501,18 @@
     "orderNoticeLabel": "Antelació mínima (dies)",
     "orderNoticeHelp": "Amb quants dies d'antelació s'ha d'encarregar. Amb 0 es pot encarregar per al mateix dia.",
     "orderMaxLabel": "Màxim per encàrrec",
-    "orderMaxHelp": "Quantes se'n poden demanar en un encàrrec."
+    "orderMaxHelp": "Quantes se'n poden demanar en un encàrrec.",
+    "assetUnitLabel": "Com es reserva",
+    "assetUnitDay": "Per dies",
+    "assetUnitHour": "Per hores",
+    "assetMinDays": "Reserva més curta (dies)",
+    "assetMaxDays": "Reserva més llarga (dies)",
+    "assetMinHours": "Reserva més curta (hores)",
+    "assetMaxHours": "Reserva més llarga (hores)",
+    "assetNoticeLabel": "Marge mínim (hores)",
+    "assetNoticeHelp": "Una reserva ha de començar com a mínim d'aquí a aquestes hores. Amb 0 pot començar ja.",
+    "assetHorizonLabel": "Com a molt, dies vista",
+    "assetHorizonHelp": "Una reserva pot començar com a molt d'aquí a aquests dies."
   },
   "collectionSettings": {
     "general": "General",

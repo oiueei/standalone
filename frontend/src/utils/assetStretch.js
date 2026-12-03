@@ -1,0 +1,78 @@
+import { addDays, formatDate, parseLocalDate, toISODate } from './rental';
+
+/**
+ * The stretch a booking holds, as the server reads it (`booking_span`): without hours
+ * `[start_date 00:00, end_date 00:00)`; with hours `[start_date start_time,
+ * (end_date - 1) end_time)`, which may run across midnight. Local `Date`s.
+ */
+export function bookingSpan(row) {
+  const start = parseLocalDate(row.start_date);
+  if (!row.start_time || !row.end_time) return [start, parseLocalDate(row.end_date)];
+  const end = addDays(row.end_date, -1);
+  return [atTime(start, row.start_time), atTime(end, row.end_time)];
+}
+
+function atTime(day, hhmm) {
+  const [h, m] = String(hhmm).split(':').map(Number);
+  const at = new Date(day);
+  at.setHours(h, m, 0, 0);
+  return at;
+}
+
+/**
+ * What a member is asking for on a shared thing's request page, as a stretch, or `null`
+ * while a choice is missing. By days: a first day and how many. By hours: a start and
+ * an end, each a day and an `HH:MM`.
+ */
+export function requestedStretch(unit, { startIso, days, startTime, endIso, endTime }) {
+  if (!startIso) return null;
+  if (unit === 'DAY') {
+    if (!days) return null;
+    const start = parseLocalDate(startIso);
+    return [start, addDays(start, Number(days))];
+  }
+  if (!startTime || !endIso || !endTime) return null;
+  return [atTime(parseLocalDate(startIso), startTime), atTime(parseLocalDate(endIso), endTime)];
+}
+
+/** Strict: two stretches that only touch at an end do not overlap. */
+export const stretchesOverlap = (a, b) => a[0] < b[1] && b[0] < a[1];
+
+/**
+ * The bookings a stretch would meet on a shared thing's calendar (the members' one:
+ * `requester_name`, `pause`, `status`): the ACCEPTED ones that hold time, and whether it
+ * falls in the pause. A waiting request to give one up holds nothing.
+ */
+export function stretchMeets(stretch, rows) {
+  const held = [];
+  let paused = false;
+  for (const row of rows) {
+    if (!stretchesOverlap(stretch, bookingSpan(row))) continue;
+    if (row.pause) paused = true;
+    else if (row.status === 'ACCEPTED') held.push(row);
+  }
+  return { held, paused };
+}
+
+const hhmm = (d) =>
+  `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** A stretch in words: '08/01/2027 18:00 → 09/01/2027 10:00', or the days alone. */
+export function formatStretch([start, end], byHour) {
+  if (!byHour) {
+    const last = addDays(end, -1);
+    const first = formatDate(toISODate(start));
+    const lastText = formatDate(toISODate(last));
+    return first === lastText ? first : `${first} — ${lastText}`;
+  }
+  return `${formatDate(toISODate(start))} ${hhmm(start)} → ${formatDate(toISODate(end))} ${hhmm(end)}`;
+}
+
+/** How long a stretch lasts, in hours (one decimal when it is a half). */
+export const stretchHours = ([start, end]) => Math.round(((end - start) / 3600000) * 10) / 10;
+
+/** The 48 half-hour starts of a day, 'HH:MM'. */
+export const HALF_HOURS = Array.from(
+  { length: 48 },
+  (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`
+);

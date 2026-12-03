@@ -14,6 +14,7 @@ import {
   displayToIso,
   formatDate,
   formatRequestedWhen,
+  toISODate as toLocalIso,
   reservationMaxDays,
 } from '../utils/rental';
 import { apiFetch, apiErrorMessage, codedErrorMessage } from '../services/api';
@@ -41,6 +42,14 @@ import FreeRentalFields from '../components/request/FreeRentalFields';
 import LendingContactFields from '../components/request/LendingContactFields';
 import LendingTermsCheckbox from '../components/request/LendingTermsCheckbox';
 import OrderFields from '../components/request/OrderFields';
+import AssetFields from '../components/request/AssetFields';
+import {
+  formatStretch,
+  requestedStretch,
+  stretchHours,
+  stretchMeets,
+  bookingSpan as bookingSpanOf,
+} from '../utils/assetStretch';
 
 export default function RequestThingPage() {
   const { code, thingCode } = useParams();
@@ -58,6 +67,9 @@ export default function RequestThingPage() {
   const isReservation = thing?.type === 'RESERVE_THING';
   // A studio's thing: a number of them, for a day, with a note; the studio decides.
   const isOrder = thing?.type === 'ORDER_THING';
+  // A pool's shared thing: a stretch by days or by date-time, free or asking someone to
+  // give theirs up.
+  const isAsset = thing?.type === 'ASSET_THING';
   useCollectionLanguage(thing?.collection_language, [thing?.headline, thing?.description]);
   useCollectionTheeeme(thing?.collection_theeeme_colors, thing?.collection_koro);
   useDocumentTitle(
@@ -78,6 +90,16 @@ export default function RequestThingPage() {
   // stays as the defence at the moment of sending.
   const [quantity, setQuantity] = useState(1);
   const [projectNote, setProjectNote] = useState('');
+  const [assetValues, setAssetValues] = useState({
+    startDate: '',
+    days: null,
+    startTime: '',
+    endDate: '',
+    endTime: '',
+  });
+  const changeAsset = (changes) => setAssetValues((current) => ({ ...current, ...changes }));
+  // What the success notice says when the request went to whoever holds the stretch.
+  const [successMessage, setSuccessMessage] = useState('');
   // The optional contact phone: only on a reservation whose collection asks for it.
   const [contactPhone, setContactPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
@@ -189,7 +211,25 @@ export default function RequestThingPage() {
   // Holidays / closures — no handoff (LEND/RENT) or reservation span on one.
   const closedDates = thing?.closed_dates || [];
   const isConstrainedRental =
-    !!thing && DATE_TYPES.includes(thing.type) && !isReservation && rentalDurations.length > 0;
+    !!thing &&
+    DATE_TYPES.includes(thing.type) &&
+    !isReservation &&
+    !isAsset &&
+    rentalDurations.length > 0;
+
+  // The stretch asked for on a shared thing, and what it meets on its calendar: one
+  // other member's booking makes it a request that they give it up.
+  const assetStretch = isAsset
+    ? requestedStretch(thing.asset_unit, {
+        startIso: displayToIso(assetValues.startDate),
+        days: assetValues.days ?? thing.asset_min,
+        startTime: assetValues.startTime,
+        endIso: displayToIso(assetValues.endDate),
+        endTime: assetValues.endTime,
+      })
+    : null;
+  const assetMeets = assetStretch ? stretchMeets(assetStretch, blockedPeriods) : null;
+  const assetHolder = assetMeets?.held.length === 1 ? assetMeets.held[0] : null;
 
   // RESERVE: the renter picks a pickup date + a length of 1..reservation_max_days.
   // The Select is omitted (length fixed to 1) when the collection caps it at 1.
@@ -282,7 +322,14 @@ export default function RequestThingPage() {
         : {};
     const isDateBased = thing && DATE_TYPES.includes(thing.type);
     let body = null;
-    if (isOrder) {
+    if (isAsset) {
+      if (!assetStretch) return null;
+      const iso = (d) =>
+        thing.asset_unit === 'HOUR'
+          ? `${toLocalIso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+          : toLocalIso(d);
+      body = { start: iso(assetStretch[0]), end: iso(assetStretch[1]), note: projectNote.trim() };
+    } else if (isOrder) {
       const dayIso = displayToIso(startDate);
       if (!dayIso) return null;
       body = { day: dayIso, quantity: askedQuantity, note: projectNote.trim() };
@@ -333,6 +380,13 @@ export default function RequestThingPage() {
     if (body && code) body.collection_code = code;
     return body;
   };
+
+  // What was asked for, said back on success: a shared thing's stretch in words, or
+  // what the body of any other request carries.
+  const whenOf = (body) =>
+    isAsset && assetStretch
+      ? formatStretch(assetStretch, thing.asset_unit === 'HOUR')
+      : formatRequestedWhen(body);
 
   // Shared by the first attempt's non-403 branches and the retry after an
   // auto-join below — a business-rule failure reads the same either way.
@@ -423,7 +477,7 @@ export default function RequestThingPage() {
           body: JSON.stringify(body),
         });
         if (retryRes.ok) {
-          setBookedWhen(formatRequestedWhen(body));
+          setBookedWhen(whenOf(body));
           setSuccess(true);
         } else {
           await showRequestError(retryRes);
@@ -458,7 +512,12 @@ export default function RequestThingPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
-        setBookedWhen(formatRequestedWhen(body));
+        setBookedWhen(whenOf(body));
+        if (assetHolder) {
+          setSuccessMessage(
+            t('request.assetCedeSent', { name: assetHolder.requester_name || t('common.aMember') })
+          );
+        }
         setSuccess(true);
       } else if (res.status === 403) {
         // Only this specific marker means "not a member" — any *other* 403
@@ -588,6 +647,7 @@ export default function RequestThingPage() {
       {success ? (
         <RequestSuccess
           isReservation={isReservation}
+          message={successMessage}
           headline={headline}
           bookedWhen={bookedWhen}
           joinedGroup={joinedGroup}
@@ -701,7 +761,32 @@ export default function RequestThingPage() {
               blockedPeriods={blockedPeriods}
             />
           )}
-          {isDateBased && !isConstrainedRental && !isReservation && (
+          {isAsset && (
+            <AssetFields
+              thing={thing}
+              values={{ ...assetValues, days: assetValues.days ?? thing.asset_min }}
+              onChange={changeAsset}
+              attempted={attempted}
+              durationHours={assetStretch ? stretchHours(assetStretch) : 0}
+              note={projectNote}
+              onNote={setProjectNote}
+            />
+          )}
+          {isAsset && assetMeets && assetMeets.held.length > 0 && (
+            <Notification
+              type={assetHolder ? 'info' : 'alert'}
+              size="small"
+              label={t('request.assetOverlapLabel')}
+            >
+              {assetHolder
+                ? t('request.assetOverlapsOne', {
+                    name: assetHolder.requester_name || t('common.aMember'),
+                    when: formatStretch(bookingSpanOf(assetHolder), !!assetHolder.start_time),
+                  })
+                : t('requestErrors.asset_overlaps_many')}
+            </Notification>
+          )}
+          {isDateBased && !isConstrainedRental && !isReservation && !isAsset && (
             <FreeRentalFields
               startDate={startDate}
               onStartDate={setStartDate}
@@ -763,7 +848,9 @@ export default function RequestThingPage() {
             <Button fullWidth disabled={submitting} onClick={handleSubmit} style={btnStyle}>
               {submitting
                 ? t('common.sending')
-                : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') })}
+                : assetHolder
+                  ? t('request.assetAskCede')
+                  : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') })}
             </Button>
             <Button
               variant="secondary"

@@ -1,0 +1,628 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Routes, Route } from 'react-router';
+import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import en from '../i18n/locales/en.json';
+
+window.scrollTo = vi.fn();
+
+vi.mock('../services/api', async (importOriginal) => ({
+  ...(await importOriginal()),
+  apiFetch: vi.fn(() =>
+    Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) })
+  ),
+  getCsrfToken: vi.fn(() => 'mock-csrf'),
+}));
+
+import { apiFetch } from '../services/api';
+import AddThingPage from '../pages/AddThingPage';
+import EditThingPage from '../pages/EditThingPage';
+import RequestThingPage from '../pages/RequestThingPage';
+import MyBookingsPage from '../pages/MyBookingsPage';
+import OwnerBookingsPage from '../pages/OwnerBookingsPage';
+import InboxNotifications from '../components/InboxNotifications';
+import AssetCalendar from '../components/AssetCalendar';
+import { formatBookingWhen } from '../utils/rental';
+import { bookingSpan, stretchMeets } from '../utils/assetStretch';
+import { settle } from './settle';
+import declarePalette from './declarePalette';
+
+/**
+ * A pool's shared things: their rules on the form, booking a stretch (by days, or by
+ * date-time across midnight), asking someone to give theirs up, and answering it.
+ */
+const respond = (data, ok = true, status = ok ? 200 : 400) => ({
+  ok,
+  status,
+  json: () => Promise.resolve(data),
+  clone() {
+    return respond(data, ok, status);
+  },
+});
+
+// "Now": Wednesday 6 January 2027, noon.
+const NOW = new Date(2027, 0, 6, 12, 0, 0);
+
+const VAN = {
+  code: 'VAN001',
+  type: 'ASSET_THING',
+  headline: 'Van',
+  description: '',
+  fee: null,
+  asset_unit: 'HOUR',
+  asset_min: 60,
+  asset_max: 1440,
+  asset_notice_hours: 0,
+  asset_horizon_days: 60,
+  collection_code: 'POOL01',
+  collection_kind: 'POOL',
+  collection_allowed_thing_types: ['ASSET_THING'],
+  available_today: true,
+  next_available: '2027-01-06',
+  units: 1,
+};
+const DRONE = {
+  ...VAN,
+  code: 'DRN001',
+  headline: 'Drone',
+  asset_unit: 'DAY',
+  asset_min: 1,
+  asset_max: 3,
+};
+
+const LILIS_NIGHT = {
+  start_date: '2027-01-08',
+  end_date: '2027-01-10',
+  start_time: '18:00:00',
+  end_time: '10:00:00',
+  status: 'ACCEPTED',
+  requester_name: 'Lili',
+  displaces: null,
+  pause: false,
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('userCode', 'LELE01');
+  declarePalette({
+    color_01: 'bus',
+    color_02: 'suomenlinna-light',
+    color_03: 'copper',
+    color_04: 'black',
+    color_05: 'white',
+    color_06: 'white',
+  });
+  vi.clearAllMocks();
+});
+afterEach(() => vi.restoreAllMocks());
+
+const sent = (method, pattern) => {
+  const call = apiFetch.mock.calls.find(
+    ([url, o]) => (o?.method || 'GET') === method && pattern.test(url)
+  );
+  return call && JSON.parse(call[1].body);
+};
+
+const typeDate = (container, id, value) => {
+  const input = container.querySelector(`#${id}`);
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
+
+const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+async function pickOption(comboName, optionName) {
+  const name = typeof comboName === 'string' ? new RegExp(`^${escaped(comboName)}`) : comboName;
+  fireEvent.click(screen.getByRole('combobox', { name }));
+  fireEvent.click(await screen.findByRole('option', { name: optionName }));
+}
+
+describe('the form of a shared thing', () => {
+  async function renderAdd() {
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (url === '/api/v1/things/' && opts.method === 'POST')
+        return Promise.resolve(respond({ code: 'NEW001' }));
+      if (/\/collections\/[^/]+\//.test(url))
+        return Promise.resolve(
+          respond({
+            kind: 'POOL',
+            headline: 'Pool',
+            mode: 'PROPRIETARY',
+            allowed_thing_types: ['ASSET_THING'],
+          })
+        );
+      return Promise.resolve(respond({}));
+    });
+    const view = render(
+      <MemoryRouter initialEntries={['/pool/POOL01/add']}>
+        <Routes>
+          <Route path="/pool/:code/add" element={<AddThingPage />} />
+          <Route path="*" element={<div data-testid="navigated" />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+    await screen.findByLabelText(/Title/);
+    return view;
+  }
+
+  test('by days, its lengths are in days and go as they are', async () => {
+    await renderAdd();
+
+    expect(screen.getByRole('radio', { name: en.thingForm.assetUnitDay })).toBeChecked();
+    expect(screen.getByRole('spinbutton', { name: en.thingForm.assetMinDays })).toHaveValue(1);
+    expect(screen.getByRole('spinbutton', { name: en.thingForm.assetMaxDays })).toHaveValue(3);
+    expect(screen.queryByRole('spinbutton', { name: en.thingForm.unitsLabel })).toBeNull();
+    fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'Drone' } });
+    fireEvent.click(screen.getByRole('button', { name: en.common.create }));
+
+    await waitFor(() => expect(sent('POST', /^\/api\/v1\/things\/$/)).toBeTruthy());
+    expect(sent('POST', /^\/api\/v1\/things\/$/)).toMatchObject({
+      asset_unit: 'DAY',
+      asset_min: 1,
+      asset_max: 3,
+      asset_notice_hours: 0,
+      asset_horizon_days: 60,
+    });
+  });
+
+  test('by hours, they are asked in hours, start from the hours defaults and go in minutes', async () => {
+    const { container } = await renderAdd();
+
+    fireEvent.click(screen.getByRole('radio', { name: en.thingForm.assetUnitHour }));
+    expect(screen.getByRole('spinbutton', { name: en.thingForm.assetMaxHours })).toHaveValue(24);
+    fireEvent.change(container.querySelector('#add-thing-asset-min'), { target: { value: '2' } });
+    fireEvent.change(container.querySelector('#add-thing-asset-notice'), {
+      target: { value: '3' },
+    });
+    fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'Van' } });
+    fireEvent.click(screen.getByRole('button', { name: en.common.create }));
+
+    await waitFor(() => expect(sent('POST', /^\/api\/v1\/things\/$/)).toBeTruthy());
+    expect(sent('POST', /^\/api\/v1\/things\/$/)).toMatchObject({
+      asset_unit: 'HOUR',
+      asset_min: 120,
+      asset_max: 1440,
+      asset_notice_hours: 3,
+    });
+  });
+
+  test('the edit form shows a thing by hours in hours', async () => {
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (opts.method === 'PATCH') return Promise.resolve(respond({}));
+      if (/\/things\/[^/]+\//.test(url))
+        return Promise.resolve(respond({ ...VAN, asset_min: 120, asset_max: 480 }));
+      return Promise.resolve(respond({}));
+    });
+    render(
+      <MemoryRouter initialEntries={['/things/VAN001/edit']}>
+        <Routes>
+          <Route path="/things/:thingCode/edit" element={<EditThingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+    await screen.findByDisplayValue('Van');
+
+    expect(screen.getByRole('radio', { name: en.thingForm.assetUnitHour })).toBeChecked();
+    expect(screen.getByRole('spinbutton', { name: en.thingForm.assetMinHours })).toHaveValue(2);
+    expect(screen.getByRole('spinbutton', { name: en.thingForm.assetMaxHours })).toHaveValue(8);
+  });
+});
+
+describe('booking a shared thing', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  function renderRequest(thing, { calendar = [], response = { status: 'ACCEPTED' } } = {}) {
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/request\/$/.test(url) && opts.method === 'POST')
+        return Promise.resolve(respond({ booking_code: 'BKG001', ...response }, true, 201));
+      if (/\/calendar\//.test(url)) return Promise.resolve(respond(calendar));
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(respond(thing));
+      return Promise.resolve(respond({}));
+    });
+    return render(
+      <MemoryRouter initialEntries={[`/pool/POOL01/things/${thing.code}/request`]}>
+        <Routes>
+          <Route path="/pool/:code/things/:thingCode/request" element={<RequestThingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  }
+
+  async function chooseNight(container) {
+    typeDate(container, 'asset-start-date', '08/01/2027');
+    await pickOption(en.request.assetStartTimeLabel, '18:00');
+    typeDate(container, 'asset-end-date', '09/01/2027');
+    await pickOption(en.request.assetEndTimeLabel, '10:00');
+  }
+
+  test('by days: the first day and how many make the stretch sent', async () => {
+    const { container } = renderRequest(DRONE);
+    await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });
+
+    typeDate(container, 'asset-start-date', '10/01/2027');
+    fireEvent.change(container.querySelector('#asset-days'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+
+    await screen.findByText(en.request.successLabel);
+    expect(sent('POST', /\/request\/$/)).toEqual({
+      start: '2027-01-10',
+      end: '2027-01-12',
+      note: '',
+      collection_code: 'POOL01',
+    });
+  });
+
+  test('by hours: from a Friday evening to the Saturday morning, and how long it lasts', async () => {
+    const { container } = renderRequest(VAN);
+    await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+
+    await chooseNight(container);
+
+    expect(screen.getByText('16 h')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+    await screen.findByText(en.request.successLabel);
+    expect(sent('POST', /\/request\/$/)).toMatchObject({
+      start: '2027-01-08T18:00',
+      end: '2027-01-09T10:00',
+    });
+  });
+
+  test('a stretch over one booking says whose, and asks them to give it up', async () => {
+    const { container } = renderRequest(VAN, {
+      calendar: [LILIS_NIGHT],
+      response: { status: 'PENDING' },
+    });
+    await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+    await waitFor(() =>
+      expect(apiFetch.mock.calls.some(([url]) => /VAN001\/calendar\//.test(url))).toBe(true)
+    );
+
+    typeDate(container, 'asset-start-date', '09/01/2027');
+    await pickOption(en.request.assetStartTimeLabel, '08:00');
+    typeDate(container, 'asset-end-date', '09/01/2027');
+    await pickOption(en.request.assetEndTimeLabel, '12:00');
+
+    expect(
+      screen.getByText(
+        /This stretch overlaps Lili's booking \(08\/01\/2027 18:00 → 09\/01\/2027 10:00\)/
+      )
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: en.request.assetAskCede }));
+    expect(await screen.findByText(/We've asked Lili to give it to you/)).toBeInTheDocument();
+  });
+
+  test('a stretch that only touches it is free', async () => {
+    const { container } = renderRequest(VAN, { calendar: [LILIS_NIGHT] });
+    await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+
+    typeDate(container, 'asset-start-date', '09/01/2027');
+    await pickOption(en.request.assetStartTimeLabel, '10:00');
+    typeDate(container, 'asset-end-date', '09/01/2027');
+    await pickOption(en.request.assetEndTimeLabel, '12:00');
+
+    expect(screen.queryByText(en.request.assetOverlapLabel)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: en.thingCard.action.ASSET_THING })
+    ).toBeInTheDocument();
+  });
+
+  test('over two bookings it says so and asks nobody', async () => {
+    const { container } = renderRequest(VAN, {
+      calendar: [
+        LILIS_NIGHT,
+        {
+          ...LILIS_NIGHT,
+          start_date: '2027-01-09',
+          end_date: '2027-01-10',
+          start_time: '11:00:00',
+          end_time: '13:00:00',
+          requester_name: 'Lolo',
+        },
+      ],
+    });
+    await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+
+    typeDate(container, 'asset-start-date', '09/01/2027');
+    await pickOption(en.request.assetStartTimeLabel, '08:00');
+    typeDate(container, 'asset-end-date', '09/01/2027');
+    await pickOption(en.request.assetEndTimeLabel, '12:00');
+
+    expect(screen.getByText(en.requestErrors.asset_overlaps_many)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en.request.assetAskCede })).toBeNull();
+  });
+});
+
+describe('answering a request to give up a booking', () => {
+  test('from the inbox: giving it up posts the answer and the notice goes', async () => {
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/cede\/$/.test(url) && opts.method === 'POST')
+        return Promise.resolve(respond({ status: 'ok', outcome: 'ceded' }));
+      return Promise.resolve(
+        respond([
+          {
+            code: 'NTC001',
+            created: '2027-01-06T10:00:00Z',
+            type: 'CEDE_REQUESTED',
+            payload: {
+              thing_headline: 'Van',
+              requester_name: 'Lele',
+              booking_code: 'ASK001',
+              thing_code: 'VAN001',
+              start_date: '2027-01-09',
+              end_date: '2027-01-10',
+              start_time: '08:00',
+              end_time: '12:00',
+            },
+          },
+        ])
+      );
+    });
+    render(
+      <MemoryRouter>
+        <InboxNotifications />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    expect(
+      await screen.findByText(/Lele asks you to give them your booking of Van/)
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: en.cede.give }));
+
+    await waitFor(() => expect(screen.queryByText(/Lele asks you/)).toBeNull());
+    expect(
+      apiFetch.mock.calls.some(
+        ([url, o]) => url === '/api/v1/bookings/ASK001/cede/' && o?.method === 'POST'
+      )
+    ).toBe(true);
+  });
+
+  test('the asker hears the holder kept it', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond([
+          {
+            code: 'NTC002',
+            created: '2027-01-06T10:00:00Z',
+            type: 'CEDE_ANSWERED',
+            payload: {
+              thing_headline: 'Van',
+              holder_name: 'Lili',
+              outcome: 'kept',
+              thing_code: 'VAN001',
+            },
+          },
+        ])
+      )
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    expect(await screen.findByText(en.home.cedeAnswered.keptLabel)).toBeInTheDocument();
+    expect(screen.getByText(/Lili is keeping their booking of Van/)).toBeInTheDocument();
+  });
+
+  const row = (over) => ({
+    code: 'HELD01',
+    status: 'ACCEPTED',
+    thing_code: 'VAN001',
+    thing_headline: 'Van',
+    thing_type: 'ASSET_THING',
+    collection_code: 'POOL01',
+    collection_kind: 'POOL',
+    owner_name: 'Lala',
+    start_date: '2027-03-08',
+    end_date: '2027-03-10',
+    start_time: '18:00:00',
+    end_time: '10:00:00',
+    created: '2027-01-01T10:00:00Z',
+    cede_request: null,
+    displaces: null,
+    ...over,
+  });
+
+  test('from my bookings: the holder sees who asks and keeps it', async () => {
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/keep\/$/.test(url) && opts.method === 'POST')
+        return Promise.resolve(respond({ status: 'ok', outcome: 'kept' }));
+      return Promise.resolve(
+        respond({
+          results: [
+            row({
+              cede_request: {
+                code: 'ASK001',
+                requester_name: 'Lele',
+                start_date: '2027-03-09',
+                end_date: '2027-03-10',
+                start_time: '08:00:00',
+                end_time: '12:00:00',
+                note: 'Moving house',
+              },
+            }),
+          ],
+          next: null,
+        })
+      );
+    });
+    render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>
+    );
+
+    expect(
+      (
+        await screen.findAllByText(
+          /Lele asks you to give them this booking for 09\/03\/2027, 08:00–12:00/
+        )
+      ).length
+    ).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole('button', { name: en.cede.keep })[0]);
+
+    expect(await screen.findByText(en.myBookings.kept)).toBeInTheDocument();
+    expect(
+      apiFetch.mock.calls.some(
+        ([url, o]) => url === '/api/v1/bookings/ASK001/keep/' && o?.method === 'POST'
+      )
+    ).toBe(true);
+  });
+
+  test('and the asker, whose booking they asked for', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond({
+          results: [
+            row({
+              code: 'ASK001',
+              status: 'PENDING',
+              displaces: { code: 'HELD01', holder_name: 'Lili' },
+            }),
+          ],
+          next: null,
+        })
+      )
+    );
+    render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>
+    );
+
+    expect(
+      (await screen.findAllByText("You've asked Lili to give you their booking.")).length
+    ).toBeGreaterThan(0);
+  });
+
+  test('the team is offered neither to accept nor to decline it', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond({
+          results: [
+            row({
+              code: 'ASK001',
+              status: 'PENDING',
+              requester_name: 'Lele',
+              requester_code: 'LELE01',
+              can_decide: true,
+            }),
+          ],
+          next: null,
+        })
+      )
+    );
+    render(
+      <MemoryRouter>
+        <OwnerBookingsPage />
+      </MemoryRouter>
+    );
+    await screen.findAllByText('Van');
+
+    expect(screen.queryByRole('button', { name: en.ownerBookings.acceptTooltip })).toBeNull();
+    expect(screen.queryByRole('button', { name: en.ownerBookings.rejectTooltip })).toBeNull();
+  });
+});
+
+describe('the members’ calendar of a shared thing', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test('names who holds each coming stretch, marks a request and the pause, and drops what is past', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond([
+          {
+            ...LILIS_NIGHT,
+            start_date: '2027-01-01',
+            end_date: '2027-01-02',
+            start_time: null,
+            end_time: null,
+            requester_name: 'Lolo',
+          },
+          LILIS_NIGHT,
+          {
+            ...LILIS_NIGHT,
+            start_date: '2027-01-09',
+            end_date: '2027-01-10',
+            start_time: '08:00:00',
+            end_time: '12:00:00',
+            status: 'PENDING',
+            requester_name: 'Lele',
+            displaces: 'HELD01',
+          },
+          {
+            start_date: '2027-01-20',
+            end_date: '2027-01-21',
+            start_time: null,
+            end_time: null,
+            status: 'ACCEPTED',
+            requester_name: null,
+            displaces: null,
+            pause: true,
+          },
+        ])
+      )
+    );
+    render(<AssetCalendar thing={VAN} />);
+
+    const list = await screen.findByRole('list');
+    const items = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(items).toEqual([
+      'Lili · 08/01/2027 18:00 → 09/01/2027 10:00',
+      'Lele asks for 09/01/2027 08:00 → 09/01/2027 12:00, waiting for an answer',
+      'Paused · 20/01/2027',
+    ]);
+  });
+});
+
+describe('a stretch, as the server reads it', () => {
+  test('one with hours ends on the day before its end_date', () => {
+    expect(bookingSpan(LILIS_NIGHT)).toEqual([
+      new Date(2027, 0, 8, 18, 0),
+      new Date(2027, 0, 9, 10, 0),
+    ]);
+  });
+
+  test('what a stretch meets: held bookings, not waiting requests, and the pause apart', () => {
+    const asked = [new Date(2027, 0, 9, 8), new Date(2027, 0, 9, 12)];
+    const meets = stretchMeets(asked, [
+      LILIS_NIGHT,
+      { ...LILIS_NIGHT, status: 'PENDING', displaces: 'X' },
+      { start_date: '2027-01-09', end_date: '2027-01-10', status: 'ACCEPTED', pause: true },
+    ]);
+
+    expect(meets.held).toEqual([LILIS_NIGHT]);
+    expect(meets.paused).toBe(true);
+  });
+
+  test('a list row across midnight names both days', () => {
+    expect(formatBookingWhen({ ...LILIS_NIGHT, thing_type: 'ASSET_THING' })).toBe(
+      '08/01/2027 18:00 — 09/01/2027 10:00'
+    );
+  });
+
+  test('a shed’s slot still reads on its own day', () => {
+    expect(
+      formatBookingWhen({
+        thing_type: 'RESERVE_THING',
+        start_date: '2027-01-08',
+        end_date: '2027-01-09',
+        start_time: '10:00:00',
+        end_time: '13:00:00',
+      })
+    ).toBe('08/01/2027, 10:00–13:00');
+  });
+});

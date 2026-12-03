@@ -256,9 +256,14 @@ class BookingPeriodMemberCalendarSerializer(serializers.Serializer):
     # A pending request to give up a booking shows as such: the code of the booking it
     # asks for (``None`` for a booking that holds, and for the pause).
     displaces = serializers.SerializerMethodField()
+    # The thing's pause, served as one more stretch: no booking of anybody's.
+    pause = serializers.SerializerMethodField()
 
     def get_displaces(self, obj):
         return getattr(obj, "displaces_id", None)
+
+    def get_pause(self, obj):
+        return not isinstance(obj, BookingPeriod)
 
     def get_requester_name(self, obj):
         requester = getattr(obj, "requester_code", None)

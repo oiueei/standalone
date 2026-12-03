@@ -47,7 +47,12 @@ const SUCCESS_TYPES = new Set([
 // or sale (no dates in the payload) shows only the registration line.
 // BOOKING_DECIDED does not exist until 2026-09-29's team-notice work; it rides
 // along here so the rule is one list.
-const RESERVATION_TYPES = new Set(['RESERVATION_MADE', 'RESERVATION_CANCELLED']);
+const RESERVATION_TYPES = new Set([
+  'RESERVATION_MADE',
+  'RESERVATION_CANCELLED',
+  'CEDE_REQUESTED',
+  'CEDE_ANSWERED',
+]);
 const BOOKING_NOTICE_TYPES = new Set([
   ...RESERVATION_TYPES,
   'BOOKING_REQUESTED',
@@ -96,7 +101,7 @@ const notificationType = (type) => {
  */
 export default function InboxNotifications({ collection, reloadKey = 0, onNetworkError }) {
   const { t, i18n } = useTranslation();
-  const { btnStyle } = useTheeeme();
+  const { btnStyle, btnSecondaryStyle } = useTheeeme();
   // Owner content in a payload (headlines) may carry one text per language.
   const L = useLocalized();
   const [notifications, setNotifications] = useState([]);
@@ -193,6 +198,25 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
     }
   };
 
+  // The holder of a shared booking answers a request to give it up from here, as from
+  // the email: give it up, or keep it. The notice goes once answered.
+  const [answering, setAnswering] = useState(null);
+  const answerCede = async (n, answer) => {
+    setAnswering(n.code);
+    try {
+      const res = await apiFetch(`/api/v1/bookings/${n.payload.booking_code}/${answer}/`, {
+        method: 'POST',
+      });
+      if (res.ok || res.status === 400) {
+        setNotifications((prev) => prev.filter((other) => other.code !== n.code));
+      }
+    } catch {
+      // Left as it was: the notice and its two buttons are still there to try again.
+    } finally {
+      setAnswering(null);
+    }
+  };
+
   const dismiss = async (code) => {
     setNotifications((prev) => prev.filter((n) => n.code !== code));
     try {
@@ -237,6 +261,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
     removed_by_name: named(payload.removed_by_name),
     proposer_name: named(payload.proposer_name),
     other_name: named(payload.other_name),
+    holder_name: named(payload.holder_name),
     decider_name: named(payload.decider_name),
   });
 
@@ -288,6 +313,10 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
         return t('home.reservationCancelledLabel');
       case 'ORDER_CANCELLED':
         return t('home.orderCancelledLabel');
+      case 'CEDE_REQUESTED':
+        return t('home.cedeRequestedLabel');
+      case 'CEDE_ANSWERED':
+        return t(`home.cedeAnswered.${p.outcome}Label`);
       case 'PROMOTED_CO_OWNER':
         return t('home.promotedLabel');
       case 'DEMOTED_CO_OWNER':
@@ -438,6 +467,16 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
           );
         return t('home.reservationCancelledBody', {
           other_name: p.other_name,
+          thing_headline: p.thing_headline,
+        });
+      case 'CEDE_REQUESTED':
+        return t('home.cedeRequestedBody', {
+          requester_name: p.requester_name,
+          thing_headline: p.thing_headline,
+        });
+      case 'CEDE_ANSWERED':
+        return t(`home.cedeAnswered.${p.outcome}Body`, {
+          holder_name: p.holder_name,
           thing_headline: p.thing_headline,
         });
       case 'ORDER_CANCELLED':
@@ -625,6 +664,25 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                   {' '}
                   <Link to={curatorGuidePath}>{t('curatorGuide.link')}</Link>
                 </>
+              )}
+              {n.type === 'CEDE_REQUESTED' && (
+                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
+                  <Button
+                    style={btnStyle}
+                    disabled={answering === n.code}
+                    onClick={() => answerCede(n, 'cede')}
+                  >
+                    {t('cede.give')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    style={btnSecondaryStyle}
+                    disabled={answering === n.code}
+                    onClick={() => answerCede(n, 'keep')}
+                  >
+                    {t('cede.keep')}
+                  </Button>
+                </div>
               )}
               {registeredAt && (
                 <p style={META_LINE_STYLE}>

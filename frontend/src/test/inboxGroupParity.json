@@ -365,6 +365,41 @@
       },
       "grouped": false,
       "informative": true
+    },
+    {
+      "what": "a request to give up a shared booking, to its holder",
+      "type": "CEDE_REQUESTED",
+      "payload": {
+        "thing_headline": "Van",
+        "requester_name": "Lele",
+        "booking_code": "BKG090",
+        "displaces_code": "BKG089",
+        "thing_code": "THG090",
+        "collection_code": "COL009",
+        "start_date": "2027-01-09",
+        "end_date": "2027-01-10",
+        "start_time": "08:00",
+        "end_time": "12:00"
+      },
+      "grouped": false,
+      "informative": false
+    },
+    {
+      "what": "how a request to give up a shared booking ended, to whoever asked",
+      "type": "CEDE_ANSWERED",
+      "payload": {
+        "thing_headline": "Van",
+        "holder_name": "Lili",
+        "outcome": "kept",
+        "booking_code": "BKG090",
+        "thing_code": "THG090",
+        "start_date": "2027-01-09",
+        "end_date": "2027-01-10",
+        "start_time": "08:00",
+        "end_time": "12:00"
+      },
+      "grouped": false,
+      "informative": true
     }
   ]
 }

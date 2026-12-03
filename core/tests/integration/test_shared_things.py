@@ -519,3 +519,17 @@ def test_no_return_reminder_for_an_order_or_a_shared_thing(pool, user2):
     call_command("send_reminders", verbosity=0)
 
     assert mail.outbox == []
+
+
+def test_the_members_calendar_marks_the_pause_as_no_ones_booking(pool):
+    pool["van"].paused_from = date(2027, 1, 20)
+    pool["van"].paused_until = date(2027, 1, 20)
+    pool["van"].save()
+    _held(pool["van"], pool["lili"], datetime(2027, 1, 8, 18), datetime(2027, 1, 9, 10))
+
+    rows = _client(pool["member"]).get(f"/api/v1/things/{pool['van'].code}/calendar/").data
+
+    assert [(row["requester_name"], row["pause"]) for row in rows] == [
+        ("Lili", False),
+        (None, True),
+    ]

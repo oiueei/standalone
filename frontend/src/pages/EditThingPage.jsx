@@ -6,9 +6,13 @@ import {
   DATE_TYPES,
   DETAIL_TYPES,
   KIND_THING_TYPES,
+  DEFAULT_ASSET,
   ORDER_MAX_BOUNDS,
+  assetBody,
+  assetFromServer,
   ORDER_NOTICE_BOUNDS,
   PAUSABLE_TYPES,
+  SELF_BOOKED_TYPES,
   clampUnits,
   deriveThingType,
   kindHasUnits,
@@ -64,6 +68,9 @@ export default function EditThingPage() {
   const [units, setUnits] = useState(1);
   const [orderNoticeDays, setOrderNoticeDays] = useState(ORDER_NOTICE_BOUNDS.fallback);
   const [orderMaxQuantity, setOrderMaxQuantity] = useState(ORDER_MAX_BOUNDS.fallback);
+  // A pool's shared thing: its rules, lengths in the unit the form shows.
+  const [asset, setAssetState] = useState(DEFAULT_ASSET);
+  const setAsset = (changes) => setAssetState((current) => ({ ...current, ...changes }));
   const [scheduleUnit, setScheduleUnit] = useState(null);
   const [ownOpeningHours, setOwnOpeningHours] = useState({});
   const [ownOpenWeekdays, setOwnOpenWeekdays] = useState([]);
@@ -121,6 +128,7 @@ export default function EditThingPage() {
           setUnits(data.units || 1);
           setOrderNoticeDays(data.order_notice_days ?? ORDER_NOTICE_BOUNDS.fallback);
           setOrderMaxQuantity(data.order_max_quantity ?? ORDER_MAX_BOUNDS.fallback);
+          if (data.type === 'ASSET_THING') setAssetState(assetFromServer(data));
           // Its shed lets each thing keep its own schedule: the box shows what it has.
           setScheduleUnit(
             data.type === 'RESERVE_THING' && data.collection_things_own_schedule
@@ -248,6 +256,7 @@ export default function EditThingPage() {
       body.order_notice_days = orderNoticeDays;
       body.order_max_quantity = orderMaxQuantity;
     }
+    if (kind === 'POOL') Object.assign(body, assetBody(asset));
     Object.assign(body, ownScheduleBody(scheduleUnit, ownOpeningHours, ownOpenWeekdays));
     // Only a thing with a calendar can be paused. Off sends both days empty: that is
     // what takes a pause off.
@@ -314,6 +323,8 @@ export default function EditThingPage() {
           setOrderNoticeDays={setOrderNoticeDays}
           orderMaxQuantity={orderMaxQuantity}
           setOrderMaxQuantity={setOrderMaxQuantity}
+          asset={asset}
+          setAsset={setAsset}
           headline={headline}
           setHeadline={setHeadline}
           description={description}
@@ -358,7 +369,7 @@ export default function EditThingPage() {
             setUntil={setPauseUntil}
             errors={pauseErrors}
             bookings={bookings}
-            isReservation={savedType === 'RESERVE_THING'}
+            isReservation={SELF_BOOKED_TYPES.includes(savedType)}
           />
         )}
       </div>

@@ -8,8 +8,12 @@ import {
   CONDITION_VALUES,
   ORDER_MAX_BOUNDS,
   ORDER_NOTICE_BOUNDS,
+  ASSET_LENGTHS,
+  ASSET_NOTICE_BOUNDS,
+  ASSET_HORIZON_BOUNDS,
   kindHasUnits,
 } from '../constants/things';
+import RadioOptionGroup from './RadioOptionGroup';
 import BoundedNumberInput from './BoundedNumberInput';
 import ImageUpload from './ImageUpload';
 import GalleryUpload from './GalleryUpload';
@@ -51,6 +55,9 @@ import hdsLang from '../utils/hdsLang';
  * days. Left blank, it follows the shed's.
  * A studio's thing asks how many days ahead it is ordered and how many fit in one order
  * (`orderNoticeDays`, `orderMaxQuantity`); its price is optional and changes nothing.
+ * A pool's shared thing asks how it is booked (`asset`: `{ unit, min, max, notice,
+ * horizon }`, lengths in the unit shown — days, or whole hours — and `setAsset` taking a
+ * partial update); a change of unit puts the lengths back to that unit's defaults.
  * `idPrefix` is `add-thing` or `edit-thing`.
  */
 export default function ThingForm({
@@ -69,6 +76,8 @@ export default function ThingForm({
   setOrderNoticeDays = () => {},
   orderMaxQuantity = ORDER_MAX_BOUNDS.fallback,
   setOrderMaxQuantity = () => {},
+  asset = null,
+  setAsset = () => {},
   headline,
   setHeadline,
   description,
@@ -116,6 +125,15 @@ export default function ThingForm({
   const showDeposit = kind === 'LIBRARY';
   // A studio's thing is ordered a number of days ahead, and a number of them at a time.
   const showOrderRules = kind === 'STUDIO';
+  // A pool's shared thing: how it is booked, for how long, how far ahead.
+  const showAssetRules = kind === 'POOL' && !!asset;
+  const assetBounds = asset ? ASSET_LENGTHS[asset.unit] : ASSET_LENGTHS.DAY;
+  const byHour = asset?.unit === 'HOUR';
+  const chooseAssetUnit = (unit) => {
+    if (unit === asset.unit) return;
+    const [min, max] = ASSET_LENGTHS[unit].defaults;
+    setAsset({ unit, min, max });
+  };
   const isDetailType = DETAIL_TYPES.includes(type);
   const showSpacer = (showFee || showDeposit) && isDetailType;
   const showDetailFields = isDetailType;
@@ -230,6 +248,61 @@ export default function ThingForm({
             {...ORDER_MAX_BOUNDS}
             invalid={!!errors.order_max_quantity}
             errorText={errors.order_max_quantity}
+          />
+        </>
+      )}
+      {showAssetRules && (
+        <>
+          <RadioOptionGroup
+            idPrefix={`${idPrefix}-asset-unit`}
+            name={`${idPrefix}-asset-unit`}
+            label={t('thingForm.assetUnitLabel')}
+            options={[
+              { value: 'DAY', label: t('thingForm.assetUnitDay') },
+              { value: 'HOUR', label: t('thingForm.assetUnitHour') },
+            ]}
+            value={asset.unit}
+            onChange={chooseAssetUnit}
+          />
+          <BoundedNumberInput
+            key={`min-${asset.unit}`}
+            id={`${idPrefix}-asset-min`}
+            label={t(byHour ? 'thingForm.assetMinHours' : 'thingForm.assetMinDays')}
+            value={asset.min}
+            onChange={(min) => setAsset({ min })}
+            min={assetBounds.min}
+            max={assetBounds.max}
+            fallback={assetBounds.defaults[0]}
+            invalid={!!errors.asset_min}
+            errorText={errors.asset_min}
+          />
+          <BoundedNumberInput
+            key={`max-${asset.unit}`}
+            id={`${idPrefix}-asset-max`}
+            label={t(byHour ? 'thingForm.assetMaxHours' : 'thingForm.assetMaxDays')}
+            value={asset.max}
+            onChange={(max) => setAsset({ max })}
+            min={assetBounds.min}
+            max={assetBounds.max}
+            fallback={assetBounds.defaults[1]}
+            invalid={!!errors.asset_max}
+            errorText={errors.asset_max}
+          />
+          <BoundedNumberInput
+            id={`${idPrefix}-asset-notice`}
+            label={t('thingForm.assetNoticeLabel')}
+            helperText={t('thingForm.assetNoticeHelp')}
+            value={asset.notice}
+            onChange={(notice) => setAsset({ notice })}
+            {...ASSET_NOTICE_BOUNDS}
+          />
+          <BoundedNumberInput
+            id={`${idPrefix}-asset-horizon`}
+            label={t('thingForm.assetHorizonLabel')}
+            helperText={t('thingForm.assetHorizonHelp')}
+            value={asset.horizon}
+            onChange={(horizon) => setAsset({ horizon })}
+            {...ASSET_HORIZON_BOUNDS}
           />
         </>
       )}

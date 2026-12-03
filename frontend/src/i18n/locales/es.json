@@ -92,6 +92,7 @@
       "RENT_THING": "alquilar",
       "RESERVE_THING": "reservar",
       "ORDER_THING": "encargar",
+      "ASSET_THING": "reservar",
       "addOwn": "añadir tus propias cosas"
     },
     "emailLabel": "Correo electrónico",
@@ -233,6 +234,12 @@
     "invitationDeclined": "Invitación rechazada. Se ha avisado al propietario del grupo.",
     "holdConfirmed": "¡La solicitud ha sido confirmada!",
     "holdRejected": "La solicitud ha sido rechazada.",
+    "cededTitle": "Reserva cedida",
+    "ceded": "Tu reserva se ha cancelado y el hueco es suyo. Ya se lo hemos dicho.",
+    "keptTitle": "Te la quedas",
+    "kept": "Tu reserva sigue como estaba. Ya se lo hemos dicho.",
+    "cedeLapsedTitle": "No hay nada que ceder",
+    "cedeLapsed": "Tu reserva ya había empezado o ya no estaba, así que la petición ha caducado.",
     "invalidOrExpired": "Enlace inválido o caducado.",
     "noLongerManages": "Ya no gestionas esta cosa, así que este enlace ya no sirve para decidir la solicitud.",
     "expiredHelp": "Si tu enlace ha caducado, pide a quien te invitó que te envíe uno nuevo, o solicita un nuevo enlace mágico.",
@@ -340,6 +347,16 @@
     "orderCancelledLabel": "Encargo cancelado",
     "orderCancelledBody": "{{other_name}} ha cancelado un encargo de {{thing_headline}}.",
     "orderCancelledYoursBody": "{{other_name}} ha cancelado tu encargo de {{thing_headline}}.",
+    "cedeRequestedLabel": "Te piden tu reserva",
+    "cedeRequestedBody": "{{requester_name}} te pide que le cedas tu reserva de {{thing_headline}}. Decides tú: si no contestas, sigue siendo tuya.",
+    "cedeAnswered": {
+      "cededLabel": "Es tuya",
+      "cededBody": "{{holder_name}} te ha cedido su reserva de {{thing_headline}}.",
+      "keptLabel": "Se la queda",
+      "keptBody": "{{holder_name}} se queda su reserva de {{thing_headline}}. Mira otro hueco libre.",
+      "expiredLabel": "Tu petición ha caducado",
+      "expiredBody": "La reserva de {{holder_name}} de {{thing_headline}} sigue siendo suya: no hubo respuesta a tiempo, o ya ha empezado."
+    },
     "reservationRegisteredAt": "Fecha y hora de registro: {{when}}",
     "reservationScheduledFor": "Fecha y horario de reserva: {{when}}",
     "requestedDates": "Fechas solicitadas: {{when}}",
@@ -472,7 +489,8 @@
       "RENT_THING": "Alquilar",
       "LEND_THING": "Tomar prestado",
       "RESERVE_THING": "Reservar",
-      "ORDER_THING": "Encargar"
+      "ORDER_THING": "Encargar",
+      "ASSET_THING": "Reservar"
     }
   },
   "thingTags": {
@@ -495,6 +513,19 @@
     "orderDayRequired": "Elige el día para el que la quieres.",
     "orderDayRange": "Elige un día entre el primero para el que se puede encargar y dentro de un año.",
     "orderNoteLabel": "¿Algo que añadir? (opcional)",
+    "assetFirstDayLabel": "Primer día",
+    "assetDaysLabel": "¿Cuántos días?",
+    "assetStartLabel": "Desde (día)",
+    "assetStartTimeLabel": "Desde (hora)",
+    "assetEndLabel": "Hasta (día)",
+    "assetEndTimeLabel": "Hasta (hora)",
+    "assetDuration": "{{hours}} h",
+    "assetDayRange": "Elige un día entre hoy y lo más lejos que se puede reservar esta cosa.",
+    "assetTimeRequired": "Elige una hora.",
+    "assetOverlapLabel": "Ese hueco está ocupado",
+    "assetOverlapsOne": "Este hueco pisa la reserva de {{name}} ({{when}}). Puedes pedirle que te la ceda: decide {{name}}, y si no contesta, sigue siendo suya.",
+    "assetAskCede": "Pedir que me la ceda",
+    "assetCedeSent": "Hemos pedido a {{name}} que te la ceda. Si no contesta, sigue siendo suya; te avisaremos en cualquier caso.",
     "priceTotal": "Precio: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Fianza: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Inicio",
@@ -671,7 +702,11 @@
     "cancelOrderConfirmBody": "Avisaremos a quien lleva el obrador. No se puede deshacer.",
     "reservationCancelled": "Reserva cancelada.",
     "orderCancelled": "Encargo cancelado.",
-    "yourNote": "Tu nota: {{note}}"
+    "yourNote": "Tu nota: {{note}}",
+    "cedeAsked": "{{name}} te pide que le cedas esta reserva para {{when}}.",
+    "cedeAsking": "Has pedido a {{name}} que te ceda su reserva.",
+    "ceded": "Reserva cedida.",
+    "kept": "Te quedas tu reserva."
   },
   "ownerBookings": {
     "pageTitle": "Solicitudes para mí",
@@ -711,6 +746,17 @@
   },
   "order": {
     "cancelConfirmTitle": "¿Cancelar este encargo?"
+  },
+  "cede": {
+    "give": "Ceder mi reserva",
+    "keep": "Quedármela"
+  },
+  "assetCalendar": {
+    "title": "Próximas reservas",
+    "empty": "Todavía no hay nada reservado.",
+    "held": "{{name}} · {{when}}",
+    "asking": "{{name}} pide {{when}}, a la espera de respuesta",
+    "pause": "En pausa · {{when}}"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunas personas ya recibieron una invitación y no se les puede enviar otra por correo. Mándales tú el enlace de invitación.",
@@ -834,7 +880,8 @@
     "RENT_THING": "Alquiler",
     "LEND_THING": "Préstamo",
     "RESERVE_THING": "Reserva",
-    "ORDER_THING": "Encargo"
+    "ORDER_THING": "Encargo",
+    "ASSET_THING": "Reserva compartida"
   },
   "availability": {
     "IMMEDIATE": "Inmediata",
@@ -1454,7 +1501,18 @@
     "orderNoticeLabel": "Antelación mínima (días)",
     "orderNoticeHelp": "Con cuántos días de antelación hay que encargarla. Con 0 se puede encargar para el mismo día.",
     "orderMaxLabel": "Máximo por encargo",
-    "orderMaxHelp": "Cuántas se pueden pedir en un encargo."
+    "orderMaxHelp": "Cuántas se pueden pedir en un encargo.",
+    "assetUnitLabel": "Cómo se reserva",
+    "assetUnitDay": "Por días",
+    "assetUnitHour": "Por horas",
+    "assetMinDays": "Reserva más corta (días)",
+    "assetMaxDays": "Reserva más larga (días)",
+    "assetMinHours": "Reserva más corta (horas)",
+    "assetMaxHours": "Reserva más larga (horas)",
+    "assetNoticeLabel": "Margen mínimo (horas)",
+    "assetNoticeHelp": "Una reserva tiene que empezar al menos dentro de estas horas. Con 0 puede empezar ya.",
+    "assetHorizonLabel": "Como mucho, días vista",
+    "assetHorizonHelp": "Una reserva puede empezar como mucho dentro de estos días."
   },
   "collectionSettings": {
     "general": "General",

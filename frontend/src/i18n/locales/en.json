@@ -98,6 +98,7 @@
       "RENT_THING": "rent",
       "RESERVE_THING": "reserve",
       "ORDER_THING": "order",
+      "ASSET_THING": "book",
       "addOwn": "add your own things"
     },
     "emailLabel": "Email",
@@ -239,6 +240,12 @@
     "invitationDeclined": "Invitation declined. The owner of the group has been told.",
     "holdConfirmed": "The request has been confirmed!",
     "holdRejected": "The request has been declined.",
+    "cededTitle": "Booking given up",
+    "ceded": "Your booking is cancelled and the stretch is theirs. We've told them.",
+    "keptTitle": "You're keeping it",
+    "kept": "Your booking stays as it was. We've told them.",
+    "cedeLapsedTitle": "Nothing to give up",
+    "cedeLapsed": "Your booking had already started or was no longer there, so the request has lapsed.",
     "invalidOrExpired": "Invalid or expired link.",
     "noLongerManages": "You no longer run this thing, so this link can no longer decide the request.",
     "expiredHelp": "If your link has expired, ask the person who invited you to send a new one, or request a new magic link.",
@@ -346,6 +353,16 @@
     "orderCancelledLabel": "Order cancelled",
     "orderCancelledBody": "{{other_name}} cancelled an order of {{thing_headline}}.",
     "orderCancelledYoursBody": "{{other_name}} cancelled your order of {{thing_headline}}.",
+    "cedeRequestedLabel": "Someone asks for your booking",
+    "cedeRequestedBody": "{{requester_name}} asks you to give them your booking of {{thing_headline}}. It's up to you: if you don't answer, it stays yours.",
+    "cedeAnswered": {
+      "cededLabel": "It's yours",
+      "cededBody": "{{holder_name}} has given you their booking of {{thing_headline}}.",
+      "keptLabel": "They're keeping it",
+      "keptBody": "{{holder_name}} is keeping their booking of {{thing_headline}}. Have a look for another free stretch.",
+      "expiredLabel": "Your request has lapsed",
+      "expiredBody": "{{holder_name}}'s booking of {{thing_headline}} stays theirs: there was no answer in time, or it has started."
+    },
     "reservationRegisteredAt": "Registered: {{when}}",
     "reservationScheduledFor": "Reserved for: {{when}}",
     "requestedDates": "Requested dates: {{when}}",
@@ -478,7 +495,8 @@
       "RENT_THING": "Rent",
       "LEND_THING": "Borrow",
       "RESERVE_THING": "Reserve",
-      "ORDER_THING": "Order"
+      "ORDER_THING": "Order",
+      "ASSET_THING": "Book"
     }
   },
   "thingTags": {
@@ -501,6 +519,19 @@
     "orderDayRequired": "Choose the day you want it for.",
     "orderDayRange": "Choose a day between the first one it can be ordered for and a year from now.",
     "orderNoteLabel": "Anything to add? (optional)",
+    "assetFirstDayLabel": "First day",
+    "assetDaysLabel": "How many days?",
+    "assetStartLabel": "From (day)",
+    "assetStartTimeLabel": "From (time)",
+    "assetEndLabel": "Until (day)",
+    "assetEndTimeLabel": "Until (time)",
+    "assetDuration": "{{hours}} h",
+    "assetDayRange": "Choose a day between today and the furthest this thing can be booked.",
+    "assetTimeRequired": "Choose a time.",
+    "assetOverlapLabel": "That stretch is taken",
+    "assetOverlapsOne": "This stretch overlaps {{name}}'s booking ({{when}}). You can ask them to give it to you: {{name}} decides, and if they don't answer, it stays theirs.",
+    "assetAskCede": "Ask them to give it to me",
+    "assetCedeSent": "We've asked {{name}} to give it to you. If they don't answer, it stays theirs; we'll let you know either way.",
     "priceTotal": "Price: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Deposit: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Start",
@@ -677,7 +708,11 @@
     "cancelOrderConfirmBody": "We'll tell whoever runs the studio. This can't be undone.",
     "reservationCancelled": "Reservation cancelled.",
     "orderCancelled": "Order cancelled.",
-    "yourNote": "Your note: {{note}}"
+    "yourNote": "Your note: {{note}}",
+    "cedeAsked": "{{name}} asks you to give them this booking for {{when}}.",
+    "cedeAsking": "You've asked {{name}} to give you their booking.",
+    "ceded": "Booking given up.",
+    "kept": "You're keeping your booking."
   },
   "ownerBookings": {
     "pageTitle": "Requests to me",
@@ -717,6 +752,17 @@
   },
   "order": {
     "cancelConfirmTitle": "Cancel this order?"
+  },
+  "cede": {
+    "give": "Give it up",
+    "keep": "Keep it"
+  },
+  "assetCalendar": {
+    "title": "Coming bookings",
+    "empty": "Nothing booked yet.",
+    "held": "{{name}} · {{when}}",
+    "asking": "{{name}} asks for {{when}}, waiting for an answer",
+    "pause": "Paused · {{when}}"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Some people have already had an invitation and can't get another by email. Send them the invitation link yourself.",
@@ -840,7 +886,8 @@
     "RENT_THING": "Rental",
     "LEND_THING": "Lend",
     "RESERVE_THING": "Reservation",
-    "ORDER_THING": "Order"
+    "ORDER_THING": "Order",
+    "ASSET_THING": "Shared booking"
   },
   "availability": {
     "IMMEDIATE": "Immediate",
@@ -1454,7 +1501,18 @@
     "orderNoticeLabel": "Minimum notice (days)",
     "orderNoticeHelp": "How many days ahead it has to be ordered. 0 lets it be ordered for the same day.",
     "orderMaxLabel": "Most per order",
-    "orderMaxHelp": "How many can be asked for in one order."
+    "orderMaxHelp": "How many can be asked for in one order.",
+    "assetUnitLabel": "How it is booked",
+    "assetUnitDay": "By days",
+    "assetUnitHour": "By hours",
+    "assetMinDays": "Shortest booking (days)",
+    "assetMaxDays": "Longest booking (days)",
+    "assetMinHours": "Shortest booking (hours)",
+    "assetMaxHours": "Longest booking (hours)",
+    "assetNoticeLabel": "Minimum notice (hours)",
+    "assetNoticeHelp": "A booking has to start at least this many hours from now. 0 lets it start right away.",
+    "assetHorizonLabel": "Furthest ahead (days)",
+    "assetHorizonHelp": "A booking can start at most this many days from today."
   },
   "collectionSettings": {
     "general": "General",

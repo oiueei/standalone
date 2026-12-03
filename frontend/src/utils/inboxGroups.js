@@ -1,4 +1,5 @@
 import { toISODate } from './rental';
+import { SELF_BOOKED_TYPES } from '../constants/things';
 
 /**
  * The inbox folds a manager's request and reservation notices into one summary
@@ -31,6 +32,7 @@ const ACTION_TYPES = new Set([
   'FAQ_QUESTION',
   'INVITE_PROPOSED',
   'THING_REPORTED',
+  'CEDE_REQUESTED',
 ]);
 
 /**
@@ -77,7 +79,7 @@ export function summarizeOwnerBookings(rows, { collection, today }) {
     if (booking.status === 'PENDING') {
       pending += 1;
     } else if (
-      booking.thing_type === 'RESERVE_THING' &&
+      SELF_BOOKED_TYPES.includes(booking.thing_type) &&
       booking.status === 'ACCEPTED' &&
       booking.start_date &&
       booking.start_date >= today
