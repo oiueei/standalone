@@ -33,9 +33,16 @@ const wayOut = () => document.querySelector('.button-row-wide');
 const answer = (status, body = {}) =>
   Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
 
-function renderAt(entry, before) {
+// A way to another name while this one is on screen, as a link in the page would be.
+function GoTo({ to }) {
+  const navigate = useNavigate();
+  return <button onClick={() => navigate(to)}>go to {to}</button>;
+}
+
+function renderAt(entry, before, goTo) {
   return render(
     <MemoryRouter initialEntries={before ? [before, entry] : [entry]} initialIndex={before ? 1 : 0}>
+      {goTo && <GoTo to={goTo} />}
       <Routes>
         <Route path="/start" element={<p data-testid="start">start</p>} />
         <Route path="/c/:slug/*" element={<CollectionSlugResolver />} />
@@ -126,6 +133,26 @@ describe('CollectionSlugResolver', () => {
     reply({ ok: true, status: 200, json: async () => ({ code: 'COL001', kind: 'LIBRARY' }) });
     await waitFor(() => expect(screen.getByTestId('here')).toBeInTheDocument());
     expect(screen.queryByText('Page not found')).toBeNull();
+  });
+
+  test('on to another name, the last one’s "not found" is not shown while the new one is asked', async () => {
+    apiFetch.mockReturnValueOnce(answer(404));
+    let reply;
+    apiFetch.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)));
+    renderAt('/c/never-heard-of-it', undefined, '/c/casa-del-mig');
+    expect(await screen.findByText('Page not found')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'go to /c/casa-del-mig' }));
+
+    await waitFor(() =>
+      expect(apiFetch.mock.calls.at(-1)[0]).toBe('/api/v1/collections/by-slug/casa-del-mig/')
+    );
+    expect(screen.queryByText('Page not found')).toBeNull();
+    expect(
+      screen.getAllByRole('status').some((region) => region.textContent.includes(en.common.loading))
+    ).toBe(true);
+    reply({ ok: true, status: 200, json: async () => ({ code: 'COL001', kind: 'LIBRARY' }) });
+    await waitFor(() => expect(screen.getByTestId('here')).toHaveTextContent('/library/COL001'));
   });
 
   test('a failure of the server says so and offers the way home', async () => {
