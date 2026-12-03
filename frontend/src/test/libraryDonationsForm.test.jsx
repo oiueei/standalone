@@ -241,3 +241,51 @@ describe('accessibility', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('the team can open the donations page as it is saved', () => {
+  // The hero hides "Donate things" from the library's own team, so General links the page
+  // a donor sees — only while what is saved accepts donations: otherwise /donate is the
+  // not-found page, whatever the switch says while it is being edited.
+  const SAVED_ON = { ...LIBRARY, accepts_donations: true, donations_info: 'Bring tools.' };
+  const preview = () =>
+    screen.queryByRole('link', {
+      name: `${en.donations.preview}. ${en.common.opensInNewTab}`,
+    });
+
+  test('with donations saved on, a link to the page opens it in a new tab', async () => {
+    await renderEdit(SAVED_ON);
+
+    expect(preview()).toHaveAttribute('href', '/collections/COL001/donate');
+    expect(preview()).toHaveAttribute('target', '_blank');
+    expect(preview().getAttribute('rel')).toMatch(/noopener/);
+    expect(preview().getAttribute('rel')).toMatch(/noreferrer/);
+    expect(preview()).toHaveTextContent(en.donations.preview);
+  });
+
+  test('with donations saved off there is none, even with the switch turned on', async () => {
+    const { container } = await renderEdit(LIBRARY);
+    expect(preview()).toBeNull();
+
+    fireEvent.click(toggle(container));
+
+    expect(field(container)).not.toBeNull();
+    expect(preview()).toBeNull();
+  });
+
+  test('outside a library there is none', async () => {
+    await renderEdit({
+      ...BASE,
+      kind: 'STALL',
+      allowed_thing_types: ['GIFT_THING', 'SELL_THING'],
+      accepts_donations: true,
+    });
+
+    expect(preview()).toBeNull();
+  });
+
+  test('has no axe violation', async () => {
+    const { container } = await renderEdit(SAVED_ON);
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

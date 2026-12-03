@@ -1,5 +1,6 @@
 import { TextArea, ToggleButton } from 'hds-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import useTheeeme from '../hooks/useTheeeme';
 import { hasPriceVerbs } from '../utils/collectionKind';
 import { localizedCounter, localizedHelper } from '../utils/localized';
@@ -21,7 +22,10 @@ const DONATIONS_EXAMPLE = '{"es": "Aceptamos libros", "ca": "Acceptem llibres"}'
  * **Donations** (a library's switch and the instructions its "Donate things" page shows)
  * come last, and only when the page passes `donations` — `{ accepts, setAccepts, info,
  * setInfo, error }` — for a `LIBRARY`. The creation page never does. The text field is
- * drawn only with the switch on: turning it off keeps what was written.
+ * drawn only with the switch on: turning it off keeps what was written. With a
+ * `previewPath` (the page passes it only while what is *saved* accepts donations) a link
+ * under them opens the donations page in a new tab, as a donor sees it: the hero hides
+ * "Donate things" from the library's own team.
  *
  * Controlled: every value + setter is owned by the page; this component only
  * renders the cluster. `idPrefix` is `create-collection`
@@ -101,6 +105,18 @@ export default function CollectionForm({
                 helperText={`${t('donations.infoHelper')} · ${localizedHelper(donations.info, 2000, t)}`}
               />
             </>
+          )}
+          {donations.previewPath && (
+            <p>
+              <Link
+                to={donations.previewPath}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${t('donations.preview')}. ${t('common.opensInNewTab')}`}
+              >
+                {t('donations.preview')}
+              </Link>
+            </p>
           )}
         </>
       )}

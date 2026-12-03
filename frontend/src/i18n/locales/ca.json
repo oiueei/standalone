@@ -1233,7 +1233,8 @@
     "infoLabel": "Instruccions per a qui doni",
     "infoHelper": "Admet Markdown",
     "infoRequired": "Escriu les instruccions o desactiva les donacions.",
-    "maxLength": "Màxim 2000 caràcters per idioma."
+    "maxLength": "Màxim 2000 caràcters per idioma.",
+    "preview": "Veure la pàgina tal com està desada"
   },
   "requestErrors": {
     "already_reminded_today": "Ja l'hi has recordat avui.",

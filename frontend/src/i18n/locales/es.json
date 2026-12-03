@@ -1233,7 +1233,8 @@
     "infoLabel": "Instrucciones para quien done",
     "infoHelper": "Admite Markdown",
     "infoRequired": "Escribe las instrucciones o desactiva las donaciones.",
-    "maxLength": "Máximo 2000 caracteres por idioma."
+    "maxLength": "Máximo 2000 caracteres por idioma.",
+    "preview": "Ver la página como está guardada"
   },
   "requestErrors": {
     "already_reminded_today": "Ya se lo has recordado hoy.",

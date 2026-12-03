@@ -1233,7 +1233,8 @@
     "infoLabel": "Instructions for donors",
     "infoHelper": "Markdown supported",
     "infoRequired": "Write the instructions, or turn donations off.",
-    "maxLength": "Maximum 2000 characters per language."
+    "maxLength": "Maximum 2000 characters per language.",
+    "preview": "See the page as it is saved"
   },
   "requestErrors": {
     "already_reminded_today": "You've already reminded them today.",
