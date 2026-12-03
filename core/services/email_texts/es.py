@@ -370,6 +370,47 @@ TEXTS = {
     "order_cancelled_to_requester_intro": "{other} ha cancelado tu encargo:",
     "order_cancelled_to_team_plain": "{other} ha cancelado un encargo de '{thing}' {when}.",
     "order_cancelled_to_team_intro": "{other} ha cancelado un encargo:",
+    # Una petición de ceder una reserva de una cosa en común, y cómo acaba.
+    "cede_request_subject": "{requester} te pide que le cedas tu reserva de '{thing}'",
+    "cede_request_intro": (
+        "{requester} quiere reservar '{thing}' en un hueco que pisa tu reserva:"
+    ),
+    "cede_request_asked_label": "Lo que pide",
+    "cede_request_yours_label": "Tu reserva",
+    "cede_request_voluntary": (
+        "Ceder es voluntario: si no contestas, la reserva sigue siendo tuya. "
+        "Si la cedes, se cancela tu reserva entera, no se recorta."
+    ),
+    "cede_request_plain": (
+        "{requester} quiere reservar '{thing}' {when}, que pisa tu reserva ({yours}). "
+        "Ceder es voluntario: si no contestas, sigue siendo tuya; si la cedes, se cancela "
+        "tu reserva entera. Cederla: {cede} | Quedármela: {keep}"
+    ),
+    "cede_cta": "Ceder mi reserva",
+    "keep_cta": "Quedármela",
+    "cede_ceded_subject": "'{thing}' es tuya",
+    "cede_ceded_intro": "{holder} te ha cedido su reserva. Es tuya:",
+    "cede_ceded_plain": "{holder} te ha cedido su reserva: '{thing}' es tuya {when}.",
+    "cede_kept_subject": "{holder} se queda su reserva de '{thing}'",
+    "cede_kept_intro": "{holder} se queda su reserva. Mira en el calendario otro hueco libre.",
+    "cede_kept_plain": (
+        "{holder} se queda su reserva de '{thing}' {when}. Mira en el calendario otro "
+        "hueco libre: {url}"
+    ),
+    "cede_expired_subject": "Tu petición de '{thing}' ha caducado",
+    "cede_expired_intro": (
+        "La reserva de {holder} sigue siendo suya: no hubo respuesta a tiempo, o ya ha empezado."
+    ),
+    "cede_expired_plain": (
+        "Tu petición a {holder} de '{thing}' {when} ha caducado: no hubo respuesta a "
+        "tiempo, o su reserva ya ha empezado. Sigue siendo suya."
+    ),
+    "cede_done_holder_subject": "Has cedido tu reserva de '{thing}'",
+    "cede_done_holder_intro": "Has cedido tu reserva a {requester}:",
+    "cede_done_holder_plain": "Has cedido tu reserva de '{thing}' {when} a {requester}.",
+    "cede_done_team_subject": "{holder} ha cedido una reserva de '{thing}'",
+    "cede_done_team_intro": "{holder} ha cedido su reserva a {requester}:",
+    "cede_done_team_plain": "{holder} ha cedido su reserva de '{thing}' {when} a {requester}.",
     "reservation_cancel_confirmation_subject_self": "Tu reserva de '{thing}' está cancelada",
     "reservation_cancel_confirmation_subject_other": "Has cancelado una reserva de '{thing}'",
     "reservation_cancel_confirmation_intro_self": "Tu reserva está cancelada:",

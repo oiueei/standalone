@@ -2785,6 +2785,119 @@ def send_order_cancelled_email(recipient_email, other_name, thing, booking, *, t
     )
 
 
+def send_cede_request_email(holder_email, requester, thing, request, held, cede_link, keep_link):
+    """Ask the holder of a booking of a shared thing to give it up (``ASSET_THING``).
+
+    Says who asks, for which stretch and with what note, which booking of theirs it
+    overlaps, and — plainly — that giving it up is up to them: with no answer the
+    booking stays theirs, and giving it up cancels their whole booking, not a part of
+    it. Two one-click links, their own (``ASSET_CEDE`` / ``ASSET_KEEP``), which only act
+    on a POST: the page they open asks again."""
+    user, lang = _recipient(holder_email)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    requester_name = _member_name(requester.name, lang)
+    asked_start, asked_end = _fmt_when(request)
+    yours_start, yours_end = _fmt_when(held)
+    plain = T("cede_request_plain").format(
+        requester=requester_name,
+        thing=headline,
+        when=_phrase_for(T, asked_start, asked_end),
+        yours=_fmt_dates(yours_start, yours_end),
+        cede=cede_link,
+        keep=keep_link,
+    )
+    blocks = [
+        _para(T("cede_request_intro").format(requester=requester_name, thing=headline)),
+        _field(T("cede_request_asked_label"), _fmt_dates(asked_start, asked_end)),
+        _field(T("cede_request_yours_label"), _fmt_dates(yours_start, yours_end)),
+    ]
+    if request.project_note:
+        plain += "\n\n" + T("reservation_note_label") + ": " + request.project_note
+        blocks.append(_field(T("reservation_note_label"), request.project_note))
+    blocks += [
+        _para(T("cede_request_voluntary")),
+        _ctas((cede_link, T("cede_cta")), (keep_link, T("keep_cta")), T("ctas_fallback")),
+    ]
+    html = _render_email(blocks, lang=lang, header=headline)
+    _send(
+        holder_email,
+        T("cede_request_subject").format(requester=requester_name, thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
+def send_cede_outcome_email(requester_email, holder_name, thing, request, outcome):
+    """Tell whoever asked for a booking how it ended: ``ceded`` (the stretch is theirs),
+    ``kept`` (kindly, with the way to the thing's calendar) or ``expired`` (no answer in
+    time, or the booking started: it stays the holder's)."""
+    user, lang = _recipient(requester_email)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    holder = _member_name(holder_name, lang)
+    start, end = _fmt_when(request)
+    when = _phrase_for(T, start, end)
+    url = _thing_url(thing, reader=user)
+    plain = T(f"cede_{outcome}_plain").format(holder=holder, thing=headline, when=when, url=url)
+    blocks = [
+        _para(T(f"cede_{outcome}_intro").format(holder=holder)),
+        _field(T("dates_label"), _fmt_dates(start, end)),
+    ]
+    if outcome == "kept":
+        blocks.append(_cta(url, T("view_thing_cta"), T("cta_fallback")))
+    html = _render_email(blocks, lang=lang, header=headline)
+    _send(
+        requester_email,
+        T(f"cede_{outcome}_subject").format(holder=holder, thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
+def send_cede_done_email(
+    recipient_email, holder_name, requester_name, thing, request, *, to_holder
+):
+    """A booking was given up: the holder's own confirmation (``to_holder``), or the
+    team's note of who gave which stretch to whom."""
+    user, lang = _recipient(recipient_email)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    holder = _member_name(holder_name, lang)
+    requester = _member_name(requester_name, lang, inline=True)
+    start, end = _fmt_when(request)
+    side = "holder" if to_holder else "team"
+    plain = T(f"cede_done_{side}_plain").format(
+        holder=holder, requester=requester, thing=headline, when=_phrase_for(T, start, end)
+    )
+    html = _render_email(
+        [
+            _para(T(f"cede_done_{side}_intro").format(holder=holder, requester=requester)),
+            _field(T("dates_label"), _fmt_dates(start, end)),
+        ],
+        lang=lang,
+        header=headline,
+    )
+    _send(
+        recipient_email,
+        T(f"cede_done_{side}_subject").format(holder=holder, thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
 def send_reservation_cancel_confirmation_email(
     canceller_email, thing, booking, *, is_own_reservation, member_name=None
 ):

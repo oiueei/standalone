@@ -385,6 +385,50 @@ TEXTS = {
     "order_cancelled_to_requester_intro": "{other} ha cancel·lat el teu encàrrec:",
     "order_cancelled_to_team_plain": "{other} ha cancel·lat un encàrrec de '{thing}' {when}.",
     "order_cancelled_to_team_intro": "{other} ha cancel·lat un encàrrec:",
+    # Una petició de cedir una reserva d'una cosa en comú, i com acaba.
+    "cede_request_subject": "{requester} et demana que li cedeixis la teva reserva de '{thing}'",
+    "cede_request_intro": (
+        "{requester} vol reservar '{thing}' en un forat que trepitja la teva reserva:"
+    ),
+    "cede_request_asked_label": "El que demana",
+    "cede_request_yours_label": "La teva reserva",
+    "cede_request_voluntary": (
+        "Cedir és voluntari: si no contestes, la reserva continua sent teva. "
+        "Si la cedeixes, es cancel·la la teva reserva sencera, no s'escurça."
+    ),
+    "cede_request_plain": (
+        "{requester} vol reservar '{thing}' {when}, que trepitja la teva reserva ({yours}). "
+        "Cedir és voluntari: si no contestes, continua sent teva; si la cedeixes, es "
+        "cancel·la la teva reserva sencera. Cedir-la: {cede} | Quedar-me-la: {keep}"
+    ),
+    "cede_cta": "Cedir la meva reserva",
+    "keep_cta": "Quedar-me-la",
+    "cede_ceded_subject": "'{thing}' és teva",
+    "cede_ceded_intro": "{holder} t'ha cedit la seva reserva. És teva:",
+    "cede_ceded_plain": "{holder} t'ha cedit la seva reserva: '{thing}' és teva {when}.",
+    "cede_kept_subject": "{holder} es queda la seva reserva de '{thing}'",
+    "cede_kept_intro": (
+        "{holder} es queda la seva reserva. Mira al calendari un altre forat lliure."
+    ),
+    "cede_kept_plain": (
+        "{holder} es queda la seva reserva de '{thing}' {when}. Mira al calendari un altre "
+        "forat lliure: {url}"
+    ),
+    "cede_expired_subject": "La teva petició de '{thing}' ha caducat",
+    "cede_expired_intro": (
+        "La reserva de {holder} continua sent seva: no hi va haver resposta a temps, o ja "
+        "ha començat."
+    ),
+    "cede_expired_plain": (
+        "La teva petició a {holder} de '{thing}' {when} ha caducat: no hi va haver "
+        "resposta a temps, o la seva reserva ja ha començat. Continua sent seva."
+    ),
+    "cede_done_holder_subject": "Has cedit la teva reserva de '{thing}'",
+    "cede_done_holder_intro": "Has cedit la teva reserva a {requester}:",
+    "cede_done_holder_plain": "Has cedit la teva reserva de '{thing}' {when} a {requester}.",
+    "cede_done_team_subject": "{holder} ha cedit una reserva de '{thing}'",
+    "cede_done_team_intro": "{holder} ha cedit la seva reserva a {requester}:",
+    "cede_done_team_plain": "{holder} ha cedit la seva reserva de '{thing}' {when} a {requester}.",
     "reservation_cancel_confirmation_subject_self": "La teva reserva de '{thing}' està cancel·lada",
     "reservation_cancel_confirmation_subject_other": "Has cancel·lat una reserva de '{thing}'",
     "reservation_cancel_confirmation_intro_self": "La teva reserva està cancel·lada:",

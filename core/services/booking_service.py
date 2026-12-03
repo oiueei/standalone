@@ -399,7 +399,12 @@ def _delete_booking_rsvps(booking_code):
     """Invalidate every accept/reject RSVP link for a booking."""
     RSVP.objects.filter(
         target_code=booking_code,
-        action__in=[RSVP.Action.BOOKING_ACCEPT, RSVP.Action.BOOKING_REJECT],
+        action__in=[
+            RSVP.Action.BOOKING_ACCEPT,
+            RSVP.Action.BOOKING_REJECT,
+            RSVP.Action.ASSET_CEDE,
+            RSVP.Action.ASSET_KEEP,
+        ],
     ).delete()
 
 
@@ -444,7 +449,7 @@ def _clear_request_notifications(booking):
     existed simply don't match — they stay until dismissed by hand.
     """
     InAppNotification.objects.filter(
-        type=InAppNotification.Type.BOOKING_REQUESTED,
+        type__in=[InAppNotification.Type.BOOKING_REQUESTED, InAppNotification.Type.CEDE_REQUESTED],
         payload__booking_code=booking.code,
     ).delete()
 
@@ -1528,10 +1533,12 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
     rules (``asset_request_violation``); a stretch in the thing's pause (409
     ``thing_paused``); one that overlaps a booking of the requester's own (409
     ``asset_own_overlap``) or the bookings of two or more others (409
-    ``asset_overlaps_many``). A stretch that overlaps one other member's booking is
-    taken (409 ``time_taken``). A free one is created **ACCEPTED** at once and told like
-    a shed's reservation (the requester's confirmation, the team's notice). All of it
-    under the thing's lock, like ``request_reservation``.
+    ``asset_overlaps_many``). A stretch that overlaps **one** other member's booking
+    becomes a **request to give it up**: a PENDING booking with ``displaces`` set,
+    told to whoever holds it (``notify_cede_request``) — unless that booking already
+    has one waiting (409 ``asset_cede_pending``). A free one is created **ACCEPTED** at
+    once and told like a shed's reservation (the requester's confirmation, the team's
+    notice). All of it under the thing's lock, like ``request_reservation``.
     """
     require_a_seat(thing, requester)
     violation = asset_request_violation(thing, start, end)
@@ -1558,19 +1565,38 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
                 code="asset_overlaps_many",
             )
         if held:
-            raise BookingRequestError(
-                "That time is already taken.", status_code=409, code="time_taken"
+            (displaced,) = held
+            if displaced.cede_requests.filter(status=BookingPeriod.Status.PENDING).exists():
+                raise BookingRequestError(
+                    "Someone has already asked for that booking: wait for the answer.",
+                    status_code=409,
+                    code="asset_cede_pending",
+                )
+            request = BookingPeriod.objects.create(
+                thing_code=locked,
+                thing_type=locked.type,
+                requester_code=requester,
+                requester_email=requester.email,
+                owner_code=locked.owner,
+                project_note=note or "",
+                displaces=displaced,
+                **asset_row_fields(locked, start, end),
             )
-        booking = BookingPeriod.objects.create(
-            thing_code=locked,
-            thing_type=locked.type,
-            requester_code=requester,
-            requester_email=requester.email,
-            owner_code=locked.owner,
-            project_note=note or "",
-            status=BookingPeriod.Status.ACCEPTED,
-            **asset_row_fields(locked, start, end),
-        )
+        else:
+            request = None
+            booking = BookingPeriod.objects.create(
+                thing_code=locked,
+                thing_type=locked.type,
+                requester_code=requester,
+                requester_email=requester.email,
+                owner_code=locked.owner,
+                project_note=note or "",
+                status=BookingPeriod.Status.ACCEPTED,
+                **asset_row_fields(locked, start, end),
+            )
+    if request is not None:
+        notify_cede_request(request, collection)
+        return request
     _send_reservation_notifications(requester, thing, booking, thing.owner.email, collection)
     return booking
 
@@ -1620,3 +1646,168 @@ def compute_asset_availability(thing, blocked_periods, now=None):
         steps = -(-(start - midnight) // grid)
         start = midnight + steps * grid
     return False, None
+
+
+# ── Asking someone to give up a booking (ASSET_THING) ─────────────────────
+
+
+def notify_cede_request(request, collection=None):
+    """Ask the holder of the booking ``request`` displaces to give it up: an email with
+    their own two one-click links (``ASSET_CEDE`` / ``ASSET_KEEP``, which only act on a
+    POST) and a ``CEDE_REQUESTED`` notice. Nobody else is told: it is between the two."""
+    from core.services.email_service import send_cede_request_email
+
+    held = request.displaces
+    holder = held.requester_code
+    thing = request.thing_code
+    cede = RSVP.create_for_booking(RSVP.Action.ASSET_CEDE, request, holder)
+    keep = RSVP.create_for_booking(RSVP.Action.ASSET_KEEP, request, holder)
+    if holder.email:
+        send_cede_request_email(
+            holder.email,
+            request.requester_code,
+            thing,
+            request,
+            held,
+            cede.action_link(),
+            keep.action_link(),
+        )
+    payload = {
+        "thing_headline": thing.headline,
+        "requester_name": request.requester_code.name,
+        "booking_code": request.code,
+        "displaces_code": held.code,
+        "thing_code": thing.code,
+        "collection_code": collection.code if collection else "",
+        **_stretch_payload(request),
+    }
+    InAppNotification.objects.create(
+        user=holder, type=InAppNotification.Type.CEDE_REQUESTED, payload=payload
+    )
+
+
+def _stretch_payload(booking):
+    """A booking's stretch for an in-app notice: its dates and, with hours, its times."""
+    return {
+        "start_date": str(booking.start_date),
+        "end_date": str(booking.end_date),
+        "start_time": booking.start_time.strftime("%H:%M") if booking.start_time else None,
+        "end_time": booking.end_time.strftime("%H:%M") if booking.end_time else None,
+    }
+
+
+def _locked_pair(request_code, held_code):
+    """The request and the booking it displaces, locked **in code order**, so two answers
+    (or an answer and a cancellation) touching the same rows never wait on each other in
+    opposite orders."""
+    rows = {}
+    for code in sorted(c for c in (request_code, held_code) if c):
+        rows[code] = BookingPeriod.objects.select_for_update().get(code=code)
+    return rows[request_code], rows.get(held_code)
+
+
+def _answer_guard(request, by_user):
+    held = request.displaces
+    if held is None or by_user.code != held.requester_code_id:
+        raise BookingRequestError(
+            "Only whoever holds the booking can answer.",
+            status_code=403,
+            code="cede_forbidden",
+        )
+
+
+def cede_booking(request, by_user):
+    """The holder gives up their booking to whoever asked: theirs goes ``CANCELLED`` and
+    the request ``ACCEPTED``, both rows locked in code order. If the booking has gone,
+    stopped holding or started by then, the request lapses (``EXPIRED``) instead and
+    whoever asked hears so. Returns ``"ceded"`` or ``"expired"``.
+
+    Raises ``BookingRequestError``: 403 ``cede_forbidden`` for anyone but the holder,
+    400 ``cede_not_pending`` once the request has been answered or withdrawn."""
+    _answer_guard(request, by_user)
+    with transaction.atomic():
+        locked, held = _locked_pair(request.code, request.displaces_id)
+        if locked.status != BookingPeriod.Status.PENDING:
+            raise BookingRequestError(
+                "This request has already been answered.", code="cede_not_pending"
+            )
+        if held is None or locked.cede_request_lapsed():
+            locked.expire()
+            outcome = "expired"
+        else:
+            held.status = BookingPeriod.Status.CANCELLED
+            held.save(update_fields=["status"])
+            locked.status = BookingPeriod.Status.ACCEPTED
+            locked.save(update_fields=["status"])
+            outcome = "ceded"
+    locked = BookingPeriod.objects.select_related(
+        "thing_code", "requester_code", "displaces__requester_code"
+    ).get(code=locked.code)
+    _settle_cede_request(locked)
+    notify_cede_outcome(locked, outcome)
+    return outcome
+
+
+def keep_booking(request, by_user):
+    """The holder keeps their booking: the request goes ``REJECTED`` and whoever asked
+    is told, kindly, to look for another stretch. Same refusals as ``cede_booking``."""
+    _answer_guard(request, by_user)
+    with transaction.atomic():
+        locked, _ = _locked_pair(request.code, request.displaces_id)
+        if locked.status != BookingPeriod.Status.PENDING:
+            raise BookingRequestError(
+                "This request has already been answered.", code="cede_not_pending"
+            )
+        locked.reject()
+    locked = BookingPeriod.objects.select_related(
+        "thing_code", "requester_code", "displaces__requester_code"
+    ).get(code=locked.code)
+    _settle_cede_request(locked)
+    notify_cede_outcome(locked, "kept")
+    return "kept"
+
+
+def _settle_cede_request(request):
+    """An answered request asks nothing any more: its links and the holder's notice go."""
+    _delete_booking_rsvps(request.code)
+    _clear_request_notifications(request)
+
+
+def notify_cede_outcome(request, outcome):
+    """Tell whoever asked how their request to give up a booking ended — ``ceded`` (the
+    stretch is theirs), ``kept`` or ``expired`` — by email and a ``CEDE_ANSWERED``
+    notice. When it was ceded, the holder gets their own confirmation and the team that
+    runs the thing (bar those two) hears who gave what to whom, by email."""
+    from core.services.email_service import send_cede_done_email, send_cede_outcome_email
+
+    thing = request.thing_code
+    held = request.displaces
+    holder = held.requester_code if held else None
+    holder_name = holder.name if holder else ""
+    if request.requester_email:
+        send_cede_outcome_email(request.requester_email, holder_name, thing, request, outcome)
+    InAppNotification.objects.create(
+        user=request.requester_code,
+        type=InAppNotification.Type.CEDE_ANSWERED,
+        payload={
+            "thing_headline": thing.headline,
+            "holder_name": holder_name,
+            "outcome": outcome,
+            "booking_code": request.code,
+            "thing_code": thing.code,
+            **_stretch_payload(request),
+        },
+    )
+    if outcome != "ceded" or holder is None:
+        return
+    requester_name = request.requester_code.name
+    if holder.email:
+        send_cede_done_email(
+            holder.email, holder_name, requester_name, thing, request, to_holder=True
+        )
+    for manager in thing.managers():
+        if manager.code in (holder.code, request.requester_code_id) or not manager.email:
+            continue
+        send_cede_done_email(
+            manager.email, holder_name, requester_name, thing, request, to_holder=False
+        )

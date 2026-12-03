@@ -57,6 +57,11 @@ class InAppNotification(models.Model):
         # ordered or by whoever runs the studio: a notice to the side that did not
         # cancel (the requester, or every manager bar the one who cancelled).
         ORDER_CANCELLED = "ORDER_CANCELLED"
+        # Someone asks the holder of a booking of a shared thing to give it up: a
+        # question, to the holder alone. Its answer (ceded, kept, or lapsed) goes back
+        # to whoever asked as CEDE_ANSWERED (``payload.outcome``).
+        CEDE_REQUESTED = "CEDE_REQUESTED"
+        CEDE_ANSWERED = "CEDE_ANSWERED"
         # Someone joined a group the reader runs (`_join_collection`, every door):
         # one per sign-up, to the founder and each co-curator, never to the one
         # joining. Joining is neither blocked nor approved; the team is told.
@@ -80,7 +85,13 @@ class InAppNotification(models.Model):
     # only informs. A new type has to land in one of the two (a test holds it),
     # so "does this ask, or only tell?" is decided when the type is made.
     ACTION_NOTICE_TYPES = frozenset(
-        {"BOOKING_REQUESTED", "FAQ_QUESTION", "INVITE_PROPOSED", "THING_REPORTED"}
+        {
+            "BOOKING_REQUESTED",
+            "FAQ_QUESTION",
+            "INVITE_PROPOSED",
+            "THING_REPORTED",
+            "CEDE_REQUESTED",
+        }
     )
 
     @classmethod

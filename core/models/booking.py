@@ -306,6 +306,18 @@ class BookingPeriod(models.Model):
         related_name="booking_requests",
     )
     requester_email = models.CharField(max_length=64)
+    # ASSET_THING only: a request to give up a booking. A PENDING booking of a shared
+    # thing with this set asks whoever holds ``displaces`` (an ACCEPTED booking whose
+    # stretch it overlaps) to give it up; ceding cancels that booking and accepts this
+    # one (``booking_service.cede_booking``). NULL everywhere else, and if the booking
+    # it points at is deleted.
+    displaces = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cede_requests",
+    )
     owner_code = models.ForeignKey(
         "User",
         on_delete=models.CASCADE,
@@ -358,6 +370,15 @@ class BookingPeriod(models.Model):
         """The stretch this booking holds (``booking_span``)."""
         return booking_span(self.start_date, self.end_date, self.start_time, self.end_time)
 
+    def cede_request_lapsed(self, now=None):
+        """Whether a request to give up a booking can no longer be answered: the booking
+        it asks for has gone, no longer holds (not ACCEPTED) or has started."""
+        held = self.displaces
+        if held is None or held.status != self.Status.ACCEPTED:
+            return True
+        now = now or timezone.localtime().replace(tzinfo=None)
+        return held.span()[0] <= now
+
     def is_date_based(self):
         """Check if this booking requires dates (LEND/RENT/SHARE)."""
         return self.thing_type in DATE_BASED_TYPES
@@ -371,7 +392,12 @@ class BookingPeriod(models.Model):
 
         An order also lapses once the day it was asked for is over: it can still be
         decided on that very day (an order for today is possible with no notice), not
-        on the day after (``expire_old_pending`` says the same)."""
+        on the day after (``expire_old_pending`` says the same). A request to give up a
+        booking lapses when that booking starts, is no longer there or no longer holds
+        (``cede_request_lapsed``)."""
+        if self.displaces_id is not None or self.thing_type == "ASSET_THING":
+            if self.status == self.Status.PENDING and self.cede_request_lapsed():
+                return False
         expiry_hours = getattr(settings, "BOOKING_EXPIRY_HOURS", 72)
         expiry_time = self.created + timedelta(hours=expiry_hours)
         if (
@@ -591,14 +617,39 @@ class BookingPeriod(models.Model):
                 models.Q(created__lt=cutoff_time)
                 | models.Q(thing_type__in=ORDER_TYPES, start_date__lt=timezone.localdate())
             )
+            # A request to give up a booking also lapses when that booking starts, goes
+            # or stops holding (``cede_request_lapsed``): a handful of rows, judged here.
+            lapsed_cede = [
+                request.code
+                for request in cls.objects.filter(
+                    status=cls.Status.PENDING, thing_type="ASSET_THING"
+                ).select_related("displaces")
+                if request.cede_request_lapsed()
+            ]
+            expiring = expiring | cls.objects.filter(code__in=lapsed_cede)
             expiring_codes = list(expiring.values_list("code", flat=True))
+            cede_codes = list(
+                expiring.filter(thing_type="ASSET_THING").values_list("code", flat=True)
+            )
 
             expired_count = expiring.update(status=cls.Status.EXPIRED, lending_contact="")
 
             if expiring_codes:
                 InAppNotification.objects.filter(
-                    type=InAppNotification.Type.BOOKING_REQUESTED,
+                    type__in=[
+                        InAppNotification.Type.BOOKING_REQUESTED,
+                        InAppNotification.Type.CEDE_REQUESTED,
+                    ],
                     payload__booking_code__in=expiring_codes,
                 ).delete()
+
+        if cede_codes:
+            # Whoever asked hears it lapsed; the booking they asked for stays as it was.
+            from core.services.booking_service import notify_cede_outcome  # noqa: PLC0415
+
+            for request in cls.objects.filter(code__in=cede_codes).select_related(
+                "thing_code", "requester_code", "displaces__requester_code"
+            ):
+                notify_cede_outcome(request, "expired")
 
         return expired_count

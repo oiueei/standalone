@@ -37,9 +37,11 @@ from core.services.booking_service import (
     cancel_booking,
     cancel_order,
     cancel_reservation,
+    cede_booking,
     extend_overdue_loan,
     finalize_booking_decision,
     has_a_seat,
+    keep_booking,
 )
 from core.services.email_service import send_return_overdue_email
 from core.services.team import managers_ready_collections
@@ -127,7 +129,17 @@ class MyBookingsView(ListAPIView):
     def get_queryset(self):
         return (
             BookingPeriod.objects.filter(requester_code=self.request.user)
-            .select_related("thing_code", "owner_code")
+            .select_related("thing_code", "owner_code", "displaces__requester_code")
+            # A shared thing's booking someone asks the reader to give up.
+            .prefetch_related(
+                Prefetch(
+                    "cede_requests",
+                    queryset=BookingPeriod.objects.filter(
+                        status=BookingPeriod.Status.PENDING
+                    ).select_related("requester_code"),
+                    to_attr="pending_cede_requests",
+                )
+            )
             # The row names its thing's collection (`collection_code` / `_kind`).
             .prefetch_related("thing_code__collections")
             .order_by("-created")
@@ -259,10 +271,16 @@ class BookingCancelView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Invalidate any outstanding RSVP links for this booking
+        # Invalidate any outstanding RSVP links for this booking (a withdrawn request to
+        # give up a booking has the holder's two).
         RSVP.objects.filter(
             target_code=booking_code,
-            action__in=[RSVP.Action.BOOKING_ACCEPT, RSVP.Action.BOOKING_REJECT],
+            action__in=[
+                RSVP.Action.BOOKING_ACCEPT,
+                RSVP.Action.BOOKING_REJECT,
+                RSVP.Action.ASSET_CEDE,
+                RSVP.Action.ASSET_KEEP,
+            ],
         ).delete()
 
         return Response({"status": "ok"}, status=status.HTTP_200_OK)
@@ -289,6 +307,14 @@ class BookingActionView(APIView):
             ),
             code=booking_code,
         )
+
+        # Nobody accepts or declines a shed's reservation or a shared thing's booking: a
+        # request to give one up is answered by whoever holds it (`BookingCedeView`).
+        if booking.thing_type in SELF_BOOKED_TYPES:
+            return Response(
+                refusal_body("Not authorized", code="not_allowed"),
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         # The thing owner, or a PROPRIETARY collection's curator, decides. The
         # founder of a network may also reject (never accept) what an entity's
@@ -323,6 +349,38 @@ class BookingActionView(APIView):
             )
 
         return Response({"status": "ok"}, status=status.HTTP_200_OK)
+
+
+class BookingCedeView(APIView):
+    """
+    POST /api/v1/bookings/{booking_code}/cede/
+    POST /api/v1/bookings/{booking_code}/keep/
+
+    Whoever holds a booking of a shared thing answers a request to give it up (the
+    ``booking_code`` is the request's): ``cede`` cancels their booking and makes the
+    stretch the requester's (``booking_service.cede_booking``; ``{"outcome": "expired"}``
+    when their booking had started or gone by then), ``keep`` declines it. 403
+    ``cede_forbidden`` for anyone else, 400 ``cede_not_pending`` once answered. The same
+    two answers as the links in the email.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, booking_code, action):
+        booking = get_object_or_404(
+            BookingPeriod.objects.select_related("displaces", "thing_code"),
+            code=booking_code,
+            displaces__isnull=False,
+        )
+        try:
+            outcome = (
+                cede_booking(booking, request.user)
+                if action == "cede"
+                else keep_booking(booking, request.user)
+            )
+        except BookingRequestError as exc:
+            return Response(exc.as_body(), status=exc.status_code)
+        return Response({"status": "ok", "outcome": outcome}, status=status.HTTP_200_OK)
 
 
 class BookingRemindReturnView(APIView):

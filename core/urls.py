@@ -25,6 +25,7 @@ from .views.auth import (
 from .views.booking import (
     BookingActionView,
     BookingCancelView,
+    BookingCedeView,
     BookingRemindReturnView,
     BookingReturnedView,
     MyBookingsView,
@@ -349,6 +350,18 @@ urlpatterns = [
         BookingActionView.as_view(),
         {"action": "reject"},
         name="booking-reject",
+    ),
+    path(
+        "bookings/<str:booking_code>/cede/",
+        BookingCedeView.as_view(),
+        {"action": "cede"},
+        name="booking-cede",
+    ),
+    path(
+        "bookings/<str:booking_code>/keep/",
+        BookingCedeView.as_view(),
+        {"action": "keep"},
+        name="booking-keep",
     ),
     path(
         "bookings/<str:booking_code>/cancel/",

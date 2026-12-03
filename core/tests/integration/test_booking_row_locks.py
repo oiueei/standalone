@@ -846,3 +846,82 @@ class TestTwoSyncsOfOneLinkAtOnce:
         assert sorted(rows.values_list("booking_code", flat=True)) == sorted(
             b.code for b in bookings
         )
+
+
+class TestGivingUpABookingWhileItIsCancelled:
+    def test_the_answer_waits_and_finds_the_booking_gone(self, monkeypatch, user, user2):
+        """The holder of a shared thing's booking cancels it at the moment they also
+        give it up (from the email and the app at once, say). ``cede_booking`` locks
+        the request and the booking in code order; the cancellation holds the booking.
+        The answer must wait, see the booking cancelled, and let the request lapse —
+        never accept it on top of a booking that is no longer there to give."""
+        from datetime import datetime
+
+        from core.services.booking_service import cancel_reservation, cede_booking
+
+        lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+        pool = Collection.objects.create(
+            owner=user,
+            headline="Pool",
+            kind=Collection.Kind.POOL,
+            allowed_thing_types=["ASSET_THING"],
+        )
+        pool.invites.add(user2, lili)
+        van = Thing.objects.create(
+            type=Thing.Type.ASSET_THING,
+            owner=user,
+            headline="Van",
+            asset_unit=Thing.AssetUnit.HOUR,
+            asset_min=60,
+            asset_max=1440,
+        )
+        pool.things.add(van)
+        start = datetime.combine(date.today() + timedelta(days=5), datetime.min.time())
+        held = BookingPeriod.objects.create(
+            thing_code=van,
+            thing_type=van.type,
+            requester_code=lili,
+            requester_email=lili.email,
+            owner_code=user,
+            start_date=start.date(),
+            end_date=start.date() + timedelta(days=1),
+            start_time=start.replace(hour=10).time(),
+            end_time=start.replace(hour=14).time(),
+            status=BookingPeriod.Status.ACCEPTED,
+        )
+        request = BookingPeriod.objects.create(
+            thing_code=van,
+            thing_type=van.type,
+            requester_code=user2,
+            requester_email=user2.email,
+            owner_code=user,
+            start_date=start.date(),
+            end_date=start.date() + timedelta(days=1),
+            start_time=start.replace(hour=12).time(),
+            end_time=start.replace(hour=15).time(),
+            displaces=held,
+        )
+
+        def first(guard):
+            original_save = BookingPeriod.save
+            monkeypatch.setattr(BookingPeriod, "save", _one_shot(original_save, guard))
+            try:
+                return cancel_reservation(
+                    BookingPeriod.objects.select_related("thing_code").get(pk=held.pk), lili
+                )
+            finally:
+                monkeypatch.setattr(BookingPeriod, "save", original_save)
+
+        def second():
+            return cede_booking(
+                BookingPeriod.objects.select_related("displaces").get(pk=request.pk), lili
+            )
+
+        _, outcome, was_blocked = _run_both(first, second)
+
+        assert was_blocked, "the answer read straight past the cancellation's lock"
+        assert outcome == "expired"
+        held.refresh_from_db()
+        request.refresh_from_db()
+        assert held.status == BookingPeriod.Status.CANCELLED
+        assert request.status == BookingPeriod.Status.EXPIRED

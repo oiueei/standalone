@@ -38,6 +38,9 @@ class RSVP(models.Model):
         COLLECTION_REJECT = "COLLECTION_REJECT", "Collection Reject"
         BOOKING_ACCEPT = "BOOKING_ACCEPT", "Booking Accept"
         BOOKING_REJECT = "BOOKING_REJECT", "Booking Reject"
+        # Whoever holds a booking of a shared thing answers a request to give it up.
+        ASSET_CEDE = "ASSET_CEDE", "Asset Cede"
+        ASSET_KEEP = "ASSET_KEEP", "Asset Keep"
         # Right-to-erasure confirmation link (short-lived, default 24h expiry).
         # Like the booking decisions, it only ever commits on POST — see
         # VerifyLinkView.CONFIRM_ACTIONS.
@@ -110,7 +113,12 @@ class RSVP(models.Model):
     # both is_valid() and the cleanup_rsvps command so they can never drift.
     @classmethod
     def expiry_hours_for(cls, action):
-        if action in (cls.Action.BOOKING_ACCEPT, cls.Action.BOOKING_REJECT):
+        if action in (
+            cls.Action.BOOKING_ACCEPT,
+            cls.Action.BOOKING_REJECT,
+            cls.Action.ASSET_CEDE,
+            cls.Action.ASSET_KEEP,
+        ):
             return getattr(settings, "BOOKING_EXPIRY_HOURS", 72)
         if action in (
             cls.Action.COLLECTION_INVITE,

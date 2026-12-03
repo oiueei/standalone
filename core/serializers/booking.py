@@ -253,6 +253,12 @@ class BookingPeriodMemberCalendarSerializer(serializers.Serializer):
     end_time = serializers.TimeField(allow_null=True)
     status = serializers.CharField()
     requester_name = serializers.SerializerMethodField()
+    # A pending request to give up a booking shows as such: the code of the booking it
+    # asks for (``None`` for a booking that holds, and for the pause).
+    displaces = serializers.SerializerMethodField()
+
+    def get_displaces(self, obj):
+        return getattr(obj, "displaces_id", None)
 
     def get_requester_name(self, obj):
         requester = getattr(obj, "requester_code", None)
@@ -407,6 +413,12 @@ class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
     collection_kind = serializers.SerializerMethodField()
     owner_code = serializers.CharField(source="owner_code_id")
     owner_name = serializers.SerializerMethodField()
+    # A shared thing's booking that someone asks the reader to give up: the request
+    # waiting on them (its code, who asks by name, the stretch and the note), or ``None``.
+    cede_request = serializers.SerializerMethodField()
+    # The reader's own request to give up somebody's booking: whose (bare name) and the
+    # stretch of it, or ``None``.
+    displaces = serializers.SerializerMethodField()
 
     class Meta:
         model = BookingPeriod
@@ -427,7 +439,43 @@ class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
             "status",
             "quantity",
             "project_note",
+            "cede_request",
+            "displaces",
         ]
+
+    def get_cede_request(self, obj):
+        pending = getattr(obj, "pending_cede_requests", None)
+        if pending is None:
+            pending = list(
+                obj.cede_requests.filter(status=BookingPeriod.Status.PENDING).select_related(
+                    "requester_code"
+                )
+            )
+        if not pending:
+            return None
+        request = pending[0]
+        return {
+            "code": request.code,
+            "requester_name": request.requester_code.name,
+            "start_date": request.start_date,
+            "end_date": request.end_date,
+            "start_time": request.start_time,
+            "end_time": request.end_time,
+            "note": request.project_note,
+        }
+
+    def get_displaces(self, obj):
+        held = obj.displaces
+        if held is None:
+            return None
+        return {
+            "code": held.code,
+            "holder_name": held.requester_code.name,
+            "start_date": held.start_date,
+            "end_date": held.end_date,
+            "start_time": held.start_time,
+            "end_time": held.end_time,
+        }
 
     def get_owner_name(self, obj):
         # Bare name only — never the email fallback (display_name): this is shown

@@ -249,6 +249,37 @@ class World:
         right and does nothing."""
         return f"{es._frontend_base_url()}/{path}/SAMPLE"
 
+    def car_bookings(self):
+        """A booking of the shared van, Friday 18:00 to Saturday 10:00 (yours), and Lele's
+        request for Saturday 08:00 to 12:00, which overlaps it and asks you to give it up."""
+        friday = self.start
+        held = BookingPeriod.objects.create(
+            thing_code=self.car,
+            thing_type=self.car.type,
+            requester_code=self.me,
+            requester_email=self.me.email,
+            owner_code=self.owner,
+            start_date=friday,
+            end_date=friday + timedelta(days=2),
+            start_time=dtime(18, 0),
+            end_time=dtime(10, 0),
+            status=BookingPeriod.Status.ACCEPTED,
+        )
+        asked = BookingPeriod.objects.create(
+            thing_code=self.car,
+            thing_type=self.car.type,
+            requester_code=self.member,
+            requester_email=self.member.email,
+            owner_code=self.owner,
+            start_date=friday + timedelta(days=1),
+            end_date=friday + timedelta(days=2),
+            start_time=dtime(8, 0),
+            end_time=dtime(12, 0),
+            project_note="Es para una mudanza, solo la mañana.",
+            displaces=held,
+        )
+        return held, asked
+
     def order(self, requester, *, accepted=False):
         """An order of three cheesecakes for the sample start day, with a note."""
         return BookingPeriod.objects.create(
@@ -455,6 +486,42 @@ def _(w):
     es.send_booking_decision_email(
         w.order(w.me, accepted=True), w.order_thing, accepted=True, collection=w.studio
     )
+
+
+@sample("cede_request", "send_cede_request_email")
+def _(w):
+    held, asked = w.car_bookings()
+    es.send_cede_request_email(w.to, w.member, w.car, asked, held, w.link("rsvp"), w.link("rsvp"))
+
+
+@sample("cede_outcome_ceded", "send_cede_outcome_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "ceded")
+
+
+@sample("cede_outcome_kept", "send_cede_outcome_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "kept")
+
+
+@sample("cede_outcome_expired", "send_cede_outcome_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "expired")
+
+
+@sample("cede_done_to_holder", "send_cede_done_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_done_email(w.to, "Tú", "Lele", w.car, asked, to_holder=True)
+
+
+@sample("cede_done_to_team", "send_cede_done_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_done_email(w.to, "Lele", "Lala", w.car, asked, to_holder=False)
 
 
 @sample("order_cancelled_by_the_team", "send_order_cancelled_email")

@@ -27,7 +27,13 @@ from core.models.event import Event
 from core.models.notification import InAppNotification
 from core.serializers import RequestLinkSerializer, UserSerializer
 from core.services.account_service import delete_account
-from core.services.booking_service import finalize_booking_decision, receives_booking_requests
+from core.services.booking_service import (
+    BookingRequestError,
+    cede_booking,
+    finalize_booking_decision,
+    keep_booking,
+    receives_booking_requests,
+)
 from core.services.creator_policy import capabilities_for
 from core.services.email_service import (
     resolve_email_language,
@@ -338,6 +344,9 @@ class VerifyLinkView(APIView):
         {
             RSVP.Action.BOOKING_ACCEPT,
             RSVP.Action.BOOKING_REJECT,
+            # Giving up a booking cancels it: like a decision, never from a bare GET.
+            RSVP.Action.ASSET_CEDE,
+            RSVP.Action.ASSET_KEEP,
             RSVP.Action.ACCOUNT_DELETE,
             # Approving MAILS a third party who has not been contacted yet, and
             # declining closes a member's request — neither may fire from a bare
@@ -386,6 +395,8 @@ class VerifyLinkView(APIView):
             "COLLECTION_REJECT": self._handle_collection_reject,
             "BOOKING_ACCEPT": self._handle_booking_accept,
             "BOOKING_REJECT": self._handle_booking_reject,
+            "ASSET_CEDE": self._handle_asset_answer,
+            "ASSET_KEEP": self._handle_asset_answer,
             "ACCOUNT_DELETE": self._handle_account_delete,
             "PROPOSAL_APPROVE": self._handle_proposal_approve,
             "PROPOSAL_REJECT": self._handle_proposal_reject,
@@ -838,6 +849,35 @@ class VerifyLinkView(APIView):
                 response_data["end_date"] = str(booking.end_date)
 
         return Response(response_data, status=status.HTTP_200_OK)
+
+    def _handle_asset_answer(self, request, rsvp):
+        """Commit the holder's answer to a request to give up their booking (POST only).
+
+        The link was minted to the holder; ``cede_booking`` / ``keep_booking`` check
+        again, at the click, that its bearer still holds the booking. The link is
+        consumed either way (its sibling goes with the request)."""
+        booking = (
+            BookingPeriod.objects.select_related("displaces", "thing_code")
+            .filter(code=rsvp.target_code)
+            .first()
+        )
+        if booking is None or booking.displaces_id is None:
+            rsvp.delete()
+            return Response({"error": "Booking not found"}, status=status.HTTP_404_NOT_FOUND)
+        cede = rsvp.action == RSVP.Action.ASSET_CEDE
+        try:
+            outcome = (cede_booking if cede else keep_booking)(booking, rsvp.user_code)
+        except BookingRequestError as exc:
+            rsvp.delete()
+            return Response(exc.as_body(), status=exc.status_code)
+        return Response(
+            {
+                "action": rsvp.action,
+                "outcome": outcome,
+                "thing_headline": booking.thing_code.headline,
+            },
+            status=status.HTTP_200_OK,
+        )
 
     def _handle_account_delete(self, request, rsvp):
         """Commit the right-to-erasure confirmation.

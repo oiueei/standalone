@@ -261,12 +261,15 @@ class TestWhatAStretchMeets:
         _held(pool["van"], pool["lili"], datetime(2027, 1, 8, 18), datetime(2027, 1, 9, 10))
         client = _client(pool["member"])
 
-        morning = _book(client, pool["van"], "2027-01-09T09:00", "2027-01-09T11:00")
-        touching = _book(client, pool["van"], "2027-01-09T10:00", "2027-01-09T12:00")
+        morning = _book(client, pool["van"], "2027-01-09T08:30", "2027-01-09T09:30")
+        touching = _book(client, pool["van"], "2027-01-09T10:00", "2027-01-09T11:00")
 
-        assert morning.status_code == 409
-        assert morning.data["code"] == "time_taken"
+        # Meeting Lili's booking makes it a request that she give it up (see
+        # test_cede_requests.py); touching it does not.
+        assert morning.status_code == 201, morning.data
+        assert morning.data["status"] == BookingPeriod.Status.PENDING
         assert touching.status_code == 201, touching.data
+        assert touching.data["status"] == BookingPeriod.Status.ACCEPTED
 
     def test_a_whole_day_meets_any_hour_of_it(self, pool):
         # A booking by days, left from before the van went by hours.
@@ -285,7 +288,9 @@ class TestWhatAStretchMeets:
             _client(pool["member"]), pool["van"], "2027-01-09T22:00", "2027-01-09T23:00"
         )
 
-        assert response.data["code"] == "time_taken"
+        asked = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert asked.status == BookingPeriod.Status.PENDING
+        assert asked.displaces is not None
 
     def test_a_stretch_that_meets_ones_own_booking_says_so(self, pool):
         _held(pool["van"], pool["member"], datetime(2027, 1, 8, 10), datetime(2027, 1, 8, 12))
