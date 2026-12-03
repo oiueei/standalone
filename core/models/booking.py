@@ -372,12 +372,13 @@ class BookingPeriod(models.Model):
 
     def cede_request_lapsed(self, now=None):
         """Whether a request to give up a booking can no longer be answered: the booking
-        it asks for has gone, no longer holds (not ACCEPTED) or has started."""
+        it asks for has gone, no longer holds (not ACCEPTED), or either that booking or
+        the stretch asked for has started — whichever starts first."""
         held = self.displaces
         if held is None or held.status != self.Status.ACCEPTED:
             return True
         now = now or timezone.localtime().replace(tzinfo=None)
-        return held.span()[0] <= now
+        return min(held.span()[0], self.span()[0]) <= now
 
     def is_date_based(self):
         """Check if this booking requires dates (LEND/RENT/SHARE)."""

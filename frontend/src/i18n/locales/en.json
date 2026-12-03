@@ -1424,7 +1424,7 @@
     "asset_too_far": "It can be booked at most {{days}} days ahead.",
     "asset_own_overlap": "You already have a booking of this at that time.",
     "asset_overlaps_many": "That stretch overlaps several bookings: choose one that overlaps only one.",
-    "asset_cede_pending": "Someone has already asked for that booking: wait for the answer.",
+    "asset_cede_pending": "Someone has already asked for that stretch: wait for the answer.",
     "cede_forbidden": "Only whoever holds the booking can answer.",
     "cede_not_pending": "This request has already been answered.",
     "month_invalid": "Ask for a month as YYYY-MM.",

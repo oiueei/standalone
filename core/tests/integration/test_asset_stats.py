@@ -177,7 +177,7 @@ class TestWhoAsksAndWhat:
 
         assert response.status_code == 404
 
-    @pytest.mark.parametrize("month", ["2027-13", "2027-1", "January"])
+    @pytest.mark.parametrize("month", ["2027-13", "2027-1", "January", "0000-01", "9999-12"])
     def test_a_month_not_written_as_year_and_month_is_refused(self, pool, month):
         response = _client(pool["lele"]).get(
             f"/api/v1/collections/POOL01/asset-stats/?month={month}"

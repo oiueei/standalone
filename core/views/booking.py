@@ -94,7 +94,7 @@ class ThingCalendarView(APIView):
             # A shared thing: its members see who holds each stretch, by name only.
             periods = list(blocked_periods.select_related("requester_code"))
             serializer = BookingPeriodMemberCalendarSerializer(
-                thing.served_periods(periods), many=True
+                thing.served_periods(periods), many=True, context={"request": request}
             )
         elif thing.type == Thing.Type.ORDER_THING:
             # Orders never take a day from each other: what someone placing an order

@@ -337,6 +337,75 @@ describe('booking a shared thing', () => {
   });
 });
 
+describe('a stretch the reader cannot ask for', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  async function chooseSaturdayMorning(calendar) {
+    apiFetch.mockImplementation((url) => {
+      if (/\/calendar\//.test(url)) return Promise.resolve(respond(calendar));
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(respond(VAN));
+      return Promise.resolve(respond({}));
+    });
+    const { container } = render(
+      <MemoryRouter initialEntries={['/pool/POOL01/things/VAN001/request']}>
+        <Routes>
+          <Route path="/pool/:code/things/:thingCode/request" element={<RequestThingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+    await waitFor(() =>
+      expect(apiFetch.mock.calls.some(([url]) => /VAN001\/calendar\//.test(url))).toBe(true)
+    );
+    typeDate(container, 'asset-start-date', '09/01/2027');
+    await pickOption(en.request.assetStartTimeLabel, '08:00');
+    typeDate(container, 'asset-end-date', '09/01/2027');
+    await pickOption(en.request.assetEndTimeLabel, '12:00');
+  }
+
+  test('over the reader’s own booking it says so and does not offer to ask', async () => {
+    await chooseSaturdayMorning([{ ...LILIS_NIGHT, requester_name: 'Lele', mine: true }]);
+
+    expect(screen.getByText(en.requestErrors.asset_own_overlap)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en.request.assetAskCede })).toBeNull();
+    expect(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING })).toBeDisabled();
+  });
+
+  test('over a request waiting for an answer it says so, and waits', async () => {
+    await chooseSaturdayMorning([
+      LILIS_NIGHT,
+      {
+        ...LILIS_NIGHT,
+        start_date: '2027-01-09',
+        end_date: '2027-01-10',
+        start_time: '07:00:00',
+        end_time: '09:00:00',
+        status: 'PENDING',
+        requester_name: 'Lolo',
+        displaces: 'HELD01',
+      },
+    ]);
+
+    expect(screen.getByText(en.requestErrors.asset_cede_pending)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en.request.assetAskCede })).toBeNull();
+    expect(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING })).toBeDisabled();
+  });
+});
+
+describe('the members’ calendar, for whoever runs the group too', () => {
+  test('is asked for as the members see it', async () => {
+    apiFetch.mockImplementation(() => Promise.resolve(respond([])));
+    render(<AssetCalendar thing={VAN} />);
+
+    await screen.findByText(en.assetCalendar.empty);
+    expect(apiFetch).toHaveBeenCalledWith('/api/v1/things/VAN001/calendar/?for=request');
+  });
+});
+
 describe('answering a request to give up a booking', () => {
   test('from the inbox: giving it up posts the answer and the notice goes', async () => {
     apiFetch.mockImplementation((url, opts = {}) => {

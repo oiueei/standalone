@@ -16,7 +16,9 @@ export default function AssetCalendar({ thing }) {
 
   useEffect(() => {
     let live = true;
-    apiFetch(`/api/v1/things/${thing.code}/calendar/`)
+    // `for=request`: the members' calendar for whoever runs the group too — with the
+    // waiting requests and the pause — not the managers' list of bookings.
+    apiFetch(`/api/v1/things/${thing.code}/calendar/?for=request`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         if (live) setRows(Array.isArray(data) ? data : []);

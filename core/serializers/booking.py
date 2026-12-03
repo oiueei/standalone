@@ -258,6 +258,16 @@ class BookingPeriodMemberCalendarSerializer(serializers.Serializer):
     displaces = serializers.SerializerMethodField()
     # The thing's pause, served as one more stretch: no booking of anybody's.
     pause = serializers.SerializerMethodField()
+    # Whether the stretch is the reader's own (a booking or a request of theirs): the
+    # request page says "you already have this" rather than "ask yourself to give it up".
+    mine = serializers.SerializerMethodField()
+
+    def get_mine(self, obj):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return False
+        return getattr(obj, "requester_code_id", None) == user.code
 
     def get_displaces(self, obj):
         return getattr(obj, "displaces_id", None)

@@ -39,19 +39,25 @@ export function requestedStretch(unit, { startIso, days, startTime, endIso, endT
 export const stretchesOverlap = (a, b) => a[0] < b[1] && b[0] < a[1];
 
 /**
- * The bookings a stretch would meet on a shared thing's calendar (the members' one:
- * `requester_name`, `pause`, `status`): the ACCEPTED ones that hold time, and whether it
- * falls in the pause. A waiting request to give one up holds nothing.
+ * What a stretch would meet on a shared thing's calendar (the members' one:
+ * `requester_name`, `pause`, `mine`, `displaces`, `status`): the reader's own bookings or
+ * requests (`own`), other people's waiting requests to give a booking up, which keep
+ * their stretch while they wait (`asked`), the other members' held bookings (`held`),
+ * and whether it falls in the pause.
  */
 export function stretchMeets(stretch, rows) {
   const held = [];
+  let own = false;
+  let asked = false;
   let paused = false;
   for (const row of rows) {
     if (!stretchesOverlap(stretch, bookingSpan(row))) continue;
     if (row.pause) paused = true;
+    else if (row.mine) own = true;
+    else if (row.status === 'PENDING') asked = true;
     else if (row.status === 'ACCEPTED') held.push(row);
   }
-  return { held, paused };
+  return { held, own, asked, paused };
 }
 
 const hhmm = (d) =>

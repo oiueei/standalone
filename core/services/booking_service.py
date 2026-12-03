@@ -1461,6 +1461,10 @@ def asset_request_violation(thing, start, end, now=None):
     """
     now = now or _naive_now()
     by_hour = thing.asset_unit == Thing.AssetUnit.HOUR
+    # By the day a stretch is whole days: a time other than midnight is off its grid
+    # too, rather than compared with and then dropped when the days are stored.
+    if not by_hour and (start.time() != time.min or end.time() != time.min):
+        return BookingRequestError("Book whole days: no time of day.", code="asset_off_grid")
     if by_hour and (
         start.minute % ASSET_GRID_MINUTES
         or end.minute % ASSET_GRID_MINUTES
@@ -1557,6 +1561,14 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
                 status_code=409,
                 code="asset_own_overlap",
             )
+        # A waiting request to give a booking up keeps its whole stretch while it waits:
+        # booking under it would leave two bookings on top of each other if it is ceded.
+        if any(row.status == BookingPeriod.Status.PENDING for row in clashes):
+            raise BookingRequestError(
+                "Someone has already asked for that stretch: wait for the answer.",
+                status_code=409,
+                code="asset_cede_pending",
+            )
         held = [row for row in clashes if row.status == BookingPeriod.Status.ACCEPTED]
         if len(held) > 1:
             raise BookingRequestError(
@@ -1568,7 +1580,7 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
             (displaced,) = held
             if displaced.cede_requests.filter(status=BookingPeriod.Status.PENDING).exists():
                 raise BookingRequestError(
-                    "Someone has already asked for that booking: wait for the answer.",
+                    "Someone has already asked for that stretch: wait for the answer.",
                     status_code=409,
                     code="asset_cede_pending",
                 )
@@ -1726,12 +1738,15 @@ def cede_booking(request, by_user):
     400 ``cede_not_pending`` once the request has been answered or withdrawn."""
     _answer_guard(request, by_user)
     with transaction.atomic():
+        # The thing first, as a booking of it does: nothing can be booked on it while
+        # the stretch changes hands. Then the two rows, in code order.
+        thing = Thing.objects.select_for_update().get(code=request.thing_code_id)
         locked, held = _locked_pair(request.code, request.displaces_id)
         if locked.status != BookingPeriod.Status.PENDING:
             raise BookingRequestError(
                 "This request has already been answered.", code="cede_not_pending"
             )
-        if held is None or locked.cede_request_lapsed():
+        if held is None or locked.cede_request_lapsed() or _stretch_taken(thing, locked, held):
             locked.expire()
             outcome = "expired"
         else:
@@ -1746,6 +1761,20 @@ def cede_booking(request, by_user):
     _settle_cede_request(locked)
     notify_cede_outcome(locked, outcome)
     return outcome
+
+
+def _stretch_taken(thing, request, held):
+    """Whether the stretch asked for now meets something other than the booking being
+    given up: another held booking, or the pause. Asking keeps a stretch, so it should
+    not; if it does, the request lapses rather than leave two bookings on one stretch."""
+    stretch = request.span()
+    pause = thing.pause_period()
+    if pause is not None and spans_overlap(pause.span(), stretch):
+        return True
+    return any(
+        row.status == BookingPeriod.Status.ACCEPTED and row.code != held.code
+        for row in asset_overlaps(thing.code, *stretch)
+    )
 
 
 def keep_booking(request, by_user):

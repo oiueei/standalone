@@ -1912,7 +1912,7 @@ class CollectionAssetStatsView(APIView):
         if asked:
             try:
                 year, month = (int(part) for part in asked.split("-"))
-                if not 1 <= month <= 12 or len(asked) != 7:
+                if not 1 <= month <= 12 or not 2000 <= year <= 2100 or len(asked) != 7:
                     raise ValueError
             except ValueError:
                 return Response(

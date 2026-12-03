@@ -365,9 +365,7 @@ export default function ThingPage() {
         />
 
         {/* A shared thing: its members see who holds each coming stretch. */}
-        {thing.type === 'ASSET_THING' && isAuthenticated && !canManage && (
-          <AssetCalendar thing={thing} />
-        )}
+        {thing.type === 'ASSET_THING' && isAuthenticated && <AssetCalendar thing={thing} />}
 
         {/* Owner bookings list */}
         <OwnerBookingsList

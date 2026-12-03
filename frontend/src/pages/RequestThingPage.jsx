@@ -229,7 +229,10 @@ export default function RequestThingPage() {
       })
     : null;
   const assetMeets = assetStretch ? stretchMeets(assetStretch, blockedPeriods) : null;
-  const assetHolder = assetMeets?.held.length === 1 ? assetMeets.held[0] : null;
+  // What the stretch meets decides what the page says: the reader's own booking or a
+  // waiting request comes first, and neither can be asked for (the server refuses both).
+  const assetBlocked = !!assetMeets && (assetMeets.own || assetMeets.asked);
+  const assetHolder = !assetBlocked && assetMeets?.held.length === 1 ? assetMeets.held[0] : null;
 
   // RESERVE: the renter picks a pickup date + a length of 1..reservation_max_days.
   // The Select is omitted (length fixed to 1) when the collection caps it at 1.
@@ -772,18 +775,22 @@ export default function RequestThingPage() {
               onNote={setProjectNote}
             />
           )}
-          {isAsset && assetMeets && assetMeets.held.length > 0 && (
+          {isAsset && assetMeets && (assetBlocked || assetMeets.held.length > 0) && (
             <Notification
               type={assetHolder ? 'info' : 'alert'}
               size="small"
               label={t('request.assetOverlapLabel')}
             >
-              {assetHolder
-                ? t('request.assetOverlapsOne', {
-                    name: assetHolder.requester_name || t('common.aMember'),
-                    when: formatStretch(bookingSpanOf(assetHolder), !!assetHolder.start_time),
-                  })
-                : t('requestErrors.asset_overlaps_many')}
+              {assetMeets.own
+                ? t('requestErrors.asset_own_overlap')
+                : assetMeets.asked
+                  ? t('requestErrors.asset_cede_pending')
+                  : assetHolder
+                    ? t('request.assetOverlapsOne', {
+                        name: assetHolder.requester_name || t('common.aMember'),
+                        when: formatStretch(bookingSpanOf(assetHolder), !!assetHolder.start_time),
+                      })
+                    : t('requestErrors.asset_overlaps_many')}
             </Notification>
           )}
           {isDateBased && !isConstrainedRental && !isReservation && !isAsset && (
@@ -845,7 +852,12 @@ export default function RequestThingPage() {
                 termsUrl={lendingRequest.termsUrl}
               />
             )}
-            <Button fullWidth disabled={submitting} onClick={handleSubmit} style={btnStyle}>
+            <Button
+              fullWidth
+              disabled={submitting || assetBlocked}
+              onClick={handleSubmit}
+              style={btnStyle}
+            >
               {submitting
                 ? t('common.sending')
                 : assetHolder

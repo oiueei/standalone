@@ -533,3 +533,14 @@ def test_the_members_calendar_marks_the_pause_as_no_ones_booking(pool):
         ("Lili", False),
         (None, True),
     ]
+
+
+@pytest.mark.parametrize(
+    "start,end",
+    [("2027-01-10T09:00", "2027-01-12"), ("2027-01-10", "2027-01-12T00:30")],
+)
+def test_by_the_day_a_time_of_day_is_off_the_grid(pool, start, end):
+    response = _book(_client(pool["member"]), pool["drone"], start, end)
+
+    assert response.status_code == 400
+    assert response.data["code"] == "asset_off_grid"

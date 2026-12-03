@@ -1424,7 +1424,7 @@
     "asset_too_far": "Es pot reservar com a molt amb {{days}} dies d'antelació.",
     "asset_own_overlap": "Ja tens una reserva d'això a aquesta hora.",
     "asset_overlaps_many": "Aquest forat trepitja diverses reserves: tria'n un que en trepitgi només una.",
-    "asset_cede_pending": "Algú ja ha demanat aquesta reserva: espera la resposta.",
+    "asset_cede_pending": "Algú ja ha demanat aquest forat: espera la resposta.",
     "cede_forbidden": "Només pot contestar qui té la reserva.",
     "cede_not_pending": "Aquesta petició ja té resposta.",
     "month_invalid": "Demana un mes com AAAA-MM.",

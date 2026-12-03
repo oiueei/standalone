@@ -319,3 +319,96 @@ def test_a_request_that_has_lapsed_is_no_longer_valid(van, frozen):
     frozen.move_to(timezone.make_aware(datetime(2027, 1, 8, 18)) + timedelta(minutes=1))
 
     assert not BookingPeriod.objects.get(code=request.code).is_valid()
+
+
+class TestAWaitingRequestKeepsItsStretch:
+    """Review fix: a waiting request keeps the whole stretch it asks for, so giving the
+    booking up never leaves two bookings on top of each other."""
+
+    def test_nobody_books_the_free_part_of_it_while_it_waits(self, van):
+        _ask(van)  # Saturday 08:00-12:00 over Lili's night; 10:00-12:00 is free
+        lolo = User.objects.create(code="LOLO01", email="lolo@your-domain.test", name="Lolo")
+        van["thing"].collections.first().invites.add(lolo)
+
+        response = _client(lolo).post(
+            REQUEST_URL.format(van["thing"].code),
+            {"start": "2027-01-09T10:00", "end": "2027-01-09T12:00"},
+            format="json",
+        )
+
+        assert response.status_code == 409
+        assert response.data["code"] == "asset_cede_pending"
+        assert not BookingPeriod.objects.filter(requester_code=lolo).exists()
+
+    def test_and_if_something_got_there_anyway_giving_it_up_lets_the_request_lapse(self, van):
+        request = _ask(van)
+        lolo = User.objects.create(code="LOLO01", email="lolo@your-domain.test", name="Lolo")
+        BookingPeriod.objects.create(
+            thing_code=van["thing"],
+            thing_type="ASSET_THING",
+            requester_code=lolo,
+            requester_email=lolo.email,
+            owner_code=van["owner"],
+            start_date=datetime(2027, 1, 9).date(),
+            end_date=datetime(2027, 1, 10).date(),
+            start_time=datetime(2027, 1, 9, 10).time(),
+            end_time=datetime(2027, 1, 9, 12).time(),
+            status="ACCEPTED",
+        )
+
+        response = _client(van["holder"]).post(f"/api/v1/bookings/{request.code}/cede/")
+
+        assert response.data["outcome"] == "expired"
+        assert BookingPeriod.objects.get(code="HELD01").status == "ACCEPTED"
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.EXPIRED
+
+    def test_nor_over_the_pause(self, van):
+        request = _ask(van)
+        Thing.objects.filter(code="VAN001").update(
+            paused_from=datetime(2027, 1, 9).date(), paused_until=datetime(2027, 1, 9).date()
+        )
+
+        response = _client(van["holder"]).post(f"/api/v1/bookings/{request.code}/cede/")
+
+        assert response.data["outcome"] == "expired"
+
+
+def test_a_request_lapses_when_the_stretch_it_asks_for_starts_first(van, frozen):
+    """The stretch asked for may start before the booking it overlaps: Friday 16:00 to
+    Saturday 10:00 over Lili's Friday 18:00."""
+    response = _client(van["asker"]).post(
+        REQUEST_URL.format(van["thing"].code),
+        {"start": "2027-01-08T16:00", "end": "2027-01-09T10:00"},
+        format="json",
+    )
+    request = BookingPeriod.objects.get(code=response.data["booking_code"])
+    frozen.move_to("2027-01-08 16:30:00+00:00")
+
+    answer = _client(van["holder"]).post(f"/api/v1/bookings/{request.code}/cede/")
+
+    assert answer.data["outcome"] == "expired"
+    assert BookingPeriod.objects.get(code="HELD01").status == "ACCEPTED"
+
+
+def test_the_members_calendar_marks_what_is_the_readers(van):
+    _ask(van)
+
+    rows = _client(van["asker"]).get(f"/api/v1/things/{van['thing'].code}/calendar/").data
+
+    assert {(row["status"], row["mine"]) for row in rows} == {
+        ("ACCEPTED", False),
+        ("PENDING", True),
+    }
+
+
+def test_whoever_runs_the_group_reads_the_members_calendar_when_asking_for_it(van):
+    _ask(van)
+
+    rows = (
+        _client(van["owner"]).get(f"/api/v1/things/{van['thing'].code}/calendar/?for=request").data
+    )
+
+    asked = next(row for row in rows if row["status"] == "PENDING")
+    assert asked["displaces"] == "HELD01"
+    assert "requester_email" not in asked
