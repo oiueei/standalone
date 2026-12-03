@@ -382,6 +382,9 @@ class CollectionSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         if not (google_calendar_enabled() and self._requester_is_curator(obj)):
             return False
+        if hasattr(obj, "_viewer_google_links"):
+            # Prefetched for the reader by the list views: no query per collection.
+            return bool(obj._viewer_google_links)
         return GoogleCalendarLink.objects.filter(collection=obj, user=request.user).exists()
 
     def get_is_digest_muted(self, obj):
