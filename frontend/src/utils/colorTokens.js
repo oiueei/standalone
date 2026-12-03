@@ -2,7 +2,9 @@
 // theeeme's colours at run time (`linkColor.js`). A copy of
 // `hds-design-tokens/lib/color/all.css`: the stylesheet cannot be imported as text
 // (the test setup turns CSS off), and `test/paletteContrast.test.js` reads the
-// package and fails if this table drifts from it.
+// package and fails if this table drifts from it. `core/services/color_tokens.py`
+// is the server's copy, for the admin's contrast check on a theeeme, and
+// `core/tests/unit/test_color_tokens_parity.py` fails if the two drift apart.
 const COLOR_TOKENS = {
   brick: '#bd2719',
   'brick-light': '#ffeeed',

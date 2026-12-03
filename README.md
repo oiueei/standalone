@@ -606,7 +606,7 @@ Every theeeme palette has been verified for WCAG contrast compliance across all 
 
 All theeemes meet AA or higher for every colour combination. No theeeme falls below AA for any role.
 
-The app's own palette (`Braaanding`) lives in the database, so no test can see its values: the Django admin refuses to save one that fails 4.5:1 on any of those text-on-colour pairs (`Braaanding.clean`).
+The app's own palette (`Braaanding`) lives in the database, so no test can see its values: the Django admin refuses to save one that fails 4.5:1 on any of those text-on-colour pairs (`Braaanding.clean`). It refuses a collection theeeme in the same way, as well as one that names a colour HDS does not have (`Theeeme.clean`), so a hand edit in the admin cannot take an unreadable palette to the pages.
 
 ### HDS Accessibility Foundation
 

@@ -239,6 +239,7 @@ The `Theeeme` model represents a colour palette a collection can be painted with
 2. **Default theeeme is a random one of those that exist** for a new collection; Bussi (code: `BUU331`) is the fallback if the table is empty.
 3. **Protected deletion** - Theeemes cannot be deleted if any collection references them (`on_delete=PROTECT`).
 4. **The twelve are the selector.** `TheeemeListView` serves exactly these rows; the app's own palette is the `Braaanding` table below, never a row here.
+5. **Readable or refused** (`Theeeme.clean`, which the admin's form calls). Each `color_0N` has to be a token of the HDS colour table (`core/services/color_tokens.py`, held to `frontend/src/utils/colorTokens.js` by `test_color_tokens_parity.py`), or that field gets "Unknown colour token."; with all six known, their hex values go through `contrast_failures`, the same pairings as `Braaanding.clean`, and a palette under 4.5:1 on any of them is not saved.
 
 ---
 

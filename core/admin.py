@@ -132,6 +132,10 @@ class ReportAdmin(admin.ModelAdmin):
 
 @admin.register(Theeeme)
 class TheeemeAdmin(admin.ModelAdmin):
+    """The collections' palettes. A change that names a colour HDS does not have, or
+    that fails the contrast `Braaanding` is held to, is refused on save
+    (`Theeeme.clean`)."""
+
     list_display = ["code", "name", "color_01", "color_02", "color_03", "color_04", "color_05"]
     search_fields = ["code", "name"]
 
