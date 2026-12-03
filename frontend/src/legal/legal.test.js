@@ -132,7 +132,7 @@ describe('the contact details a library may ask a borrower for', () => {
   // The request page promises they are seen only by those who run the loan and deleted
   // when it comes back; they are also kept encrypted, and the privacy text says so.
   const SENTENCE = {
-    es: 'solo los ve quien gestiona ese préstamo, se guardan cifrados y se borran al devolverla y, como mucho, 90 días después de la fecha de devolución.',
+    es: 'solo los ve quien gestiona ese préstamo, se guardan cifrados y se borran al devolverlo y, como mucho, 90 días después de la fecha de devolución.',
     ca: "només els veu qui gestiona aquest préstec, es guarden xifrats i s'esborren en tornar-la i, com a molt, 90 dies després de la data de devolució.",
     en: 'only those who manage that loan see them, they are stored encrypted, and they are deleted when it is returned and, at the latest, 90 days after the return date.',
   };
