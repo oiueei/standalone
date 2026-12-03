@@ -417,6 +417,22 @@ TEXTS = {
     "cede_done_team_subject": "{holder} gave up a booking of '{thing}'",
     "cede_done_team_intro": "{holder} gave their booking to {requester}:",
     "cede_done_team_plain": "{holder} gave their booking of '{thing}' {when} to {requester}.",
+    # Swaps
+    "swap_closed_subject": "The swap for '{thing}' is closed",
+    "swap_closed_intro": (
+        "One of the things in your swap for '{thing}' is no longer there to swap, so the "
+        "swap is closed."
+    ),
+    "swap_yours_subject": "'{thing}' is yours now",
+    "swap_yours_intro": (
+        "'{thing}' is yours now. It's hidden for the moment: put it back in the swap, or "
+        "edit or delete it."
+    ),
+    "swap_yours_plain": (
+        "'{thing}' is yours now, hidden for the moment. Put it back in the swap: {put_back} "
+        "| See it: {url}"
+    ),
+    "swap_put_back_cta": "Put it back in the swap",
     "reservation_cancel_confirmation_subject_self": "Your reservation of '{thing}' is cancelled",
     "reservation_cancel_confirmation_subject_other": "You cancelled a reservation of '{thing}'",
     "reservation_cancel_confirmation_intro_self": "Your reservation is cancelled:",

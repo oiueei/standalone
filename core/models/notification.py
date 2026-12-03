@@ -62,6 +62,14 @@ class InAppNotification(models.Model):
         # to whoever asked as CEDE_ANSWERED (``payload.outcome``).
         CEDE_REQUESTED = "CEDE_REQUESTED"
         CEDE_ANSWERED = "CEDE_ANSWERED"
+        # A swap. A move puts the turn on the reader, or ends it (agreed, rejected,
+        # withdrawn, expired): SWAP_MOVE, ``payload.move``. One of its things is no longer
+        # there to swap: SWAP_CLOSED, to each side that did not cause it. A thing that
+        # changed hands is now the reader's, hidden: SWAP_YOURS, which offers to put it
+        # back in the swap.
+        SWAP_MOVE = "SWAP_MOVE"
+        SWAP_CLOSED = "SWAP_CLOSED"
+        SWAP_YOURS = "SWAP_YOURS"
         # Someone joined a group the reader runs (`_join_collection`, every door):
         # one per sign-up, to the founder and each co-curator, never to the one
         # joining. Joining is neither blocked nor approved; the team is told.
@@ -91,6 +99,7 @@ class InAppNotification(models.Model):
             "INVITE_PROPOSED",
             "THING_REPORTED",
             "CEDE_REQUESTED",
+            "SWAP_YOURS",
         }
     )
 

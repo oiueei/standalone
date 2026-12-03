@@ -6,10 +6,12 @@ never both count: the second finds the turn gone. A refusal is a ``SwapError`` c
 its HTTP status and code, which the views answer with.
 """
 
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 
-from core.models import Collection, SwapRequest, Thing
+from core.models import RSVP, Collection, SwapRequest, Thing
+from core.models.notification import InAppNotification
+from core.models.transfer import ThingTransfer
 from core.utils import Refusal
 
 
@@ -147,12 +149,59 @@ def offer(swap, user, thing_codes):
 
 def accept(swap, user):
     """Accept the offer on the table (whoever's turn it is, with an offer there: 400
-    ``swap_nothing_offered`` without one). The swap is AGREED."""
+    ``swap_nothing_offered`` without one) and change the hands, in one transaction:
+
+    1. every thing involved — the one asked for and the ones offered — is locked **in
+       code order**, before the negotiation, so two crossing swaps (A asks for X
+       offering Y, B for Y offering X) lock X and Y in the same order and never wait on
+       each other in a circle;
+    2. each must still be ACTIVE, in this swap and with the owner it had; if one is not,
+       the negotiation is CLOSED and both sides told (``swap_service.close``) and
+       nothing changes hands;
+    3. the thing asked for goes to the asker, the ones offered to its owner, each with a
+       ``ThingTransfer`` for good (no return date), and each enters **hidden** for its
+       new owner, who is asked whether to put it back (``SWAP_YOURS``);
+    4. every other OPEN negotiation over any of these things is CLOSED, its sides told.
+
+    Returns the negotiation, AGREED or CLOSED."""
+    codes = sorted({swap.thing_id, *swap.offered.values_list("code", flat=True)})
+    closed_others = []
     with transaction.atomic():
+        things = {code: Thing.objects.select_for_update().get(code=code) for code in codes}
         locked, side = _locked_turn(swap, user)
-        if not locked.offered.exists():
+        offered = sorted(locked.offered.values_list("code", flat=True))
+        if not offered:
             raise SwapError(Refusal("Nothing has been offered yet.", "swap_nothing_offered"))
-        return _settle(locked, side, "accept", SwapRequest.Status.AGREED)
+        if sorted({locked.thing_id, *offered}) != codes:
+            # The table changed between the read and the lock: that was a move, and the
+            # turn went with it.
+            raise SwapError(Refusal("It is the other side's turn.", "swap_not_your_turn"), 409)
+        asked = things[locked.thing_id]
+        given = [things[code] for code in offered]
+        if not _still_swappable(locked, asked, given):
+            _settle(locked, side, "accept", SwapRequest.Status.CLOSED)
+            gone = True
+        else:
+            gone = False
+            _change_hands(locked, asked, given)
+            _settle(locked, side, "accept", SwapRequest.Status.AGREED)
+            closed_others = _close_open(codes, exclude=locked.code)
+    if gone:
+        _tell_closed(locked, tell=(locked.owner, locked.requester))
+        return locked
+    for other in closed_others:
+        _tell_closed(
+            other,
+            tell=[
+                p
+                for p in (other.owner, other.requester)
+                if p.code not in (locked.owner_id, locked.requester_id)
+            ],
+        )
+    _offer_to_put_back(asked, locked.requester, locked.collection)
+    for thing in given:
+        _offer_to_put_back(thing, locked.owner, locked.collection)
+    return locked
 
 
 def reject(swap, user):
@@ -190,3 +239,130 @@ def negotiating_thing_codes():
         ).values_list("thing_id", flat=True)
     )
     return asked | offered
+
+
+def _still_swappable(swap, asked, given):
+    """Every thing still there to swap: ACTIVE, in the swap, with the owner it had."""
+    in_swap = set(
+        swap.collection.things.filter(code__in=[asked.code, *[t.code for t in given]]).values_list(
+            "code", flat=True
+        )
+    )
+    return (
+        asked.status == Thing.Status.ACTIVE
+        and asked.owner_id == swap.owner_id
+        and all(t.status == Thing.Status.ACTIVE and t.owner_id == swap.requester_id for t in given)
+        and in_swap == {asked.code, *[t.code for t in given]}
+    )
+
+
+def _change_hands(swap, asked, given):
+    today = timezone.localdate()
+    for thing, giver, taker in [(asked, swap.owner, swap.requester)] + [
+        (t, swap.requester, swap.owner) for t in given
+    ]:
+        thing.owner = taker
+        # It enters hidden for its new owner, who decides whether it goes back in.
+        thing.status = Thing.Status.INACTIVE
+        thing.save(update_fields=["owner", "status"])
+        ThingTransfer.objects.create(
+            thing=thing, from_user=giver, to_user=taker, lent_date=today, returned_date=None
+        )
+
+
+def _close_open(codes, exclude=None):
+    """CLOSE every OPEN negotiation over any of ``codes`` (asked for, or on the table),
+    under their locks, and return them."""
+    ids = set(
+        SwapRequest.objects.filter(status=SwapRequest.Status.OPEN)
+        .filter(models.Q(thing_id__in=codes) | models.Q(offered__code__in=codes))
+        .exclude(code=exclude)
+        .values_list("code", flat=True)
+    )
+    closed = []
+    for code in sorted(ids):
+        other = SwapRequest.objects.select_for_update().get(code=code)
+        if other.status != SwapRequest.Status.OPEN:
+            continue
+        other.status = SwapRequest.Status.CLOSED
+        other.moved_at = other.closed_at = timezone.now()
+        other.save(update_fields=["status", "moved_at", "closed_at"])
+        closed.append(
+            SwapRequest.objects.select_related("thing", "owner", "requester", "collection").get(
+                code=code
+            )
+        )
+    return closed
+
+
+def close_negotiations_of(thing_codes, *, actor=None):
+    """A thing is hidden or deleted: every OPEN negotiation over it is CLOSED, and each
+    side bar ``actor`` (who did it, and knows) is told it is no longer there to swap."""
+    with transaction.atomic():
+        closed = _close_open(list(thing_codes))
+    for swap in closed:
+        _tell_closed(
+            swap,
+            tell=[p for p in (swap.owner, swap.requester) if actor is None or p.code != actor.code],
+        )
+    return closed
+
+
+def _tell_closed(swap, *, tell):
+    from core.services.email_service import send_swap_closed_email
+
+    for person in tell:
+        InAppNotification.objects.create(
+            user=person,
+            type=InAppNotification.Type.SWAP_CLOSED,
+            payload={
+                "thing_headline": swap.thing.headline,
+                "thing_code": swap.thing_id,
+                "swap_code": swap.code,
+                "collection_code": swap.collection_id,
+            },
+        )
+        if person.email:
+            send_swap_closed_email(person.email, swap.thing.headline, swap.collection)
+
+
+def _offer_to_put_back(thing, new_owner, collection):
+    """The thing is the reader's now, hidden: an email with a one-click link that puts it
+    back in the swap (``SWAP_REPUBLISH``, POST only) and one to the thing, and a
+    ``SWAP_YOURS`` notice with the same."""
+    from core.services.email_service import send_swap_yours_email
+
+    link = RSVP.objects.create(
+        user_code=new_owner,
+        user_email=new_owner.email,
+        action=RSVP.Action.SWAP_REPUBLISH,
+        target_code=thing.code,
+    )
+    InAppNotification.objects.create(
+        user=new_owner,
+        type=InAppNotification.Type.SWAP_YOURS,
+        payload={
+            "thing_headline": thing.headline,
+            "thing_code": thing.code,
+            "collection_code": collection.code,
+            "collection_kind": collection.kind,
+        },
+    )
+    if new_owner.email:
+        send_swap_yours_email(new_owner.email, thing, collection, link.action_link())
+
+
+def put_back(thing, user):
+    """Put a thing that came by a swap back in it: ACTIVE again, by its owner only (403
+    ``not_allowed``); one that is already ACTIVE is left as it is. The ``SWAP_YOURS``
+    notice about it goes."""
+    if thing.owner_id != user.code:
+        raise SwapError(Refusal("Not yours.", "not_allowed"), 403)
+    if thing.status != Thing.Status.ACTIVE:
+        thing.status = Thing.Status.ACTIVE
+        thing.save(update_fields=["status"])
+    InAppNotification.objects.filter(
+        user=user, type=InAppNotification.Type.SWAP_YOURS, payload__thing_code=thing.code
+    ).delete()
+    RSVP.objects.filter(action=RSVP.Action.SWAP_REPUBLISH, target_code=thing.code).delete()
+    return thing

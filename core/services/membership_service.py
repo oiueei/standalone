@@ -176,6 +176,11 @@ def delete_thing(thing, *, actor):
     it, and in a network is given the pickup point of its owner to return it to.
     """
     collection = next(iter(thing.collections_in_order()), None)
+    # A thing deleted is no longer there to swap: its negotiations close first, while
+    # they still exist to be told about.
+    from core.services.swap_service import close_negotiations_of
+
+    close_negotiations_of([thing.code], actor=actor)
     with transaction.atomic(), deleting_as(actor):
         to_tell = people_told_on_delete(thing, actor)
         group_headline = collection.headline if collection else ""

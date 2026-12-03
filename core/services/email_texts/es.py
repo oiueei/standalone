@@ -413,6 +413,21 @@ TEXTS = {
     "cede_done_team_subject": "{holder} ha cedido una reserva de '{thing}'",
     "cede_done_team_intro": "{holder} ha cedido su reserva a {requester}:",
     "cede_done_team_plain": "{holder} ha cedido su reserva de '{thing}' {when} a {requester}.",
+    # Trueques
+    "swap_closed_subject": "El trueque de '{thing}' se ha cerrado",
+    "swap_closed_intro": (
+        "Una de las cosas de tu trueque de '{thing}' ya no está para intercambiar, así que "
+        "el trueque se ha cerrado."
+    ),
+    "swap_yours_subject": "'{thing}' ya es tuya",
+    "swap_yours_intro": (
+        "'{thing}' ya es tuya. De momento está oculta: vuelve a ponerla en el trueque, o "
+        "edítala o bórrala."
+    ),
+    "swap_yours_plain": (
+        "'{thing}' ya es tuya, de momento oculta. Ponerla en el trueque: {put_back} | Verla: {url}"
+    ),
+    "swap_put_back_cta": "Volver a ponerla en el trueque",
     "reservation_cancel_confirmation_subject_self": "Tu reserva de '{thing}' está cancelada",
     "reservation_cancel_confirmation_subject_other": "Has cancelado una reserva de '{thing}'",
     "reservation_cancel_confirmation_intro_self": "Tu reserva está cancelada:",

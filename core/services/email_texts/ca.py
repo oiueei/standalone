@@ -431,6 +431,22 @@ TEXTS = {
     "cede_done_team_subject": "{holder} ha cedit una reserva de '{thing}'",
     "cede_done_team_intro": "{holder} ha cedit la seva reserva a {requester}:",
     "cede_done_team_plain": "{holder} ha cedit la seva reserva de '{thing}' {when} a {requester}.",
+    # Bescanvis
+    "swap_closed_subject": "El bescanvi de '{thing}' s'ha tancat",
+    "swap_closed_intro": (
+        "Una de les coses del teu bescanvi de '{thing}' ja no hi és per intercanviar, així "
+        "que el bescanvi s'ha tancat."
+    ),
+    "swap_yours_subject": "'{thing}' ja és teva",
+    "swap_yours_intro": (
+        "'{thing}' ja és teva. De moment està amagada: torna-la a posar al bescanvi, o "
+        "edita-la o esborra-la."
+    ),
+    "swap_yours_plain": (
+        "'{thing}' ja és teva, de moment amagada. Posar-la al bescanvi: {put_back} "
+        "| Veure-la: {url}"
+    ),
+    "swap_put_back_cta": "Tornar-la a posar al bescanvi",
     "reservation_cancel_confirmation_subject_self": "La teva reserva de '{thing}' està cancel·lada",
     "reservation_cancel_confirmation_subject_other": "Has cancel·lat una reserva de '{thing}'",
     "reservation_cancel_confirmation_intro_self": "La teva reserva està cancel·lada:",

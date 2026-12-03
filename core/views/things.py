@@ -47,6 +47,8 @@ from core.services.creator_policy import (
 )
 from core.services.email_service import send_thing_hidden_by_founder_email
 from core.services.membership_service import delete_thing
+from core.services.swap_service import SwapError, close_negotiations_of
+from core.services.swap_service import put_back as swap_put_back
 from core.utils import Refusal, parse_localized
 from core.views._helpers import refusal_body, type_validity_error, verb_from_price, viewer_code
 
@@ -377,6 +379,17 @@ class ThingViewSet(ModelViewSet):
         thing.deal.clear()
         return Response(ThingSerializer(thing, context=self.get_serializer_context()).data)
 
+    @action(detail=True, methods=["post"], url_path="put-back")
+    def put_back(self, request, code=None):
+        """POST /things/{code}/put-back/ — a thing that came by a swap goes back in it,
+        ACTIVE, by its owner (``swap_service.put_back``)."""
+        thing = get_object_or_404(Thing, code=code)
+        try:
+            swap_put_back(thing, request.user)
+        except SwapError as exc:
+            return Response(exc.as_body(), status=exc.status_code)
+        return Response(ThingSerializer(thing, context=self.get_serializer_context()).data)
+
     @action(detail=True, methods=["post"], url_path="hide")
     def hide(self, request, code=None):
         # Manager-gated via IsThingManager (get_permissions) + get_object()'s
@@ -393,6 +406,8 @@ class ThingViewSet(ModelViewSet):
         is_rescue = not thing.can_manage(request.user.code) and thing.can_rescue(request.user.code)
         thing.status = Thing.Status.INACTIVE
         thing.save(update_fields=["status"])
+        # A thing hidden is no longer there to swap: its negotiations close.
+        close_negotiations_of([thing.code], actor=request.user)
         if is_rescue:
             self._tell_owner_of_rescue(thing, request.user)
         return Response(ThingSerializer(thing, context=self.get_serializer_context()).data)

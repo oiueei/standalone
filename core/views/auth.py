@@ -52,6 +52,7 @@ from core.services.invitation_service import (
     resolve_invitation,
 )
 from core.services.join_quota import consume_join_quota, join_quota_exhausted
+from core.services.swap_service import SwapError, put_back
 from core.services.team import managers_ready_collections
 from core.utils import doc_asset_url, get_client_ip, redact_email, safe_next_path
 from core.views._helpers import approval_refusal_response, body_dict, refusal_body
@@ -347,6 +348,8 @@ class VerifyLinkView(APIView):
             # Giving up a booking cancels it: like a decision, never from a bare GET.
             RSVP.Action.ASSET_CEDE,
             RSVP.Action.ASSET_KEEP,
+            # Putting a thing back in a swap publishes it: not from a bare GET either.
+            RSVP.Action.SWAP_REPUBLISH,
             RSVP.Action.ACCOUNT_DELETE,
             # Approving MAILS a third party who has not been contacted yet, and
             # declining closes a member's request — neither may fire from a bare
@@ -397,6 +400,7 @@ class VerifyLinkView(APIView):
             "BOOKING_REJECT": self._handle_booking_reject,
             "ASSET_CEDE": self._handle_asset_answer,
             "ASSET_KEEP": self._handle_asset_answer,
+            "SWAP_REPUBLISH": self._handle_swap_republish,
             "ACCOUNT_DELETE": self._handle_account_delete,
             "PROPOSAL_APPROVE": self._handle_proposal_approve,
             "PROPOSAL_REJECT": self._handle_proposal_reject,
@@ -876,6 +880,23 @@ class VerifyLinkView(APIView):
                 "outcome": outcome,
                 "thing_headline": booking.thing_code.headline,
             },
+            status=status.HTTP_200_OK,
+        )
+
+    def _handle_swap_republish(self, request, rsvp):
+        """Put a thing that came by a swap back in it (POST only). The link was minted to
+        its new owner; ``put_back`` checks it still is theirs."""
+        thing = Thing.objects.filter(code=rsvp.target_code).first()
+        if thing is None:
+            rsvp.delete()
+            return Response({"error": "Thing not found"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            put_back(thing, rsvp.user_code)
+        except SwapError as exc:
+            rsvp.delete()
+            return Response(exc.as_body(), status=exc.status_code)
+        return Response(
+            {"action": rsvp.action, "thing_headline": thing.headline, "thing_code": thing.code},
             status=status.HTTP_200_OK,
         )
 

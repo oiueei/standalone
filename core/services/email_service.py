@@ -2785,6 +2785,60 @@ def send_order_cancelled_email(recipient_email, other_name, thing, booking, *, t
     )
 
 
+def send_swap_closed_email(recipient_email, thing_headline, collection):
+    """A swap is closed because one of its things is no longer there to swap (hidden,
+    deleted, or gone in another swap). Named by headline; nobody is blamed."""
+    user, lang = _recipient(recipient_email, collection)
+    T, L = _texts(lang), _local(lang)
+    thing, group = L(thing_headline), L(collection.headline)
+    intro = T("swap_closed_intro").format(thing=thing)
+    html = _render_email([_para(intro)], lang=lang, header=group)
+    _send(
+        recipient_email,
+        T("swap_closed_subject").format(thing=thing),
+        intro,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=group,
+    )
+
+
+def send_swap_yours_email(owner_email, thing, collection, put_back_link):
+    """A thing that changed hands in a swap is the reader's now, hidden: one click puts
+    it back in the swap (the link only acts on a POST: its page asks), and the other
+    leads to the thing, to edit or delete it."""
+    user, lang = _recipient(owner_email, collection)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    thing_url = _thing_url(thing, reader=user, collection=collection)
+    intro = T("swap_yours_intro").format(thing=headline)
+    plain = T("swap_yours_plain").format(thing=headline, put_back=put_back_link, url=thing_url)
+    html = _render_email(
+        [
+            _para(intro),
+            _ctas(
+                (put_back_link, T("swap_put_back_cta")),
+                (thing_url, T("view_thing_cta")),
+                T("ctas_fallback"),
+            ),
+        ],
+        lang=lang,
+        header=headline,
+    )
+    _send(
+        owner_email,
+        T("swap_yours_subject").format(thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
 def send_cede_request_email(holder_email, requester, thing, request, held, cede_link, keep_link):
     """Ask the holder of a booking of a shared thing to give it up (``ASSET_THING``).
 

@@ -971,3 +971,56 @@ class TestTwoMovesOfOneSwapAtOnce:
         assert (turn, refusal) == ("REQUESTER", "swap_not_your_turn")
         swap.refresh_from_db()
         assert swap.status == SwapRequest.Status.OPEN
+
+
+class TestTwoCrossedSwapsAtOnce:
+    def test_one_changes_hands_and_the_other_finds_itself_closed(self, monkeypatch, user, user2):
+        """Lili asks Lele for his bike offering her helmet, Lele asks Lili for her helmet
+        offering his bike, and both accept at once. Each acceptance locks the bike and
+        the helmet **in code order**, so they queue instead of waiting on each other in
+        a circle; the second finds its negotiation closed by the first and changes
+        nothing."""
+        from core.models import SwapRequest
+        from core.services import swap_service
+
+        lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+        group = Collection.objects.create(
+            owner=user,
+            headline="Swap",
+            kind=Collection.Kind.SWAP,
+            mode=Collection.Mode.COMMUNITY,
+            allowed_thing_types=["SWAP_THING"],
+        )
+        group.invites.add(user2, lili)
+        bike = Thing.objects.create(code="BIKE01", type="SWAP_THING", owner=user2, headline="Bike")
+        helmet = Thing.objects.create(
+            code="HELM01", type="SWAP_THING", owner=lili, headline="Helmet"
+        )
+        group.things.add(bike, helmet)
+        lilis = swap_service.request_swap(bike, lili)
+        swap_service.offer(lilis, user2, [helmet.code])  # Lili's turn to accept
+        leles = swap_service.request_swap(helmet, user2)
+        swap_service.offer(leles, lili, [bike.code])  # Lele's turn to accept
+
+        def outcome(swap, user_):
+            try:
+                return swap_service.accept(swap, user_).status
+            except swap_service.SwapError as exc:
+                return exc.refusal.code
+
+        def first(guard):
+            original_save = Thing.save
+            monkeypatch.setattr(Thing, "save", _one_shot(original_save, guard))
+            try:
+                return outcome(lilis, lili)
+            finally:
+                monkeypatch.setattr(Thing, "save", original_save)
+
+        first_result, second_result, was_blocked = _run_both(first, lambda: outcome(leles, user2))
+
+        assert was_blocked, "the second acceptance read straight past the first's locks"
+        assert (first_result, second_result) == ("AGREED", "swap_not_open")
+        assert Thing.objects.get(code="BIKE01").owner_id == "LILI01"
+        assert Thing.objects.get(code="HELM01").owner_id == user2.code
+        assert ThingTransfer.objects.count() == 2
+        assert SwapRequest.objects.get(code=leles.code).status == "CLOSED"

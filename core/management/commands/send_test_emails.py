@@ -499,6 +499,17 @@ def _(w):
     )
 
 
+@sample("swap_closed", "send_swap_closed_email")
+def _(w):
+    es.send_swap_closed_email(w.to, "Bicicleta plegable", w.swap)
+
+
+@sample("swap_yours", "send_swap_yours_email")
+def _(w):
+    bike = w._thing(Thing.Type.SWAP_THING, "Bicicleta plegable", home=w.swap)
+    es.send_swap_yours_email(w.to, bike, w.swap, w.link("rsvp"))
+
+
 @sample("cede_request", "send_cede_request_email")
 def _(w):
     held, asked = w.car_bookings()

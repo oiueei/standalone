@@ -41,6 +41,8 @@ class RSVP(models.Model):
         # Whoever holds a booking of a shared thing answers a request to give it up.
         ASSET_CEDE = "ASSET_CEDE", "Asset Cede"
         ASSET_KEEP = "ASSET_KEEP", "Asset Keep"
+        # A thing that came by a swap, hidden: its new owner puts it back in the swap.
+        SWAP_REPUBLISH = "SWAP_REPUBLISH", "Swap Republish"
         # Right-to-erasure confirmation link (short-lived, default 24h expiry).
         # Like the booking decisions, it only ever commits on POST — see
         # VerifyLinkView.CONFIRM_ACTIONS.
@@ -129,6 +131,8 @@ class RSVP(models.Model):
             # person was never told, so there is nobody to disappoint.
             cls.Action.PROPOSAL_APPROVE,
             cls.Action.PROPOSAL_REJECT,
+            # Putting a swapped thing back has no deadline either.
+            cls.Action.SWAP_REPUBLISH,
         ):
             return getattr(settings, "COLLECTION_INVITE_EXPIRY_HOURS", 720)
         return getattr(settings, "MAGIC_LINK_EXPIRY_HOURS", 24)
