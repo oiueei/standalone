@@ -15,12 +15,14 @@ class CoreConfig(AppConfig):
         # Event log whichever way the row goes; `single_collection` refuses to put
         # a thing in a second collection; `collection_slugs` quarantines a released
         # web address; `google_calendar_revocation` revokes the Google token of a
-        # calendar link however the link is deleted.
+        # calendar link however the link is deleted; `google_calendar_ledger` lets
+        # the sync take out the event of an ended reservation once it is deleted.
         from core import checks  # noqa: F401
         from core.services import (  # noqa: F401
             asset_cleanup,
             collection_slugs,
             deletion_events,
+            google_calendar_ledger,
             google_calendar_revocation,
             single_collection,
         )

@@ -248,7 +248,9 @@ def sync_link(link, max_calls=None, deadline=None):
 
     What is not in the ledger, or changed since (its fingerprint), is put; what the
     ledger has and the reservations no longer do is deleted from the calendar, unless
-    it simply ended (a loan that came back stays in the calendar as what happened).
+    it simply ended (a loan that came back stays in the calendar as what happened): its
+    row is then marked ``ended`` and no pass loads it again, until the reservation is
+    deleted (``google_calendar_ledger``), when the next pass takes its event out.
     The ledger is written **event by event**, so a failure half way repeats nothing
     already done. A refused token, or a calendar deleted from the Google account (a
     404/410 putting an event), marks the link ``BROKEN`` and stops; a failure worth
@@ -293,7 +295,8 @@ def sync_link(link, max_calls=None, deadline=None):
         link.delete()
         result["dropped"] = True
         return result
-    ledger = {event.booking_code: event for event in link.events.all()}
+    # An ended reservation's row stays out: its event is left in Google as it is.
+    ledger = {event.booking_code: event for event in link.events.filter(ended=False)}
     calendar_gone = False
 
     def spent():
@@ -321,8 +324,9 @@ def sync_link(link, max_calls=None, deadline=None):
                 # way. (A 404 deleting an *event* is that event, and counts as done.)
                 calendar_gone = exc.status in (404, 410)
                 raise
+            # A loan lent again after it ended (extend_overdue_loan) is live once more.
             GoogleCalendarEvent.objects.update_or_create(
-                link=link, booking_code=code, defaults={"fingerprint": stamp}
+                link=link, booking_code=code, defaults={"fingerprint": stamp, "ended": False}
             )
             result["put"] += 1
         gone = [code for code in ledger if code not in desired]
@@ -332,11 +336,16 @@ def sync_link(link, max_calls=None, deadline=None):
             ).values_list("code", flat=True)
         )
         for code in gone:
-            if code not in ended:
-                if spent():
-                    return result
-                delete_event(token, link.calendar_id, event_id(link.code, code))
-                result["deleted"] += 1
+            if code in ended:
+                # Kept in Google as what happened; deleting the reservation later
+                # clears the mark, and a pass then takes the event out.
+                ledger[code].ended = True
+                ledger[code].save(update_fields=["ended"])
+                continue
+            if spent():
+                return result
+            delete_event(token, link.calendar_id, event_id(link.code, code))
+            result["deleted"] += 1
             ledger[code].delete()
     except GoogleCalendarError as exc:
         result["error"] = str(exc)

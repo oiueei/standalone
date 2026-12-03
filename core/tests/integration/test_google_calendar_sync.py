@@ -12,11 +12,14 @@ from unittest import mock
 
 import pytest
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from core.models import BookingPeriod, Collection, Thing, User
 from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 from core.services import google_calendar_service as gc
+from core.services.account_service import delete_account
 from core.views.google_calendar import INLINE_SYNC_MAX_CALLS
 
 pytestmark = pytest.mark.django_db
@@ -159,7 +162,83 @@ class TestAPass:
         gc.sync_link(link)
 
         google.delete.assert_not_called()
-        assert not link.events.filter(booking_code=bookings[0].code).exists()
+        assert link.events.get(booking_code=bookings[0].code).ended is True
+
+
+def _end(booking):
+    yesterday = timezone.localdate() - datetime.timedelta(days=1)
+    BookingPeriod.objects.filter(pk=booking.pk).update(
+        start_date=yesterday - datetime.timedelta(days=1), end_date=yesterday
+    )
+
+
+class TestAnEndedReservation:
+    """What happened stays in the curator's Google calendar, unless the reservation
+    itself is deleted: then its event (with the requester's name) goes too."""
+
+    @pytest.fixture
+    def ended(self, google, three_reservations):
+        shed, bookings, link = three_reservations
+        gc.sync_link(link)
+        _end(bookings[0])
+        gc.sync_link(link)
+        google.put.reset_mock()
+        return shed, bookings, link
+
+    def test_a_later_pass_never_asks_about_it_again(self, google, ended):
+        _shed_, bookings, link = ended
+
+        with CaptureQueriesContext(connection) as queries:
+            result = gc.sync_link(link)
+
+        assert result["put"] == result["deleted"] == 0
+        assert not any(bookings[0].code in query["sql"] for query in queries.captured_queries)
+        google.put.assert_not_called()
+        google.delete.assert_not_called()
+
+    def test_it_stays_in_google_pass_after_pass(self, google, ended):
+        _shed_, bookings, link = ended
+
+        for _ in range(3):
+            gc.sync_link(link)
+
+        google.delete.assert_not_called()
+        assert link.events.get(booking_code=bookings[0].code).ended is True
+
+    def test_once_the_reservation_is_deleted_the_next_pass_takes_its_event_out(self, google, ended):
+        _shed_, bookings, link = ended
+        code = bookings[0].code
+
+        bookings[0].delete()
+        result = gc.sync_link(link)
+
+        google.delete.assert_called_once_with("access", "cal", gc.event_id(link.code, code))
+        assert result["deleted"] == 1
+        assert not link.events.filter(booking_code=code).exists()
+
+    def test_once_the_requester_erases_their_account_their_ended_events_go(self, google, ended):
+        _shed_, bookings, link = ended
+        lele = bookings[0].requester_code
+
+        delete_account(lele)
+        gc.sync_link(link)
+
+        # The two upcoming ones went with the account as reservations no longer
+        # wanted; the ended one is taken out too.
+        deleted = sorted(call.args[2] for call in google.delete.call_args_list)
+        assert deleted == sorted(gc.event_id(link.code, b.code) for b in bookings)
+        assert not link.events.exists()
+
+    def test_a_loan_lent_again_after_it_ended_is_live_once_more(self, google, ended):
+        _shed_, bookings, link = ended
+        tomorrow = timezone.localdate() + datetime.timedelta(days=1)
+        BookingPeriod.objects.filter(pk=bookings[0].pk).update(end_date=tomorrow)
+
+        gc.sync_link(link)
+        gc.sync_link(link)
+
+        assert google.put.call_count == 1
+        assert link.events.get(booking_code=bookings[0].code).ended is False
 
 
 class TestFailures:
