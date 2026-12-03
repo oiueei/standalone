@@ -17,6 +17,7 @@ import ResponsiveTable from '../components/ResponsiveTable';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
 import { withQuantity } from '../utils/quantity';
+import { collectionThingPath } from '../utils/collectionPath';
 
 // Booking status is a semantic state — HDS StatusLabel owns this (no hardcoded
 // green/red hex). The thing *type* stays a plain Tag (it's a category, not a state).
@@ -143,6 +144,10 @@ export default function MyBookingsPage() {
     _type: b.thing_type,
     _status: b.status,
     _thingCode: b.thing_code,
+    // Through its collection, so the thing's page keeps the group's palette and menu.
+    _thingPath: b.collection_code
+      ? collectionThingPath(b.collection_code, b.collection_kind, b.thing_code)
+      : `/things/${b.thing_code}`,
     _thingHeadline: withQuantity(t, L(b.thing_headline) || b.thing_code, b.quantity),
     _ownerName: b.owner_name,
     _startDate: b.start_date,
@@ -173,7 +178,7 @@ export default function MyBookingsPage() {
       headerName: t('myBookings.colThing'),
       transform: (row) => (
         <div className="table-cell-lines">
-          <Link to={`/things/${row._thingCode}`}>{row._thingHeadline}</Link>
+          <Link to={row._thingPath}>{row._thingHeadline}</Link>
           {row._ownerName && <p className="table-cell-line--muted">{row._ownerName}</p>}
         </div>
       ),

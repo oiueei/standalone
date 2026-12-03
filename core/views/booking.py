@@ -114,6 +114,8 @@ class MyBookingsView(ListAPIView):
         return (
             BookingPeriod.objects.filter(requester_code=self.request.user)
             .select_related("thing_code", "owner_code")
+            # The row names its thing's collection (`collection_code` / `_kind`).
+            .prefetch_related("thing_code__collections")
             .order_by("-created")
         )
 

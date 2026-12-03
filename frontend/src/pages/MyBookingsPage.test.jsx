@@ -834,3 +834,23 @@ describe('MyBookingsPage — today is the reader’s own day, not UTC’s', () =
     expect(within(row('Begins today')).getByRole('button', CANCEL)).toBeInTheDocument();
   });
 });
+
+describe('MyBookingsPage — a row links its thing through its collection', () => {
+  // Through the collection the thing's page keeps the group's palette and menu, and its
+  // request page the collection's rules; with no collection the old address stays.
+  test('a thing in a collection is linked at /{kind}/{code}/things/{thing}', async () => {
+    mockList([booking({ collection_code: 'COL001', collection_kind: 'LIBRARY' })]);
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Cordless drill' });
+    expect(link).toHaveAttribute('href', '/library/COL001/things/THG001');
+  });
+
+  test('a thing in no collection keeps /things/{thing}', async () => {
+    mockList([booking({ collection_code: null, collection_kind: null })]);
+    renderPage();
+
+    const link = await screen.findByRole('link', { name: 'Cordless drill' });
+    expect(link).toHaveAttribute('href', '/things/THG001');
+  });
+});

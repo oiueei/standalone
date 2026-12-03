@@ -96,7 +96,27 @@ def require_accepted_terms(raw):
         )
 
 
-class BookingPeriodSerializer(serializers.ModelSerializer):
+class _BookingCollectionMixin:
+    """The collection a booking's thing lives in, by code and kind — what the app builds
+    the row's link from (`/{kind}/{code}/things/{thing}`). Each view prefetches
+    `thing_code__collections`, so it costs no query per row."""
+
+    def _collection(self, obj):
+        # A thing lives in one collection; the list is read and the first is taken,
+        # which also covers a row from before that rule that sits in more.
+        cols = obj.thing_code.collections_in_order()
+        return cols[0] if cols else None
+
+    def get_collection_code(self, obj):
+        collection = self._collection(obj)
+        return collection.code if collection else None
+
+    def get_collection_kind(self, obj):
+        collection = self._collection(obj)
+        return collection.kind if collection else None
+
+
+class BookingPeriodSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
     """Full booking period serializer (for owner view)."""
 
     thing_code = serializers.CharField(source="thing_code_id")
@@ -202,21 +222,6 @@ class BookingPeriodSerializer(serializers.ModelSerializer):
         if request is None or not request.user.is_authenticated:
             return False
         return obj.thing_code.can_manage(request.user.code) and obj.can_be_marked_returned()
-
-    def _collection(self, obj):
-        # A thing lives in one collection; the list is read (the view prefetches
-        # `thing_code__collections`, so it costs no extra query) and the first is
-        # taken, which also covers a row from before that rule that sits in more.
-        cols = obj.thing_code.collections_in_order()
-        return cols[0] if cols else None
-
-    def get_collection_code(self, obj):
-        collection = self._collection(obj)
-        return collection.code if collection else None
-
-    def get_collection_kind(self, obj):
-        collection = self._collection(obj)
-        return collection.kind if collection else None
 
     def get_collection_headline(self, obj):
         collection = self._collection(obj)
@@ -345,11 +350,15 @@ class ReservationRequestSerializer(serializers.Serializer):
         return attrs
 
 
-class MyBookingSerializer(serializers.ModelSerializer):
+class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
     """Serializer for user's own booking requests."""
 
     thing_code = serializers.CharField(source="thing_code_id")
     thing_headline = serializers.CharField(source="thing_code.headline", read_only=True)
+    # The thing's collection, so "My requests" links the row through it and the thing's
+    # page keeps the group's palette and menu.
+    collection_code = serializers.SerializerMethodField()
+    collection_kind = serializers.SerializerMethodField()
     owner_code = serializers.CharField(source="owner_code_id")
     owner_name = serializers.SerializerMethodField()
 
@@ -361,6 +370,8 @@ class MyBookingSerializer(serializers.ModelSerializer):
             "thing_code",
             "thing_headline",
             "thing_type",
+            "collection_code",
+            "collection_kind",
             "owner_code",
             "owner_name",
             "start_date",
