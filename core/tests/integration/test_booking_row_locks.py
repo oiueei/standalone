@@ -714,3 +714,57 @@ class TestTwoReturnsAtOnceMarkOne:
         booking.refresh_from_db()
         assert booking.returned_at is not None
         assert booking.end_date == today
+
+
+# ── A web address: two renames at once count against the real limit ───────────
+# `set_slug` locks the collection's row before it counts the changes of the last
+# thirty days. Unlocked, two renames running together both count the same number
+# and both write, so a collection one change short of the limit ends one past it.
+
+
+class TestTwoRenamesAtOnceCountAgainstTheLimit:
+    def test_the_second_rename_waits_and_is_refused_at_the_limit(self, monkeypatch, user):
+        """With two changes in the window, two renames to different free names run
+        together. The barrier sits right after the first one has counted (under the
+        lock) and before it writes, so unlocked the second counts the same two and
+        both pass. Locked, the second waits for the first's commit, counts three and
+        is refused with `limit`."""
+        from core.models import CollectionSlugChange
+        from core.services import collection_slugs
+        from core.services.collection_slugs import SlugRefused, set_slug
+
+        group = Collection.objects.create(code="SLRC01", owner=user, headline="Taller")
+        set_slug(group, "casa-uno")
+        set_slug(group, "casa-dos")
+        assert CollectionSlugChange.objects.filter(collection=group).count() == 2
+        original = collection_slugs.slug_refusal
+        fired = threading.Event()
+
+        def rename(name):
+            try:
+                set_slug(Collection.objects.get(pk=group.pk), name)
+                return "ok"
+            except SlugRefused as refusal:
+                return refusal.code
+
+        def first(guard):
+            def counted_then_hold(*args, **kwargs):
+                answer = original(*args, **kwargs)
+                if not fired.is_set():
+                    fired.set()
+                    guard()
+                return answer
+
+            monkeypatch.setattr(collection_slugs, "slug_refusal", counted_then_hold)
+            try:
+                return rename("casa-tres")
+            finally:
+                monkeypatch.setattr(collection_slugs, "slug_refusal", original)
+
+        first_result, second_result, was_blocked = _run_both(first, lambda: rename("casa-cuatro"))
+
+        assert was_blocked, "the second rename counted the changes past the lock"
+        assert first_result == "ok"
+        assert second_result == "limit", second_result
+        assert CollectionSlugChange.objects.filter(collection=group).count() == 3
+        assert group.current_slug() == "casa-tres"
