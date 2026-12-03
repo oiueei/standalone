@@ -839,7 +839,7 @@ describe('CollectionAvailabilityPage — asking a borrower for contact details',
 });
 
 describe('CollectionAvailabilityPage — a library that asks borrowers to accept its terms', () => {
-  const terms = () => screen.getByLabelText(/Ask borrowers to accept the terms/);
+  const terms = () => screen.getByLabelText(en.lendingTerms.switchLabel);
   const contact = () => screen.getByLabelText(/Ask for a full contact when borrowing/);
 
   test('has the switch right under the contact one, off by default', async () => {

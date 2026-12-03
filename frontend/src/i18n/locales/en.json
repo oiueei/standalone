@@ -41,7 +41,7 @@
     "fieldRequired": "Fill this in to borrow from this library."
   },
   "lendingTerms": {
-    "switchLabel": "Ask borrowers to accept the terms",
+    "switchLabel": "Ask borrowers to accept the terms: whoever asks to borrow something will have to tick that they have read and accept your welcome document.",
     "needsWelcomeDoc": "Upload a welcome document in <0>Notifications</0> first: it is the terms they accept.",
     "accept": "I have read and accept the lending terms",
     "readLink": "Read the lending terms"

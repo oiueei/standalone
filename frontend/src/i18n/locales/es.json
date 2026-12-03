@@ -41,7 +41,7 @@
     "fieldRequired": "Rellénalo para pedir prestado a esta biblioteca."
   },
   "lendingTerms": {
-    "switchLabel": "Pedir que acepten las condiciones al prestar",
+    "switchLabel": "Pedir que acepten las condiciones al prestar: quien pida algo prestado tendrá que marcar que ha leído y acepta tu documento de bienvenida.",
     "needsWelcomeDoc": "Primero sube un documento de bienvenida en <0>Notificaciones</0>: son las condiciones que aceptan.",
     "accept": "He leído y acepto las condiciones de préstamo",
     "readLink": "Lee las condiciones de préstamo"
