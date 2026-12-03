@@ -768,3 +768,81 @@ class TestTwoRenamesAtOnceCountAgainstTheLimit:
         assert second_result == "limit", second_result
         assert CollectionSlugChange.objects.filter(collection=group).count() == 3
         assert group.current_slug() == "casa-tres"
+
+
+# ── Google Calendar: the scheduled pass and "Sync now" at the same time ──────
+# `sync_link` writes its ledger with `update_or_create` and holds no lock. The job
+# (every ten minutes) and a curator's "Sync now" can run one link together: both
+# read an empty ledger, both put the event, both write its row. One row per
+# reservation must come out of it, and neither pass may fail.
+
+
+class TestTwoSyncsOfOneLinkAtOnce:
+    def test_both_passes_finish_and_each_reservation_has_one_row(self, monkeypatch, user, user2):
+        from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
+        from core.services import google_calendar_service as gc
+
+        shed = Collection.objects.create(
+            code="GCRC01",
+            owner=user,
+            headline="Shed",
+            kind=Collection.Kind.SHED,
+            allowed_thing_types=["RESERVE_THING"],
+        )
+        shed.invites.add(user2)
+        room = Thing.objects.create(
+            code="GCRT01", owner=user, headline="Room", type="RESERVE_THING"
+        )
+        shed.things.add(room)
+        today = date.today()
+        bookings = [
+            BookingPeriod.objects.create(
+                code=f"GCRB0{n}",
+                thing_code=room,
+                thing_type=room.type,
+                requester_code=user2,
+                requester_email=user2.email,
+                owner_code=user,
+                start_date=today + timedelta(days=n + 1),
+                end_date=today + timedelta(days=n + 2),
+                status=BookingPeriod.Status.ACCEPTED,
+            )
+            for n in range(2)
+        ]
+        link = GoogleCalendarLink(collection=shed, user=user, calendar_id="cal")
+        link.keep_refresh_token("refresh")
+        link.save()
+
+        # Google, faked: both passes are let past every put before either writes
+        # the ledger row of that put, which is where the two meet.
+        both_put = threading.Barrier(2, timeout=5)
+
+        def put_event(*args, **kwargs):
+            both_put.wait()
+
+        monkeypatch.setattr(gc, "access_token", lambda refresh: "access")
+        monkeypatch.setattr(gc, "put_event", put_event)
+        monkeypatch.setattr(gc, "delete_event", lambda *args, **kwargs: None)
+        results, errors = [], []
+
+        def sync():
+            try:
+                results.append(gc.sync_link(GoogleCalendarLink.objects.get(pk=link.pk)))
+            except BaseException as exc:  # noqa: BLE001 — reported below
+                errors.append(exc)
+            finally:
+                connections.close_all()
+
+        threads = [threading.Thread(target=sync) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=30)
+
+        assert not any(t.is_alive() for t in threads), "a pass never came back"
+        assert not errors, f"a pass raised instead of finishing: {errors!r}"
+        assert [r["error"] for r in results] == ["", ""], results
+        rows = GoogleCalendarEvent.objects.filter(link=link)
+        assert sorted(rows.values_list("booking_code", flat=True)) == sorted(
+            b.code for b in bookings
+        )
