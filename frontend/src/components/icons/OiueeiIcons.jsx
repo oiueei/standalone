@@ -37,8 +37,17 @@ const HDS_SIZE = {
 /** The size key an icon draws at; an unknown value falls back to the default, `s`. */
 const sizeKey = (size) => SIZE_KEYS[size] ?? 's';
 
-/** The classes HDS puts on an icon of this size, read off a real one. */
-const hdsClasses = (key) => IconCamera({ size: HDS_SIZE[key] }).props.className;
+/**
+ * The classes HDS puts on an icon of this size, read off a real one — once per size: they
+ * do not change while the app runs, and every menu entry draws one of these icons.
+ */
+const classesBySize = new Map();
+const hdsClasses = (key) => {
+  if (!classesBySize.has(key)) {
+    classesBySize.set(key, IconCamera({ size: HDS_SIZE[key] }).props.className);
+  }
+  return classesBySize.get(key);
+};
 
 function makeIcon(name, label, paths) {
   const Icon = ({
