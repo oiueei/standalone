@@ -1414,7 +1414,7 @@
         "reserved": "This name is reserved. Choose another one.",
         "taken": "This name is already taken. Choose another one.",
         "limit": "The name has been changed too many times lately. Try again in a few days.",
-        "too_many": "This group already keeps 10 old names. Go back to one of them instead of choosing a new one."
+        "too_many": "This group has already had 10 names and can't take a new one. You can go back to one it had before."
       }
     }
   },

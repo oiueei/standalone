@@ -1414,7 +1414,7 @@
         "reserved": "Aquest nom està reservat. Tria'n un altre.",
         "taken": "Aquest nom ja està en ús. Tria'n un altre.",
         "limit": "El nom s'ha canviat massa vegades últimament. Torna-ho a provar d'aquí a uns dies.",
-        "too_many": "Aquest grup ja guarda 10 noms antics. Torna a un d'ells en lloc de triar-ne un de nou."
+        "too_many": "Aquest grup ja ha tingut 10 noms i no en pot estrenar cap altre. Sí que pots tornar a un dels que ja va tenir."
       }
     }
   },

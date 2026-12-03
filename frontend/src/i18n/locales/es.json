@@ -1414,7 +1414,7 @@
         "reserved": "Este nombre está reservado. Elige otro.",
         "taken": "Este nombre ya está en uso. Elige otro.",
         "limit": "El nombre se ha cambiado demasiadas veces últimamente. Inténtalo de nuevo en unos días.",
-        "too_many": "Este grupo ya guarda 10 nombres antiguos. Vuelve a uno de ellos en lugar de elegir uno nuevo."
+        "too_many": "Este grupo ya ha tenido 10 nombres y no puede estrenar otro. Sí puedes volver a uno de los que ya tuvo."
       }
     }
   },
