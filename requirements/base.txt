@@ -33,6 +33,7 @@ python-dotenv==1.2.2
 # already pins it exactly.
 boto3==1.43.78
 requests==2.34.2
-# Fernet (authenticated symmetric encryption) for the lending contact details a library
-# may ask for, sealed at rest (core/services/lending_contact.py).
+# Fernet (authenticated symmetric encryption) for what is kept sealed at rest
+# (core/services/contact_seal.py): the contact details a library may ask a borrower
+# for, the phone a shed may ask for on a reservation, and a curator's Google token.
 cryptography==50.0.2
