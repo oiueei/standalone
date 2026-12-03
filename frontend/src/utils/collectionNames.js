@@ -13,10 +13,16 @@ import { createSlugRegistry } from './namedHistory';
  */
 export const collectionNames = createSlugRegistry();
 
-/** Learn the name of a collection, or of each one of a list. Anything without a `slug` is ignored. */
+/**
+ * Learn the name of a collection, or of each one of a list. One that carries `slug`
+ * empty has no name any more, and is forgotten (the bar goes back to its long address);
+ * one that carries no `slug` key at all says nothing about it and is left as it was.
+ */
 export function learnCollectionNames(collections) {
   for (const c of Array.isArray(collections) ? collections : [collections]) {
-    if (c && c.code && c.slug) collectionNames.learn({ code: c.code, kind: c.kind, slug: c.slug });
+    if (!c || !c.code) continue;
+    if (c.slug) collectionNames.learn({ code: c.code, kind: c.kind, slug: c.slug });
+    else if ('slug' in c) collectionNames.forget(c.code);
   }
 }
 

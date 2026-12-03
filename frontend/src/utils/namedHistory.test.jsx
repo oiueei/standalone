@@ -19,6 +19,7 @@ vi.mock('../services/api', async (importOriginal) => ({
 }));
 
 import { createNamedHistory, createSlugRegistry } from './namedHistory';
+import { collectionNames, learnCollectionNames, resetCollectionNames } from './collectionNames';
 import { useCanonicalCollectionPath } from '../hooks/useCollectionBase';
 import { apiFetch } from '../services/api';
 import { loginPathFor } from './nextPath';
@@ -163,6 +164,79 @@ describe('a history that shows the name and routes by the code', () => {
     act(() => window.history.forward());
     await waitFor(() => expect(screen.getByTestId('router')).toHaveTextContent('/stall/PLAIN1'));
     expect(bar()).toBe('/stall/PLAIN1');
+  });
+});
+
+describe('a collection that loses its name', () => {
+  // The app's own registry, fed the way the pages feed it.
+  function mountApp(url) {
+    window.history.replaceState(null, '', url);
+    const history = createNamedHistory(collectionNames);
+    render(
+      <HistoryRouter history={history}>
+        <Seen />
+        <Routes>
+          <Route path="/library/:code/*" element={<Page kind="LIBRARY" />} />
+        </Routes>
+      </HistoryRouter>
+    );
+    return history;
+  }
+
+  beforeEach(() => resetCollectionNames());
+
+  test('read with no name, the bar goes back to the long address in place and links follow', () => {
+    const history = mountApp('/library/COL001/things/AbC123?x=1');
+    act(() => learnCollectionNames(NAMED));
+    expect(bar()).toBe('/c/casa-del-mig/things/AbC123?x=1');
+    expect(history.createHref('/library/COL001/edit')).toBe('/c/casa-del-mig/edit');
+    const entries = window.history.length;
+
+    act(() => learnCollectionNames({ code: 'COL001', kind: 'LIBRARY', slug: null }));
+
+    expect(bar()).toBe('/library/COL001/things/AbC123?x=1');
+    expect(window.history.length).toBe(entries);
+    expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001/things/AbC123?x=1');
+    expect(history.createHref('/library/COL001/edit')).toBe('/library/COL001/edit');
+  });
+
+  test('an empty name is no name either', () => {
+    mountApp('/library/COL001');
+    act(() => learnCollectionNames(NAMED));
+    expect(bar()).toBe('/c/casa-del-mig');
+
+    act(() => learnCollectionNames([{ code: 'COL001', kind: 'LIBRARY', slug: '' }]));
+
+    expect(bar()).toBe('/library/COL001');
+  });
+
+  test('an answer that does not carry the name at all forgets nothing', () => {
+    const history = mountApp('/library/COL001');
+    act(() => learnCollectionNames(NAMED));
+
+    act(() => learnCollectionNames({ code: 'COL001', kind: 'LIBRARY', headline: 'Casa' }));
+
+    expect(bar()).toBe('/c/casa-del-mig');
+    expect(history.createHref('/library/COL001/edit')).toBe('/c/casa-del-mig/edit');
+  });
+
+  test('the old name typed afterwards still opens the collection, which the server keeps serving', () => {
+    learnCollectionNames(NAMED);
+    learnCollectionNames({ code: 'COL001', kind: 'LIBRARY', slug: null });
+
+    mountApp('/c/casa-del-mig/edit');
+
+    expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001/edit');
+  });
+
+  test('forgetting a collection the app never named tells nobody', () => {
+    const heard = vi.fn();
+    const stop = collectionNames.subscribe(heard);
+
+    learnCollectionNames({ code: 'PLAIN1', kind: 'STALL', slug: null });
+
+    expect(heard).not.toHaveBeenCalled();
+    stop();
   });
 });
 

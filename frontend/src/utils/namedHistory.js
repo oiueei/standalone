@@ -34,6 +34,15 @@ export function createSlugRegistry() {
       if (alias) bySlug.set(String(alias).toLowerCase(), { code, kind });
       listeners.forEach((fn) => fn());
     },
+    /**
+     * Forget a collection's current name: it has none any more. Only `code → name` goes,
+     * so the bar and the links go back to the long address; the names it answered to stay
+     * known as aliases, since the server keeps serving them.
+     */
+    forget(code) {
+      if (!byCode.delete(code)) return;
+      listeners.forEach((fn) => fn());
+    },
     reset() {
       byCode.clear();
       bySlug.clear();
