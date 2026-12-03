@@ -62,6 +62,43 @@ def test_a_reserved_word_is_judged_after_normalizing():
     assert _refused(CollectionFactory(), "  Oiueei ") == "reserved"
 
 
+PRODUCT_NAME_INSIDE = ("oiueei-soporte", "ayuda-oiueei", "mioiueei")
+
+
+@pytest.mark.parametrize("name", PRODUCT_NAME_INSIDE)
+def test_a_name_with_the_products_name_inside_is_reserved_for_a_collection(name):
+    collection = CollectionFactory()
+    assert _refused(collection, name.upper()) == "reserved"
+    assert collection.current_slug() is None
+
+
+@pytest.mark.parametrize("name", PRODUCT_NAME_INSIDE)
+def test_a_name_with_the_products_name_inside_is_reserved_for_anyone(name):
+    assert slug_refusal(name, None) == "reserved"
+
+
+def _named_before_the_rule(collection, name, *, is_current=True):
+    """A name taken before names with the product's name inside were refused."""
+    return CollectionSlug.objects.create(collection=collection, slug=name, is_current=is_current)
+
+
+def test_a_collection_already_named_with_the_products_name_keeps_it_and_saves_it_again():
+    collection = CollectionFactory()
+    _named_before_the_rule(collection, "mioiueei")
+    assert slug_refusal("mioiueei", collection) is None
+    assert set_slug(collection, "MiOiueei") is None
+    assert collection.current_slug() == "mioiueei"
+    assert not CollectionSlugChange.objects.filter(collection=collection).exists()
+
+
+def test_going_back_to_an_own_alias_with_the_products_name_is_refused():
+    collection = CollectionFactory()
+    _named_before_the_rule(collection, "ayuda-oiueei", is_current=False)
+    set_slug(collection, "casa-del-mig", now=T0)
+    assert _refused(collection, "ayuda-oiueei", now=T0 + timedelta(days=40)) == "reserved"
+    assert collection.current_slug() == "casa-del-mig"
+
+
 # --- taking, renaming, going back ----------------------------------------------
 
 

@@ -585,7 +585,7 @@ This is the control that lets `User.notify_news` default to `True` without it be
 | **Permission** | `IsAuthenticated` (anonymous: 401/403 — the answer says which names are taken) |
 | **Rate limit** | 30 requests/minute per user |
 
-Whether a name can be a collection's web address (`/c/<name>`), for the page's live check. Answers `{"slug": <normalized>, "available": bool, "reason": <code|null>}`, the reason being one of `slug_refusal`'s codes (`format`, `reserved`, `taken` — quarantine included, `limit`, `too_many`). With `collection=<code>` **and** the reader curating it, the collection's own current name and aliases count as available and `limit` / `too_many` can come back; for any other `collection` (or none) the question is asked bare (format, reserved, taken) and an empty name is `format`. Registered **before** the router, whose `collections/{code}/` would take the word as a code.
+Whether a name can be a collection's web address (`/c/<name>`), for the page's live check. Answers `{"slug": <normalized>, "available": bool, "reason": <code|null>}`, the reason being one of `slug_refusal`'s codes (`format`, `reserved`, `taken` — quarantine included, `limit`, `too_many`). `reserved` covers the reserved words and any name that contains the product's name (`oiueei-soporte`, `ayuda-oiueei`). With `collection=<code>` **and** the reader curating it, the collection's own current name and aliases count as available and `limit` / `too_many` can come back; for any other `collection` (or none) the question is asked bare (format, reserved, taken) and an empty name is `format`. Registered **before** the router, whose `collections/{code}/` would take the word as a code.
 
 ### CollectionBySlugView
 

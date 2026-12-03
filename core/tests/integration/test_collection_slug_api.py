@@ -202,6 +202,11 @@ def test_a_reserved_name_and_a_malformed_one_say_why(client_of):
     assert _available(client, slug="").data["reason"] == "format"
 
 
+def test_a_name_with_the_products_name_inside_reads_as_reserved(client_of):
+    response = _available(client_of(UserFactory()), slug="Oiueei-Soporte")
+    assert response.data == {"slug": "oiueei-soporte", "available": False, "reason": "reserved"}
+
+
 def test_a_quarantined_name_reads_as_taken(client_of):
     gone = CollectionFactory()
     set_slug(gone, "casa-del-mig")

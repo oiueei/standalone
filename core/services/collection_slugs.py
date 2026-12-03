@@ -19,7 +19,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from core.models import Collection, CollectionSlug, CollectionSlugChange, RetiredSlug
-from core.validators import RESERVED_COLLECTION_SLUGS
+from core.validators import RESERVED_COLLECTION_SLUG_FRAGMENTS, RESERVED_COLLECTION_SLUGS
 
 SLUG_MIN_LENGTH = 3
 SLUG_MAX_LENGTH = 32
@@ -88,6 +88,8 @@ def slug_refusal(slug, collection, *, now=None):
         if slug_format_error(slug):
             return "format"
         if slug in RESERVED_COLLECTION_SLUGS:
+            return "reserved"
+        if any(fragment in slug for fragment in RESERVED_COLLECTION_SLUG_FRAGMENTS):
             return "reserved"
         row = CollectionSlug.objects.filter(slug=slug).values_list("collection_id", flat=True)
         owner = row.first()
