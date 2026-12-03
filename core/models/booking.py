@@ -17,7 +17,7 @@ This model handles all reservation scenarios:
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.db import models, transaction
@@ -52,6 +52,54 @@ PAUSABLE_TYPES = [*DATE_BASED_TYPES, *ORDER_TYPES]
 RETURNABLE_TYPES = [t for t in DATE_BASED_TYPES if t not in ON_SITE_TYPES]
 
 
+def _as_date(value):
+    return date.fromisoformat(value) if isinstance(value, str) else value
+
+
+def booking_span(start_date, end_date, start_time=None, end_time=None):
+    """The stretch a booking (or a request that is not a row yet) holds, as two naive
+    ``datetime`` in ``TIME_ZONE``: ``(start, end)``, the end excluded.
+
+    The one rule every reader of a booking's time follows:
+
+    - without hours, ``[start_date 00:00, end_date 00:00)`` — whole days, the end
+      being the day it is free again;
+    - with hours, ``[start_date start_time, (end_date - 1) end_time)``. A shed's
+      hourly reservation stores ``end_date = start_date + 1``, so that is the slot on
+      its own day, as it always was; a booking whose ``end_date - 1`` is a later day
+      runs across midnight (Friday 18:00 to Saturday 10:00).
+
+    Dates may come as ``date`` or as ISO text (what a caller of ``has_overlap`` may
+    hand over), times as ``time``.
+    """
+    start_date, end_date = _as_date(start_date), _as_date(end_date)
+    if start_time is None or end_time is None:
+        return datetime.combine(start_date, time.min), datetime.combine(end_date, time.min)
+    return (
+        datetime.combine(start_date, start_time),
+        datetime.combine(end_date - timedelta(days=1), end_time),
+    )
+
+
+def spans_overlap(a, b):
+    """Whether two ``(start, end)`` stretches share a moment: strict, so two that only
+    touch at an end (one ends at 12:00, the next starts at 12:00) do not."""
+    return a[0] < b[1] and b[0] < a[1]
+
+
+def _day_pieces(start, end):
+    """A stretch cut at each midnight: ``(day, from, until)`` with ``until`` ``None``
+    for "to the end of the day", so a whole day reads ``(day, 00:00, None)``."""
+    pieces = []
+    cursor = start
+    while cursor < end:
+        midnight = datetime.combine(cursor.date() + timedelta(days=1), time.min)
+        stop = min(end, midnight)
+        pieces.append((cursor.date(), cursor.time(), None if stop == midnight else stop.time()))
+        cursor = stop
+    return pieces
+
+
 @dataclass(frozen=True)
 class SaturatedPeriod:
     """A stretch in which a thing with several units is full, shaped like the rows the
@@ -65,6 +113,10 @@ class SaturatedPeriod:
     start_time: time | None = None
     end_time: time | None = None
     status: str = "ACCEPTED"
+
+    def span(self):
+        """``booking_span`` of this stretch."""
+        return booking_span(self.start_date, self.end_date, self.start_time, self.end_time)
 
 
 def saturated_periods(periods, units, *, need=1):
@@ -84,8 +136,8 @@ def saturated_periods(periods, units, *, need=1):
     Whole-day bookings (``start_time`` NULL) count on each day of
     ``[start_date, end_date)``; a day that cannot take ``need`` more is full, and
     consecutive full days come out as one whole-day stretch. An hourly booking
-    (``start_time`` and ``end_time``, always on its ``start_date``) counts only
-    against the others of its day, on top of the whole-day ones covering it: with
+    counts, on each day its stretch (``booking_span``) touches, only against the
+    others of that day, on top of the whole-day ones covering it: with
     ``w`` of those, the day's hourly stretches are swept with a threshold of
     ``units - need + 1 - w``. Touching at an end is not an overlap, as in
     ``has_overlap``, and stretches that run into each other come out as one.
@@ -103,13 +155,15 @@ def saturated_periods(periods, units, *, need=1):
         if not (p.start_date and p.end_date):
             continue
         weight = getattr(p, "quantity", 1)
-        if p.start_time is None or p.end_time is None:
-            day = p.start_date
-            while day < p.end_date:
+        # Each booking's stretch (``booking_span``), cut at midnight: a day it covers
+        # whole counts as a whole day, a piece of a day as an hourly stretch of it.
+        for day, since, until in _day_pieces(
+            *booking_span(p.start_date, p.end_date, p.start_time, p.end_time)
+        ):
+            if since == time.min and until is None:
                 whole[day] += weight
-                day += timedelta(days=1)
-        else:
-            hourly[p.start_date].append((p.start_time, p.end_time, weight))
+            else:
+                hourly[day].append((since, until or time.max, weight))
 
     full_days = []
     out = []
@@ -256,10 +310,11 @@ class BookingPeriod(models.Model):
     )
     start_date = models.DateField(null=True, blank=True)  # For LEND/RENT/SHARE
     end_date = models.DateField(null=True, blank=True)  # For LEND/RENT/SHARE
-    # HOUR-unit RESERVE_THING only. NULL means "whole day" — true of every
-    # booking today (LEND/RENT included) and of a DAY-unit reservation forever.
-    # A HOUR-unit reservation still carries `end_date = start_date + 1` (never
-    # spans midnight); these two narrow that one day to a slot within it.
+    # A booking with hours. NULL means "whole day" — every LEND/RENT and DAY-unit
+    # reservation. With them the booking holds `booking_span`: from `start_date`
+    # `start_time` to `end_date - 1` `end_time`. An HOUR-unit reservation carries
+    # `end_date = start_date + 1`, so that is a slot within its one day; a stretch
+    # whose `end_date - 1` is a later day runs across midnight.
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
     # When whoever manages the thing last pressed "remind them to return it"
@@ -293,6 +348,10 @@ class BookingPeriod(models.Model):
                 f"({self.start_date} - {self.end_date})"
             )
         return f"Booking {self.code} for {self.thing_code_id}"
+
+    def span(self):
+        """The stretch this booking holds (``booking_span``)."""
+        return booking_span(self.start_date, self.end_date, self.start_time, self.end_time)
 
     def is_date_based(self):
         """Check if this booking requires dates (LEND/RENT/SHARE)."""
@@ -414,15 +473,13 @@ class BookingPeriod(models.Model):
 
         existing.start_date < requested.end_date AND existing.end_date > requested.start_date
 
-        ``start_time``/``end_time`` (keyword-only) narrow a same-day clash to a
-        time-of-day check, for an HOUR-unit RESERVE_THING request: once the date
-        filter above has found bookings sharing that one day, a request for
-        ``[start_time, end_time)`` conflicts with an existing row only if that row
-        is itself a whole-day booking (``start_time`` NULL — every LEND/RENT and
-        every DAY-unit RESERVE booking ever made) or its own time range strictly
-        overlaps, by the identical boundary-touching-is-fine rule as the dates.
-        Passing neither keyword preserves the exact whole-day check above — this
-        is what every existing caller (LEND/RENT, DAY-unit RESERVE) keeps doing.
+        ``start_time``/``end_time`` (keyword-only) make the request a stretch with
+        hours (``booking_span``: from ``start_date start_time`` to ``(end_date - 1)
+        end_time``, which may run across midnight). Once the date filter above has
+        found the bookings sharing a day with it, a row conflicts when its own
+        stretch strictly overlaps the request's (``spans_overlap``: touching at an end
+        is fine). A whole-day row covers every hour of its days. Passing neither
+        keyword is the whole-day check above, unchanged.
 
         ``units`` (keyword-only, RESERVE_THING with several identical units): with
         more than one, "conflict" is "the request overlaps a stretch in which
@@ -444,25 +501,17 @@ class BookingPeriod(models.Model):
         if requester_code is not None:
             queryset = queryset.filter(requester_code=requester_code)
 
+        # Every stretch is inside its own days, so the date filter above keeps every row
+        # that can clash; what is left is comparing stretches (``booking_span``).
+        wanted = booking_span(start_date, end_date, start_time, end_time)
         if units > 1:
-            # Only what shares days with the request can matter (the filter above): the
-            # count at any instant inside the request involves rows covering that
-            # instant, and a full stretch of such rows always touches the request's days,
-            # so only the hours of an hourly request still need comparing.
-            for full in saturated_periods(list(queryset), units, need=quantity):
-                if start_time is None or end_time is None or full.start_time is None:
-                    return True
-                if full.start_time < end_time and full.end_time > start_time:
-                    return True
-            return False
-
+            return any(
+                spans_overlap(full.span(), wanted)
+                for full in saturated_periods(list(queryset), units, need=quantity)
+            )
         if start_time is None or end_time is None:
             return queryset.exists()
-
-        return queryset.filter(
-            models.Q(start_time__isnull=True)
-            | models.Q(start_time__lt=end_time, end_time__gt=start_time)
-        ).exists()
+        return any(spans_overlap(row.span(), wanted) for row in queryset)
 
     @classmethod
     def blocking_filter(cls):

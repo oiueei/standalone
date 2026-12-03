@@ -280,12 +280,13 @@ def event_fields(booking, texts, lang, collection_headline):
         # 14th–20th, and leaves the 21st open. Do NOT "fix" this by subtracting a day.
         start, end = booking.start_date, booking.end_date
     else:
-        # An HOUR-unit reservation: both clock times on `start_date`. Never `end_date`,
-        # which for an hourly booking stores `start_date + 1` purely as the day-based
-        # "free again" marker every other consumer reads — using it would push the
-        # event a day late.
-        start = _utc(booking.start_date, booking.start_time)
-        end = _utc(booking.start_date, booking.end_time)
+        # A booking with hours: its stretch (`BookingPeriod.span`), from `start_date`
+        # `start_time` to `end_date - 1` `end_time`. A shed's slot is on one day (its
+        # stored `end_date` is only the "free again" marker); a stretch may also run
+        # across midnight.
+        start_at, end_at = booking.span()
+        start = _utc(start_at.date(), start_at.time())
+        end = _utc(end_at.date(), end_at.time())
     return {
         # Stable across downloads: a calendar that re-imports the file updates this
         # event in place instead of growing a duplicate.

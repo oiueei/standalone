@@ -1169,15 +1169,18 @@ def _fmt_when(booking):
     a member as the end of their booking: a one-day reservation on the 5th read
     "from the 5th to the 6th". An HOUR-unit reservation renders the date once,
     on the start, then both HH:MM times — "05/10/2026 10:00" to "13:00" — since
-    same-day start and end make a second date redundant.
+    same-day start and end make a second date redundant. A stretch with hours that
+    runs across midnight (``BookingPeriod.span``) carries its end's date too:
+    "04/12/2026 18:00" to "05/12/2026 10:00".
     """
     if booking.start_time is None:
         last_day = booking.end_date - timedelta(days=1)
         return _fmt_date(booking.start_date), _fmt_date(last_day)
-    return (
-        f"{_fmt_date(booking.start_date)} {booking.start_time.strftime('%H:%M')}",
-        booking.end_time.strftime("%H:%M"),
-    )
+    start_at, end_at = booking.span()
+    end = end_at.strftime("%H:%M")
+    if end_at.date() != start_at.date():
+        end = f"{_fmt_date(end_at.date())} {end}"
+    return f"{_fmt_date(start_at.date())} {start_at.strftime('%H:%M')}", end
 
 
 def _with_demo_note(collection, T, blocks, plain):
