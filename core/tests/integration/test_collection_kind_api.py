@@ -68,14 +68,14 @@ class TestCreatingByKind:
         res = _create(authenticated_client, allowed_thing_types=verbs)
 
         assert res.status_code == status.HTTP_400_BAD_REQUEST
-        assert "one kind of thing: stall, library or shed" in str(res.data)
+        assert "one kind of thing: stall, library, shed, studio, pool or swap" in str(res.data)
         assert not Collection.objects.filter(headline="Group").exists()
 
     def test_a_verb_that_does_not_exist_is_named(self, authenticated_client):
-        res = _create(authenticated_client, allowed_thing_types=[GIFT, "SWAP_THING"])
+        res = _create(authenticated_client, allowed_thing_types=[GIFT, "WISH_THING"])
 
         assert res.status_code == status.HTTP_400_BAD_REQUEST
-        assert "SWAP_THING" in str(res.data)
+        assert "WISH_THING" in str(res.data)
 
     def test_a_verb_of_another_kind_is_refused_even_with_a_kind(self, authenticated_client):
         res = _create(authenticated_client, kind="STALL", allowed_thing_types=[LEND])
@@ -314,7 +314,7 @@ class TestThePolicyGatesKinds:
 
         caps = authenticated_client.get("/api/v1/auth/me/").data["capabilities"]
 
-        assert caps["collection_kinds"] == ["STALL", "LIBRARY", "SHED", "STUDIO", "POOL"]
+        assert caps["collection_kinds"] == ["STALL", "LIBRARY", "SHED", "STUDIO", "POOL", "SWAP"]
 
 
 class TestKindsAreDerivedFromVerbs:

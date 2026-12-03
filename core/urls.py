@@ -73,6 +73,7 @@ from .views.inbox import InboxView
 from .views.notifications import DigestMuteByTokenView, NotificationsByTokenView
 from .views.report import ThingReportView
 from .views.reservations import ThingRequestView
+from .views.swaps import SwapDetailView, SwapListView, SwapMoveView, ThingSwapView
 from .views.theeemes import TheeemeListView
 from .views.things import (
     ThingBulkCreateView,
@@ -357,6 +358,19 @@ urlpatterns = [
         {"action": "reject"},
         name="booking-reject",
     ),
+    # Swaps
+    path("things/<str:thing_code>/swap/", ThingSwapView.as_view(), name="thing-swap"),
+    path("swaps/", SwapListView.as_view(), name="swaps"),
+    path("swaps/<str:swap_code>/", SwapDetailView.as_view(), name="swap-detail"),
+    *[
+        path(
+            f"swaps/<str:swap_code>/{move}/",
+            SwapMoveView.as_view(),
+            {"move": move},
+            name=f"swap-{move}",
+        )
+        for move in ("offer", "accept", "reject", "withdraw")
+    ],
     path(
         "bookings/<str:booking_code>/cede/",
         BookingCedeView.as_view(),

@@ -5,14 +5,16 @@
     "LIBRARY": ["LEND_THING", "RENT_THING"],
     "SHED": ["RESERVE_THING"],
     "STUDIO": ["ORDER_THING"],
-    "POOL": ["ASSET_THING"]
+    "POOL": ["ASSET_THING"],
+    "SWAP": ["SWAP_THING"]
   },
   "modes": {
     "STALL": ["PROPRIETARY", "COMMUNITY"],
     "LIBRARY": ["PROPRIETARY", "COMMUNITY", "NETWORK"],
     "SHED": ["PROPRIETARY"],
     "STUDIO": ["PROPRIETARY"],
-    "POOL": ["PROPRIETARY"]
+    "POOL": ["PROPRIETARY"],
+    "SWAP": ["COMMUNITY"]
   },
   "cases": [
     {
@@ -116,6 +118,18 @@
       "fee": "5.00",
       "verb": "ASSET_THING",
       "note": "and with one: a pool's price is information, not a verb"
+    },
+    {
+      "kind": "SWAP",
+      "fee": null,
+      "verb": "SWAP_THING",
+      "note": "a swap has no price"
+    },
+    {
+      "kind": "SWAP",
+      "fee": "5.00",
+      "verb": "SWAP_THING",
+      "note": "a price makes no other verb: the server refuses it on a swap"
     }
   ]
 }

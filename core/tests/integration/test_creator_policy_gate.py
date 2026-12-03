@@ -40,6 +40,7 @@ _HOME_OF = {
     "RESERVE_THING": ("SHED", None),
     "ORDER_THING": ("STUDIO", None),
     "ASSET_THING": ("POOL", None),
+    "SWAP_THING": ("SWAP", None),
 }
 
 

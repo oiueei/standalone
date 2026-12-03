@@ -42,6 +42,7 @@ describe('a collection lives at /{kind}/{code}', () => {
       'shed',
       'studio',
       'pool',
+      'swap',
     ]);
     expect(COLLECTION_PREFIXES).toEqual([
       'stall',
@@ -49,6 +50,7 @@ describe('a collection lives at /{kind}/{code}', () => {
       'shed',
       'studio',
       'pool',
+      'swap',
       'collections',
     ]);
   });

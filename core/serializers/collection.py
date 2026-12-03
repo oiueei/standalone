@@ -11,7 +11,12 @@ from rest_framework import serializers
 
 from core.exceptions import RefusedField
 from core.models import RSVP, Collection, InvitationProposal, Theeeme, Thing
-from core.models.collection import KIND_MODES, KIND_THING_TYPES, kind_for_thing_type
+from core.models.collection import (
+    KIND_MODES,
+    KIND_PREFIXES,
+    KIND_THING_TYPES,
+    kind_for_thing_type,
+)
 from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.network_point import NetworkPointSerializer
 from core.serializers.theeeme import theeeme_colors
@@ -30,7 +35,9 @@ from core.validators import (
     validate_opening_hours,
 )
 
-NO_MIXED_KINDS = "A collection holds one kind of thing: stall, library or shed."
+NO_MIXED_KINDS = "A collection holds one kind of thing: {} or {}.".format(
+    ", ".join(KIND_PREFIXES[:-1]), KIND_PREFIXES[-1]
+)
 ONLY_PRICES = "A group can take prices or not; it can't take only prices."
 NETWORK_ONLY_LIBRARY = "Only a library can be a network."
 NETWORK_MODE_FIXED = "A network can't become another mode, nor another mode a network."
@@ -57,6 +64,7 @@ class CollectionThingSummarySerializer(ThingComputedFieldsMixin, serializers.Mod
             "availability",
             "available_today",
             "units_free_today",
+            "in_negotiation",
             "next_available",
             "paused_from",
             "paused_until",
@@ -600,7 +608,6 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
         # readable by anyone and the members never knew — photos, text and the
         # thing's ``location`` on the open web. An explicit ``visibility`` is
         # respected in either mode.
-        mode = attrs.get("mode", Collection.Mode.PROPRIETARY)
         if not attrs.get("visibility"):
             attrs["visibility"] = Collection.Visibility.PRIVATE
         listed = attrs.get("allowed_thing_types", [])
@@ -610,6 +617,9 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
         # verbs); a list that spans several kinds cannot say.
         kind = attrs.get("kind") or (_kind_of_verbs(listed) if listed else Collection.Kind.STALL)
         attrs["kind"] = kind
+        # With no mode named, the kind's first (``KIND_MODES``): PROPRIETARY for every
+        # kind but a swap, which is only ever COMMUNITY.
+        mode = attrs.setdefault("mode", KIND_MODES[kind][0])
         attrs["allowed_thing_types"] = normalize_allowed_thing_types(kind, mode, listed)
         _validate_phone_switch(kind, attrs.get("reservation_asks_phone", False))
         if kind != Collection.Kind.SHED:

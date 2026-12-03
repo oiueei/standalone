@@ -106,6 +106,7 @@ _ONE_VERB_NAMES = {
     "SHED": "booked: its verb is always a reservation",
     "STUDIO": "made to order: its verb is always an order",
     "POOL": "shared: its verb is always a booking",
+    "SWAP": "swapped: its verb is always a swap",
 }
 
 

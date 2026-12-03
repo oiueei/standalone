@@ -138,6 +138,13 @@ class ThingRequestView(APIView):
         # deep-links to and shows up on — a thing can live in several.
         collection_code = body_dict(request).get("collection_code")
 
+        # A thing in a swap is negotiated, not requested (`POST /things/{code}/swap/`).
+        if thing.type == Thing.Type.SWAP_THING:
+            return Response(
+                refusal_body("A swap is asked for as a swap.", code="swap_not_requestable"),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
             if thing.type == Thing.Type.ORDER_THING:
                 return self._request_order(request, thing, collection_code)

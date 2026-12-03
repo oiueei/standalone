@@ -54,6 +54,12 @@ def validate_deposit_for_type(thing_type, deposit):
         )
 
 
+def validate_price_for_type(thing_type, fee):
+    """A thing in a swap is traded for things, never for money: a price is refused."""
+    if thing_type == Thing.Type.SWAP_THING and fee is not None and fee > 0:
+        raise serializers.ValidationError({"fee": "A thing in a swap has no price."})
+
+
 UNITS_TYPES = (Thing.Type.RESERVE_THING, Thing.Type.LEND_THING, Thing.Type.RENT_THING)
 
 
@@ -304,6 +310,10 @@ class ThingComputedFieldsMixin(serializers.Serializer):
     """
 
     owner_name = serializers.SerializerMethodField()
+    # A thing in a swap that is in an open negotiation (asked for, or on the table).
+    # ``None`` for any other verb. One read of the open negotiations per serialization,
+    # shared on the context, whatever the number of things.
+    in_negotiation = serializers.SerializerMethodField()
     gallery_urls = serializers.SerializerMethodField()
     pending_booking = serializers.SerializerMethodField()
     bookings = serializers.SerializerMethodField()
@@ -461,6 +471,15 @@ class ThingComputedFieldsMixin(serializers.Serializer):
         if collection is not None and collection.is_owner(request.user.code):
             return obj.owner.email
         return obj.owner.name
+
+    def get_in_negotiation(self, obj):
+        if obj.type != Thing.Type.SWAP_THING:
+            return None
+        if "_negotiating" not in self.context:
+            from core.services.swap_service import negotiating_thing_codes
+
+            self.context["_negotiating"] = negotiating_thing_codes()
+        return obj.code in self.context["_negotiating"]
 
     def get_gallery_urls(self, obj):
         return [asset_url(public_id) for public_id in (obj.gallery or [])]
@@ -637,6 +656,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "condition",
             "available_today",
             "units_free_today",
+            "in_negotiation",
             "next_available",
             "paused_from",
             "paused_until",

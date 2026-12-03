@@ -1428,6 +1428,14 @@
     "cede_forbidden": "Només pot contestar qui té la reserva.",
     "cede_not_pending": "Aquesta petició ja té resposta.",
     "month_invalid": "Demana un mes com AAAA-MM.",
+    "swap_not_a_swap": "Aquesta cosa no és en un bescanvi.",
+    "swap_nothing_to_offer": "Puja primer alguna cosa teva al bescanvi.",
+    "swap_already_open": "Ja estàs negociant aquesta cosa.",
+    "swap_not_open": "Aquest bescanvi ja no és obert.",
+    "swap_not_your_turn": "Li toca a l'altra part.",
+    "swap_offer_invalid": "Tria d'una a {{max}} de les seves coses d'aquest bescanvi.",
+    "swap_nothing_offered": "Encara no s'ha proposat res.",
+    "swap_not_requestable": "Demana-la com a bescanvi.",
     "thing_paused": "Aquesta cosa està en pausa en aquestes dates.",
     "reservation_needs_days": "Això es reserva per dies: tria quants.",
     "reservation_needs_times": "Això es reserva per hores: tria una hora d'inici.",
@@ -1485,6 +1493,13 @@
       "what": "Coses que un grup comparteix, com un cotxe o un dron: es reserven, i si cal es demana que algú cedeixi la seva reserva.",
       "withArticle": "unes coses en comú",
       "create": "Crear coses en comú"
+    },
+    "SWAP": {
+      "short": "Bescanvi",
+      "long": "Bescanvi",
+      "what": "Coses per intercanviar: cadascú hi puja les seves i es proposen canvis.",
+      "withArticle": "un bescanvi",
+      "create": "Crear bescanvi"
     }
   },
   "collectionForm": {

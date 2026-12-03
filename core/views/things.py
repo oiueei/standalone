@@ -36,6 +36,7 @@ from core.serializers.thing import (
     validate_asset_fields_for_type,
     validate_deposit_for_type,
     validate_order_fields_for_type,
+    validate_price_for_type,
     validate_schedule_for_type,
     validate_units_for_type,
 )
@@ -183,6 +184,7 @@ class ThingViewSet(ModelViewSet):
         else:
             thing_type = serializer.validated_data.get("type", Thing.Type.GIFT_THING)
         validate_deposit_for_type(thing_type, serializer.validated_data.get("deposit"))
+        validate_price_for_type(thing_type, serializer.validated_data.get("fee"))
         validate_units_for_type(thing_type, serializer.validated_data.get("units"))
         validate_schedule_for_type(thing_type, serializer.validated_data)
         validate_order_fields_for_type(thing_type, serializer.validated_data)
@@ -277,6 +279,7 @@ class ThingViewSet(ModelViewSet):
                 raise ValidationError({"type": mismatch})
             validated["type"] = derived
         new_type = validated.get("type", thing.type)
+        validate_price_for_type(new_type, validated.get("fee", thing.fee))
         if new_type not in UNITS_TYPES:
             # A thing that is neither a reservation nor a loan or a rental has one
             # unit, whatever it had before.
@@ -493,6 +496,7 @@ class ThingBulkCreateView(APIView):
             serializer.validated_data["type"] = thing_type
             try:
                 validate_deposit_for_type(thing_type, serializer.validated_data.get("deposit"))
+                validate_price_for_type(thing_type, serializer.validated_data.get("fee"))
             except ValidationError as exc:
                 errors.append({"row": index, "errors": exc.detail})
                 continue

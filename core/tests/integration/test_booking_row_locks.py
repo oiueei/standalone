@@ -925,3 +925,49 @@ class TestGivingUpABookingWhileItIsCancelled:
         request.refresh_from_db()
         assert held.status == BookingPeriod.Status.CANCELLED
         assert request.status == BookingPeriod.Status.EXPIRED
+
+
+class TestTwoMovesOfOneSwapAtOnce:
+    def test_the_second_waits_and_finds_the_turn_gone(self, monkeypatch, user, user2):
+        """Whoever has the turn presses "Offer" and "Reject" at once (two tabs). The
+        offer holds the negotiation's row; the rejection waits, re-reads it, finds the
+        turn passed to the other side and is refused — never a rejected negotiation
+        with an offer recorded on it."""
+        from core.models import SwapRequest
+        from core.services import swap_service
+
+        lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+        group = Collection.objects.create(
+            owner=user,
+            headline="Swap",
+            kind=Collection.Kind.SWAP,
+            mode=Collection.Mode.COMMUNITY,
+            allowed_thing_types=["SWAP_THING"],
+        )
+        group.invites.add(user2, lili)
+        bike = Thing.objects.create(type="SWAP_THING", owner=user2, headline="Bike")
+        helmet = Thing.objects.create(type="SWAP_THING", owner=lili, headline="Helmet")
+        group.things.add(bike, helmet)
+        swap = swap_service.request_swap(bike, lili)
+
+        def first(guard):
+            original_save = SwapRequest.save
+            monkeypatch.setattr(SwapRequest, "save", _one_shot(original_save, guard))
+            try:
+                return swap_service.offer(swap, user2, [helmet.code]).turn
+            finally:
+                monkeypatch.setattr(SwapRequest, "save", original_save)
+
+        def second():
+            try:
+                swap_service.reject(swap, user2)
+            except swap_service.SwapError as exc:
+                return exc.refusal.code
+            return "rejected"
+
+        turn, refusal, was_blocked = _run_both(first, second)
+
+        assert was_blocked, "the rejection read straight past the offer's lock"
+        assert (turn, refusal) == ("REQUESTER", "swap_not_your_turn")
+        swap.refresh_from_db()
+        assert swap.status == SwapRequest.Status.OPEN

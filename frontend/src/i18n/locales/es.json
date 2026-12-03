@@ -1428,6 +1428,14 @@
     "cede_forbidden": "Solo puede contestar quien tiene la reserva.",
     "cede_not_pending": "Esta petición ya tiene respuesta.",
     "month_invalid": "Pide un mes como AAAA-MM.",
+    "swap_not_a_swap": "Esta cosa no está en un trueque.",
+    "swap_nothing_to_offer": "Sube algo tuyo al trueque primero.",
+    "swap_already_open": "Ya estás negociando esta cosa.",
+    "swap_not_open": "Este trueque ya no está abierto.",
+    "swap_not_your_turn": "Le toca a la otra parte.",
+    "swap_offer_invalid": "Elige de una a {{max}} de sus cosas de este trueque.",
+    "swap_nothing_offered": "Todavía no se ha propuesto nada.",
+    "swap_not_requestable": "Pídela como trueque.",
     "thing_paused": "Esta cosa está en pausa en esas fechas.",
     "reservation_needs_days": "Esto se reserva por días: elige cuántos.",
     "reservation_needs_times": "Esto se reserva por horas: elige una hora de inicio.",
@@ -1485,6 +1493,13 @@
       "what": "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta se pide que alguien ceda su reserva.",
       "withArticle": "unas cosas en común",
       "create": "Crear cosas en común"
+    },
+    "SWAP": {
+      "short": "Trueque",
+      "long": "Trueque",
+      "what": "Cosas para intercambiar: cada cual sube las suyas y se proponen cambios.",
+      "withArticle": "un trueque",
+      "create": "Crear trueque"
     }
   },
   "collectionForm": {

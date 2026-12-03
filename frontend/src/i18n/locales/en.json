@@ -1428,6 +1428,14 @@
     "cede_forbidden": "Only whoever holds the booking can answer.",
     "cede_not_pending": "This request has already been answered.",
     "month_invalid": "Ask for a month as YYYY-MM.",
+    "swap_not_a_swap": "This thing is not in a swap.",
+    "swap_nothing_to_offer": "Put something of yours in the swap first.",
+    "swap_already_open": "You are already negotiating this thing.",
+    "swap_not_open": "This swap is no longer open.",
+    "swap_not_your_turn": "It is the other side's turn.",
+    "swap_offer_invalid": "Choose one to {{max}} of their things in this swap.",
+    "swap_nothing_offered": "Nothing has been offered yet.",
+    "swap_not_requestable": "Ask for it as a swap.",
     "thing_paused": "This thing is paused on those dates.",
     "reservation_needs_days": "This is booked by the day — pick how many days.",
     "reservation_needs_times": "This is booked by the hour — pick a start time.",
@@ -1485,6 +1493,13 @@
       "what": "Things a group shares, like a car or a drone: they are booked, and if need be someone is asked to give up their booking.",
       "withArticle": "a set of shared things",
       "create": "Create shared things"
+    },
+    "SWAP": {
+      "short": "Swap",
+      "long": "Swap",
+      "what": "Things to swap: each person puts theirs in and swaps are proposed.",
+      "withArticle": "a swap",
+      "create": "Create swap"
     }
   },
   "collectionForm": {

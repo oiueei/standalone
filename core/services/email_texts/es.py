@@ -32,6 +32,7 @@ TEXTS = {
     "action_noun_RESERVE_THING": "reserva",
     "action_noun_ORDER_THING": "encargo",
     "action_noun_ASSET_THING": "reserva",
+    "action_noun_SWAP_THING": "trueque",
     # Magic link
     "magic_subject": "¡Hola, te damos la bienvenida a OIUEEI!",
     "magic_subject_collection": "¡Hola, te damos la bienvenida a '{collection}' - OIUEEI!",
@@ -65,6 +66,7 @@ TEXTS = {
         "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta "
         "se pide que alguien ceda su reserva."
     ),
+    "kind_what_SWAP": "Cosas para intercambiar: cada cual sube las suyas y se proponen cambios.",
     # Collection invite
     "invite_subject": "¡Tienes una invitación a '{collection}' - OIUEEI!",
     "invite_plain": (

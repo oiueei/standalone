@@ -83,14 +83,14 @@ describe('every prefix mounts the collection’s pages', () => {
 });
 
 describe('starting a collection', () => {
-  test('/new is the chooser: five kinds, no form', async () => {
+  test('/new is the chooser: six kinds, no form', async () => {
     await openApp('/new');
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(5);
+    expect(await screen.findAllByRole('listitem')).toHaveLength(6);
     expect(screen.queryByLabelText(/^Title/)).toBeNull();
   });
 
-  test.each(['stall', 'library', 'shed', 'studio', 'pool'])(
+  test.each(['stall', 'library', 'shed', 'studio', 'pool', 'swap'])(
     '/%s/new is the form',
     async (prefix) => {
       await openApp(`/${prefix}/new`);

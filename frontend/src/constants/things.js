@@ -116,6 +116,7 @@ export const KIND_THING_TYPES = {
   SHED: ['RESERVE_THING'],
   STUDIO: ['ORDER_THING'],
   POOL: ['ASSET_THING'],
+  SWAP: ['SWAP_THING'],
 };
 
 // How each kind of collection may be run, the browser's copy of the server's
@@ -128,6 +129,7 @@ export const KIND_MODES = {
   SHED: ['PROPRIETARY'],
   STUDIO: ['PROPRIETARY'],
   POOL: ['PROPRIETARY'],
+  SWAP: ['COMMUNITY'],
 };
 
 /**

@@ -44,6 +44,9 @@ class Thing(models.Model):
         # it is free; one that overlaps another member's booking asks them to give it
         # up. No transfer, one unit, no opening hours: it is booked at any time.
         ASSET_THING = "ASSET_THING", "Asset Thing"
+        # A thing in a swap: its owner trades it for things of the asker's
+        # (``SwapRequest``). No price, deposit or units; accepting changes the owner.
+        SWAP_THING = "SWAP_THING", "Swap Thing"
 
     class AssetUnit(models.TextChoices):
         DAY = "DAY", "Day"

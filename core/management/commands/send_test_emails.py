@@ -221,6 +221,17 @@ class World:
             order_max_quantity=4,
         )
 
+        # A swap: every member puts things in, and swaps are negotiated.
+        self.swap = Collection.objects.create(
+            owner=self.owner,
+            kind=Collection.Kind.SWAP,
+            mode=Collection.Mode.COMMUNITY,
+            headline="Trueque del patio",
+            language=lang,
+            allowed_thing_types=[Thing.Type.SWAP_THING],
+        )
+        self.swap.invites.add(self.me, self.member)
+
         # A pool: things a group shares, booked by its members.
         self.pool = Collection.objects.create(
             owner=self.owner,
