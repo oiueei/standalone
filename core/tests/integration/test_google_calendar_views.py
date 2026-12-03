@@ -199,6 +199,24 @@ class TestTheCallback:
         assert response["Location"] == "/shed/GVSHD1/google-calendar?error=denied"
         assert not GoogleCalendarLink.objects.exists()
 
+    @pytest.mark.parametrize("failing", ["exchange", "create"])
+    def test_google_failing_while_connecting_saves_no_link(
+        self, authenticated_client, shed, user, google, failing
+    ):
+        """Exchanging the code or creating the calendar fails: the curator is sent back
+        with ``error=google`` and no link is left behind with a token and no calendar."""
+        getattr(google, failing).side_effect = gc.GoogleCalendarError(
+            "Google answered 503", retryable=True, status=503
+        )
+
+        response = authenticated_client.get(
+            CALLBACK, {"code": "c", "state": _state(user.code, shed.code)}
+        )
+
+        assert response.status_code == 302
+        assert response["Location"] == "/shed/GVSHD1/google-calendar?error=google"
+        assert not GoogleCalendarLink.objects.exists()
+
     def test_reconnecting_keeps_the_calendar_while_it_exists(
         self, authenticated_client, shed, user, google
     ):
