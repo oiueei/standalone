@@ -9,7 +9,7 @@ import Toast from '../components/Toast';
 import TooltipButton from '../components/TooltipButton';
 import useTheeeme from '../hooks/useTheeeme';
 import { useLocalized } from '../utils/localized';
-import { formatDate, formatBookingWhen } from '../utils/rental';
+import { formatDate, formatBookingWhen, toISODate } from '../utils/rental';
 import { markMixedVerbs } from '../utils/bookingRows';
 import ButtonLink from '../components/ButtonLink';
 import CancelReservationDialog from '../components/CancelReservationDialog';
@@ -152,7 +152,8 @@ export default function MyBookingsPage() {
     _projectNote: b.project_note,
   }));
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  // The reader's own day, not UTC's: past midnight in Spain, UTC is still yesterday.
+  const todayIso = toISODate(new Date());
   // A confirmed reservation that hasn't started is "current", not "past" — and
   // the requester can still cancel it (frees the slot; the owner is told).
   const isFutureReservation = (row) =>

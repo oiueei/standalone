@@ -21,7 +21,7 @@ import Toast from '../components/Toast';
 import TooltipButton from '../components/TooltipButton';
 import useTheeeme from '../hooks/useTheeeme';
 import { useLocalized } from '../utils/localized';
-import { formatDate, formatBookingWhen } from '../utils/rental';
+import { formatDate, formatBookingWhen, toISODate } from '../utils/rental';
 import { markMixedVerbs } from '../utils/bookingRows';
 import { phoneHref } from '../utils/phone';
 import ButtonLink from '../components/ButtonLink';
@@ -300,10 +300,11 @@ export default function OwnerBookingsPage() {
 
   if (!bookings) return <LoadingSpinner />;
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  // The reader's own day, not UTC's: past midnight in Spain, UTC is still yesterday.
+  const todayIso = toISODate(new Date());
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - ON_LOAN_WINDOW_DAYS);
-  const cutoffIso = cutoff.toISOString().slice(0, 10);
+  const cutoffIso = toISODate(cutoff);
   // Out right now: a confirmed loan or rental that has started and nobody has said came
   // back, until 90 days after its return date.
   const isOnLoan = (b) =>
