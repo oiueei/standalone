@@ -37,7 +37,7 @@ export const weekdayShort = (pyWeekday, lang) =>
 // The week an `opening_hours` map describes, one row per weekday from Monday, as
 // the owner wrote it: `[{ day: 0, name: 'Mon', ranges: ['09:00–13:00', …] }]`.
 // A day missing, or with an empty list, has no ranges — closed. It reads the
-// value as typed and does not judge it (the server does, `_validate_opening_hours`):
+// value as typed and does not judge it (the server does, `core.validators.validate_opening_hours`):
 // a pair that is not two strings is left out, and so is anything that is not a
 // list, so a half-right paste shows what was understood rather than throwing.
 export const openingHoursWeek = (hours, lang) =>
