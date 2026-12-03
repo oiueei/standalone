@@ -279,6 +279,7 @@ def sync_link(link):
         result["dropped"] = True
         return result
     ledger = {event.booking_code: event for event in link.events.all()}
+    calendar_gone = False
     try:
         token = access_token(link.opened_refresh_token())
         desired = _desired_events(link)
@@ -293,8 +294,7 @@ def sync_link(link):
                 # Putting an event in a calendar Google no longer has: the calendar was
                 # deleted from the Google account, and every pass would fail the same
                 # way. (A 404 deleting an *event* is that event, and counts as done.)
-                if exc.status in (404, 410):
-                    exc.calendar_gone = True
+                calendar_gone = exc.status in (404, 410)
                 raise
             GoogleCalendarEvent.objects.update_or_create(
                 link=link, booking_code=code, defaults={"fingerprint": stamp}
@@ -314,7 +314,7 @@ def sync_link(link):
     except GoogleCalendarError as exc:
         result["error"] = str(exc)
         refused = exc.reason == "invalid_grant" or not link.opened_refresh_token()
-        if refused or getattr(exc, "calendar_gone", False):
+        if refused or calendar_gone:
             GoogleCalendarLink.objects.filter(pk=link.pk).update(
                 status=GoogleCalendarLink.Status.BROKEN
             )
