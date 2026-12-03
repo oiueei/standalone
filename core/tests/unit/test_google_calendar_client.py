@@ -172,6 +172,17 @@ class TestWhatIsWorthRetrying:
             gc.access_token("r1")
         assert caught.value.retryable is True
 
+    def test_an_error_page_that_is_not_json_still_says_what_google_answered(self, http):
+        page = _answer(502)
+        page.json.side_effect = ValueError("Expecting value: <html>Bad Gateway</html>")
+        http.return_value = page
+
+        with pytest.raises(gc.GoogleCalendarError) as caught:
+            gc.create_calendar("token", "OIUEEI · Shed")
+        assert caught.value.status == 502
+        assert caught.value.reason == ""
+        assert caught.value.retryable is True
+
     def test_a_refusal_is_not(self, http):
         http.return_value = _answer(403, {"error": {"status": "PERMISSION_DENIED"}})
 
@@ -229,6 +240,66 @@ class TestCalendarAndEvents:
         method, url, kwargs = _sent(http)
         assert (method, url) == ("PUT", f"{gc.CALENDAR_API}/calendars/cal/events/evt1")
         assert kwargs["json"]["id"] == "evt1"
+
+    def test_a_changed_or_cancelled_booking_is_put_over_the_event_with_the_same_body(self, http):
+        http.side_effect = [_answer(409, {"error": {"status": "ALREADY_EXISTS"}}), _answer()]
+
+        gc.put_event("token", "cal", "evt1", FIELDS_HOUR)
+
+        (post_method, post_url, post_kwargs) = _sent(http, 0)
+        (put_method, put_url, put_kwargs) = _sent(http, 1)
+        assert (post_method, post_url) == ("POST", f"{gc.CALENDAR_API}/calendars/cal/events")
+        assert (put_method, put_url) == ("PUT", f"{gc.CALENDAR_API}/calendars/cal/events/evt1")
+        assert put_kwargs["json"] == post_kwargs["json"]
+        assert put_kwargs["json"]["status"] == "cancelled"
+        assert put_kwargs["headers"] == {"Authorization": "Bearer token"}
+
+    def test_inserting_into_a_calendar_google_no_longer_has_fails_without_an_update(self, http):
+        http.return_value = _answer(404, {"error": {"status": "NOT_FOUND"}})
+
+        with pytest.raises(gc.GoogleCalendarError) as caught:
+            gc.put_event("token", "cal", "evt1", FIELDS_DAY)
+
+        assert caught.value.status == 404
+        assert caught.value.retryable is False
+        assert http.call_count == 1
+        assert _sent(http)[0] == "POST"
+
+    def test_inserting_against_a_broken_google_fails_and_is_worth_retrying(self, http):
+        http.return_value = _answer(500)
+
+        with pytest.raises(gc.GoogleCalendarError) as caught:
+            gc.put_event("token", "cal", "evt1", FIELDS_DAY)
+
+        assert caught.value.retryable is True
+        assert http.call_count == 1
+
+    def test_a_calendar_google_still_has_exists(self, http):
+        http.return_value = _answer(body={"id": "cal"})
+
+        assert gc.calendar_exists("token", "cal") is True
+        method, url, kwargs = _sent(http)
+        assert (method, url) == ("GET", f"{gc.CALENDAR_API}/calendars/cal")
+        assert kwargs["headers"] == {"Authorization": "Bearer token"}
+
+    def test_a_calendar_google_no_longer_has_does_not(self, http):
+        http.return_value = _answer(404, {"error": {"status": "NOT_FOUND"}})
+
+        assert gc.calendar_exists("token", "cal") is False
+
+    @pytest.mark.parametrize(
+        "failure",
+        [_answer(500), _answer(503), requests.Timeout("slow"), requests.ConnectionError("down")],
+    )
+    def test_a_google_that_cannot_answer_is_not_taken_for_a_deleted_calendar(self, http, failure):
+        if isinstance(failure, Exception):
+            http.side_effect = failure
+        else:
+            http.return_value = failure
+
+        with pytest.raises(gc.GoogleCalendarError) as caught:
+            gc.calendar_exists("token", "cal")
+        assert caught.value.retryable is True
 
     @pytest.mark.parametrize("status", [404, 410])
     def test_deleting_an_event_google_no_longer_has_is_done(self, http, status):

@@ -205,12 +205,21 @@ class TestTheCallback:
         )
         link.keep_refresh_token("old")
         link.save()
+        GoogleCalendarEvent.objects.create(link=link, booking_code="BK0001", fingerprint="x")
 
-        authenticated_client.get(CALLBACK, {"code": "c", "state": _state(user.code, shed.code)})
+        # The first sync would tidy the ledger on its own (BK0001 is no booking): kept
+        # out, so what is checked is what the callback itself does.
+        with mock.patch.object(gc, "sync_link") as sync:
+            authenticated_client.get(CALLBACK, {"code": "c", "state": _state(user.code, shed.code)})
 
+        sync.assert_called_once()
         link.refresh_from_db()
+        google.exists.assert_called_once_with("a1", "old-cal")
         google.create.assert_not_called()
         assert link.calendar_id == "old-cal"
+        # The calendar still holds what the ledger says it does: the next sync does
+        # not put those events again.
+        assert list(link.events.values_list("booking_code", flat=True)) == ["BK0001"]
         assert link.opened_refresh_token() == "r1"
         assert link.status == GoogleCalendarLink.Status.OK
 
