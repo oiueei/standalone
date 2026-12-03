@@ -21,6 +21,7 @@ that no longer works: revoked from the Google account, or expired).
 import hashlib
 import json
 import logging
+import time
 
 import requests
 from django.conf import settings
@@ -245,7 +246,7 @@ def _desired_events(link):
     }
 
 
-def sync_link(link, max_calls=None):
+def sync_link(link, max_calls=None, deadline=None):
     """Make the link's calendar match the collection's reservations.
 
     What is not in the ledger, or changed since (its fingerprint), is put; what the
@@ -269,6 +270,11 @@ def sync_link(link, max_calls=None):
     pass stops, what it wrote stays in the ledger, ``partial`` is ``True`` and
     ``last_synced_at`` does not move (the pass did not end whole); the next pass carries
     on from the ledger. ``None`` (the scheduled command's) is no limit.
+
+    ``deadline`` is the same stop on time: an instant of ``time.monotonic()`` past which
+    no further call that writes is started (it is looked at before each one, like the
+    cap), so a slow Google cannot keep a web request open for long. ``None`` is no
+    limit.
 
     Returns ``{"put": n, "deleted": n, "broken": bool, "error": str, "dropped": bool,
     "partial": bool}``.
@@ -297,6 +303,8 @@ def sync_link(link, max_calls=None):
 
     def spent():
         if max_calls is not None and result["put"] + result["deleted"] >= max_calls:
+            result["partial"] = True
+        if deadline is not None and time.monotonic() >= deadline:
             result["partial"] = True
         return result["partial"]
 

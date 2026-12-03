@@ -210,7 +210,7 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 | POST | `/api/v1/collections/{code}/broadcast/` | Send a message to all invitees (owner or co-owner) |
 | GET / DELETE | `/api/v1/collections/{code}/google-calendar/` | The reader's own Google Calendar link for this collection (`{enabled, connected, status, connected_at, last_synced_at}`), or revoke and forget it (204; the calendar stays in Google). Curators only; 404 everywhere while the deployment has no Google client |
 | POST | `/api/v1/collections/{code}/google-calendar/connect/` | `{url}`: Google's consent page, with a signed `state` valid for 10 minutes (curators only) |
-| POST | `/api/v1/collections/{code}/google-calendar/sync/` | Sync the reader's link now, at most 20 calls to Google; the status plus `error` and `partial` (the rest arrives with the 10-minute job). Rate limited: 6/h |
+| POST | `/api/v1/collections/{code}/google-calendar/sync/` | Sync the reader's link now, at most 20 calls to Google or 15 seconds; the status plus `error` and `partial` (the rest arrives with the 10-minute job). Rate limited: 6/h |
 | GET | `/api/v1/google-calendar/callback/?code&state` | Where Google sends the curator back: saves the link (token sealed), runs a first sync and redirects to the collection's Google Calendar page with `?connected=1` or `?error=state\|denied\|google` |
 | POST | `/api/v1/collections/{code}/things/bulk/` | Bulk-create things from a CSV (rate limited: 10/h). The `type` column is optional: the verb follows the fee, and a `type` that contradicts it is a row error |
 

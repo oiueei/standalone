@@ -13,6 +13,7 @@ collection's page with ``?error=<code>`` without saving anything.
 
 import logging
 import secrets
+import time
 
 from django.core import signing
 from django.db import transaction
@@ -37,10 +38,14 @@ STATE_SALT = "google-calendar-connect"
 STATE_MAX_AGE = 10 * 60
 SYNC_RATE = "6/h"
 NOT_A_CURATOR = "Only the owner or a co-owner can connect a Google calendar"
-# The most calls to Google that write (an event put or deleted, up to 10 s each) a sync
-# run inside a web request makes: about 20 fit in the router's 30-second limit with room
-# to spare. Whatever is left is done by `sync_google_calendars`, every 10 minutes.
+# A sync run inside a web request stops at whichever of these comes first; whatever is
+# left is done by `sync_google_calendars`, every 10 minutes. A call to Google that writes
+# (an event put or deleted) usually takes well under a second, so 20 of them are a
+# moment, but each may take up to the client's 10-second timeout: 20 is not what keeps
+# the request inside the router's 30 seconds. The time limit is: no call is started once
+# 15 seconds of the request have gone, so the worst case is 15 plus one call of 10.
 INLINE_SYNC_MAX_CALLS = 20
+INLINE_SYNC_SECONDS = 15
 
 
 def _require_enabled():
@@ -124,12 +129,13 @@ class GoogleCalendarSyncView(APIView):
 
     @method_decorator(ratelimit(key="user", rate=SYNC_RATE, method="POST", block=True))
     def post(self, request, collection_code):
+        deadline = time.monotonic() + INLINE_SYNC_SECONDS
         _require_enabled()
         collection, denied = _curated(request, collection_code)
         if denied:
             return denied
         link = get_object_or_404(GoogleCalendarLink, collection=collection, user=request.user)
-        result = gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS)
+        result = gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS, deadline=deadline)
         link.refresh_from_db()
         return Response(
             {**_link_status(link), "error": result["error"], "partial": result["partial"]}
@@ -148,7 +154,8 @@ class GoogleCalendarCallbackView(APIView):
     Checks the state and that the signed-in person is the one it was signed for,
     exchanges the code, creates the calendar (a reconnection keeps the one it had while
     it still exists), saves the link and runs a first sync, capped at
-    ``INLINE_SYNC_MAX_CALLS`` calls (a failure there does not undo the connection; what
+    ``INLINE_SYNC_MAX_CALLS`` calls and ``INLINE_SYNC_SECONDS`` from the start of the
+    request (a failure there does not undo the connection; what
     the cap leaves out arrives with the next scheduled pass). Redirects to
     ``/{kind}/{code}/google-calendar`` with ``?connected=1``, or ``?error=<code>``. Open
     to anyone so that a browser with no session is sent back to a page rather than shown
@@ -158,6 +165,9 @@ class GoogleCalendarCallbackView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
+        # From the start of the request: the code exchange and the calendar's creation
+        # spend part of the same 30 seconds the first sync has to fit in.
+        deadline = time.monotonic() + INLINE_SYNC_SECONDS
         _require_enabled()
         try:
             state = signing.TimestampSigner(salt=STATE_SALT).unsign_object(
@@ -205,7 +215,7 @@ class GoogleCalendarCallbackView(APIView):
             link.save()
 
         try:
-            gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS)
+            gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS, deadline=deadline)
         except Exception:  # noqa: BLE001 — connected all the same; the next pass retries
             logger.exception("First Google Calendar sync failed for link %s", link.code)
         return _page(collection, "connected=1")

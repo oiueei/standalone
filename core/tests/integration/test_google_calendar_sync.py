@@ -298,6 +298,42 @@ class TestACappedPass:
         assert result["partial"] is True
         assert link.events.count() == 4
 
+    @staticmethod
+    def _clock(google, start=100.0, per_call=10.0):
+        """A monotonic clock that moves `per_call` seconds with every event put."""
+        now = [start]
+        google.put.side_effect = lambda *a, **k: now.__setitem__(0, now[0] + per_call)
+        fake = mock.Mock()
+        fake.monotonic.side_effect = lambda: now[0]
+        return mock.patch.object(gc, "time", fake)
+
+    def test_it_stops_when_the_time_is_up_and_keeps_what_it_wrote(self, google, five_reservations):
+        _bookings, link = five_reservations
+
+        # 100 → 110 → 120: past 115 after the second call, so no third is started.
+        with self._clock(google):
+            result = gc.sync_link(link, deadline=115.0)
+
+        assert google.put.call_count == 2
+        assert link.events.count() == 2
+        assert result["partial"] is True
+        assert result["error"] == ""
+        link.refresh_from_db()
+        assert link.last_synced_at is None
+
+    def test_without_a_deadline_a_slow_google_still_gets_every_event(
+        self, google, five_reservations
+    ):
+        _bookings, link = five_reservations
+
+        with self._clock(google, per_call=1000.0):
+            result = gc.sync_link(link)
+
+        assert result["put"] == 5
+        assert result["partial"] is False
+        link.refresh_from_db()
+        assert link.last_synced_at is not None
+
     def test_the_command_puts_every_reservation_with_no_cap(self, google):
         shed, room = _shed()
         lele = User.objects.create(code="GSLELE", email="lele@your-domain.test", name="Lele")

@@ -20,7 +20,8 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models import Collection, User
 from core.models.google_calendar import GoogleCalendarEvent, GoogleCalendarLink
 from core.services import google_calendar_service as gc
-from core.views.google_calendar import INLINE_SYNC_MAX_CALLS, STATE_SALT
+from core.views import google_calendar as views
+from core.views.google_calendar import INLINE_SYNC_MAX_CALLS, INLINE_SYNC_SECONDS, STATE_SALT
 
 pytestmark = pytest.mark.django_db
 
@@ -213,7 +214,8 @@ class TestTheCallback:
         with mock.patch.object(gc, "sync_link") as sync:
             authenticated_client.get(CALLBACK, {"code": "c", "state": _state(user.code, shed.code)})
 
-        sync.assert_called_once_with(link, max_calls=INLINE_SYNC_MAX_CALLS)
+        sync.assert_called_once()
+        assert sync.call_args.kwargs["max_calls"] == INLINE_SYNC_MAX_CALLS
         link.refresh_from_db()
         google.exists.assert_called_once_with("a1", "old-cal")
         google.create.assert_not_called()
@@ -243,6 +245,30 @@ class TestTheCallback:
         assert link.status == GoogleCalendarLink.Status.OK
         # The new calendar holds nothing of the old ledger.
         assert not link.events.filter(booking_code="BK0001").exists()
+
+    def test_the_first_sync_stops_15_seconds_after_the_request_began(
+        self, authenticated_client, shed, user, google
+    ):
+        now = [1000.0]
+        clock = mock.Mock()
+        clock.monotonic.side_effect = lambda: now[0]
+
+        def slow_exchange(code):
+            now[0] += 20.0  # Google took its time answering
+            return {"refresh_token": "r1", "access_token": "a1"}
+
+        google.exchange.side_effect = slow_exchange
+        with (
+            mock.patch.object(views, "time", clock),
+            mock.patch.object(gc, "sync_link") as sync,
+        ):
+            authenticated_client.get(CALLBACK, {"code": "c", "state": _state(user.code, shed.code)})
+
+        sync.assert_called_once()
+        assert sync.call_args.kwargs == {
+            "max_calls": INLINE_SYNC_MAX_CALLS,
+            "deadline": 1000.0 + INLINE_SYNC_SECONDS,
+        }
 
     def test_a_link_that_cannot_be_saved_keeps_its_ledger(
         self, authenticated_client, shed, user, google
@@ -297,8 +323,23 @@ class TestSyncAndDisconnect:
         with mock.patch.object(gc, "sync_link", wraps=gc.sync_link) as sync:
             data = authenticated_client.post(f"{BASE.format(shed.code)}sync/").data
 
-        sync.assert_called_once_with(link, max_calls=INLINE_SYNC_MAX_CALLS)
+        assert sync.call_args.kwargs["max_calls"] == INLINE_SYNC_MAX_CALLS
         assert data["partial"] is False
+
+    def test_sync_now_stops_15_seconds_after_the_request_began(
+        self, authenticated_client, shed, link, google
+    ):
+        clock = mock.Mock()
+        clock.monotonic.return_value = 500.0
+        with (
+            mock.patch.object(views, "time", clock),
+            mock.patch.object(gc, "sync_link", wraps=gc.sync_link) as sync,
+        ):
+            authenticated_client.post(f"{BASE.format(shed.code)}sync/")
+
+        sync.assert_called_once_with(
+            link, max_calls=INLINE_SYNC_MAX_CALLS, deadline=500.0 + INLINE_SYNC_SECONDS
+        )
 
     def test_sync_now_says_when_the_rest_is_left_for_the_job(
         self, authenticated_client, shed, link, google
