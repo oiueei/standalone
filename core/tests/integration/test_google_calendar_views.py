@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 import time_machine
 from django.core import signing
+from django.db import DatabaseError
 from django.utils import timezone
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -242,6 +243,27 @@ class TestTheCallback:
         assert link.status == GoogleCalendarLink.Status.OK
         # The new calendar holds nothing of the old ledger.
         assert not link.events.filter(booking_code="BK0001").exists()
+
+    def test_a_link_that_cannot_be_saved_keeps_its_ledger(
+        self, authenticated_client, shed, user, google
+    ):
+        link = GoogleCalendarLink(
+            collection=shed, user=user, calendar_id="deleted-cal", status="BROKEN"
+        )
+        link.keep_refresh_token("old")
+        link.save()
+        GoogleCalendarEvent.objects.create(link=link, booking_code="BK0001", fingerprint="x")
+        google.exists.return_value = False
+
+        with (
+            mock.patch.object(GoogleCalendarLink, "save", side_effect=DatabaseError("down")),
+            pytest.raises(DatabaseError),
+        ):
+            authenticated_client.get(CALLBACK, {"code": "c", "state": _state(user.code, shed.code)})
+
+        link.refresh_from_db()
+        assert link.calendar_id == "deleted-cal"
+        assert list(link.events.values_list("booking_code", flat=True)) == ["BK0001"]
 
     def test_a_failed_first_sync_still_connects(self, authenticated_client, shed, user, google):
         with mock.patch.object(gc, "sync_link", side_effect=RuntimeError("down")):

@@ -15,6 +15,7 @@ import logging
 import secrets
 
 from django.core import signing
+from django.db import transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
@@ -190,15 +191,18 @@ class GoogleCalendarCallbackView(APIView):
             logger.warning("Connecting a Google calendar failed for %s", collection.code)
             return _page(collection, "error=google")
 
-        if link is None:
-            link = GoogleCalendarLink(collection=collection, user=request.user)
-        elif not keep_calendar:
-            # A new calendar holds none of what the old one did.
-            link.events.all().delete()
-        link.keep_refresh_token(tokens["refresh_token"])
-        link.calendar_id = calendar_id
-        link.status = GoogleCalendarLink.Status.OK
-        link.save()
+        # The emptied ledger and the link saved together: a ledger emptied for a link
+        # still pointing at the old calendar would put every event again into it.
+        with transaction.atomic():
+            if link is None:
+                link = GoogleCalendarLink(collection=collection, user=request.user)
+            elif not keep_calendar:
+                # A new calendar holds none of what the old one did.
+                link.events.all().delete()
+            link.keep_refresh_token(tokens["refresh_token"])
+            link.calendar_id = calendar_id
+            link.status = GoogleCalendarLink.Status.OK
+            link.save()
 
         try:
             gc.sync_link(link, max_calls=INLINE_SYNC_MAX_CALLS)
