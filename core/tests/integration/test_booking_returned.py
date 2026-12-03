@@ -119,6 +119,9 @@ class TestMarkingAReturn:
         booking = lend(drill, borrower, TODAY - timedelta(days=5), YESTERDAY)
 
         assert returned(co_curator, booking).status_code == 200
+        booking.refresh_from_db()
+        assert booking.returned_at is not None
+        assert booking.end_date == YESTERDAY
 
     def test_a_late_return_keeps_its_end_date(self, drill, owner, borrower):
         booking = lend(drill, borrower, TODAY - timedelta(days=9), TODAY - timedelta(days=3))
@@ -142,6 +145,9 @@ class TestMarkingAReturn:
         booking = lend(saw, borrower, TODAY - timedelta(days=2), TOMORROW)
 
         assert returned(owner, booking).status_code == 200
+        booking.refresh_from_db()
+        assert booking.returned_at is not None
+        assert booking.end_date == TODAY
 
     def test_marking_does_not_email_anybody(self, drill, owner, borrower):
         booking = lend(drill, borrower, TODAY - timedelta(days=5), YESTERDAY)
@@ -259,6 +265,9 @@ class TestWhoMayPress:
         booking = lend(drill, borrower, TODAY - timedelta(days=4), TOMORROW)
 
         assert returned(member, booking).status_code == 403
+        booking.refresh_from_db()
+        assert booking.returned_at is None
+        assert booking.end_date == TOMORROW
 
     def test_somebody_signed_out_is_turned_away(self, drill, borrower):
         booking = lend(drill, borrower, TODAY - timedelta(days=4), TOMORROW)
@@ -339,6 +348,9 @@ class TestWhenItIsNotALoanInProgress:
         booking = lend(drill, borrower, TODAY, TODAY + timedelta(days=3))
 
         assert returned(owner, booking).status_code == 200
+        booking.refresh_from_db()
+        assert booking.returned_at is not None
+        assert booking.end_date == TODAY
 
     def test_one_already_marked_is_refused_and_keeps_its_first_moment(self, drill, owner, borrower):
         booking = lend(drill, borrower, TODAY - timedelta(days=4), TOMORROW)

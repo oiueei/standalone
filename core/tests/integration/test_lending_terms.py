@@ -242,6 +242,8 @@ class TestTheSwitch:
         )
 
         assert res.status_code == status.HTTP_200_OK, res.data
+        library.refresh_from_db()
+        assert library.headline == "Renamed"
 
     def test_a_library_that_already_existed_is_off(self, owner):
         old = Collection.objects.create(code="LTOLD1", owner=owner, headline="Old", kind="LIBRARY")
