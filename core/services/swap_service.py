@@ -317,19 +317,51 @@ def close_negotiations_of(thing_codes, *, actor=None):
     return closed
 
 
-def _tell_closed(swap, *, tell):
+def close_negotiations_with(user):
+    """An account is about to be erased, and its negotiations go with it (both sides are
+    CASCADE). Every OPEN one is CLOSED first, under its lock, and the other side is told
+    it is no longer there to swap; whoever leaves is not. The notice carries no
+    ``swap_code``: the negotiation will not be there to open."""
+    with transaction.atomic():
+        codes = sorted(
+            SwapRequest.objects.filter(status=SwapRequest.Status.OPEN)
+            .filter(models.Q(owner=user) | models.Q(requester=user))
+            .values_list("code", flat=True)
+        )
+        closed = []
+        for code in codes:
+            swap = SwapRequest.objects.select_for_update().get(code=code)
+            if swap.status != SwapRequest.Status.OPEN:
+                continue
+            swap.status = SwapRequest.Status.CLOSED
+            swap.moved_at = swap.closed_at = timezone.now()
+            swap.save(update_fields=["status", "moved_at", "closed_at"])
+            closed.append(swap)
+    for swap in closed:
+        swap = SwapRequest.objects.select_related("thing", "owner", "requester", "collection").get(
+            code=swap.code
+        )
+        other = swap.requester if swap.owner_id == user.code else swap.owner
+        _tell_closed(swap, tell=[other], link=False)
+    return closed
+
+
+def _tell_closed(swap, *, tell, link=True):
     from core.services.email_service import send_swap_closed_email
 
+    payload = {
+        "thing_headline": swap.thing.headline,
+        "thing_code": swap.thing_id,
+        "swap_code": swap.code,
+        "collection_code": swap.collection_id,
+    }
+    if not link:
+        del payload["swap_code"]
     for person in tell:
         InAppNotification.objects.create(
             user=person,
             type=InAppNotification.Type.SWAP_CLOSED,
-            payload={
-                "thing_headline": swap.thing.headline,
-                "thing_code": swap.thing_id,
-                "swap_code": swap.code,
-                "collection_code": swap.collection_id,
-            },
+            payload=payload,
         )
         if person.email:
             send_swap_closed_email(person.email, swap.thing.headline, swap.collection)

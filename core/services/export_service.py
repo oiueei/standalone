@@ -61,6 +61,7 @@ from core.models import (
     Collection,
     Event,
     InvitationProposal,
+    SwapRequest,
     Thing,
     ThingTransfer,
 )
@@ -428,6 +429,34 @@ def _faq_columns(faq):
     }
 
 
+def _swap_columns(swap):
+    """A negotiation as both its sides see it in the app: the thing asked for, the offer
+    on the table, whose turn and the moves. People by code and name only
+    (``_person``). The asker's note is added in the two sides' own copies only, as a
+    booking's never reaches a group's copy."""
+    return {
+        "code": swap.code,
+        "collection_code": swap.collection_id,
+        "thing": {"code": swap.thing_id, "headline": swap.thing.headline},
+        "status": swap.status,
+        "turn": swap.turn,
+        "offered": [
+            {"code": thing.code, "headline": thing.headline}
+            for thing in sorted(swap.offered.all(), key=lambda t: t.code)
+        ],
+        "history": swap.history,
+        "created": _iso(swap.created),
+        "moved_at": _iso(swap.moved_at),
+        "closed_at": _iso(swap.closed_at),
+    }
+
+
+def _swaps_query():
+    return SwapRequest.objects.select_related("thing", "owner", "requester").prefetch_related(
+        "offered"
+    )
+
+
 def _transfer_columns(transfer):
     return {
         "code": transfer.code,
@@ -711,6 +740,20 @@ def _transfers(user):
     return sorted(rows, key=lambda row: row["lent_date"])
 
 
+def _swaps(user):
+    """Every negotiation they are a side of: what they see of it in the app, and the
+    other side by code and name."""
+    swaps = _swaps_query().filter(Q(owner=user) | Q(requester=user)).order_by("created")
+    rows = []
+    for swap in swaps:
+        mine = swap.side_of(user.code)
+        other = swap.requester if mine == SwapRequest.Turn.OWNER else swap.owner
+        rows.append(
+            {**_swap_columns(swap), "note": swap.note, "my_side": mine, "other": _person(other)}
+        )
+    return rows
+
+
 def _notifications(user):
     """Their inbox, payloads included: those carry the same public names the
     bandeja already renders."""
@@ -807,6 +850,7 @@ def build_account_export(user):
         "faqs": _faqs(user),
         "proposals_made": _proposals_made(user),
         "transfers": _transfers(user),
+        "swaps": _swaps(user),
         "notifications": _notifications(user),
         "reports_filed": _reports_filed(user),
         "activity": _activity(user),
@@ -1014,6 +1058,18 @@ def _collection_transfers(thing_codes):
     ]
 
 
+def _collection_swaps(collection, people=None):
+    """The group's negotiations, with the rule its requests follow: outside PROPRIETARY
+    (a swap is always COMMUNITY) only those asked by the owner and the members."""
+    swaps = _swaps_query().filter(collection=collection)
+    if people is not None:
+        swaps = swaps.filter(requester_id__in=people)
+    return [
+        {**_swap_columns(swap), "owner": _person(swap.owner), "requester": _person(swap.requester)}
+        for swap in swaps.order_by("created")
+    ]
+
+
 def build_collection_export(collection, user=None):
     """A whole group, as a curator runs it. **Curator-only** (owner or
     co-curator) — the caller is what enforces that
@@ -1052,6 +1108,7 @@ def build_collection_export(collection, user=None):
         "bookings": _collection_bookings(thing_codes, people),
         "faqs": _collection_faqs(thing_codes, people),
         "transfers": _collection_transfers(thing_codes),
+        "swaps": _collection_swaps(collection, people),
         "stats": dict(collection_stats_rows(collection, user)),
     }
     return {

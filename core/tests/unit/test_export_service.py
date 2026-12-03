@@ -784,3 +784,92 @@ class TestTheFile:
         from django.utils import timezone
 
         assert export_filename("ABC123") == f"oiueei-ABC123-{timezone.localdate().isoformat()}.json"
+
+
+class TestSwapsInTheExports:
+    """A negotiation is its two sides' data: each gets it whole in their own copy, the
+    other side by code and name. A swap's copy carries the ones its own people asked."""
+
+    @pytest.fixture
+    def swaps(self, user, user2, stranger):
+        from core.models import SwapRequest
+
+        group = Collection.objects.create(
+            code="SWAP01", owner=user, headline="Swap", kind="SWAP", mode="COMMUNITY"
+        )
+        group.invites.add(user2)
+
+        def thing(code, owner):
+            made = Thing.objects.create(code=code, type="SWAP_THING", owner=owner, headline=code)
+            group.things.add(made)
+            return made
+
+        bike, helmet, lamp = (
+            thing("BIKE01", user2),
+            thing("HELM01", user),
+            thing("LAMP01", stranger),
+        )
+        asked = SwapRequest.objects.create(
+            code="SWP001",
+            thing=bike,
+            owner=user2,
+            requester=user,
+            collection=group,
+            turn="REQUESTER",
+            note="Mine's broken",
+            history=[{"by": "OWNER", "move": "offer", "things": ["HELM01"], "at": "2027-01-06"}],
+        )
+        asked.offered.set([helmet])
+        # Somebody who is not in the group (any more) asking: not the group's history.
+        outside = SwapRequest.objects.create(
+            code="SWP002", thing=bike, owner=user2, requester=stranger, collection=group
+        )
+        outside.offered.set([lamp])
+        RSVP.objects.create(
+            user_code=user2,
+            user_email=user2.email,
+            action=RSVP.Action.SWAP_REPUBLISH,
+            target_code="BIKE01",
+        )
+        return group
+
+    def test_each_side_gets_the_negotiation_with_the_note_and_the_other_side(
+        self, user, user2, swaps
+    ):
+        (mine,) = build_account_export(user)["swaps"]
+        theirs = next(r for r in build_account_export(user2)["swaps"] if r["code"] == "SWP001")
+
+        assert (mine["my_side"], theirs["my_side"]) == ("REQUESTER", "OWNER")
+        assert mine["other"] == {"code": user2.code, "name": user2.name}
+        assert theirs["other"] == {"code": user.code, "name": user.name}
+        for row in (mine, theirs):
+            assert row["thing"] == {"code": "BIKE01", "headline": "BIKE01"}
+            assert row["offered"] == [{"code": "HELM01", "headline": "HELM01"}]
+            assert (row["status"], row["turn"], row["note"]) == (
+                "OPEN",
+                "REQUESTER",
+                "Mine's broken",
+            )
+            assert row["history"][0]["move"] == "offer"
+
+    def test_no_email_and_no_token_ride_along(self, user, user2, swaps):
+        raw = export_bytes(build_account_export(user2)).decode()
+        token = RSVP.objects.get(action=RSVP.Action.SWAP_REPUBLISH).token
+
+        assert token not in raw
+        rows = build_account_export(user2)["swaps"]
+        assert {key for row in rows for key in row["other"]} == {"code", "name"}
+        assert user.email not in json.dumps(rows)
+
+    def test_the_manifest_counts_them(self, user2, swaps):
+        payload = build_account_export(user2)
+
+        assert payload["_manifest"]["counts"]["swaps"] == len(payload["swaps"]) == 2
+
+    def test_the_groups_copy_has_its_own_peoples_negotiations_only(self, user, user2, swaps):
+        rows = build_collection_export(swaps, user)["swaps"]
+
+        assert [row["code"] for row in rows] == ["SWP001"]
+        assert rows[0]["owner"] == {"code": user2.code, "name": user2.name}
+        assert rows[0]["requester"] == {"code": user.code, "name": user.name}
+        assert "note" not in rows[0]
