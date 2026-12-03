@@ -30,7 +30,7 @@
   },
   "lendingContact": {
     "switchLabel": "Pedir los datos de contacto completos al prestar: los pides tú y respondes de ellos; la plataforma solo los guarda por tu encargo",
-    "intro": "¿Nos dejas tus datos de contacto? Son para saber quién tiene lo que te llevas y poder localizarte si no vuelve. Solo los ve quien te lo presta, y los borraremos cuando lo devuelvas.",
+    "intro": "¿Nos dejas tus datos de contacto? Son para saber quién tiene lo que te llevas y poder localizarte si no vuelve. Solo los ven quienes te lo prestan, y los borraremos cuando lo devuelvas.",
     "fullName": "Nombre completo",
     "fullNameHelp": "Como aparece en tu documento de identificación.",
     "address": "Dirección",
