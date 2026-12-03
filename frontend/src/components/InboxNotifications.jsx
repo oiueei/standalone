@@ -201,6 +201,21 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   // The holder of a shared booking answers a request to give it up from here, as from
   // the email: give it up, or keep it. The notice goes once answered.
   const [answering, setAnswering] = useState(null);
+  // A thing that came by a swap: one press puts it back in the swap.
+  const putBack = async (n) => {
+    setAnswering(n.code);
+    try {
+      const res = await apiFetch(`/api/v1/things/${n.payload.thing_code}/put-back/`, {
+        method: 'POST',
+      });
+      if (res.ok) setNotifications((prev) => prev.filter((other) => other.code !== n.code));
+    } catch {
+      // Left as it was, to try again.
+    } finally {
+      setAnswering(null);
+    }
+  };
+
   const answerCede = async (n, answer) => {
     setAnswering(n.code);
     try {
@@ -315,6 +330,12 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
         return t('home.orderCancelledLabel');
       case 'CEDE_REQUESTED':
         return t('home.cedeRequestedLabel');
+      case 'SWAP_MOVE':
+        return t(`home.swapMove.${p.move}Label`);
+      case 'SWAP_CLOSED':
+        return t('home.swapClosedLabel');
+      case 'SWAP_YOURS':
+        return t('home.swapYoursLabel');
       case 'CEDE_ANSWERED':
         return t(`home.cedeAnswered.${p.outcome}Label`);
       case 'PROMOTED_CO_OWNER':
@@ -469,6 +490,15 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
           other_name: p.other_name,
           thing_headline: p.thing_headline,
         });
+      case 'SWAP_MOVE':
+        return t(`home.swapMove.${p.move}Body`, {
+          other_name: p.other_name,
+          thing_headline: p.thing_headline,
+        });
+      case 'SWAP_CLOSED':
+        return t('home.swapClosedBody', { thing_headline: p.thing_headline });
+      case 'SWAP_YOURS':
+        return t('home.swapYoursBody', { thing_headline: p.thing_headline });
       case 'CEDE_REQUESTED':
         return t('home.cedeRequestedBody', {
           requester_name: p.requester_name,
@@ -508,6 +538,10 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   // thing, so the owner should land there in one click. Returns {to, label} or null.
   const notificationLink = (n) => {
     const p = n.payload || {};
+    // A swap's notices lead to the negotiation.
+    if ((n.type === 'SWAP_MOVE' || n.type === 'SWAP_CLOSED') && p.swap_code) {
+      return { to: `/swaps/${p.swap_code}`, label: t('home.viewSwap') };
+    }
     // A pending recommendation is a question, and the guest list is where the
     // owner answers it — landing them on the collection would leave them hunting
     // for the button. The two resolved states just point at the group.
@@ -664,6 +698,17 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                   {' '}
                   <Link to={curatorGuidePath}>{t('curatorGuide.link')}</Link>
                 </>
+              )}
+              {n.type === 'SWAP_YOURS' && (
+                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
+                  <Button
+                    style={btnStyle}
+                    disabled={answering === n.code}
+                    onClick={() => putBack(n)}
+                  >
+                    {t('swap.putBack')}
+                  </Button>
+                </div>
               )}
               {n.type === 'CEDE_REQUESTED' && (
                 <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>

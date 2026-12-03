@@ -65,6 +65,7 @@ class CollectionThingSummarySerializer(ThingComputedFieldsMixin, serializers.Mod
             "available_today",
             "units_free_today",
             "in_negotiation",
+            "swap_offerable",
             "next_available",
             "paused_from",
             "paused_until",

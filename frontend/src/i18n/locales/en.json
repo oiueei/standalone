@@ -99,6 +99,7 @@
       "RESERVE_THING": "reserve",
       "ORDER_THING": "order",
       "ASSET_THING": "book",
+      "SWAP_THING": "swap",
       "addOwn": "add your own things"
     },
     "emailLabel": "Email",
@@ -246,6 +247,8 @@
     "kept": "Your booking stays as it was. We've told them.",
     "cedeLapsedTitle": "Nothing to give up",
     "cedeLapsed": "Your booking had already started or was no longer there, so the request has lapsed.",
+    "putBackTitle": "Back in the swap",
+    "putBack": "{{thing}} is back in the swap.",
     "invalidOrExpired": "Invalid or expired link.",
     "noLongerManages": "You no longer run this thing, so this link can no longer decide the request.",
     "expiredHelp": "If your link has expired, ask the person who invited you to send a new one, or request a new magic link.",
@@ -362,6 +365,27 @@
       "keptBody": "{{holder_name}} is keeping their booking of {{thing_headline}}. Have a look for another free stretch.",
       "expiredLabel": "Your request has lapsed",
       "expiredBody": "{{holder_name}}'s booking of {{thing_headline}} stays theirs: there was no answer in time, or it has started."
+    },
+    "swapClosedLabel": "Swap closed",
+    "swapClosedBody": "One of the things in the swap for {{thing_headline}} is no longer there to swap.",
+    "swapYoursLabel": "It's yours now",
+    "swapYoursBody": "{{thing_headline}} is yours now, hidden for the moment. Put it back in the swap?",
+    "viewSwap": "See the swap",
+    "swapMove": {
+      "askLabel": "Someone wants your thing",
+      "askBody": "{{other_name}} would like to swap your {{thing_headline}} for something of theirs.",
+      "offerLabel": "Your turn in a swap",
+      "offerBody": "{{other_name}} has made a proposal for {{thing_headline}}.",
+      "acceptLabel": "Swap agreed",
+      "acceptBody": "The swap for {{thing_headline}} with {{other_name}} is agreed.",
+      "rejectLabel": "Swap turned down",
+      "rejectBody": "{{other_name}} turned down the swap for {{thing_headline}}.",
+      "withdrawLabel": "Swap withdrawn",
+      "withdrawBody": "{{other_name}} withdrew their request for {{thing_headline}}.",
+      "expireLabel": "Swap lapsed",
+      "expireBody": "The swap for {{thing_headline}} with {{other_name}} has lapsed.",
+      "remindLabel": "Your turn in a swap",
+      "remindBody": "The swap for {{thing_headline}} with {{other_name}} lapses tomorrow if nobody moves."
     },
     "reservationRegisteredAt": "Registered: {{when}}",
     "reservationScheduledFor": "Reserved for: {{when}}",
@@ -496,13 +520,15 @@
       "LEND_THING": "Borrow",
       "RESERVE_THING": "Reserve",
       "ORDER_THING": "Order",
-      "ASSET_THING": "Book"
+      "ASSET_THING": "Book",
+      "SWAP_THING": "I want to swap"
     }
   },
   "thingTags": {
     "requested": "Requested",
     "inactive": "Inactive",
     "pendingQuestions": "Pending questions",
+    "inNegotiation": "In negotiation",
     "new": "New"
   },
   "request": {
@@ -712,7 +738,9 @@
     "cedeAsked": "{{name}} asks you to give them this booking for {{when}}.",
     "cedeAsking": "You've asked {{name}} to give you their booking.",
     "ceded": "Booking given up.",
-    "kept": "You're keeping your booking."
+    "kept": "You're keeping your booking.",
+    "swapsHeading": "Swaps",
+    "swapWith": "with {{name}}"
   },
   "ownerBookings": {
     "pageTitle": "Requests to me",
@@ -777,6 +805,46 @@
     "total": "All the shared things",
     "nobody": "Nobody has booked it this month.",
     "refused": "Only the group's members can see this."
+  },
+  "swap": {
+    "title": "Swap",
+    "notFound": "This swap isn't there, or it isn't yours.",
+    "you": "You",
+    "your": "your",
+    "choose": "Choose one to three of {{name}} things",
+    "chooseHelp_one": "{{count}} chosen, up to 3.",
+    "chooseHelp_other": "{{count}} chosen, up to 3.",
+    "propose": "Propose",
+    "between": "{{requester}} asks {{owner}} for '{{thing}}'.",
+    "seeThing": "See the thing",
+    "onTheTable": "On the table",
+    "nothingYet": "Nothing yet: whoever owns it proposes first.",
+    "status": {
+      "OPEN": "Open",
+      "AGREED": "Agreed: the things have changed hands.",
+      "REJECTED": "Turned down.",
+      "WITHDRAWN": "Withdrawn.",
+      "EXPIRED": "Lapsed: nobody moved in 7 days.",
+      "CLOSED": "Closed: one of the things is no longer there to swap."
+    },
+    "theirTurn": "It's {{name}}'s turn.",
+    "yourTurn": "It's your turn",
+    "accept": "Accept",
+    "counter": "Counter",
+    "reject": "Turn it down",
+    "withdraw": "Withdraw",
+    "history": "What has happened",
+    "moves": {
+      "ask": "{{who}} asked for it",
+      "offer": "{{who}} proposed: {{things}}",
+      "accept": "{{who}} accepted: {{things}}",
+      "reject": "{{who}} turned it down",
+      "withdraw": "{{who}} withdrew"
+    },
+    "nothingToOffer": "Put something of yours in the swap to propose swaps.",
+    "putBack": "Put it back in the swap",
+    "putBackLabel": "It's hidden",
+    "putBackBody": "Put it back in the swap with the button below, or edit or delete it."
   },
   "manageInvites": {
     "alreadyAskedNotice": "Some people have already had an invitation and can't get another by email. Send them the invitation link yourself.",
@@ -901,7 +969,8 @@
     "LEND_THING": "Lend",
     "RESERVE_THING": "Reservation",
     "ORDER_THING": "Order",
-    "ASSET_THING": "Shared booking"
+    "ASSET_THING": "Shared booking",
+    "SWAP_THING": "Swap"
   },
   "availability": {
     "IMMEDIATE": "Immediate",

@@ -219,3 +219,12 @@ class TestAThingThatIsNoLongerThere:
 
         assert InAppNotification.objects.filter(type="SWAP_CLOSED", user="LILI01").exists()
         assert any("is closed" in m.subject for m in mail.outbox if m.to == [swap["asker"].email])
+
+
+def test_reactivating_it_from_its_page_also_puts_it_back(swap):
+    _accept(swap, _negotiate(swap))
+
+    response = _client(swap["asker"]).post("/api/v1/things/BIKE01/activate/")
+
+    assert response.status_code == 200, response.data
+    assert not InAppNotification.objects.filter(type="SWAP_YOURS", user="LILI01").exists()

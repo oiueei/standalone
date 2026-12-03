@@ -118,7 +118,8 @@ export default function ThingForm({
 
   const showEndless = kind === 'STALL';
   const showUnits = kindHasUnits(kind);
-  const showFee = priceAllowed;
+  // A thing in a swap is traded for things, never for money: no price.
+  const showFee = priceAllowed && kind !== 'SWAP';
   // Deposit is a guarantee that comes back, not part of the price — a library's
   // things only. Its own gate, never the price's: a rental carries both, a loan only
   // this. A gift, a sale or a reservation has nothing to give back.

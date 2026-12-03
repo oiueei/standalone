@@ -107,6 +107,19 @@ export default function MyBookingsPage() {
     }
   };
 
+  // The reader's swaps, from either side: whose turn it is, and the way to each.
+  const [swaps, setSwaps] = useState([]);
+  useEffect(() => {
+    let live = true;
+    apiFetch('/api/v1/swaps/')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => live && setSwaps(Array.isArray(data) ? data : []))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const handleCancel = async (bookingCode, { doneKey = 'myBookings.requestCancelled' } = {}) => {
     setCancelling(bookingCode);
     try {
@@ -430,6 +443,31 @@ export default function MyBookingsPage() {
             </Button>
           </div>
         </>
+      )}
+
+      {swaps.length > 0 && (
+        <section aria-labelledby="my-swaps-title">
+          <div className="spacer-xl" />
+          <h2 id="my-swaps-title">{t('myBookings.swapsHeading')}</h2>
+          <ul>
+            {swaps.map((swap) => {
+              const other = swap.my_side === 'OWNER' ? swap.requester : swap.owner;
+              const state =
+                swap.status !== 'OPEN'
+                  ? t(`swap.status.${swap.status}`)
+                  : swap.my_turn
+                    ? t('swap.yourTurn')
+                    : t('swap.theirTurn', { name: other.name || t('common.aMember') });
+              return (
+                <li key={swap.code}>
+                  <Link to={`/swaps/${swap.code}`}>{L(swap.thing.headline)}</Link>
+                  {' — '}
+                  {t('myBookings.swapWith', { name: other.name || t('common.aMember') })} · {state}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {cancelRow && (

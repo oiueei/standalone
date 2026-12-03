@@ -377,6 +377,9 @@ class ThingViewSet(ModelViewSet):
         thing.status = Thing.Status.ACTIVE
         thing.save(update_fields=["status"])
         thing.deal.clear()
+        # A thing that came by a swap and is back in it asks nothing more.
+        if thing.type == Thing.Type.SWAP_THING:
+            swap_put_back(thing, thing.owner)
         return Response(ThingSerializer(thing, context=self.get_serializer_context()).data)
 
     @action(detail=True, methods=["post"], url_path="put-back")

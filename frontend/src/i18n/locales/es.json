@@ -93,6 +93,7 @@
       "RESERVE_THING": "reservar",
       "ORDER_THING": "encargar",
       "ASSET_THING": "reservar",
+      "SWAP_THING": "intercambiar",
       "addOwn": "añadir tus propias cosas"
     },
     "emailLabel": "Correo electrónico",
@@ -240,6 +241,8 @@
     "kept": "Tu reserva sigue como estaba. Ya se lo hemos dicho.",
     "cedeLapsedTitle": "No hay nada que ceder",
     "cedeLapsed": "Tu reserva ya había empezado o ya no estaba, así que la petición ha caducado.",
+    "putBackTitle": "De vuelta en el trueque",
+    "putBack": "{{thing}} vuelve a estar en el trueque.",
     "invalidOrExpired": "Enlace inválido o caducado.",
     "noLongerManages": "Ya no gestionas esta cosa, así que este enlace ya no sirve para decidir la solicitud.",
     "expiredHelp": "Si tu enlace ha caducado, pide a quien te invitó que te envíe uno nuevo, o solicita un nuevo enlace mágico.",
@@ -356,6 +359,27 @@
       "keptBody": "{{holder_name}} se queda su reserva de {{thing_headline}}. Mira otro hueco libre.",
       "expiredLabel": "Tu petición ha caducado",
       "expiredBody": "La reserva de {{holder_name}} de {{thing_headline}} sigue siendo suya: no hubo respuesta a tiempo, o ya ha empezado."
+    },
+    "swapClosedLabel": "Trueque cerrado",
+    "swapClosedBody": "Una de las cosas del trueque de {{thing_headline}} ya no está para intercambiar.",
+    "swapYoursLabel": "Ya es tuya",
+    "swapYoursBody": "{{thing_headline}} ya es tuya, de momento oculta. ¿La vuelves a publicar en el trueque?",
+    "viewSwap": "Ver el trueque",
+    "swapMove": {
+      "askLabel": "Alguien quiere tu cosa",
+      "askBody": "{{other_name}} quiere intercambiar tu {{thing_headline}} por algo suyo.",
+      "offerLabel": "Te toca en un trueque",
+      "offerBody": "{{other_name}} ha hecho una propuesta por {{thing_headline}}.",
+      "acceptLabel": "Trueque acordado",
+      "acceptBody": "El trueque de {{thing_headline}} con {{other_name}} está acordado.",
+      "rejectLabel": "Trueque rechazado",
+      "rejectBody": "{{other_name}} ha rechazado el trueque de {{thing_headline}}.",
+      "withdrawLabel": "Trueque retirado",
+      "withdrawBody": "{{other_name}} ha retirado su petición de {{thing_headline}}.",
+      "expireLabel": "Trueque caducado",
+      "expireBody": "El trueque de {{thing_headline}} con {{other_name}} ha caducado.",
+      "remindLabel": "Te toca en un trueque",
+      "remindBody": "El trueque de {{thing_headline}} con {{other_name}} caduca mañana si nadie mueve ficha."
     },
     "reservationRegisteredAt": "Fecha y hora de registro: {{when}}",
     "reservationScheduledFor": "Fecha y horario de reserva: {{when}}",
@@ -490,13 +514,15 @@
       "LEND_THING": "Tomar prestado",
       "RESERVE_THING": "Reservar",
       "ORDER_THING": "Encargar",
-      "ASSET_THING": "Reservar"
+      "ASSET_THING": "Reservar",
+      "SWAP_THING": "Quiero intercambiar"
     }
   },
   "thingTags": {
     "requested": "Solicitado",
     "inactive": "Inactivo",
     "pendingQuestions": "Preguntas pendientes",
+    "inNegotiation": "En negociación",
     "new": "Novedad"
   },
   "request": {
@@ -706,7 +732,9 @@
     "cedeAsked": "{{name}} te pide que le cedas esta reserva para {{when}}.",
     "cedeAsking": "Has pedido a {{name}} que te ceda su reserva.",
     "ceded": "Reserva cedida.",
-    "kept": "Te quedas tu reserva."
+    "kept": "Te quedas tu reserva.",
+    "swapsHeading": "Trueques",
+    "swapWith": "con {{name}}"
   },
   "ownerBookings": {
     "pageTitle": "Solicitudes para mí",
@@ -771,6 +799,46 @@
     "total": "Todas las cosas en común",
     "nobody": "Nadie la ha reservado este mes.",
     "refused": "Solo lo ven los miembros del grupo."
+  },
+  "swap": {
+    "title": "Trueque",
+    "notFound": "Este trueque no está, o no es tuyo.",
+    "you": "Tú",
+    "your": "tus",
+    "choose": "Elige de una a tres de {{name}} cosas",
+    "chooseHelp_one": "{{count}} elegida, hasta 3.",
+    "chooseHelp_other": "{{count}} elegidas, hasta 3.",
+    "propose": "Proponer",
+    "between": "{{requester}} pide a {{owner}} '{{thing}}'.",
+    "seeThing": "Ver la cosa",
+    "onTheTable": "Sobre la mesa",
+    "nothingYet": "Nada todavía: propone primero quien la tiene.",
+    "status": {
+      "OPEN": "Abierto",
+      "AGREED": "Acordado: las cosas han cambiado de manos.",
+      "REJECTED": "Rechazado.",
+      "WITHDRAWN": "Retirado.",
+      "EXPIRED": "Caducado: nadie movió ficha en 7 días.",
+      "CLOSED": "Cerrado: una de las cosas ya no está para intercambiar."
+    },
+    "theirTurn": "Le toca a {{name}}.",
+    "yourTurn": "Te toca",
+    "accept": "Aceptar",
+    "counter": "Contraproponer",
+    "reject": "Rechazar",
+    "withdraw": "Retirar",
+    "history": "Lo que ha pasado",
+    "moves": {
+      "ask": "{{who}} la pidió",
+      "offer": "{{who}} propuso: {{things}}",
+      "accept": "{{who}} aceptó: {{things}}",
+      "reject": "{{who}} lo rechazó",
+      "withdraw": "{{who}} lo retiró"
+    },
+    "nothingToOffer": "Sube algo tuyo para poder proponer cambios.",
+    "putBack": "Volver a ponerla en el trueque",
+    "putBackLabel": "Está oculta",
+    "putBackBody": "Vuelve a ponerla en el trueque con el botón de abajo, o edítala o bórrala."
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunas personas ya recibieron una invitación y no se les puede enviar otra por correo. Mándales tú el enlace de invitación.",
@@ -895,7 +963,8 @@
     "LEND_THING": "Préstamo",
     "RESERVE_THING": "Reserva",
     "ORDER_THING": "Encargo",
-    "ASSET_THING": "Reserva compartida"
+    "ASSET_THING": "Reserva compartida",
+    "SWAP_THING": "Trueque"
   },
   "availability": {
     "IMMEDIATE": "Inmediata",

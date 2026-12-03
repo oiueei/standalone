@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { apiFetch, codedErrorMessage } from '../services/api';
 import { DATE_TYPES } from '../constants/things';
 import useThingBooking from './useThingBooking';
 
@@ -62,6 +65,8 @@ export default function useThingActions(
   } = {}
 ) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [startingSwap, setStartingSwap] = useState(false);
 
   const isOwner = thing?.owner === userCode;
   // The backend field; `isOwner` is the floor for a payload that predates it.
@@ -121,8 +126,19 @@ export default function useThingActions(
   // only lead to a calendar of grey. Strictly `false`: a thing with no calendar
   // carries `available_today: null`.
   const noFreeDaySoon = thing?.available_today === false && thing?.next_available == null;
+  // A thing in a swap is asked for by starting a negotiation, which needs something of
+  // the reader's own on offer in that swap: without one the button says why it waits.
+  const isSwap = thing?.type === 'SWAP_THING';
+  const swapBlocked = isSwap && thing?.swap_offerable === false;
+  const disabledReason = swapBlocked ? t('swap.nothingToOffer') : '';
   const buttonDisabled =
-    isPaused || thing?.status === 'TAKEN' || noFreeDaySoon || submitting || requested;
+    isPaused ||
+    thing?.status === 'TAKEN' ||
+    noFreeDaySoon ||
+    submitting ||
+    requested ||
+    swapBlocked ||
+    startingSwap;
   // Anonymous (loginToAct) buttons only gate on pause/TAKEN/no free day — the click
   // routes to the join page, so submitting/requested don't apply.
   const loginButtonDisabled = isPaused || thing?.status === 'TAKEN' || noFreeDaySoon;
@@ -138,8 +154,31 @@ export default function useThingActions(
             ? t('thingCard.notAvailable')
             : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') });
 
+  // Ask for it: the negotiation is opened and its page takes over.
+  const startSwap = async () => {
+    setStartingSwap(true);
+    try {
+      const res = await apiFetch(`/api/v1/things/${thing.code}/swap/`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.code) {
+        navigate(`/swaps/${data.code}`);
+      } else {
+        setToast({ type: 'error', message: codedErrorMessage(data) || t('request.errorSending') });
+      }
+    } catch {
+      setToast({ type: 'error', message: t('common.connectionError') });
+    } finally {
+      setStartingSwap(false);
+    }
+  };
+
   return {
     ...booking,
+    ...(isSwap ? { handleRequest: startSwap } : {}),
+    disabledReason,
     isOwner,
     canManage,
     isCollectionOwner,

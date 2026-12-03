@@ -314,6 +314,10 @@ class ThingComputedFieldsMixin(serializers.Serializer):
     # ``None`` for any other verb. One read of the open negotiations per serialization,
     # shared on the context, whatever the number of things.
     in_negotiation = serializers.SerializerMethodField()
+    # A thing in a swap: whether the reader has something of their own on offer in that
+    # swap, without which they cannot ask for it. ``None`` for any other verb. One query
+    # per swap collection per serialization, not per thing.
+    swap_offerable = serializers.SerializerMethodField()
     gallery_urls = serializers.SerializerMethodField()
     pending_booking = serializers.SerializerMethodField()
     bookings = serializers.SerializerMethodField()
@@ -480,6 +484,27 @@ class ThingComputedFieldsMixin(serializers.Serializer):
 
             self.context["_negotiating"] = negotiating_thing_codes()
         return obj.code in self.context["_negotiating"]
+
+    def get_swap_offerable(self, obj):
+        if obj.type != Thing.Type.SWAP_THING:
+            return None
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return False
+        cache = self.context.setdefault("_swap_offerable", {})
+        from core.services.swap_service import _swap_collection, offerable_things
+
+        # On a collection's page the thing's collection is the page's: no query to find it.
+        parent = self.context.get("parent_collection")
+        collection = (
+            parent if parent is not None and parent.kind == "SWAP" else _swap_collection(obj)
+        )
+        if collection is None:
+            return False
+        if collection.code not in cache:
+            cache[collection.code] = offerable_things(collection, user).exists()
+        return cache[collection.code]
 
     def get_gallery_urls(self, obj):
         return [asset_url(public_id) for public_id in (obj.gallery or [])]
@@ -657,6 +682,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "available_today",
             "units_free_today",
             "in_negotiation",
+            "swap_offerable",
             "next_available",
             "paused_from",
             "paused_until",

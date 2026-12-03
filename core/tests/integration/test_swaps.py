@@ -339,3 +339,22 @@ class TestTheSwapCollection:
 
         assert response.status_code == 201, response.data
         assert Thing.objects.get(headline="Vase").type == "SWAP_THING"
+
+
+class TestWhetherTheReaderCanAsk:
+    def test_only_with_something_of_theirs_on_offer_there(self, swap):
+        lolo = User.objects.create(code="LOLO01", email="lolo@your-domain.test", name="Lolo")
+        swap["collection"].invites.add(lolo)
+
+        lili_sees = _client(swap["asker"]).get("/api/v1/things/BIKE01/").data
+        lolo_sees = _client(lolo).get("/api/v1/things/BIKE01/").data
+
+        assert (lili_sees["swap_offerable"], lolo_sees["swap_offerable"]) == (True, False)
+
+    def test_a_hidden_thing_does_not_count(self, swap):
+        Thing.objects.filter(owner=swap["asker"]).update(status="INACTIVE")
+
+        assert _client(swap["asker"]).get("/api/v1/things/BIKE01/").data["swap_offerable"] is False
+
+    def test_a_thing_outside_a_swap_has_no_such_state(self, user, thing):
+        assert _client(user).get(f"/api/v1/things/{thing.code}/").data["swap_offerable"] is None

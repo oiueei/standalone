@@ -400,6 +400,44 @@
       },
       "grouped": false,
       "informative": true
+    },
+    {
+      "what": "a thing that is now the reader's after a swap, hidden",
+      "type": "SWAP_YOURS",
+      "payload": {
+        "thing_headline": "Bike",
+        "thing_code": "BIKE01",
+        "collection_code": "SWAP01",
+        "collection_kind": "SWAP"
+      },
+      "grouped": false,
+      "informative": false
+    },
+    {
+      "what": "a move of a swap that concerns the reader",
+      "type": "SWAP_MOVE",
+      "payload": {
+        "move": "offer",
+        "swap_code": "SWP001",
+        "other_name": "Lele",
+        "thing_headline": "Bike",
+        "thing_code": "BIKE01",
+        "things": ["Helmet"]
+      },
+      "grouped": false,
+      "informative": true
+    },
+    {
+      "what": "a swap closed because one of its things is gone",
+      "type": "SWAP_CLOSED",
+      "payload": {
+        "thing_headline": "Bike",
+        "thing_code": "BIKE01",
+        "swap_code": "SWP001",
+        "collection_code": "SWAP01"
+      },
+      "grouped": false,
+      "informative": true
     }
   ]
 }

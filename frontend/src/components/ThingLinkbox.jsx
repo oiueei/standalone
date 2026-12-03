@@ -66,6 +66,7 @@ function ThingLinkbox({
     buttonDisabled,
     loginButtonDisabled,
     buttonLabel,
+    disabledReason,
   } = useThingActions(thing, userCode, {
     isPaused,
     canAct,
@@ -334,6 +335,12 @@ function ThingLinkbox({
             >
               {buttonLabel}
             </Button>
+          )}
+          {/* Why the button waits (a swap with nothing of the reader's on offer). */}
+          {showButton && disabledReason && (
+            <p className="text-muted" style={{ margin: 0 }}>
+              {disabledReason}
+            </p>
           )}
           {isCollectionOwner && !canManage && (
             <Button

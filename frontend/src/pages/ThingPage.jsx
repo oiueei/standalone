@@ -111,6 +111,7 @@ export default function ThingPage() {
     buttonDisabled,
     loginButtonDisabled,
     buttonLabel,
+    disabledReason,
   } = useThingActions(thing, userCode, {
     canAct: isAuthenticated,
     loginToAct,
@@ -409,6 +410,13 @@ export default function ThingPage() {
           </div>
         )}
 
+        {/* A thing of a swap, hidden — as one that just changed hands enters: put it
+            back with the button below, or edit or delete it. */}
+        {canManage && thing.status === 'INACTIVE' && thing.type === 'SWAP_THING' && (
+          <Notification type="info" size="small" label={t('swap.putBackLabel')}>
+            {t('swap.putBackBody')}
+          </Notification>
+        )}
         {canManage && thing.status === 'INACTIVE' && (
           <div className="button-row">
             <Button
@@ -458,6 +466,11 @@ export default function ThingPage() {
           >
             {buttonLabel}
           </Button>
+        )}
+        {showButton && disabledReason && (
+          <p className="text-muted" style={{ margin: 0 }}>
+            {disabledReason}
+          </p>
         )}
 
         {isCollectionOwner && !canManage && (

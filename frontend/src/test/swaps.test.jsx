@@ -1,0 +1,387 @@
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
+import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import en from '../i18n/locales/en.json';
+
+window.scrollTo = vi.fn();
+
+vi.mock('../services/api', async (importOriginal) => ({
+  ...(await importOriginal()),
+  apiFetch: vi.fn(() =>
+    Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) })
+  ),
+  getCsrfToken: vi.fn(() => 'mock-csrf'),
+}));
+
+import { apiFetch } from '../services/api';
+import SwapPage from '../pages/SwapPage';
+import ThingTags from '../components/ThingTags';
+import InboxNotifications from '../components/InboxNotifications';
+import AddThingPage from '../pages/AddThingPage';
+import { settle } from './settle';
+import declarePalette from './declarePalette';
+
+/**
+ * Swaps in the app: asking (only with something of one's own on offer), the
+ * negotiation page with each side's moves in turn, the inbox, and a thing that came by
+ * a swap going back in.
+ */
+const respond = (data, ok = true, status = ok ? 200 : 400) => ({
+  ok,
+  status,
+  json: () => Promise.resolve(data),
+  clone() {
+    return respond(data, ok, status);
+  },
+});
+
+const brief = (code, headline) => ({ code, headline, thumbnail_url: '', status: 'ACTIVE' });
+const SWAP = {
+  code: 'SWP001',
+  status: 'OPEN',
+  turn: 'OWNER',
+  my_side: 'OWNER',
+  my_turn: true,
+  thing: brief('BIKE01', 'Bike'),
+  owner: { code: 'LELE01', name: 'Lele' },
+  requester: { code: 'LILI01', name: 'Lili' },
+  offered: [],
+  collection_code: 'SWAP01',
+  collection_kind: 'SWAP',
+  note: '',
+  history: [{ by: 'REQUESTER', move: 'ask', things: [], at: '2027-01-06T10:00:00Z' }],
+  requester_things: [
+    brief('HELM01', 'Helmet'),
+    brief('LAMP01', 'Lamp'),
+    brief('BOOK01', 'Book'),
+    brief('KETL01', 'Kettle'),
+  ],
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('userCode', 'LELE01');
+  declarePalette({
+    color_01: 'bus',
+    color_02: 'suomenlinna-light',
+    color_03: 'copper',
+    color_04: 'black',
+    color_05: 'white',
+    color_06: 'white',
+  });
+  vi.clearAllMocks();
+});
+afterEach(() => vi.restoreAllMocks());
+
+const posted = (pattern) =>
+  apiFetch.mock.calls.find(([url, o]) => o?.method === 'POST' && pattern.test(url));
+
+function renderSwap(swap, after = (s) => s) {
+  apiFetch.mockImplementation((url, opts = {}) => {
+    if (opts.method === 'POST') return Promise.resolve(respond(after(swap)));
+    return Promise.resolve(respond(swap));
+  });
+  return render(
+    <MemoryRouter initialEntries={['/swaps/SWP001']}>
+      <Routes>
+        <Route path="/swaps/:code" element={<SwapPage />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+describe('the negotiation page', () => {
+  test('the owner’s first move is choosing one to three of the asker’s things', async () => {
+    renderSwap(SWAP);
+    await screen.findByText(en.swap.onTheTable);
+
+    for (const name of ['Helmet', 'Lamp', 'Book']) {
+      fireEvent.click(screen.getByRole('checkbox', { name }));
+    }
+
+    expect(screen.getByRole('checkbox', { name: 'Kettle' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: en.swap.accept })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.swap.propose }));
+    await waitFor(() => expect(posted(/\/offer\/$/)).toBeTruthy());
+    expect(JSON.parse(posted(/\/offer\/$/)[1].body)).toEqual({
+      things: ['HELM01', 'LAMP01', 'BOOK01'],
+    });
+  });
+
+  test('with an offer on the table, whoever has the turn accepts, counters or turns it down', async () => {
+    renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] }, (s) => ({
+      ...s,
+      status: 'AGREED',
+      my_turn: false,
+    }));
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(screen.getByRole('button', { name: en.swap.counter })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.swap.reject })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: en.swap.accept }));
+
+    expect(await screen.findByText(en.swap.status.AGREED)).toBeInTheDocument();
+    expect(posted(/\/accept\/$/)).toBeTruthy();
+  });
+
+  test('countering is choosing again', async () => {
+    renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] });
+    await screen.findByText(en.swap.onTheTable);
+
+    fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kettle' }));
+    fireEvent.click(screen.getByRole('button', { name: en.swap.propose }));
+
+    await waitFor(() => expect(posted(/\/offer\/$/)).toBeTruthy());
+    expect(JSON.parse(posted(/\/offer\/$/)[1].body)).toEqual({ things: ['KETL01'] });
+  });
+
+  test('not the reader’s turn: whose it is, and no moves — but the asker can withdraw', async () => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap({ ...SWAP, my_side: 'REQUESTER', my_turn: false });
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(screen.getByText("It's Lele's turn.")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: en.swap.accept })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: en.swap.withdraw }));
+    await waitFor(() => expect(posted(/\/withdraw\/$/)).toBeTruthy());
+  });
+
+  test('the history says who did what', async () => {
+    renderSwap({
+      ...SWAP,
+      offered: [brief('HELM01', 'Helmet')],
+      history: [
+        ...SWAP.history,
+        { by: 'OWNER', move: 'offer', things: ['HELM01'], at: '2027-01-07T10:00:00Z' },
+      ],
+    });
+
+    await screen.findByText(en.swap.history);
+    const items = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(items.some((text) => text.startsWith('Lili asked for it'))).toBe(true);
+    expect(items.some((text) => text.startsWith('You proposed: Helmet'))).toBe(true);
+  });
+
+  test('a refused move is said in the reader’s language', async () => {
+    apiFetch.mockImplementation((url, opts = {}) =>
+      Promise.resolve(
+        opts.method === 'POST'
+          ? respond({ code: 'swap_not_your_turn', error: 'x' }, false, 409)
+          : respond({ ...SWAP, offered: [brief('HELM01', 'Helmet')] })
+      )
+    );
+    render(
+      <MemoryRouter initialEntries={['/swaps/SWP001']}>
+        <Routes>
+          <Route path="/swaps/:code" element={<SwapPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: en.swap.accept }));
+
+    expect(await screen.findByText(en.requestErrors.swap_not_your_turn)).toBeInTheDocument();
+  });
+});
+
+describe('asking for a thing in a swap', () => {
+  const thing = {
+    code: 'BIKE01',
+    type: 'SWAP_THING',
+    status: 'ACTIVE',
+    headline: 'Bike',
+    owner: 'LELE01',
+    can_manage: false,
+    in_negotiation: false,
+    swap_offerable: true,
+  };
+
+  function Where() {
+    return <p data-testid="where">{useLocation().pathname}</p>;
+  }
+
+  async function renderHook(over) {
+    const { renderHook: hook } = await import('@testing-library/react');
+    const { default: useThingActions } = await import('../hooks/useThingActions');
+    const wrapper = ({ children }) => (
+      <MemoryRouter initialEntries={['/swap/SWAP01']}>
+        {children}
+        <Where />
+      </MemoryRouter>
+    );
+    return hook(() => useThingActions({ ...thing, ...over }, 'LILI01'), { wrapper });
+  }
+
+  test('with nothing of one’s own on offer the button waits and says why', async () => {
+    const view = await renderHook({ swap_offerable: false });
+
+    expect(view.result.current.buttonDisabled).toBe(true);
+    expect(view.result.current.disabledReason).toBe(en.swap.nothingToOffer);
+    expect(view.result.current.buttonLabel).toBe(en.thingCard.action.SWAP_THING);
+  });
+
+  test('otherwise it opens the negotiation and goes to it', async () => {
+    apiFetch.mockImplementation(() => Promise.resolve(respond({ code: 'SWP009' }, true, 201)));
+    const { act } = await import('@testing-library/react');
+    const view = await renderHook({});
+
+    expect(view.result.current.buttonDisabled).toBe(false);
+    await act(() => view.result.current.handleRequest());
+
+    expect(posted(/\/things\/BIKE01\/swap\/$/)).toBeTruthy();
+    expect(screen.getByTestId('where')).toHaveTextContent('/swaps/SWP009');
+  });
+
+  test('a thing being negotiated says so', () => {
+    render(<ThingTags thing={{ ...thing, in_negotiation: true }} />);
+
+    expect(screen.getByText(en.thingTags.inNegotiation)).toBeInTheDocument();
+  });
+});
+
+describe('the inbox about swaps', () => {
+  async function renderInbox(items) {
+    apiFetch.mockImplementation((url, opts = {}) =>
+      Promise.resolve(opts.method === 'POST' ? respond({}) : respond(items))
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+  }
+
+  test('a thing that is now the reader’s goes back in the swap with one press', async () => {
+    await renderInbox([
+      {
+        code: 'NTC001',
+        created: '2027-01-06T10:00:00Z',
+        type: 'SWAP_YOURS',
+        payload: { thing_headline: 'Bike', thing_code: 'BIKE01' },
+      },
+    ]);
+
+    fireEvent.click(await screen.findByRole('button', { name: en.swap.putBack }));
+
+    await waitFor(() => expect(screen.queryByText(en.home.swapYoursLabel)).toBeNull());
+    expect(posted(/\/things\/BIKE01\/put-back\/$/)).toBeTruthy();
+  });
+
+  test('a move leads to the negotiation', async () => {
+    await renderInbox([
+      {
+        code: 'NTC002',
+        created: '2027-01-06T10:00:00Z',
+        type: 'SWAP_MOVE',
+        payload: { move: 'offer', swap_code: 'SWP001', other_name: 'Lele', thing_headline: 'Bike' },
+      },
+    ]);
+
+    expect(await screen.findByText('Lele has made a proposal for Bike.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: en.home.viewSwap })).toHaveAttribute(
+      'href',
+      '/swaps/SWP001'
+    );
+  });
+});
+
+describe('a swap’s form', () => {
+  test('a thing in a swap has no price', async () => {
+    apiFetch.mockImplementation((url) =>
+      Promise.resolve(
+        /\/collections\/[^/]+\//.test(url)
+          ? respond({
+              kind: 'SWAP',
+              headline: 'Swap',
+              mode: 'COMMUNITY',
+              allowed_thing_types: ['SWAP_THING'],
+              is_member: true,
+            })
+          : respond({})
+      )
+    );
+    render(
+      <MemoryRouter initialEntries={['/swap/SWAP01/add']}>
+        <Routes>
+          <Route path="/swap/:code/add" element={<AddThingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+    await screen.findByLabelText(/Title/);
+
+    expect(screen.queryByRole('spinbutton', { name: /price/i })).toBeNull();
+    expect(screen.queryByRole('spinbutton', { name: en.addThing.depositLabel })).toBeNull();
+  });
+});
+
+describe('the reader’s swaps in My bookings', () => {
+  test('each one, with whom and whose turn it is', async () => {
+    const { default: MyBookingsPage } = await import('../pages/MyBookingsPage');
+    apiFetch.mockImplementation((url) =>
+      Promise.resolve(
+        url === '/api/v1/swaps/'
+          ? respond([
+              SWAP,
+              { ...SWAP, code: 'SWP002', my_turn: false, thing: brief('VASE01', 'Vase') },
+              { ...SWAP, code: 'SWP003', status: 'AGREED', thing: brief('LAMP01', 'Lamp') },
+            ])
+          : respond({ results: [], next: null })
+      )
+    );
+    render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>
+    );
+
+    const section = await screen.findByRole('region', { name: en.myBookings.swapsHeading });
+    const rows = within(section)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    expect(rows).toEqual([
+      'Bike — with Lili · ' + en.swap.yourTurn,
+      "Vase — with Lili · It's Lili's turn.",
+      'Lamp — with Lili · ' + en.swap.status.AGREED,
+    ]);
+    expect(within(section).getByRole('link', { name: 'Bike' })).toHaveAttribute(
+      'href',
+      '/swaps/SWP001'
+    );
+  });
+});
+
+describe('creating a swap', () => {
+  test('has no mode to choose and is created as a community, private', async () => {
+    const { default: CreateCollectionPage } = await import('../pages/CreateCollectionPage');
+    apiFetch.mockImplementation((url, opts = {}) =>
+      Promise.resolve(
+        url === '/api/v1/collections/' && opts.method === 'POST'
+          ? respond({ code: 'SWAP01', kind: 'SWAP' }, true, 201)
+          : respond({})
+      )
+    );
+    render(
+      <MemoryRouter initialEntries={['/swap/new']}>
+        <Routes>
+          <Route path="/swap/new" element={<CreateCollectionPage />} />
+          <Route path="*" element={<div />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    const title = await screen.findByLabelText(/^Title/);
+
+    expect(screen.queryByText(en.createCollection.modeLabel)).toBeNull();
+    fireEvent.change(title, { target: { value: 'Swap' } });
+    fireEvent.click(screen.getByRole('button', { name: en.kinds.SWAP.create }));
+
+    await waitFor(() => expect(posted(/^\/api\/v1\/collections\/$/)).toBeTruthy());
+    expect(JSON.parse(posted(/^\/api\/v1\/collections\/$/)[1].body)).toMatchObject({
+      kind: 'SWAP',
+      mode: 'COMMUNITY',
+      visibility: 'PRIVATE',
+    });
+  });
+});

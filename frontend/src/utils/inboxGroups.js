@@ -33,6 +33,7 @@ const ACTION_TYPES = new Set([
   'INVITE_PROPOSED',
   'THING_REPORTED',
   'CEDE_REQUESTED',
+  'SWAP_YOURS',
 ]);
 
 /**
