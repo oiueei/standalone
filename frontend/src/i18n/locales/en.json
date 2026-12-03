@@ -1357,6 +1357,12 @@
     "order_day_reached": "An order can only be cancelled before its day.",
     "order_inactive": "This order is no longer active.",
     "order_cancel_forbidden": "You can't cancel this order.",
+    "asset_length": "That length isn't allowed for this thing.",
+    "asset_off_grid": "Book on the half hour: starts and ends at :00 or :30.",
+    "asset_too_soon": "Book it at least {{hours}} hours ahead.",
+    "asset_too_far": "It can be booked at most {{days}} days ahead.",
+    "asset_own_overlap": "You already have a booking of this at that time.",
+    "asset_overlaps_many": "That stretch overlaps several bookings: choose one that overlaps only one.",
     "thing_paused": "This thing is paused on those dates.",
     "reservation_needs_days": "This is booked by the day — pick how many days.",
     "reservation_needs_times": "This is booked by the hour — pick a start time.",
@@ -1407,6 +1413,13 @@
       "what": "Things made to order: whoever orders picks how many and for which day.",
       "withArticle": "a studio",
       "create": "Create studio"
+    },
+    "POOL": {
+      "short": "Shared things",
+      "long": "Shared things",
+      "what": "Things a group shares, like a car or a drone: they are booked, and if need be someone is asked to give up their booking.",
+      "withArticle": "a set of shared things",
+      "create": "Create shared things"
     }
   },
   "collectionForm": {

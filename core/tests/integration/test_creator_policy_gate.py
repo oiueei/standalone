@@ -39,6 +39,7 @@ _HOME_OF = {
     "RENT_THING": ("LIBRARY", "3.00"),
     "RESERVE_THING": ("SHED", None),
     "ORDER_THING": ("STUDIO", None),
+    "ASSET_THING": ("POOL", None),
 }
 
 

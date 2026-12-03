@@ -1357,6 +1357,12 @@
     "order_day_reached": "Un encàrrec només es pot cancel·lar abans del seu dia.",
     "order_inactive": "Aquest encàrrec ja no està actiu.",
     "order_cancel_forbidden": "No pots cancel·lar aquest encàrrec.",
+    "asset_length": "Aquesta durada no es permet per a aquesta cosa.",
+    "asset_off_grid": "Reserva en hores o mitges hores: comença i acaba a en punt o i mitja.",
+    "asset_too_soon": "Reserva-la amb almenys {{hours}} hores de marge.",
+    "asset_too_far": "Es pot reservar com a molt amb {{days}} dies d'antelació.",
+    "asset_own_overlap": "Ja tens una reserva d'això a aquesta hora.",
+    "asset_overlaps_many": "Aquest forat trepitja diverses reserves: tria'n un que en trepitgi només una.",
     "thing_paused": "Aquesta cosa està en pausa en aquestes dates.",
     "reservation_needs_days": "Això es reserva per dies: tria quants.",
     "reservation_needs_times": "Això es reserva per hores: tria una hora d'inici.",
@@ -1407,6 +1413,13 @@
       "what": "Coses fetes per encàrrec: qui encarrega tria quantes i per a quin dia.",
       "withArticle": "un obrador",
       "create": "Crear obrador"
+    },
+    "POOL": {
+      "short": "Coses en comú",
+      "long": "Coses en comú",
+      "what": "Coses que un grup comparteix, com un cotxe o un dron: es reserven, i si cal es demana que algú cedeixi la seva reserva.",
+      "withArticle": "unes coses en comú",
+      "create": "Crear coses en comú"
     }
   },
   "collectionForm": {

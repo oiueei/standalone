@@ -26,7 +26,7 @@ export const amountTimes = (value, count) => {
 
 // Types booked by date. RESERVE is date-based too (pickup date + duration), so
 // its reserve button navigates to RequestThingPage like LEND/RENT.
-export const DATE_TYPES = ['LEND_THING', 'RENT_THING', 'RESERVE_THING'];
+export const DATE_TYPES = ['LEND_THING', 'RENT_THING', 'RESERVE_THING', 'ASSET_THING'];
 
 // What can be paused: a thing with a calendar, and a thing made to order, whose day can
 // fall in a pause (the server's `PAUSABLE_TYPES`).
@@ -59,6 +59,7 @@ export const KIND_THING_TYPES = {
   LIBRARY: ['LEND_THING', 'RENT_THING'],
   SHED: ['RESERVE_THING'],
   STUDIO: ['ORDER_THING'],
+  POOL: ['ASSET_THING'],
 };
 
 // How each kind of collection may be run, the browser's copy of the server's
@@ -70,6 +71,7 @@ export const KIND_MODES = {
   LIBRARY: ['PROPRIETARY', 'COMMUNITY', 'NETWORK'],
   SHED: ['PROPRIETARY'],
   STUDIO: ['PROPRIETARY'],
+  POOL: ['PROPRIETARY'],
 };
 
 /**

@@ -83,19 +83,22 @@ describe('every prefix mounts the collection’s pages', () => {
 });
 
 describe('starting a collection', () => {
-  test('/new is the chooser: four kinds, no form', async () => {
+  test('/new is the chooser: five kinds, no form', async () => {
     await openApp('/new');
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(4);
+    expect(await screen.findAllByRole('listitem')).toHaveLength(5);
     expect(screen.queryByLabelText(/^Title/)).toBeNull();
   });
 
-  test.each(['stall', 'library', 'shed', 'studio'])('/%s/new is the form', async (prefix) => {
-    await openApp(`/${prefix}/new`);
+  test.each(['stall', 'library', 'shed', 'studio', 'pool'])(
+    '/%s/new is the form',
+    async (prefix) => {
+      await openApp(`/${prefix}/new`);
 
-    expect(await screen.findByLabelText(/^Title/)).toBeVisible();
-    expect(window.location.pathname).toBe(`/${prefix}/new`);
-  });
+      expect(await screen.findByLabelText(/^Title/)).toBeVisible();
+      expect(window.location.pathname).toBe(`/${prefix}/new`);
+    }
+  );
 });
 
 describe('the address from before kinds', () => {

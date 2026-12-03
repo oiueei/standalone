@@ -25,7 +25,7 @@ import { settle } from '../test/settle';
 
 const OPEN = {
   collection_modes: ['PROPRIETARY', 'COMMUNITY'],
-  collection_kinds: ['STALL', 'LIBRARY', 'SHED', 'STUDIO'],
+  collection_kinds: ['STALL', 'LIBRARY', 'SHED', 'STUDIO', 'POOL'],
   thing_types: [],
   request_url: null,
 };
@@ -53,23 +53,25 @@ const renderPage = (entry = '/new') =>
 
 const cards = () => screen.getAllByRole('listitem');
 
-describe('the four cards', () => {
-  test('are a stall, a library, a shed and a studio, in that order, each with what it is for', async () => {
+describe('the five cards', () => {
+  test('are a stall, a library, a shed, a studio and shared things, in that order, each with what it is for', async () => {
     renderPage();
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
 
-    expect(cards()).toHaveLength(4);
+    expect(cards()).toHaveLength(5);
     const names = cards().map((card) => within(card).getByRole('link').textContent);
     expect(names).toEqual([
       en.kinds.STALL.long,
       en.kinds.LIBRARY.long,
       en.kinds.SHED.long,
       en.kinds.STUDIO.long,
+      en.kinds.POOL.long,
     ]);
     expect(within(cards()[0]).getByText(en.kinds.STALL.what)).toBeInTheDocument();
     expect(within(cards()[1]).getByText(en.kinds.LIBRARY.what)).toBeInTheDocument();
     expect(within(cards()[2]).getByText(en.kinds.SHED.what)).toBeInTheDocument();
     expect(within(cards()[3]).getByText(en.kinds.STUDIO.what)).toBeInTheDocument();
+    expect(within(cards()[4]).getByText(en.kinds.POOL.what)).toBeInTheDocument();
   });
 
   test('a card has no heading of its own: its text and a button named after the kind', async () => {
@@ -78,7 +80,7 @@ describe('the four cards', () => {
 
     expect(within(document.querySelector('.kind-cards')).queryByRole('heading')).toBeNull();
     expect(document.querySelector('.kind-card-title')).toBeNull();
-    for (const [index, kind] of ['STALL', 'LIBRARY', 'SHED', 'STUDIO'].entries()) {
+    for (const [index, kind] of ['STALL', 'LIBRARY', 'SHED', 'STUDIO', 'POOL'].entries()) {
       const card = cards()[index];
       expect(within(card).getByText(en.kinds[kind].what)).toHaveClass('kind-card-what');
       expect(within(card).getByRole('link', { name: en.kinds[kind].long })).toHaveAttribute(
@@ -118,6 +120,7 @@ describe('the four cards', () => {
       [en.kinds.LIBRARY.long, '/library/new'],
       [en.kinds.SHED.long, '/shed/new'],
       [en.kinds.STUDIO.long, '/studio/new'],
+      [en.kinds.POOL.long, '/pool/new'],
     ]);
   });
 
@@ -126,7 +129,7 @@ describe('the four cards', () => {
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
 
     const buttons = cards().map((card) => within(card).getByRole('link'));
-    expect(buttons).toHaveLength(4);
+    expect(buttons).toHaveLength(5);
     for (const button of buttons) {
       expect(button).toHaveClass('button-link--full');
       // Full width by itself, not through a row that only stretches it on a phone.
@@ -220,6 +223,7 @@ describe('a deployment that gives out only some kinds', () => {
       [1, 'LIBRARY'],
       [2, 'SHED'],
       [3, 'STUDIO'],
+      [4, 'POOL'],
     ]) {
       const card = cards()[index];
       expect(within(card).getByText(en.kinds[kind].what)).toBeVisible();
@@ -227,7 +231,7 @@ describe('a deployment that gives out only some kinds', () => {
       expect(ask).toHaveAttribute('href', 'https://example.test/ask/');
       expect(card).toHaveTextContent(/need approval/i);
     }
-    expect(screen.getAllByRole('link', { name: /request access/i })).toHaveLength(3);
+    expect(screen.getAllByRole('link', { name: /request access/i })).toHaveLength(4);
   });
 
   test('with nowhere to ask it says the kind is not available, and offers no button', async () => {
@@ -256,7 +260,7 @@ describe('when the answer is not known', () => {
     renderPage();
 
     await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled());
-    expect(cards().flatMap((card) => within(card).getAllByRole('link'))).toHaveLength(4);
+    expect(cards().flatMap((card) => within(card).getAllByRole('link'))).toHaveLength(5);
   });
 });
 
@@ -351,11 +355,11 @@ describe('a notice of the deployment on the page', () => {
     await screen.findAllByRole('listitem');
   }
 
-  test('the standalone paints nothing besides the title and the four cards', async () => {
+  test('the standalone paints nothing besides the title and the five cards', async () => {
     await renderWithNotice(null);
 
     expect(screen.queryByTestId('deployment-notice')).toBeNull();
-    expect(cards()).toHaveLength(4);
+    expect(cards()).toHaveLength(5);
   });
 
   test('a notice is painted once, before the cards', async () => {
@@ -366,6 +370,6 @@ describe('a notice of the deployment on the page', () => {
     expect(
       notice[0].compareDocumentPosition(cards()[0]) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(cards()).toHaveLength(4);
+    expect(cards()).toHaveLength(5);
   });
 });

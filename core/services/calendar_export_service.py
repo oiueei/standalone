@@ -65,7 +65,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from core.models import BookingPeriod, Collection
-from core.models.booking import DATE_BASED_TYPES, ORDER_TYPES
+from core.models.booking import DATE_BASED_TYPES, ORDER_TYPES, SELF_BOOKED_TYPES
 from core.models.thing import Thing
 from core.services.email_service import resolve_email_language
 from core.utils import resolve_localized
@@ -90,6 +90,8 @@ CALENDAR_TEXTS = {
         "kind_RESERVE_THING": "Reservation",
         "subject_ORDER_THING": "{thing} · {person}",
         "kind_ORDER_THING": "Order",
+        "subject_ASSET_THING": "{thing} — {person}",
+        "kind_ASSET_THING": "Booking",
         "order_note": "Note: {note}",
         "a_member": "a member",
         "return_by": "Return by {date}",
@@ -106,6 +108,8 @@ CALENDAR_TEXTS = {
         "kind_RESERVE_THING": "Reserva",
         "subject_ORDER_THING": "{thing} · {person}",
         "kind_ORDER_THING": "Encargo",
+        "subject_ASSET_THING": "{thing} — {person}",
+        "kind_ASSET_THING": "Reserva",
         "order_note": "Nota: {note}",
         "a_member": "un miembro",
         "return_by": "Devolución el {date}",
@@ -122,6 +126,8 @@ CALENDAR_TEXTS = {
         "kind_RESERVE_THING": "Reserva",
         "subject_ORDER_THING": "{thing} · {person}",
         "kind_ORDER_THING": "Encàrrec",
+        "subject_ASSET_THING": "{thing} — {person}",
+        "kind_ASSET_THING": "Reserva",
         "order_note": "Nota: {note}",
         "a_member": "un membre",
         "return_by": "Devolució el {date}",
@@ -214,7 +220,7 @@ def upcoming_bookings(collection, user=None):
             Q(status=BookingPeriod.Status.ACCEPTED)
             | Q(
                 status=BookingPeriod.Status.CANCELLED,
-                thing_type__in=(Thing.Type.RESERVE_THING, Thing.Type.ORDER_THING),
+                thing_type__in=(*SELF_BOOKED_TYPES, Thing.Type.ORDER_THING),
             ),
             thing_code__collections=collection,
             thing_type__in=[*DATE_BASED_TYPES, *ORDER_TYPES],
@@ -264,7 +270,7 @@ def event_fields(booking, texts, lang, collection_headline):
         description.append(texts["return_by"].format(date=_ddmy(booking.end_date)))
         if booking.deposit_amount:
             description.append(texts["deposit"].format(amount=booking.deposit_amount))
-    if booking.thing_type == Thing.Type.RESERVE_THING and booking.project_note.strip():
+    if booking.thing_type in SELF_BOOKED_TYPES and booking.project_note.strip():
         description.append(texts["note"].format(note=booking.project_note.strip()))
     if booking.thing_type == Thing.Type.ORDER_THING and booking.project_note.strip():
         description.append(texts["order_note"].format(note=booking.project_note.strip()))

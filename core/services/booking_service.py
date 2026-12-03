@@ -5,14 +5,20 @@ Extracts accept/reject logic from views into reusable service functions.
 Uses transaction.atomic to ensure BookingPeriod and Thing updates are consistent.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from core.models import RSVP, Collection, Thing
-from core.models.booking import ORDER_TYPES, SINGLE_USE_TYPES, BookingPeriod
+from core.models.booking import (
+    ORDER_TYPES,
+    SELF_BOOKED_TYPES,
+    SINGLE_USE_TYPES,
+    BookingPeriod,
+    spans_overlap,
+)
 from core.models.event import Event
 from core.models.notification import InAppNotification
 from core.models.transfer import ThingTransfer
@@ -677,6 +683,20 @@ def resolve_request_collection(thing, collection_code=None, requester=None):
     return min(active, key=lambda c: c.code, default=None)
 
 
+def has_a_seat(thing, user):
+    """Whether ``user`` has a place in an ACTIVE collection of ``thing``: in its
+    ``invites`` or among its curators (``require_a_seat``'s rule, as a yes/no)."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    active = [c for c in thing.collections.all() if c.status == Collection.Status.ACTIVE]
+    invited_to = set(
+        user.invited_to_collections.filter(code__in=[c.code for c in active]).values_list(
+            "code", flat=True
+        )
+    )
+    return any(c.code in invited_to or c.is_curator(user.code) for c in active)
+
+
 def require_a_seat(thing, requester):
     """Asking for a thing is being part of the group that lists it.
 
@@ -689,13 +709,7 @@ def require_a_seat(thing, requester):
     their profile and they never received the group's summary — whereas anyone
     who arrived without a session ends up a member.
     """
-    active = [c for c in thing.collections.all() if c.status == Collection.Status.ACTIVE]
-    invited_to = set(
-        requester.invited_to_collections.filter(code__in=[c.code for c in active]).values_list(
-            "code", flat=True
-        )
-    )
-    if any(c.code in invited_to or c.is_curator(requester.code) for c in active):
+    if has_a_seat(thing, requester):
         return
     raise BookingRequestError(
         "You need to be a member of this group to ask for this.",
@@ -1300,15 +1314,16 @@ def _send_reservation_notifications(requester, thing, booking, owner_email, coll
 
 
 def cancel_reservation(booking, by_user):
-    """Cancel a not-yet-started reservation — allowed to the **requester, or
-    any curator** of the reservations collection (owner or co-curator, rule 4;
-    2026-09). Frees the slot and tells everyone who wasn't the one to cancel.
+    """Cancel a not-yet-started reservation — a shed's or a shared thing's
+    (``SELF_BOOKED_TYPES``) — allowed to the **requester, or any curator** of the
+    collection (owner or co-curator, rule 4; 2026-09). Frees the slot and tells
+    everyone who wasn't the one to cancel.
 
     Raises ``BookingRequestError`` (403 wrong person, 400 nothing to cancel /
     already started / not a reservation). Returns the booking on success.
     """
     thing = booking.thing_code
-    if booking.thing_type != Thing.Type.RESERVE_THING:
+    if booking.thing_type not in SELF_BOOKED_TYPES:
         raise BookingRequestError("Not a reservation.")
     if by_user.code != booking.requester_code_id and not thing.can_manage(by_user.code):
         raise BookingRequestError(
@@ -1413,3 +1428,195 @@ def _notify_reservation_cancelled(booking, thing, by_user):
             is_own_reservation=is_own_reservation,
             member_name=None if is_own_reservation else booking.requester_code.name,
         )
+
+
+# ── Shared things (ASSET_THING) ───────────────────────────────────────────
+# A pool's things: booked by the member who uses them, ACCEPTED at once when the
+# stretch is free, like a shed's reservation, but with each thing's own rules and no
+# opening hours. A stretch is whole days (``asset_unit`` DAY) or date-time to date-time
+# on a 30-minute grid (HOUR), and may run across midnight (``booking_span``).
+
+ASSET_GRID_MINUTES = 30
+
+
+def _naive_now():
+    return timezone.localtime().replace(tzinfo=None, second=0, microsecond=0)
+
+
+def asset_request_violation(thing, start, end, now=None):
+    """The coded refusal of a stretch ``[start, end)`` of a shared thing, by the thing's
+    own rules, or ``None``. ``start``/``end`` are naive local ``datetime``s; for a thing
+    booked by days they are midnights (``end`` the day it is free again).
+
+    Too short or too long (400 ``asset_length`` ``{min, max, unit}``, in days or
+    minutes), off the 30-minute grid (400 ``asset_off_grid``, HOUR only), starting
+    before ``now + asset_notice_hours`` (400 ``asset_too_soon`` ``{hours}``; by days,
+    the day the notice ends on is the first one) or after ``today + asset_horizon_days``
+    (400 ``asset_too_far`` ``{days}``).
+    """
+    now = now or _naive_now()
+    by_hour = thing.asset_unit == Thing.AssetUnit.HOUR
+    if by_hour and (
+        start.minute % ASSET_GRID_MINUTES
+        or end.minute % ASSET_GRID_MINUTES
+        or start.second
+        or end.second
+    ):
+        return BookingRequestError(
+            "Book on the half hour: starts and ends at :00 or :30.", code="asset_off_grid"
+        )
+    length = (
+        int((end - start).total_seconds() // 60) if by_hour else (end.date() - start.date()).days
+    )
+    if not thing.asset_min <= length <= thing.asset_max:
+        return BookingRequestError(
+            "That length isn't allowed for this thing.",
+            code="asset_length",
+            params={"min": thing.asset_min, "max": thing.asset_max, "unit": thing.asset_unit},
+        )
+    earliest = now + timedelta(hours=thing.asset_notice_hours)
+    if (start < earliest) if by_hour else (start.date() < earliest.date()):
+        return BookingRequestError(
+            f"Book it at least {thing.asset_notice_hours} hours ahead.",
+            code="asset_too_soon",
+            params={"hours": thing.asset_notice_hours},
+        )
+    if start.date() > now.date() + timedelta(days=thing.asset_horizon_days):
+        return BookingRequestError(
+            f"It can be booked at most {thing.asset_horizon_days} days ahead.",
+            code="asset_too_far",
+            params={"days": thing.asset_horizon_days},
+        )
+    return None
+
+
+def asset_row_fields(thing, start, end):
+    """The ``BookingPeriod`` columns of a stretch of a shared thing: whole days without
+    hours, or ``start_date`` + ``start_time`` and ``end_date`` (the day after the one the
+    stretch ends on) + ``end_time`` — so that ``booking_span`` gives the stretch back."""
+    if thing.asset_unit == Thing.AssetUnit.DAY:
+        return {
+            "start_date": start.date(),
+            "end_date": end.date(),
+            "start_time": None,
+            "end_time": None,
+        }
+    return {
+        "start_date": start.date(),
+        "start_time": start.time(),
+        "end_date": end.date() + timedelta(days=1),
+        "end_time": end.time(),
+    }
+
+
+def asset_overlaps(thing_code, start, end):
+    """The live bookings of a shared thing whose stretch overlaps ``[start, end)``: every
+    ACCEPTED one and every PENDING one, which the caller tells apart."""
+    rows = BookingPeriod.objects.filter(
+        thing_code=thing_code,
+        status__in=[BookingPeriod.Status.PENDING, BookingPeriod.Status.ACCEPTED],
+        start_date__lte=end.date(),
+        end_date__gt=start.date() - timedelta(days=1),
+    ).select_related("requester_code")
+    return [row for row in rows if spans_overlap(row.span(), (start, end))]
+
+
+def request_asset_booking(thing, requester, start, end, note="", collection_code=None):
+    """ASSET_THING — book a stretch ``[start, end)`` of a shared thing.
+
+    Refused, each with its code: not a member (403 ``not_a_member``); the thing's own
+    rules (``asset_request_violation``); a stretch in the thing's pause (409
+    ``thing_paused``); one that overlaps a booking of the requester's own (409
+    ``asset_own_overlap``) or the bookings of two or more others (409
+    ``asset_overlaps_many``). A stretch that overlaps one other member's booking is
+    taken (409 ``time_taken``). A free one is created **ACCEPTED** at once and told like
+    a shed's reservation (the requester's confirmation, the team's notice). All of it
+    under the thing's lock, like ``request_reservation``.
+    """
+    require_a_seat(thing, requester)
+    violation = asset_request_violation(thing, start, end)
+    if violation:
+        raise violation
+    collection = resolve_request_collection(thing, collection_code, requester)
+    with transaction.atomic():
+        locked = Thing.objects.select_for_update().get(code=thing.code)
+        pause = locked.pause_period()
+        if pause is not None and spans_overlap(pause.span(), (start, end)):
+            raise _thing_paused()
+        clashes = asset_overlaps(locked.code, start, end)
+        if any(row.requester_code_id == requester.code for row in clashes):
+            raise BookingRequestError(
+                "You already have a booking of this at that time.",
+                status_code=409,
+                code="asset_own_overlap",
+            )
+        held = [row for row in clashes if row.status == BookingPeriod.Status.ACCEPTED]
+        if len(held) > 1:
+            raise BookingRequestError(
+                "That stretch overlaps several bookings: choose one that overlaps only one.",
+                status_code=409,
+                code="asset_overlaps_many",
+            )
+        if held:
+            raise BookingRequestError(
+                "That time is already taken.", status_code=409, code="time_taken"
+            )
+        booking = BookingPeriod.objects.create(
+            thing_code=locked,
+            thing_type=locked.type,
+            requester_code=requester,
+            requester_email=requester.email,
+            owner_code=locked.owner,
+            project_note=note or "",
+            status=BookingPeriod.Status.ACCEPTED,
+            **asset_row_fields(locked, start, end),
+        )
+    _send_reservation_notifications(requester, thing, booking, thing.owner.email, collection)
+    return booking
+
+
+def compute_asset_availability(thing, blocked_periods, now=None):
+    """``(available_today, next_available)`` of a shared thing: the first day, from the
+    thing's notice to its horizon, with room for its shortest booking — a free whole day
+    when it goes by days, a free stretch of ``asset_min`` minutes starting on the
+    half-hour grid when it goes by hours. Only ACCEPTED bookings and the pause hold it;
+    a pending request to give one up holds nothing."""
+    now = now or _naive_now()
+    today = now.date()
+    spans = [
+        p.span()
+        for p in blocked_periods
+        if p.start_date and p.end_date and getattr(p, "status", "ACCEPTED") == "ACCEPTED"
+    ]
+    pause = thing.pause_period(today)
+    if pause is not None:
+        spans.append(pause.span())
+    last_day = today + timedelta(days=thing.asset_horizon_days)
+    earliest = now + timedelta(hours=thing.asset_notice_hours)
+
+    if thing.asset_unit == Thing.AssetUnit.DAY:
+        day = earliest.date()
+        while day <= last_day:
+            begins = datetime.combine(day, time.min)
+            stretch = (begins, begins + timedelta(days=thing.asset_min))
+            if not any(spans_overlap(span, stretch) for span in spans):
+                return day == today, day
+            day += timedelta(days=1)
+        return False, None
+
+    grid = timedelta(minutes=ASSET_GRID_MINUTES)
+    length = timedelta(minutes=thing.asset_min)
+    start = datetime.combine(earliest.date(), time.min)
+    while start < earliest:
+        start += grid
+    while start.date() <= last_day:
+        stretch = (start, start + length)
+        blocking = [span for span in spans if spans_overlap(span, stretch)]
+        if not blocking:
+            return start.date() == today, start.date()
+        # Jump past what blocks, back onto the grid.
+        start = max(span[1] for span in blocking)
+        midnight = datetime.combine(start.date(), time.min)
+        steps = -(-(start - midnight) // grid)
+        start = midnight + steps * grid
+    return False, None

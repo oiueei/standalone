@@ -91,6 +91,73 @@ def validate_order_fields_for_type(thing_type, attrs):
         )
 
 
+ASSET_FIELDS = (
+    "asset_unit",
+    "asset_min",
+    "asset_max",
+    "asset_notice_hours",
+    "asset_horizon_days",
+)
+# What a thing that is not shared carries, and what one goes back to when it stops
+# being one (``ThingViewSet.perform_update``).
+ASSET_FIELD_DEFAULTS = {
+    "asset_unit": "DAY",
+    "asset_min": 1,
+    "asset_max": 3,
+    "asset_notice_hours": 0,
+    "asset_horizon_days": 60,
+}
+# Per unit: the shortest and longest allowed, and the defaults a change of unit gives.
+ASSET_LENGTH_BOUNDS = {"DAY": (1, 30), "HOUR": (30, 10080)}
+ASSET_LENGTH_DEFAULTS = {"DAY": (1, 3), "HOUR": (60, 1440)}
+
+
+def validate_asset_fields_for_type(thing_type, attrs, stored=None):
+    """A shared thing's rules, judged on the row that results; refused on any other verb.
+
+    The shortest and longest booking are in days (DAY, 1–30) or minutes (HOUR, 30–10080,
+    in steps of 30), the shortest no longer than the longest. Changing the unit without
+    naming new lengths puts both back to the new unit's defaults (``attrs`` gets them).
+    """
+    if thing_type != Thing.Type.ASSET_THING:
+        named = [field for field in ASSET_FIELDS if attrs.get(field) is not None]
+        if named:
+            raise serializers.ValidationError(
+                {field: "Only a shared thing has this." for field in named}
+            )
+        return
+    unit = attrs.get("asset_unit", stored.asset_unit if stored else "DAY")
+    unit_changed = "asset_unit" in attrs and unit != (stored.asset_unit if stored else "DAY")
+    if unit_changed:
+        default_min, default_max = ASSET_LENGTH_DEFAULTS[unit]
+        attrs.setdefault("asset_min", default_min)
+        attrs.setdefault("asset_max", default_max)
+    shortest = attrs.get("asset_min", stored.asset_min if stored else 1)
+    longest = attrs.get("asset_max", stored.asset_max if stored else 3)
+    low, high = ASSET_LENGTH_BOUNDS[unit]
+    errors = {}
+    for field, value in (("asset_min", shortest), ("asset_max", longest)):
+        if not low <= value <= high:
+            errors[field] = f"Between {low} and {high}."
+        elif unit == "HOUR" and value % 30:
+            errors[field] = "In steps of 30 minutes."
+    if not errors and shortest > longest:
+        errors["asset_max"] = "The longest can't be shorter than the shortest."
+    if errors:
+        raise serializers.ValidationError(errors)
+
+
+class AssetFields(serializers.Serializer):
+    """The five rules of a shared thing, bounded field by field; the rules between them
+    (by unit) are ``validate_asset_fields_for_type``'s."""
+
+    asset_unit = serializers.ChoiceField(choices=Thing.AssetUnit.choices, required=False)
+    asset_min = serializers.IntegerField(min_value=1, max_value=10080, required=False)
+    asset_max = serializers.IntegerField(min_value=1, max_value=10080, required=False)
+    asset_notice_hours = serializers.IntegerField(min_value=0, max_value=168, required=False)
+    asset_horizon_days = serializers.IntegerField(min_value=1, max_value=365, required=False)
+
+
 SCHEDULE_FIELDS = ("opening_hours", "open_weekdays")
 
 
@@ -615,6 +682,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "units",
             "order_notice_days",
             "order_max_quantity",
+            *ASSET_FIELDS,
         ]
         read_only_fields = [
             "code",
@@ -1061,7 +1129,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         return result
 
 
-class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
+class ThingCreateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSerializer):
     """Serializer for creating a thing."""
 
     headline = LocalizedHeadlineField(max_length=64)
@@ -1116,6 +1184,7 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "own_open_weekdays",
             "order_notice_days",
             "order_max_quantity",
+            *ASSET_FIELDS,
         ]
 
     def validate(self, attrs):
@@ -1126,10 +1195,11 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             validate_units_for_type(attrs["type"], attrs.get("units"))
             validate_schedule_for_type(attrs["type"], attrs)
             validate_order_fields_for_type(attrs["type"], attrs)
+            validate_asset_fields_for_type(attrs["type"], attrs)
         return attrs
 
 
-class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
+class ThingUpdateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSerializer):
     """Serializer for updating a thing."""
 
     headline = LocalizedHeadlineField(max_length=64, required=False)
@@ -1189,6 +1259,7 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "own_open_weekdays",
             "order_notice_days",
             "order_max_quantity",
+            *ASSET_FIELDS,
         ]
         read_only_fields = ["status"]
 
@@ -1217,6 +1288,9 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             )
         validate_schedule_for_type(attrs.get("type", stored.type if stored else None), attrs)
         validate_order_fields_for_type(attrs.get("type", stored.type if stored else None), attrs)
+        validate_asset_fields_for_type(
+            attrs.get("type", stored.type if stored else None), attrs, stored
+        )
         return attrs
 
     def validate_tags(self, value):

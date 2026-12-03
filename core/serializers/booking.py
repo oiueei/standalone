@@ -242,6 +242,23 @@ class BookingPeriodCalendarSerializer(serializers.ModelSerializer):
         ]
 
 
+class BookingPeriodMemberCalendarSerializer(serializers.Serializer):
+    """A shared thing's calendar as its group's members read it: each stretch with the
+    bare name of whoever holds it (never an email, a phone or a note), which is what
+    lets a group see who has the car. The pause comes as a stretch with no name."""
+
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    start_time = serializers.TimeField(allow_null=True)
+    end_time = serializers.TimeField(allow_null=True)
+    status = serializers.CharField()
+    requester_name = serializers.SerializerMethodField()
+
+    def get_requester_name(self, obj):
+        requester = getattr(obj, "requester_code", None)
+        return requester.name if requester is not None else None
+
+
 class BookingPeriodOwnerCalendarSerializer(serializers.ModelSerializer):
     """Calendar view serializer for owner (includes requester info)."""
 
@@ -348,6 +365,24 @@ class ReservationRequestSerializer(serializers.Serializer):
         if has_hours and attrs["end_time"] <= attrs["start_time"]:
             raise serializers.ValidationError({"end_time": "Must be after start_time."})
         return attrs
+
+
+class AssetRequestSerializer(serializers.Serializer):
+    """ASSET_THING request: the stretch ``[start, end)`` and an optional note. ``start``
+    and ``end`` are ISO dates for a thing booked by days (``end`` the day it is free
+    again) or ISO date-times for one booked by hours, read in the deployment's time
+    zone; which one is the thing's (``asset_unit``), so both are accepted here and the
+    service judges the rest against the thing, with coded refusals."""
+
+    start = serializers.DateTimeField(input_formats=["iso-8601", "%Y-%m-%d"])
+    end = serializers.DateTimeField(input_formats=["iso-8601", "%Y-%m-%d"])
+    note = SafeTextField(max_length=512, required=False, allow_blank=True)
+
+    def to_naive(self, value):
+        """A parsed date-time as the naive local one the booking is stored in."""
+        if timezone.is_aware(value):
+            value = timezone.localtime(value)
+        return value.replace(tzinfo=None)
 
 
 class OrderRequestSerializer(serializers.Serializer):

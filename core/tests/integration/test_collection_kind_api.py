@@ -314,7 +314,7 @@ class TestThePolicyGatesKinds:
 
         caps = authenticated_client.get("/api/v1/auth/me/").data["capabilities"]
 
-        assert caps["collection_kinds"] == ["STALL", "LIBRARY", "SHED", "STUDIO"]
+        assert caps["collection_kinds"] == ["STALL", "LIBRARY", "SHED", "STUDIO", "POOL"]
 
 
 class TestKindsAreDerivedFromVerbs:

@@ -36,6 +36,7 @@ TEXTS = {
     "action_noun_RENT_THING": "de lloguer",
     "action_noun_RESERVE_THING": "de reserva",
     "action_noun_ORDER_THING": "d'encàrrec",
+    "action_noun_ASSET_THING": "de reserva",
     # Magic link
     "magic_subject": "Hola, et donem la benvinguda a OIUEEI!",
     "magic_subject_collection": "Hola, et donem la benvinguda a '{collection}' - OIUEEI!",
@@ -65,6 +66,10 @@ TEXTS = {
         "Màquines i espais que es fan servir on són, amb reserva per dies o per hores."
     ),
     "kind_what_STUDIO": "Coses fetes per encàrrec: qui encarrega tria quantes i per a quin dia.",
+    "kind_what_POOL": (
+        "Coses que un grup comparteix, com un cotxe o un dron: es reserven, i si cal es "
+        "demana que algú cedeixi la seva reserva."
+    ),
     # Collection invite
     "invite_subject": "Tens una invitació a '{collection}' - OIUEEI!",
     "invite_plain": (

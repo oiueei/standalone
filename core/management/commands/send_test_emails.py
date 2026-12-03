@@ -221,6 +221,24 @@ class World:
             order_max_quantity=4,
         )
 
+        # A pool: things a group shares, booked by its members.
+        self.pool = Collection.objects.create(
+            owner=self.owner,
+            kind=Collection.Kind.POOL,
+            headline="El coche del barrio",
+            language=lang,
+            allowed_thing_types=[Thing.Type.ASSET_THING],
+        )
+        self.pool.invites.add(self.me, self.member)
+        self.car = self._thing(
+            Thing.Type.ASSET_THING,
+            "Furgoneta compartida",
+            home=self.pool,
+            asset_unit=Thing.AssetUnit.HOUR,
+            asset_min=60,
+            asset_max=1440,
+        )
+
     def _thing(self, kind, headline, home=None, **extra):
         thing = Thing.objects.create(type=kind, owner=self.owner, headline=headline, **extra)
         (home or self.collection).things.add(thing)

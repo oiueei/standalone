@@ -31,6 +31,7 @@ TEXTS = {
     "action_noun_RENT_THING": "alquiler",
     "action_noun_RESERVE_THING": "reserva",
     "action_noun_ORDER_THING": "encargo",
+    "action_noun_ASSET_THING": "reserva",
     # Magic link
     "magic_subject": "¡Hola, te damos la bienvenida a OIUEEI!",
     "magic_subject_collection": "¡Hola, te damos la bienvenida a '{collection}' - OIUEEI!",
@@ -60,6 +61,10 @@ TEXTS = {
         "Máquinas y espacios que se usan donde están, con reserva por días o por horas."
     ),
     "kind_what_STUDIO": "Cosas hechas por encargo: quien encarga elige cuántas y para qué día.",
+    "kind_what_POOL": (
+        "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta "
+        "se pide que alguien ceda su reserva."
+    ),
     # Collection invite
     "invite_subject": "¡Tienes una invitación a '{collection}' - OIUEEI!",
     "invite_plain": (

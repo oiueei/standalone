@@ -39,6 +39,15 @@ class Thing(models.Model):
         # a unit): no ThingTransfer, never TAKEN or INACTIVE through an order, and
         # two orders on the same day never clash. `fee` is optional information.
         ORDER_THING = "ORDER_THING", "Order Thing"
+        # A thing a group shares (a pool's): a member books a stretch of it, by whole
+        # days or by date-time (`asset_unit`), auto-confirmed like a reservation when
+        # it is free; one that overlaps another member's booking asks them to give it
+        # up. No transfer, one unit, no opening hours: it is booked at any time.
+        ASSET_THING = "ASSET_THING", "Asset Thing"
+
+    class AssetUnit(models.TextChoices):
+        DAY = "DAY", "Day"
+        HOUR = "HOUR", "Hour"
 
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
@@ -155,6 +164,19 @@ class Thing(models.Model):
     # without naming the columns.
     order_notice_days = models.PositiveSmallIntegerField(default=1, db_default=1)
     order_max_quantity = models.PositiveSmallIntegerField(default=1, db_default=1)
+    # ASSET_THING only (the serializers refuse them on any other verb, and a thing that
+    # stops being one goes back to these defaults): whether it is booked by whole days or
+    # by date-time; the shortest and longest booking, in days (DAY, 1–30, default 1 / 3)
+    # or minutes (HOUR, 30–10080 in steps of 30, default 60 / 1440); how many hours ahead
+    # a booking must start at least (0–168); and how many days ahead it may start at
+    # most (1–365). The database defaults are for the previous release's dynos.
+    asset_unit = models.CharField(
+        max_length=4, choices=AssetUnit.choices, default=AssetUnit.DAY, db_default="DAY"
+    )
+    asset_min = models.PositiveSmallIntegerField(default=1, db_default=1)
+    asset_max = models.PositiveSmallIntegerField(default=3, db_default=3)
+    asset_notice_hours = models.PositiveSmallIntegerField(default=0, db_default=0)
+    asset_horizon_days = models.PositiveSmallIntegerField(default=60, db_default=60)
     deal = models.ManyToManyField(
         "User",
         blank=True,
@@ -388,11 +410,21 @@ class Thing(models.Model):
             blocked = list(BookingPeriod.get_blocked_periods(self.code))
 
         from core.services.booking_service import (
+            compute_asset_availability,
             compute_availability,
             compute_hourly_availability,
             resolve_rental_collection,
             resolve_reservations_collection,
         )
+
+        # A shared thing follows its own rules: notice, horizon, its shortest booking.
+        if self.type == Thing.Type.ASSET_THING:
+            available_today, next_available = compute_asset_availability(self, blocked)
+            self._availability_window_cache = {
+                "available_today": available_today,
+                "next_available": next_available,
+            }
+            return self._availability_window_cache
 
         # A RESERVE thing follows its reservations collection: weekdays are
         # reused as "days open", durations don't apply, and the walk stops at

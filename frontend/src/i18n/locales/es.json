@@ -1357,6 +1357,12 @@
     "order_day_reached": "Un encargo solo se puede cancelar antes de su día.",
     "order_inactive": "Este encargo ya no está activo.",
     "order_cancel_forbidden": "No puedes cancelar este encargo.",
+    "asset_length": "Esa duración no se permite para esta cosa.",
+    "asset_off_grid": "Reserva en horas o medias horas: empieza y acaba a en punto o y media.",
+    "asset_too_soon": "Resérvala con al menos {{hours}} horas de margen.",
+    "asset_too_far": "Se puede reservar como mucho con {{days}} días de antelación.",
+    "asset_own_overlap": "Ya tienes una reserva de esto a esa hora.",
+    "asset_overlaps_many": "Ese hueco pisa varias reservas: elige uno que pise solo una.",
     "thing_paused": "Esta cosa está en pausa en esas fechas.",
     "reservation_needs_days": "Esto se reserva por días: elige cuántos.",
     "reservation_needs_times": "Esto se reserva por horas: elige una hora de inicio.",
@@ -1407,6 +1413,13 @@
       "what": "Cosas hechas por encargo: quien encarga elige cuántas y para qué día.",
       "withArticle": "un obrador",
       "create": "Crear obrador"
+    },
+    "POOL": {
+      "short": "Cosas en común",
+      "long": "Cosas en común",
+      "what": "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta se pide que alguien ceda su reserva.",
+      "withArticle": "unas cosas en común",
+      "create": "Crear cosas en común"
     }
   },
   "collectionForm": {

@@ -24,6 +24,7 @@ from rest_framework.views import APIView
 from core.models import Collection, Thing
 from core.models.booking import DATE_BASED_TYPES, RETURNABLE_TYPES
 from core.serializers.booking import (
+    AssetRequestSerializer,
     OrderRequestSerializer,
     ReservationRequestSerializer,
     ThingRequestWithDatesSerializer,
@@ -32,6 +33,7 @@ from core.serializers.booking import (
 )
 from core.services.booking_service import (
     BookingRequestError,
+    request_asset_booking,
     request_date_based_booking,
     request_order,
     request_reservation,
@@ -147,6 +149,8 @@ class ThingRequestView(APIView):
                 )
             if thing.type == Thing.Type.RESERVE_THING:
                 return self._request_reservation(request, thing, owner_email, collection_code)
+            if thing.type == Thing.Type.ASSET_THING:
+                return self._request_asset(request, thing, collection_code)
             if thing.type in DATE_BASED_TYPES:
                 return self._request_date_based(request, thing, collection_code)
             else:
@@ -157,6 +161,34 @@ class ThingRequestView(APIView):
                 )
         except BookingRequestError as exc:
             return Response(exc.as_body(), status=exc.status_code)
+
+    def _request_asset(self, request, thing, collection_code):
+        """ASSET_THING — read the stretch and the note, then delegate: the service judges
+        them against the thing's rules and the bookings already there."""
+        serializer = AssetRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        start = serializer.to_naive(serializer.validated_data["start"])
+        end = serializer.to_naive(serializer.validated_data["end"])
+        booking = request_asset_booking(
+            thing,
+            request.user,
+            start,
+            end,
+            serializer.validated_data.get("note", ""),
+            collection_code,
+        )
+        start_at, end_at = booking.span()
+        return Response(
+            {
+                "message": "Booking confirmed",
+                "booking_code": booking.code,
+                "status": booking.status,
+                "start": start_at.isoformat(),
+                "end": end_at.isoformat(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
     def _request_order(self, request, thing, collection_code):
         """ORDER_THING — read the day, the quantity and the note, then delegate: the

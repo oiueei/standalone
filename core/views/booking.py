@@ -19,7 +19,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.models.booking import RETURNABLE_TYPES, BookingPeriod
+from core.models.booking import RETURNABLE_TYPES, SELF_BOOKED_TYPES, BookingPeriod
 from core.models.collection import Collection
 from core.models.rsvp import RSVP
 from core.models.thing import Thing
@@ -27,6 +27,7 @@ from core.models.transfer import ThingTransfer
 from core.pagination import StandardResultsPagination
 from core.serializers.booking import (
     BookingPeriodCalendarSerializer,
+    BookingPeriodMemberCalendarSerializer,
     BookingPeriodOwnerCalendarSerializer,
     BookingPeriodSerializer,
     MyBookingSerializer,
@@ -38,6 +39,7 @@ from core.services.booking_service import (
     cancel_reservation,
     extend_overdue_loan,
     finalize_booking_decision,
+    has_a_seat,
 )
 from core.services.email_service import send_return_overdue_email
 from core.services.team import managers_ready_collections
@@ -86,6 +88,12 @@ class ThingCalendarView(APIView):
             # regardless of how many bookings it lists.
             blocked_periods = blocked_periods.select_related("requester_code")
             serializer = BookingPeriodOwnerCalendarSerializer(blocked_periods, many=True)
+        elif thing.type == Thing.Type.ASSET_THING and has_a_seat(thing, request.user):
+            # A shared thing: its members see who holds each stretch, by name only.
+            periods = list(blocked_periods.select_related("requester_code"))
+            serializer = BookingPeriodMemberCalendarSerializer(
+                thing.served_periods(periods), many=True
+            )
         elif thing.type == Thing.Type.ORDER_THING:
             # Orders never take a day from each other: what someone placing an order
             # cannot ask for is only the thing's pause.
@@ -217,7 +225,12 @@ class BookingCancelView(APIView):
                 return Response(exc.as_body(), status=exc.status_code)
             return Response({"status": "ok"}, status=status.HTTP_200_OK)
 
-        if booking.thing_type == Thing.Type.RESERVE_THING:
+        # A shed's reservation or a shared thing's booking (``SELF_BOOKED_TYPES``), once
+        # it holds the stretch: the requester or the team, before it starts.
+        if (
+            booking.thing_type in SELF_BOOKED_TYPES
+            and booking.status != BookingPeriod.Status.PENDING
+        ):
             try:
                 cancel_reservation(booking, request.user)
             except BookingRequestError as exc:

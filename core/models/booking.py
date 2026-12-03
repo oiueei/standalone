@@ -29,7 +29,7 @@ from core.utils import generate_id
 # but its booking is auto-confirmed (see the module docstring) — routing it
 # through here only gets it the strict-overlap conflict check and the live
 # availability window, not the PENDING → accept/reject flow.
-DATE_BASED_TYPES = ["LEND_THING", "RENT_THING", "RESERVE_THING"]
+DATE_BASED_TYPES = ["LEND_THING", "RENT_THING", "RESERVE_THING", "ASSET_THING"]
 
 # Thing types where the thing becomes INACTIVE after acceptance
 SINGLE_USE_TYPES = ["GIFT_THING", "SELL_THING"]
@@ -47,9 +47,14 @@ ORDER_TYPES = ["ORDER_THING"]
 # can fall in a pause.
 PAUSABLE_TYPES = [*DATE_BASED_TYPES, *ORDER_TYPES]
 
+# Booked by the person who uses it, with nobody to accept: a shed's space and a pool's
+# shared thing. Created ACCEPTED when free, cancelled by whoever booked it or by the
+# team before it starts, and no ThingTransfer is written (nothing changes hands).
+SELF_BOOKED_TYPES = ["RESERVE_THING", "ASSET_THING"]
+
 # Date-based types whose thing is carried away and has to come back: a loan or a
 # rental. The ones a return can be due on (and so reminded about).
-RETURNABLE_TYPES = [t for t in DATE_BASED_TYPES if t not in ON_SITE_TYPES]
+RETURNABLE_TYPES = [t for t in DATE_BASED_TYPES if t not in SELF_BOOKED_TYPES]
 
 
 def _as_date(value):

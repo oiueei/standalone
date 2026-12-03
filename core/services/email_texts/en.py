@@ -36,6 +36,7 @@ TEXTS = {
     "action_noun_RENT_THING": "rental",
     "action_noun_RESERVE_THING": "reservation",
     "action_noun_ORDER_THING": "order",
+    "action_noun_ASSET_THING": "booking",
     # Magic link
     "magic_subject": "Hello, welcome to OIUEEI!",
     "magic_subject_collection": "Hello, welcome to '{collection}' - OIUEEI!",
@@ -63,6 +64,10 @@ TEXTS = {
     "kind_what_LIBRARY": "Things to lend or rent out: people take them home and bring them back.",
     "kind_what_SHED": "Machines and spaces used where they are, booked by the day or by the hour.",
     "kind_what_STUDIO": "Things made to order: whoever orders picks how many and for which day.",
+    "kind_what_POOL": (
+        "Things a group shares, like a car or a drone: they are booked, and if need be "
+        "someone is asked to give up their booking."
+    ),
     # Collection invite
     "invite_subject": "You have an invitation to '{collection}' - OIUEEI!",
     "invite_plain": (

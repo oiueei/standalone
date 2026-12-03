@@ -29,9 +29,11 @@ from core.serializers import (
     ThingUpdateSerializer,
 )
 from core.serializers.thing import (
+    ASSET_FIELD_DEFAULTS,
     ORDER_FIELD_DEFAULTS,
     UNITS_TYPES,
     optimise_thing_queryset,
+    validate_asset_fields_for_type,
     validate_deposit_for_type,
     validate_order_fields_for_type,
     validate_schedule_for_type,
@@ -184,6 +186,7 @@ class ThingViewSet(ModelViewSet):
         validate_units_for_type(thing_type, serializer.validated_data.get("units"))
         validate_schedule_for_type(thing_type, serializer.validated_data)
         validate_order_fields_for_type(thing_type, serializer.validated_data)
+        validate_asset_fields_for_type(thing_type, serializer.validated_data)
 
         # Whether this deployment offers the verb at all. The one exception is a
         # member contributing an owner-allow-listed type to a COMMUNITY group
@@ -283,6 +286,10 @@ class ThingViewSet(ModelViewSet):
             # a thing that stops being one goes back to the defaults.
             validate_order_fields_for_type(new_type, validated)
             validated.update(ORDER_FIELD_DEFAULTS)
+        if new_type != Thing.Type.ASSET_THING:
+            # Likewise a shared thing's rules.
+            validate_asset_fields_for_type(new_type, validated)
+            validated.update(ASSET_FIELD_DEFAULTS)
         if new_type != Thing.Type.RESERVE_THING:
             # Naming a schedule on anything but a space is refused; a thing that stops
             # being one keeps none.

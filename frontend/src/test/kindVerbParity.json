@@ -4,13 +4,15 @@
     "STALL": ["GIFT_THING", "SELL_THING"],
     "LIBRARY": ["LEND_THING", "RENT_THING"],
     "SHED": ["RESERVE_THING"],
-    "STUDIO": ["ORDER_THING"]
+    "STUDIO": ["ORDER_THING"],
+    "POOL": ["ASSET_THING"]
   },
   "modes": {
     "STALL": ["PROPRIETARY", "COMMUNITY"],
     "LIBRARY": ["PROPRIETARY", "COMMUNITY", "NETWORK"],
     "SHED": ["PROPRIETARY"],
-    "STUDIO": ["PROPRIETARY"]
+    "STUDIO": ["PROPRIETARY"],
+    "POOL": ["PROPRIETARY"]
   },
   "cases": [
     {
@@ -102,6 +104,18 @@
       "fee": "18.00",
       "verb": "ORDER_THING",
       "note": "and with one: a studio's price is information, not a verb"
+    },
+    {
+      "kind": "POOL",
+      "fee": null,
+      "verb": "ASSET_THING",
+      "note": "a shared thing with no price"
+    },
+    {
+      "kind": "POOL",
+      "fee": "5.00",
+      "verb": "ASSET_THING",
+      "note": "and with one: a pool's price is information, not a verb"
     }
   ]
 }

@@ -20,13 +20,14 @@ logger = logging.getLogger(__name__)
 
 # Which verbs a kind of collection holds: the single source the serializers, the
 # policy and the routes read. A stall gives or sells, a library lends or rents,
-# a shed books, a studio takes orders. ``allowed_thing_types`` is always a subset
-# of these.
+# a shed books, a studio takes orders, a pool's things are booked by its members.
+# ``allowed_thing_types`` is always a subset of these.
 KIND_THING_TYPES = {
     "STALL": ("GIFT_THING", "SELL_THING"),
     "LIBRARY": ("LEND_THING", "RENT_THING"),
     "SHED": ("RESERVE_THING",),
     "STUDIO": ("ORDER_THING",),
+    "POOL": ("ASSET_THING",),
 }
 
 # How a kind of collection may be run, the first one being what it is created as when
@@ -38,6 +39,7 @@ KIND_MODES = {
     "LIBRARY": ("PROPRIETARY", "COMMUNITY", "NETWORK"),
     "SHED": ("PROPRIETARY",),
     "STUDIO": ("PROPRIETARY",),
+    "POOL": ("PROPRIETARY",),
 }
 
 # The first segment of a collection's address, one per kind (``/stall/AbC123``):
@@ -117,6 +119,10 @@ class Collection(models.Model):
         # Things made to order: whoever orders picks how many and for which day,
         # and whoever runs the studio accepts or declines. Always PROPRIETARY.
         STUDIO = "STUDIO", "Studio"
+        # Things a group shares, a car or a drone: members book them, a free stretch is
+        # theirs at once, and one that overlaps someone's booking asks them to give it
+        # up. Always PROPRIETARY: the team sets each thing's rules.
+        POOL = "POOL", "Pool"
 
     class Mode(models.TextChoices):
         PROPRIETARY = "PROPRIETARY", "Proprietary"
