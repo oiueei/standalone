@@ -30,7 +30,8 @@ const isLoan = (thing) => thing?.type === 'LEND_THING' || thing?.type === 'RENT_
  *   nothing is sent.
  * - `bodyFields()`: what the request body carries for them.
  * - `applyRefusal(data)`: paints a 400 about them on their own fields, in the reader's
- *   language; `true` when it did, so the caller shows no toast.
+ *   language; `true` when it did, so the caller shows no toast. A refusal about the terms
+ *   with no box on the page is left to the caller (`false`).
  */
 export default function useLendingRequest(thing) {
   const { t } = useTranslation();
@@ -40,7 +41,10 @@ export default function useLendingRequest(thing) {
   const [termsError, setTermsError] = useState('');
 
   const asksLendingContact = !!thing?.collection_lending_asks_contact && isLoan(thing);
-  const termsUrl = thing?.collection_menu?.welcome_doc_url;
+  // Its own field, not the collection menu's welcome document: the menu is only for the
+  // group's curators and members, read through the collection, and the box has to show on
+  // every route a loan can be asked from.
+  const termsUrl = thing?.collection_lending_terms_url;
   const asksTerms = !!thing?.collection_lending_asks_terms && !!termsUrl && isLoan(thing);
 
   const setLendingField = (field, value) => {
@@ -87,6 +91,9 @@ export default function useLendingRequest(thing) {
 
   const applyRefusal = (data) => {
     if (data?.code === 'terms_required' || data?.accepts_terms) {
+      // With no box on the page there is nothing to say it on: the caller's toast says it,
+      // so a press is never silent.
+      if (!asksTerms) return false;
       // The unticked box says so on the box, in the reader's language.
       setTermsError(t('requestErrors.terms_required'));
       return true;

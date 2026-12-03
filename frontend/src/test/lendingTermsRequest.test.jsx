@@ -39,6 +39,7 @@ const LEND_THING = {
   deposit: null,
   collection_code: 'COL001',
   collection_lending_asks_terms: true,
+  collection_lending_terms_url: PDF,
   collection_menu: { is_member: true, welcome_doc_url: PDF },
   available_today: true,
   next_available: null,
@@ -61,13 +62,12 @@ function setApi(thing, post = res({ booking_code: 'B1' }, 201)) {
   });
 }
 
-function renderPage(thing) {
+function renderPage(thing, pathname = `/collections/COL001/things/${thing.code}/request`) {
   return render(
-    <MemoryRouter
-      initialEntries={[{ pathname: `/collections/COL001/things/${thing.code}/request`, state: {} }]}
-    >
+    <MemoryRouter initialEntries={[{ pathname, state: {} }]}>
       <Routes>
         <Route path="/collections/:code/things/:thingCode/request" element={<RequestThingPage />} />
+        <Route path="/things/:thingCode/request" element={<RequestThingPage />} />
         <Route path="*" element={<div data-testid="navigated" />} />
       </Routes>
     </MemoryRouter>
@@ -336,11 +336,7 @@ describe('RequestThingPage — when no terms are asked', () => {
   test.each([
     ['the library does not ask', { collection_lending_asks_terms: false }],
     ['the flag is missing', { collection_lending_asks_terms: undefined }],
-    [
-      'there is no document to read',
-      { collection_menu: { is_member: true, welcome_doc_url: null } },
-    ],
-    ['the page has no menu', { collection_menu: null }],
+    ['there is no document to read', { collection_lending_terms_url: null }],
     ['it is a gift', { type: 'GIVE_THING' }],
     ['it is a reservation', { type: 'RESERVE_THING' }],
   ])('%s: there is no box', async (_name, override) => {
@@ -375,5 +371,66 @@ describe('RequestThingPage — when no terms are asked', () => {
     await pageReady();
 
     expect(box()).toBeRequired();
+  });
+});
+
+describe('RequestThingPage — the terms box on every route a loan is asked from', () => {
+  // The collection's menu is only for its curators and members, and only through a
+  // collection: the box reads the terms from a field of their own, so neither of these
+  // reaches the server's refusal with no box to say it on.
+  const NO_MENU = { ...LEND_THING, collection_menu: null };
+  const posts = () =>
+    apiFetch.mock.calls.filter(([url, o]) => /\/request\/$/.test(url) && o?.method === 'POST');
+
+  test('a thing reached with no collection in its address shows the box and sends the tick', async () => {
+    setApi(NO_MENU);
+    const { container } = renderPage(NO_MENU, `/things/${NO_MENU.code}/request`);
+    await pageReady();
+    dates(container);
+
+    expect(box()).toBeRequired();
+    expect(link()).toHaveAttribute('href', PDF);
+    fireEvent.click(box());
+    fireEvent.click(borrow());
+
+    await waitFor(() => expect(posted()).toBeTruthy());
+    expect(JSON.parse(posted()[1].body).accepts_terms).toBe(true);
+  });
+
+  test('someone who joins a public library on the way still sends the tick on the retry', async () => {
+    const answers = [res({ code: 'not_a_member', detail: 'Join first.' }, 403), res({}, 201)];
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/things\/[^/]+\/request\//.test(url) && opts.method === 'POST') {
+        return Promise.resolve(answers.shift());
+      }
+      if (/\/things\/[^/]+\/calendar\//.test(url)) return Promise.resolve(res([]));
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(res(NO_MENU));
+      return Promise.resolve(res({}));
+    });
+    const { container } = renderPage(NO_MENU);
+    await pageReady();
+    dates(container);
+    fireEvent.click(box());
+
+    fireEvent.click(borrow());
+
+    await waitFor(() => expect(posts()).toHaveLength(2));
+    expect(apiFetch.mock.calls.some(([url]) => /\/collections\/COL001\/join\/$/.test(url))).toBe(
+      true
+    );
+    expect(JSON.parse(posts()[1][1].body).accepts_terms).toBe(true);
+  });
+
+  test('a refusal about the terms with no box on the page is said in a toast', async () => {
+    const thing = { ...LEND_THING, collection_lending_terms_url: null };
+    setApi(thing, res({ code: 'terms_required', accepts_terms: ['x'] }, 400));
+    const { container } = renderPage(thing);
+    await pageReady();
+    dates(container);
+    expect(maybeBox()).toBeNull();
+
+    fireEvent.click(borrow());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.requestErrors.terms_required);
   });
 });
