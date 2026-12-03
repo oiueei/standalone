@@ -72,6 +72,11 @@ COLLECTIONS = [
         "headline": "DEMO · La Xarxa de Préstec: cada entitat presta el que és seu",
         "description": "Diverses entitats presten des d'un mateix prestatge. Cada una té les seves coses, el seu punt de recollida i el seu horari: mira qui presta què i recull-ho on t'indiquin.",
     },
+    {
+        "code": "La1aOb",
+        "headline": "DEMO · L'obrador de la Lala: fet per encàrrec",
+        "description": "Pastissos, galetes, pa i punt, fets quan els encarregues. Digues quants i per a quin dia, afegeix-hi una nota si vols, i la Lala respon que sí o que no. El pagament s'arregla en persona.",
+    },
 ]
 
 THINGS = [
@@ -452,6 +457,31 @@ THINGS = [
         "headline": "Escala plegable de 3 metres",
         "description": "Una escala d'alumini de tres metres que es plega sobre ella mateixa. Tan lleugera que la porta una sola persona.",
     },
+    {
+        "code": "La1aO1",
+        "headline": "Pastís de formatge al forn",
+        "description": "Pastís de formatge cremós al forn per a vuit, amb base de galeta. Encarrega'l el dia abans; dos com a màxim per encàrrec.",
+    },
+    {
+        "code": "La1aO2",
+        "headline": "Galetes de mantega",
+        "description": "Galetes de mantega cruixents, per unitats. Fins a dues dotzenes per encàrrec.",
+    },
+    {
+        "code": "La1aO3",
+        "headline": "Jersei de punt fet a mà",
+        "description": "Teixit a la teva mida amb la llana que triïs. Porta tres setmanes: encarrega'l amb temps.",
+    },
+    {
+        "code": "La1aO4",
+        "headline": "Mandala pintat",
+        "description": "Un mandala pintat sobre un disc de fusta de 30 cm. Digues-li els colors a la nota.",
+    },
+    {
+        "code": "La1aO5",
+        "headline": "Pa de massa mare",
+        "description": "Un pa de massa mare d'un quilo, fet cada matí: es pot encarregar per al mateix dia.",
+    },
 ]
 
 FAQS = [
@@ -517,4 +547,13 @@ NETWORK_POINTS = [
         "request_info": "",
         "email_note": "",
     },
+]
+
+# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
+ORDERS = [
+    {
+        "code": "ORD001",
+        "note": "Per a l'aniversari de la meva àvia: un sense sucre per sobre, si us plau.",
+    },
+    {"code": "ORD002", "note": "Per a la parada de la fira de l'escola."},
 ]

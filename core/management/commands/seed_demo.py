@@ -90,6 +90,7 @@ _MERGE_KEYS = {
     "THINGS": "code",
     "FAQS": "thing_code",
     "NETWORK_POINTS": "code",
+    "ORDERS": "code",
 }
 
 
@@ -175,6 +176,7 @@ class Command(BaseCommand):
         self._seed_things(data.THINGS)
         self._seed_faqs(data.FAQS)
         self._seed_bookings(common.BOOKINGS)
+        self._seed_orders(data.ORDERS)
         self._seed_transfers(common.TRANSFERS)
         self._seed_transfers(common.COMMUNITY_TRANSFERS)
 
@@ -184,7 +186,7 @@ class Command(BaseCommand):
                 f"{len(data.THINGS)} things, {len(data.NETWORK_POINTS)} pickup points, "
                 f"{len(data.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
-                f"{len(common.BOOKINGS)} bookings, "
+                f"{len(common.BOOKINGS)} bookings, {len(data.ORDERS)} orders, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
         )
@@ -348,6 +350,9 @@ class Command(BaseCommand):
                 "tags": data.get("tags", []),
                 "is_endless": data.get("is_endless", False),
                 "units": data.get("units", 1),
+                # A studio's thing: how far ahead it is ordered and how many at a time.
+                "order_notice_days": data.get("order_notice_days", 1),
+                "order_max_quantity": data.get("order_max_quantity", 1),
             }
             thing, _ = Thing.objects.update_or_create(code=data["code"], defaults=defaults)
             for col_code in data.get("collections", []):
@@ -383,6 +388,35 @@ class Command(BaseCommand):
                     "start_date": start,
                     "end_date": end,
                     "status": status,
+                },
+            )
+
+    def _seed_orders(self, orders):
+        """Orders placed with the demo studio, each for a day counted from seed time so
+        a re-seed always leaves them ahead (a pending order lapses when its day begins).
+        One day long, as every order is stored (``request_order``); the thing never
+        changes status and no transfer is written."""
+        today = timezone.localdate()
+        for data in orders:
+            requester = User.objects.get(code=data["requester_code"])
+            thing = Thing.objects.get(code=data["thing_code"])
+            day = today + timedelta(days=data["days_ahead"])
+            BookingPeriod.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing_code": thing,
+                    "thing_type": thing.type,
+                    "owner_code": thing.owner,
+                    "requester_code": requester,
+                    "requester_email": requester.email,
+                    "start_date": day,
+                    "end_date": day + timedelta(days=1),
+                    "quantity": data["quantity"],
+                    "project_note": data["note"],
+                    "status": data["status"],
+                    # A pending order lapses after the expiry hours: a re-seed restarts
+                    # its clock, as it does an invitation's.
+                    "created": timezone.now(),
                 },
             )
 

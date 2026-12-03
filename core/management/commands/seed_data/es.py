@@ -70,6 +70,11 @@ COLLECTIONS = [
         "headline": "DEMO · La Red de Préstamo: cada entidad presta lo suyo",
         "description": "Varias entidades prestan desde una misma estantería. Cada una guarda sus cosas, su punto de recogida y su horario: busca quién presta qué y recógelo donde te indiquen.",
     },
+    {
+        "code": "La1aOb",
+        "headline": "DEMO · El obrador de Lala: hecho por encargo",
+        "description": "Tartas, galletas, pan y punto, hechos cuando los encargas. Di cuántos y para qué día, añade una nota si quieres, y Lala responde que sí o que no. El pago se arregla en persona.",
+    },
 ]
 
 THINGS = [
@@ -450,6 +455,31 @@ THINGS = [
         "headline": "Escalera plegable de 3 metros",
         "description": "Una escalera de aluminio de tres metros que se pliega sobre sí misma. Tan ligera que la puede llevar una sola persona.",
     },
+    {
+        "code": "La1aO1",
+        "headline": "Tarta de queso al horno",
+        "description": "Tarta de queso cremosa al horno para ocho, con base de galleta. Encárgala el día antes; dos como mucho por encargo.",
+    },
+    {
+        "code": "La1aO2",
+        "headline": "Galletas de mantequilla",
+        "description": "Galletas de mantequilla crujientes, por unidades. Hasta dos docenas por encargo.",
+    },
+    {
+        "code": "La1aO3",
+        "headline": "Jersey de punto a mano",
+        "description": "Tejido a tu medida con la lana que elijas. Lleva tres semanas: encárgalo con tiempo.",
+    },
+    {
+        "code": "La1aO4",
+        "headline": "Mandala pintado",
+        "description": "Un mandala pintado sobre un disco de madera de 30 cm. Dile los colores en la nota.",
+    },
+    {
+        "code": "La1aO5",
+        "headline": "Pan de masa madre",
+        "description": "Una hogaza de masa madre de un kilo, horneada cada mañana: se puede encargar para el mismo día.",
+    },
 ]
 
 FAQS = [
@@ -515,4 +545,13 @@ NETWORK_POINTS = [
         "request_info": "",
         "email_note": "",
     },
+]
+
+# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
+ORDERS = [
+    {
+        "code": "ORD001",
+        "note": "Para el cumpleaños de mi abuela: una sin azúcar por encima, por favor.",
+    },
+    {"code": "ORD002", "note": "Para la parada de la feria del cole."},
 ]

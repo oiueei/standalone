@@ -128,6 +128,30 @@ describe('the contact phone a group may ask for when booking', () => {
   });
 });
 
+describe('the note left with a reservation or an order', () => {
+  // The request page offers a note with an order, like the one with a reservation: the
+  // privacy text says who reads it and when it goes, and counts an order among the
+  // requests that reach whoever runs a thing.
+  const SENTENCE = {
+    es: 'La nota que puedes dejar con una reserva o un encargo (para qué es, cómo lo quieres) solo la ves tú y quien gestiona esa cosa, y se borra con la solicitud cuando borras tu cuenta.',
+    ca: "La nota que pots deixar amb una reserva o un encàrrec (per a què és, com el vols) només la veus tu i qui gestiona aquesta cosa, i s'esborra amb la sol·licitud quan esborres el teu compte.",
+    en: 'The note you can leave with a reservation or an order (what it is for, how you want it) is seen only by you and by whoever runs that thing, and is erased with the request when your account is deleted.',
+  };
+  const REQUESTS = {
+    es: 'una reserva o un encargo) le llega a quien gestiona esa cosa',
+    ca: 'una reserva o un encàrrec) arriba a qui gestiona aquesta cosa',
+    en: 'a reservation or an order) reaches whoever runs that thing',
+  };
+
+  test.each(CODES)('%s says who reads it and when it goes, once', (lang) => {
+    expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
+  });
+
+  test.each(CODES)('%s counts an order among the requests', (lang) => {
+    expect(LANGS[lang]).toContain(REQUESTS[lang]);
+  });
+});
+
 describe('the contact details a library may ask a borrower for', () => {
   // The request page promises they are seen only by those who run the loan and deleted
   // when it comes back; they are also kept encrypted, and the privacy text says so.

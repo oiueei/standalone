@@ -67,6 +67,11 @@ COLLECTIONS = [
         "headline": "DEMO · The Borrowing Network: each group lends its own",
         "description": "Several groups lend from one shared shelf. Each keeps its own things, its own pickup point and its own hours: look for who lends what, and collect it where they tell you.",
     },
+    {
+        "code": "La1aOb",
+        "headline": "DEMO · Lala's studio: made to order",
+        "description": "Cakes, cookies, bread and knitting, made when you order them. Say how many and for which day, add a note if you like, and Lala answers yes or no. Payment is settled in person.",
+    },
 ]
 
 THINGS = [
@@ -447,6 +452,31 @@ THINGS = [
         "headline": "Folding ladder, 3 metres",
         "description": "A three-metre aluminium ladder that folds into itself. Light enough for one person to carry.",
     },
+    {
+        "code": "La1aO1",
+        "headline": "Baked cheesecake",
+        "description": "A creamy baked cheesecake for eight, with a biscuit base. Order it the day before; two at most per order.",
+    },
+    {
+        "code": "La1aO2",
+        "headline": "Butter cookies",
+        "description": "Crunchy butter cookies, sold by the piece. Up to two dozen per order.",
+    },
+    {
+        "code": "La1aO3",
+        "headline": "Hand-knitted jumper",
+        "description": "Knitted to your size in the wool you choose. It takes three weeks, so order it well ahead.",
+    },
+    {
+        "code": "La1aO4",
+        "headline": "Painted mandala",
+        "description": "A mandala painted on a wooden disc, 30 cm across. Tell her the colours in the note.",
+    },
+    {
+        "code": "La1aO5",
+        "headline": "Sourdough loaf",
+        "description": "A one-kilo sourdough loaf, baked every morning: it can be ordered for the same day.",
+    },
 ]
 
 FAQS = [
@@ -512,4 +542,10 @@ NETWORK_POINTS = [
         "request_info": "",
         "email_note": "",
     },
+]
+
+# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
+ORDERS = [
+    {"code": "ORD001", "note": "For my grandmother's birthday: one with no sugar on top, please."},
+    {"code": "ORD002", "note": "For the school fair stall."},
 ]

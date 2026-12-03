@@ -298,6 +298,20 @@ COLLECTIONS = [
         "rental_weekdays": [0, 1, 2, 3, 4],
         "tags": [TAG_BRICOLAJE, TAG_JARDIN, TAG_COCINA],
     },
+    {
+        # Lala's studio: things made to order. Members ask for a number of a thing for
+        # a day, with a note, and Lala accepts or declines. Always PROPRIETARY.
+        "code": "La1aOb",
+        "theeeme_id": "BUU331",
+        "koro": "basic",
+        "owner_code": "La1aN1",
+        "mode": "PROPRIETARY",
+        "visibility": "PRIVATE",
+        "invites": ["L3L3oo", "l1l13S", "l0l0oh", "1u1ucs"],
+        "is_onboarding": True,
+        "kind": "STUDIO",
+        "allowed_thing_types": ["ORDER_THING"],
+    },
 ]
 
 THINGS = [
@@ -1086,6 +1100,80 @@ TRANSFERS = [
     ("l1l113", "l1l13S", "La1aN1", date(2026, 4, 25), date(2026, 4, 26)),
     # Laser printer — the tax-return loan.
     ("l1l107", "l1l13S", "L3L3oo", date(2026, 6, 1), date(2026, 6, 8)),
+]
+
+# The things of Lala's studio, made to order: each says how many days ahead it is
+# ordered and how many fit in one order. From the same day (the bread) to three weeks
+# (the jumper), from one per order to two dozen; the mandala has no price.
+ORDER_THINGS = [
+    {
+        "code": "La1aO1",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "18.00",
+        "order_notice_days": 1,
+        "order_max_quantity": 2,
+    },
+    {
+        "code": "La1aO2",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "0.80",
+        "order_notice_days": 1,
+        "order_max_quantity": 24,
+    },
+    {
+        "code": "La1aO3",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "45.00",
+        "order_notice_days": 21,
+        "order_max_quantity": 1,
+    },
+    {
+        "code": "La1aO4",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "order_notice_days": 7,
+        "order_max_quantity": 3,
+    },
+    {
+        "code": "La1aO5",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "3.50",
+        "order_notice_days": 0,
+        "order_max_quantity": 4,
+    },
+]
+THINGS += ORDER_THINGS
+
+# Orders placed with Lala's studio, one waiting for her answer and one she accepted.
+# The day is counted from seed time (like the pending invitations below), so a re-seed
+# always leaves both ahead and inside each thing's notice; the requester's note is
+# plain text and follows --lang (the per-language files).
+ORDERS = [
+    {
+        "code": "ORD001",
+        "thing_code": "La1aO1",
+        "requester_code": "L3L3oo",
+        "days_ahead": 5,
+        "quantity": 2,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "ORD002",
+        "thing_code": "La1aO2",
+        "requester_code": "l1l13S",
+        "days_ahead": 9,
+        "quantity": 12,
+        "status": "PENDING",
+    },
 ]
 
 # Reservations for the community workshop. Every past loan reaches this table
