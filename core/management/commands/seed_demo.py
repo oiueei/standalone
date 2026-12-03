@@ -393,7 +393,7 @@ class Command(BaseCommand):
 
     def _seed_orders(self, orders):
         """Orders placed with the demo studio, each for a day counted from seed time so
-        a re-seed always leaves them ahead (a pending order lapses when its day begins).
+        a re-seed always leaves them ahead (a pending order lapses once its day is over).
         One day long, as every order is stored (``request_order``); the thing never
         changes status and no transfer is written."""
         today = timezone.localdate()

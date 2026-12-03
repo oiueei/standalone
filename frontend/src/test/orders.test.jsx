@@ -283,6 +283,17 @@ describe('placing an order', () => {
     expect(container.querySelector('#order-quantity')).toHaveValue(4);
   });
 
+  test.each([
+    [0, 'Can be ordered for the same day'],
+    [3, 'Order it 3 days ahead'],
+  ])('the day picker says how far ahead, with a notice of %i', async (notice, words) => {
+    renderRequest({ ...CAKE, order_notice_days: notice });
+    await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+
+    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.queryByText(/with 0 days|0 days ahead/)).toBeNull();
+  });
+
   test('with one per order, does not ask how many', async () => {
     const { container } = renderRequest({ ...CAKE, order_max_quantity: 1 });
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });

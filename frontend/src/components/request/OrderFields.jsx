@@ -3,6 +3,7 @@ import { DateInput, TextArea } from 'hds-react';
 import BoundedNumberInput from '../BoundedNumberInput';
 import { daysFromToday, isPickupBlocked, DISPLAY_DATE_FORMAT } from '../../utils/rental';
 import hdsLang from '../../utils/hdsLang';
+import { orderNoticeText } from '../../utils/orderNotice';
 
 // How far ahead an order may be placed, whatever the thing's own notice: the server's
 // `ORDER_HORIZON_DAYS`.
@@ -50,7 +51,7 @@ export default function OrderFields({
       <DateInput
         id="order-day"
         label={t('request.orderDayLabel')}
-        helperText={t('thingPage.orderNotice', { count: notice })}
+        helperText={orderNoticeText(t, notice)}
         value={day}
         onChange={(value) => onDay(value)}
         dateFormat={DISPLAY_DATE_FORMAT}

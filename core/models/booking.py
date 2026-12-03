@@ -305,14 +305,15 @@ class BookingPeriod(models.Model):
     def is_valid(self):
         """Check if the booking request is still valid (not expired and PENDING).
 
-        An order also lapses when the day it was asked for begins: there is no
-        deciding on it after that (``expire_old_pending`` says the same)."""
+        An order also lapses once the day it was asked for is over: it can still be
+        decided on that very day (an order for today is possible with no notice), not
+        on the day after (``expire_old_pending`` says the same)."""
         expiry_hours = getattr(settings, "BOOKING_EXPIRY_HOURS", 72)
         expiry_time = self.created + timedelta(hours=expiry_hours)
         if (
             self.thing_type in ORDER_TYPES
             and self.start_date is not None
-            and self.start_date <= timezone.localdate()
+            and self.start_date < timezone.localdate()
         ):
             return False
         return timezone.now() < expiry_time and self.status == self.Status.PENDING
@@ -496,7 +497,7 @@ class BookingPeriod(models.Model):
     def expire_old_pending(cls):
         """
         Expire all PENDING bookings that have passed the expiry time, and every
-        PENDING order whose day has begun, whichever comes first.
+        PENDING order whose day is over, whichever comes first.
 
         For single-use types (GIFT/SELL), also restores the Thing to ACTIVE —
         the thing was set to TAKEN when the booking was created, and would
@@ -534,7 +535,7 @@ class BookingPeriod(models.Model):
             # `update()` below changes the status the filter reads.
             expiring = cls.objects.filter(status=cls.Status.PENDING).filter(
                 models.Q(created__lt=cutoff_time)
-                | models.Q(thing_type__in=ORDER_TYPES, start_date__lte=timezone.localdate())
+                | models.Q(thing_type__in=ORDER_TYPES, start_date__lt=timezone.localdate())
             )
             expiring_codes = list(expiring.values_list("code", flat=True))
 

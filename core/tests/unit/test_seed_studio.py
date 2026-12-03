@@ -2,7 +2,7 @@
 
 A demo whose data breaks its own rules teaches them wrong: every order has to be one the
 request endpoint would have taken (inside the thing's notice, within its most per order),
-and re-seeding has to keep them ahead, since a pending order lapses when its day begins.
+and re-seeding has to keep them ahead, since a pending order lapses once its day is over.
 """
 
 from datetime import timedelta

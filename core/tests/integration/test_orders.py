@@ -4,7 +4,8 @@ Whoever orders asks for a number of a thing for a day, with an optional note;
 whoever runs the studio accepts or declines, as with a sale. What sets an order
 apart is that the thing is a catalogue entry, not a unit: it never changes status
 nor hands, and two orders for the same day never clash. An accepted order may be
-cancelled by either side until its day begins.
+cancelled by either side until the day before it; a pending one can be decided until
+its day is over.
 """
 
 from datetime import timedelta
@@ -243,9 +244,23 @@ class TestDecidingAnOrder:
         (decision,) = [m for m in mail.outbox if m.to == [studio["member"].email]]
         assert f"order request for '3 × Tarta de queso' for {day:%d/%m/%Y}" in decision.body
 
-    def test_an_order_whose_day_has_begun_can_no_longer_be_decided(self, studio):
+    def test_an_order_can_be_decided_on_its_own_day(self, studio):
         booking = _booking(
             studio["cake"], studio["member"], _today(), status=BookingPeriod.Status.PENDING
+        )
+
+        response = _client(studio["owner"]).post(ACCEPT_URL.format(booking.code))
+
+        assert response.status_code == 200, response.data
+        booking.refresh_from_db()
+        assert booking.status == BookingPeriod.Status.ACCEPTED
+
+    def test_but_not_once_its_day_is_over(self, studio):
+        booking = _booking(
+            studio["cake"],
+            studio["member"],
+            _today() - timedelta(days=1),
+            status=BookingPeriod.Status.PENDING,
         )
 
         response = _client(studio["owner"]).post(ACCEPT_URL.format(booking.code))
@@ -254,6 +269,17 @@ class TestDecidingAnOrder:
         assert response.data["code"] == "booking_not_pending"
         booking.refresh_from_db()
         assert booking.status == BookingPeriod.Status.PENDING
+
+    def test_with_no_notice_an_order_for_today_is_placed_and_accepted(self, studio):
+        studio["cake"].order_notice_days = 0
+        studio["cake"].save()
+        placed = _order(_client(studio["member"]), studio["cake"], _today())
+        assert placed.status_code == 201, placed.data
+
+        response = _client(studio["owner"]).post(ACCEPT_URL.format(placed.data["booking_code"]))
+
+        assert response.status_code == 200, response.data
+        assert BookingPeriod.objects.get(code=placed.data["booking_code"]).status == "ACCEPTED"
 
 
 class TestAnUnansweredOrderLapses:
@@ -273,14 +299,23 @@ class TestAnUnansweredOrderLapses:
         old.refresh_from_db()
         assert old.status == BookingPeriod.Status.EXPIRED
 
-    def test_when_its_day_begins_even_if_it_is_recent(self, studio, settings):
+    def test_once_its_day_is_over_even_if_it_is_recent(self, studio, settings):
+        settings.BOOKING_EXPIRY_HOURS = 72
+        yesterday = self._pending(studio, _today() - timedelta(days=1), hours_ago=1)
+
+        BookingPeriod.expire_old_pending()
+
+        yesterday.refresh_from_db()
+        assert yesterday.status == BookingPeriod.Status.EXPIRED
+
+    def test_not_during_its_day(self, studio, settings):
         settings.BOOKING_EXPIRY_HOURS = 72
         today = self._pending(studio, _today(), hours_ago=1)
 
         BookingPeriod.expire_old_pending()
 
         today.refresh_from_db()
-        assert today.status == BookingPeriod.Status.EXPIRED
+        assert today.status == BookingPeriod.Status.PENDING
 
     def test_not_before_either(self, studio, settings):
         settings.BOOKING_EXPIRY_HOURS = 72

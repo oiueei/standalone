@@ -133,9 +133,9 @@ describe('the note left with a reservation or an order', () => {
   // privacy text says who reads it and when it goes, and counts an order among the
   // requests that reach whoever runs a thing.
   const SENTENCE = {
-    es: 'La nota que puedes dejar con una reserva o un encargo (para qué es, cómo lo quieres) solo la ves tú y quien gestiona esa cosa, y se borra con la solicitud cuando borras tu cuenta.',
-    ca: "La nota que pots deixar amb una reserva o un encàrrec (per a què és, com el vols) només la veus tu i qui gestiona aquesta cosa, i s'esborra amb la sol·licitud quan esborres el teu compte.",
-    en: 'The note you can leave with a reservation or an order (what it is for, how you want it) is seen only by you and by whoever runs that thing, and is erased with the request when your account is deleted.',
+    es: 'La nota que puedes dejar con una reserva o un encargo (para qué es, cómo lo quieres) la ves tú y quien gestiona esa cosa, que también la recibe en el correo de la solicitud y en el calendario que descarga. Se borra con la solicitud cuando borras tu cuenta; las copias que esa persona ya tenga en su correo o en su calendario quedan fuera de OIUEEI.',
+    ca: "La nota que pots deixar amb una reserva o un encàrrec (per a què és, com el vols) la veus tu i qui gestiona aquesta cosa, que també la rep al correu de la sol·licitud i al calendari que descarrega. S'esborra amb la sol·licitud quan esborres el teu compte; les còpies que aquesta persona ja tingui al seu correu o al seu calendari queden fora d'OIUEEI.",
+    en: 'The note you can leave with a reservation or an order (what it is for, how you want it) is seen by you and by whoever runs that thing, who also gets it in the request email and in the calendar they download. It is erased with the request when your account is deleted; the copies that person already has in their email or their calendar are outside OIUEEI.',
   };
   const REQUESTS = {
     es: 'una reserva o un encargo) le llega a quien gestiona esa cosa',
@@ -143,9 +143,12 @@ describe('the note left with a reservation or an order', () => {
     en: 'a reservation or an order) reaches whoever runs that thing',
   };
 
-  test.each(CODES)('%s says who reads it and when it goes, once', (lang) => {
-    expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
-  });
+  test.each(CODES)(
+    '%s says who reads it, that it travels in the email and the calendar, and what is erased',
+    (lang) => {
+      expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
+    }
+  );
 
   test.each(CODES)('%s counts an order among the requests', (lang) => {
     expect(LANGS[lang]).toContain(REQUESTS[lang]);

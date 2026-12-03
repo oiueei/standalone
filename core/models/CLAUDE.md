@@ -401,7 +401,8 @@ request (`finalize_booking_decision`), but `accept_booking` neither touches
 `Thing.status` nor writes a `ThingTransfer`, and two orders for the same day never
 clash: the thing is a catalogue entry, not a unit. It is not `DATE_BASED`
 (`availability_window` is `None`) and not `SINGLE_USE`. A pending order lapses at
-`BOOKING_EXPIRY_HOURS` **or when its day begins** (`is_valid`,
+`BOOKING_EXPIRY_HOURS` **or once its day is over** — it can be decided on the day
+itself, so an order for today (no notice) can be accepted (`is_valid`,
 `expire_old_pending`); an accepted one may be cancelled by either side before its day
 (`cancel_order`). The thing's calendar serves whoever orders only its pause.
 

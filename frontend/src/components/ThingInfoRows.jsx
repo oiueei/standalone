@@ -13,6 +13,7 @@ import {
 import { formatDate } from '../utils/rental';
 import { hasAmount } from '../constants/things';
 import DepositPolicy from './DepositPolicy';
+import { orderNoticeText } from '../utils/orderNotice';
 
 /**
  * The `thing-card-info` rows shared by ThingPage and ThingLinkbox: type, fee,
@@ -86,11 +87,7 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
         <>
           <div className="thing-card-info-row">
             <IconCalendar aria-hidden="true" />
-            <span>
-              {thing.order_notice_days > 0
-                ? t('thingPage.orderNotice', { count: thing.order_notice_days })
-                : t('thingPage.orderNoticeSameDay')}
-            </span>
+            <span>{orderNoticeText(t, thing.order_notice_days)}</span>
           </div>
           <div className="thing-card-info-row">
             <IconLayers aria-hidden="true" />
