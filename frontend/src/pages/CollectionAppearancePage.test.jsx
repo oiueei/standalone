@@ -498,6 +498,40 @@ describe('the web address', () => {
     expect(screen.queryByText(TAKEN)).toBeNull();
   });
 
+  test('a 400 with a refusal the page has no words for is the toast, and the field stays clean', async () => {
+    mockWithAvailability(free, COLLECTION, {
+      ok: false,
+      status: 400,
+      body: { slug: ['Something else'] },
+    });
+    await load();
+
+    type('casa-del-mig');
+    await screen.findByText(/^Available/, {}, SLOW);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText(/Something else/)).toBeVisible();
+    const field = screen.getByRole('textbox', { name: FIELD });
+    expect(field.getAttribute('aria-describedby') || '').not.toMatch(/-error/);
+    expect(screen.queryByText(/webAddress\.errors/)).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  test('an availability reason the page has no words for is no verdict: neither refused nor available', async () => {
+    mockWithAvailability((slug) => ({ slug, available: false, reason: 'something_new' }));
+    await load();
+
+    type('casa-del-mig');
+    await waitFor(() => expect(availabilityCalls()).toHaveLength(1), SLOW);
+    await settle(apiFetch);
+
+    const field = screen.getByRole('textbox', { name: FIELD });
+    expect(field.getAttribute('aria-describedby') || '').not.toMatch(/-error/);
+    expect(screen.queryByText(/^Available/)).toBeNull();
+    expect(screen.queryByText(/webAddress\.errors/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   test('has no accessibility violations with the section on screen', async () => {
     mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
     const { container } = renderPage();
