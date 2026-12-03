@@ -53,6 +53,7 @@ from core.serializers.network_point import (
 )
 from core.serializers.theeeme import theeeme_colors
 from core.serializers.thing import optimise_thing_queryset
+from core.services.asset_stats import default_months, month_stats
 from core.services.collection_slugs import normalize_slug, resolve_slug, slug_refusal
 from core.services.creator_policy import (
     capabilities_for,
@@ -1882,3 +1883,46 @@ class CollectionPointView(APIView):
             serializer.is_valid(raise_exception=True)
             point = serializer.save()
         return Response(NetworkPointSerializer(point, context={"request": request}).data)
+
+
+class CollectionAssetStatsView(APIView):
+    """
+    GET /api/v1/collections/{collection_code}/asset-stats/[?month=YYYY-MM]
+
+    How a pool's shared things were used and will be, for its members and its team:
+    per thing, each member's use (in the thing's unit) and its occupancy; in total, each
+    member's use in hours (``core.services.asset_stats``). With no ``month``, the month
+    before today's and the one after it, in one answer; a ``month`` that is not
+    ``YYYY-MM`` is a 400. Anyone else gets a 403; a collection that is not a pool, 404.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, collection_code):
+        collection = get_object_or_404(Collection, code=collection_code)
+        if collection.kind != Collection.Kind.POOL:
+            return Response({"error": "Not a pool"}, status=status.HTTP_404_NOT_FOUND)
+        user_code = request.user.code
+        if not (collection.is_curator(user_code) or collection.is_invited(user_code)):
+            return Response(
+                refusal_body("Only the group's members see this.", code="not_a_member"),
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        asked = request.query_params.get("month")
+        if asked:
+            try:
+                year, month = (int(part) for part in asked.split("-"))
+                if not 1 <= month <= 12 or len(asked) != 7:
+                    raise ValueError
+            except ValueError:
+                return Response(
+                    refusal_body("Ask for a month as YYYY-MM.", code="month_invalid"),
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            months = [(year, month)]
+        else:
+            months = default_months(timezone.localdate())
+        return Response(
+            {"months": [month_stats(collection, y, m) for y, m in months]},
+            status=status.HTTP_200_OK,
+        )

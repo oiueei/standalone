@@ -1366,6 +1366,7 @@
     "asset_cede_pending": "Alguien ya ha pedido esa reserva: espera la respuesta.",
     "cede_forbidden": "Solo puede contestar quien tiene la reserva.",
     "cede_not_pending": "Esta petición ya tiene respuesta.",
+    "month_invalid": "Pide un mes como AAAA-MM.",
     "thing_paused": "Esta cosa está en pausa en esas fechas.",
     "reservation_needs_days": "Esto se reserva por días: elige cuántos.",
     "reservation_needs_times": "Esto se reserva por horas: elige una hora de inicio.",

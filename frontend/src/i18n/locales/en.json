@@ -1366,6 +1366,7 @@
     "asset_cede_pending": "Someone has already asked for that booking: wait for the answer.",
     "cede_forbidden": "Only whoever holds the booking can answer.",
     "cede_not_pending": "This request has already been answered.",
+    "month_invalid": "Ask for a month as YYYY-MM.",
     "thing_paused": "This thing is paused on those dates.",
     "reservation_needs_days": "This is booked by the day — pick how many days.",
     "reservation_needs_times": "This is booked by the hour — pick a start time.",

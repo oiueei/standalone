@@ -33,6 +33,7 @@ from .views.booking import (
     ThingCalendarView,
 )
 from .views.collections import (
+    CollectionAssetStatsView,
     CollectionBroadcastView,
     CollectionBulkInviteView,
     CollectionBySlugView,
@@ -241,6 +242,11 @@ urlpatterns = [
         "proposals/<str:proposal_code>/<str:action>/",
         CollectionProposalActionView.as_view(),
         name="collection-proposal-action",
+    ),
+    path(
+        "collections/<str:collection_code>/asset-stats/",
+        CollectionAssetStatsView.as_view(),
+        name="collection-asset-stats",
     ),
     path(
         "collections/<str:collection_code>/digest/",

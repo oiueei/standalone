@@ -1366,6 +1366,7 @@
     "asset_cede_pending": "Algú ja ha demanat aquesta reserva: espera la resposta.",
     "cede_forbidden": "Només pot contestar qui té la reserva.",
     "cede_not_pending": "Aquesta petició ja té resposta.",
+    "month_invalid": "Demana un mes com AAAA-MM.",
     "thing_paused": "Aquesta cosa està en pausa en aquestes dates.",
     "reservation_needs_days": "Això es reserva per dies: tria quants.",
     "reservation_needs_times": "Això es reserva per hores: tria una hora d'inici.",
