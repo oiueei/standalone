@@ -20,12 +20,14 @@ import ThemedDialog from './ThemedDialog';
  * "Cancel reservation" would read as the same action.
  *
  * Props: `row` (the page's table row: `_code`, `_thingHeadline`, `_when`),
- * `who` (optional line under the headline), `body`, `confirmLabel`, `busy`,
+ * `who` (optional line under the headline), `title` (a reservation's question by
+ * default; an accepted order asks its own), `body`, `confirmLabel`, `busy`,
  * `onConfirm`, `onClose`, and the page's theeeme button styles.
  */
 export default function CancelReservationDialog({
   row,
   who,
+  title,
   body,
   confirmLabel,
   busy,
@@ -45,7 +47,7 @@ export default function CancelReservationDialog({
     >
       <ThemedDialog.Header
         id="cancel-reservation-confirm-title"
-        title={t('reservation.cancelConfirmTitle')}
+        title={title || t('reservation.cancelConfirmTitle')}
       />
       <ThemedDialog.Content>
         <p>{body}</p>

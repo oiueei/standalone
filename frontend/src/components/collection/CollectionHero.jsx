@@ -162,6 +162,8 @@ export default function CollectionHero({
   const hasDateThings =
     collection.kind === 'LIBRARY' ||
     collection.kind === 'SHED' ||
+    // A studio's accepted orders are all-day events in the calendar file.
+    collection.kind === 'STUDIO' ||
     collection.things.some((thg) => DATE_TYPES.includes(thg.type));
 
   // When the owner has given the group its own web address, the hero's back

@@ -97,6 +97,7 @@
       "LEND_THING": "borrow",
       "RENT_THING": "rent",
       "RESERVE_THING": "reserve",
+      "ORDER_THING": "order",
       "addOwn": "add your own things"
     },
     "emailLabel": "Email",
@@ -342,6 +343,9 @@
     "reservationCancelledBody": "{{other_name}} cancelled a reservation of {{thing_headline}}.",
     "reservationCancelledByYouOwnBody": "You cancelled your reservation of {{thing_headline}}.",
     "reservationCancelledByYouOtherBody": "You cancelled {{member_name}}'s reservation of {{thing_headline}}.",
+    "orderCancelledLabel": "Order cancelled",
+    "orderCancelledBody": "{{other_name}} cancelled an order of {{thing_headline}}.",
+    "orderCancelledYoursBody": "{{other_name}} cancelled your order of {{thing_headline}}.",
     "reservationRegisteredAt": "Registered: {{when}}",
     "reservationScheduledFor": "Reserved for: {{when}}",
     "requestedDates": "Requested dates: {{when}}",
@@ -401,6 +405,11 @@
     "unitsCount_one": "{{count}} unit",
     "unitsCount_other": "{{count}} units",
     "unitsFreeToday": "Available today: {{free}} of {{units}}",
+    "orderNoticeSameDay": "Can be ordered for the same day",
+    "orderNotice_one": "Order it {{count}} day ahead",
+    "orderNotice_other": "Order it {{count}} days ahead",
+    "orderMax_one": "One per order",
+    "orderMax_other": "Up to {{count}} per order",
     "pausedRange": "No bookings from {{from}} to {{until}}",
     "pausedDay": "No bookings on {{date}}",
     "availabilityLabel": "Availability.",
@@ -468,7 +477,8 @@
       "SELL_THING": "Buy",
       "RENT_THING": "Rent",
       "LEND_THING": "Borrow",
-      "RESERVE_THING": "Reserve"
+      "RESERVE_THING": "Reserve",
+      "ORDER_THING": "Order"
     }
   },
   "thingTags": {
@@ -486,6 +496,11 @@
     "priceValue": "{{fee}} EUR",
     "quantityLabel": "How many?",
     "quantityHelp": "Up to {{units}}. Days with fewer than that free are greyed out in the calendar.",
+    "orderQuantityLabel": "How many?",
+    "orderDayLabel": "For which day?",
+    "orderDayRequired": "Choose the day you want it for.",
+    "orderDayRange": "Choose a day between the first one it can be ordered for and a year from now.",
+    "orderNoteLabel": "Anything to add? (optional)",
     "priceTotal": "Price: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Deposit: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Start",
@@ -656,9 +671,13 @@
     "captionPending": "Requests waiting for an answer",
     "captionPast": "Requests already closed",
     "cancelReservation": "Cancel reservation",
+    "cancelOrder": "Cancel order",
     "currentHeading": "Current",
     "cancelReservationConfirmBody": "We'll tell whoever runs the group, and the slot opens up for someone else to book. This can't be undone.",
-    "reservationCancelled": "Reservation cancelled."
+    "cancelOrderConfirmBody": "We'll tell whoever runs the studio. This can't be undone.",
+    "reservationCancelled": "Reservation cancelled.",
+    "orderCancelled": "Order cancelled.",
+    "yourNote": "Your note: {{note}}"
   },
   "ownerBookings": {
     "pageTitle": "Requests to me",
@@ -677,8 +696,11 @@
     "captionPending": "Requests waiting for your answer",
     "captionPast": "Requests you have already answered",
     "cancelReservation": "Cancel reservation",
+    "cancelOrder": "Cancel order",
     "reservationCancelled": "Reservation cancelled — the member has been told.",
+    "orderCancelled": "Order cancelled — they have been told.",
     "cancelReservationConfirmBody": "We'll tell them it's been cancelled, and the slot opens up for someone else to book. This can't be undone.",
+    "cancelOrderConfirmBody": "We'll tell them it's been cancelled. This can't be undone.",
     "remindReturn": "Remind them to return it",
     "remindReturnSent": "Reminder sent.",
     "remindedOn": "Reminded on {{date}}",
@@ -692,6 +714,9 @@
     "overdue": "Overdue",
     "remindExtended": "Reminder sent. It's now due back on {{date}}.",
     "remindCutShort": "Reminder sent. It could only be extended to {{date}}: someone else has it from then."
+  },
+  "order": {
+    "cancelConfirmTitle": "Cancel this order?"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Some people have already had an invitation and can't get another by email. Send them the invitation link yourself.",
@@ -814,7 +839,8 @@
     "SELL_THING": "Sale",
     "RENT_THING": "Rental",
     "LEND_THING": "Lend",
-    "RESERVE_THING": "Reservation"
+    "RESERVE_THING": "Reservation",
+    "ORDER_THING": "Order"
   },
   "availability": {
     "IMMEDIATE": "Immediate",
@@ -1407,7 +1433,11 @@
     "priceLibraryHelp": "No price, it's lent for free.",
     "unitsLabel": "How many identical ones are there?",
     "unitsHelp": "If you have several identical ones, they can be booked at the same time up to this number. Each person books one.",
-    "unitsHelpLibrary": "If you have several identical ones, people can borrow several at once, up to this number."
+    "unitsHelpLibrary": "If you have several identical ones, people can borrow several at once, up to this number.",
+    "orderNoticeLabel": "Minimum notice (days)",
+    "orderNoticeHelp": "How many days ahead it has to be ordered. 0 lets it be ordered for the same day.",
+    "orderMaxLabel": "Most per order",
+    "orderMaxHelp": "How many can be asked for in one order."
   },
   "collectionSettings": {
     "general": "General",

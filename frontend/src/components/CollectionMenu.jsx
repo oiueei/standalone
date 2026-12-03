@@ -214,7 +214,8 @@ export default function CollectionMenu({
                   <span>{t('calendarExport.downloadButton')}</span>
                 </button>
               )}
-              {hasDateThings && googleCalendar?.enabled && (
+              {/* A studio's orders go in the calendar file but are not synced to Google. */}
+              {hasDateThings && googleCalendar?.enabled && kind !== 'STUDIO' && (
                 <Link to={`${base}/google-calendar`} onClick={close}>
                   <IconGoogle aria-hidden="true" />
                   <span>

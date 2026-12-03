@@ -91,6 +91,7 @@
       "LEND_THING": "demanar prestat",
       "RENT_THING": "llogar",
       "RESERVE_THING": "reservar",
+      "ORDER_THING": "encarregar",
       "addOwn": "afegir les teves coses"
     },
     "emailLabel": "Correu electrònic",
@@ -336,6 +337,9 @@
     "reservationCancelledBody": "{{other_name}} ha cancel·lat una reserva de {{thing_headline}}.",
     "reservationCancelledByYouOwnBody": "Has cancel·lat la teva reserva de {{thing_headline}}.",
     "reservationCancelledByYouOtherBody": "Has cancel·lat la reserva de {{thing_headline}} feta per {{member_name}}.",
+    "orderCancelledLabel": "Encàrrec cancel·lat",
+    "orderCancelledBody": "{{other_name}} ha cancel·lat un encàrrec de {{thing_headline}}.",
+    "orderCancelledYoursBody": "{{other_name}} ha cancel·lat el teu encàrrec de {{thing_headline}}.",
     "reservationRegisteredAt": "Data i hora de registre: {{when}}",
     "reservationScheduledFor": "Data i horari de reserva: {{when}}",
     "requestedDates": "Dates sol·licitades: {{when}}",
@@ -395,6 +399,11 @@
     "unitsCount_one": "{{count}} unitat",
     "unitsCount_other": "{{count}} unitats",
     "unitsFreeToday": "Disponibles avui: {{free}} de {{units}}",
+    "orderNoticeSameDay": "Es pot encarregar per al mateix dia",
+    "orderNotice_one": "Encarrega-la amb {{count}} dia d'antelació",
+    "orderNotice_other": "Encarrega-la amb {{count}} dies d'antelació",
+    "orderMax_one": "Una per encàrrec",
+    "orderMax_other": "Fins a {{count}} per encàrrec",
     "pausedRange": "Sense reserves del {{from}} al {{until}}",
     "pausedDay": "Sense reserves el {{date}}",
     "availabilityLabel": "Disponibilitat.",
@@ -462,7 +471,8 @@
       "SELL_THING": "Comprar",
       "RENT_THING": "Llogar",
       "LEND_THING": "Demanar prestat",
-      "RESERVE_THING": "Reservar"
+      "RESERVE_THING": "Reservar",
+      "ORDER_THING": "Encarregar"
     }
   },
   "thingTags": {
@@ -480,6 +490,11 @@
     "priceValue": "{{fee}} EUR",
     "quantityLabel": "Quants?",
     "quantityHelp": "Fins a {{units}}. Els dies en què no en queden tants de lliures surten en gris al calendari.",
+    "orderQuantityLabel": "Quantes?",
+    "orderDayLabel": "Per a quin dia?",
+    "orderDayRequired": "Tria el dia per al qual la vols.",
+    "orderDayRange": "Tria un dia entre el primer per al qual es pot encarregar i d'aquí a un any.",
+    "orderNoteLabel": "Alguna cosa a afegir? (opcional)",
     "priceTotal": "Preu: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Fiança: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Inici",
@@ -650,9 +665,13 @@
     "captionPending": "Sol·licituds a l'espera de resposta",
     "captionPast": "Sol·licituds ja tancades",
     "cancelReservation": "Cancel·lar la reserva",
+    "cancelOrder": "Cancel·lar encàrrec",
     "currentHeading": "Actuals",
     "cancelReservationConfirmBody": "N'avisarem qui dinamitza el grup, i quedarà lliure perquè una altra persona el reservi. No es pot desfer.",
-    "reservationCancelled": "Reserva cancel·lada."
+    "cancelOrderConfirmBody": "Avisarem qui porta l'obrador. No es pot desfer.",
+    "reservationCancelled": "Reserva cancel·lada.",
+    "orderCancelled": "Encàrrec cancel·lat.",
+    "yourNote": "La teva nota: {{note}}"
   },
   "ownerBookings": {
     "pageTitle": "Sol·licituds per a mi",
@@ -671,8 +690,11 @@
     "captionPending": "Sol·licituds esperant la teva resposta",
     "captionPast": "Sol·licituds que ja has respost",
     "cancelReservation": "Cancel·lar la reserva",
+    "cancelOrder": "Cancel·lar encàrrec",
     "reservationCancelled": "Reserva cancel·lada; n'hem avisat el membre.",
+    "orderCancelled": "Encàrrec cancel·lat: ja se l'ha avisat.",
     "cancelReservationConfirmBody": "L'avisarem que s'ha cancel·lat, i quedarà lliure perquè una altra persona el reservi. No es pot desfer.",
+    "cancelOrderConfirmBody": "L'avisarem que s'ha cancel·lat. No es pot desfer.",
     "remindReturn": "Recordar la devolució",
     "remindReturnSent": "Recordatori enviat.",
     "remindedOn": "Recordat el {{date}}",
@@ -686,6 +708,9 @@
     "overdue": "Amb retard",
     "remindExtended": "Recordatori enviat. Ara ha de tornar el {{date}}.",
     "remindCutShort": "Recordatori enviat. Només s'ha pogut allargar fins al {{date}}: a partir d'aleshores el té una altra persona."
+  },
+  "order": {
+    "cancelConfirmTitle": "Cancel·lar aquest encàrrec?"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunes persones ja van rebre una invitació i no se'ls en pot enviar una altra per correu. Envia'ls tu l'enllaç d'invitació.",
@@ -808,7 +833,8 @@
     "SELL_THING": "Venda",
     "RENT_THING": "Lloguer",
     "LEND_THING": "Préstec",
-    "RESERVE_THING": "Reserva"
+    "RESERVE_THING": "Reserva",
+    "ORDER_THING": "Encàrrec"
   },
   "availability": {
     "IMMEDIATE": "Immediata",
@@ -1407,7 +1433,11 @@
     "priceLibraryHelp": "Sense preu, es presta de franc.",
     "unitsLabel": "Quantes n'hi ha d'iguals?",
     "unitsHelp": "Si en tens diverses d'iguals, es poden reservar alhora fins a aquest nombre. Cada persona en reserva una.",
-    "unitsHelpLibrary": "Si en tens unes quantes d'iguals, se'n poden demanar unes quantes alhora, fins a aquest nombre."
+    "unitsHelpLibrary": "Si en tens unes quantes d'iguals, se'n poden demanar unes quantes alhora, fins a aquest nombre.",
+    "orderNoticeLabel": "Antelació mínima (dies)",
+    "orderNoticeHelp": "Amb quants dies d'antelació s'ha d'encarregar. Amb 0 es pot encarregar per al mateix dia.",
+    "orderMaxLabel": "Màxim per encàrrec",
+    "orderMaxHelp": "Quantes se'n poden demanar en un encàrrec."
   },
   "collectionSettings": {
     "general": "General",

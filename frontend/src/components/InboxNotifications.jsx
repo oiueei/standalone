@@ -54,6 +54,7 @@ const BOOKING_NOTICE_TYPES = new Set([
   'BOOKING_ACCEPTED',
   'BOOKING_REJECTED',
   'BOOKING_DECIDED',
+  'ORDER_CANCELLED',
 ]);
 
 // The quiet meta lines under a notice, sized like a helper rather than body
@@ -285,6 +286,8 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
         return t('home.reservationMadeLabel');
       case 'RESERVATION_CANCELLED':
         return t('home.reservationCancelledLabel');
+      case 'ORDER_CANCELLED':
+        return t('home.orderCancelledLabel');
       case 'PROMOTED_CO_OWNER':
         return t('home.promotedLabel');
       case 'DEMOTED_CO_OWNER':
@@ -437,6 +440,12 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
           other_name: p.other_name,
           thing_headline: p.thing_headline,
         });
+      case 'ORDER_CANCELLED':
+        // The requester hears their own order was cancelled; the team, that one was.
+        return t(p.cancelled_by_team ? 'home.orderCancelledYoursBody' : 'home.orderCancelledBody', {
+          other_name: p.other_name,
+          thing_headline: p.thing_headline,
+        });
       case 'PROMOTED_CO_OWNER':
         // In a network a dinamizador runs their own things only: the body says so.
         return t(p.network ? 'home.promotedNetworkBody' : 'home.promotedBody', {
@@ -581,11 +590,14 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
           // loan or rental reads pickup — return. Either line with nothing to
           // say (an unparseable stamp, a payload without dates) stays out.
           const registeredAt = BOOKING_NOTICE_TYPES.has(n.type) ? formatDateTime(n.created) : '';
-          const scheduledFor = n.payload?.start_date
-            ? RESERVATION_TYPES.has(n.type)
-              ? formatBookingWhen(n.payload, 'RESERVE_THING')
-              : formatBookingWhen(n.payload)
-            : '';
+          // An order's notices carry the one `day` it is for.
+          const scheduledFor = n.payload?.day
+            ? formatBookingWhen(n.payload)
+            : n.payload?.start_date
+              ? RESERVATION_TYPES.has(n.type)
+                ? formatBookingWhen(n.payload, 'RESERVE_THING')
+                : formatBookingWhen(n.payload)
+              : '';
           return (
             <Notification
               key={n.code}

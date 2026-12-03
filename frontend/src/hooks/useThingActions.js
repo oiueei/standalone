@@ -71,7 +71,8 @@ export default function useThingActions(
   // (date-based picks dates) or POSTs directly. `bookingKeepsStatus`
   // drives whether accepting a hold keeps the thing circulating — endless GIFT/SELL
   // keep their status but reserve via a direct POST, so the two must stay separate.
-  const needsPage = isDateBased;
+  // An order is placed on that page too: how many, which day and a note.
+  const needsPage = isDateBased || thing?.type === 'ORDER_THING';
   const bookingKeepsStatus = needsPage || !!thing?.is_endless;
   // Accepting hands the thing over for good: a GIFT or SELL that isn't endless.
   // `accept_booking` flips it INACTIVE, adds the requester to `deal` and writes a

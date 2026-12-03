@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification, TextArea, TextInput } from 'hds-react';
 import BoundedNumberInput from '../components/BoundedNumberInput';
-import { DATE_TYPES, amountTimes, hasAmount } from '../constants/things';
+import { DATE_TYPES, PAUSABLE_TYPES, amountTimes, hasAmount } from '../constants/things';
 import {
   isPickupDisabled,
   reservationPickupDisabled,
@@ -40,6 +40,7 @@ import HourlyReservationFields from '../components/request/HourlyReservationFiel
 import FreeRentalFields from '../components/request/FreeRentalFields';
 import LendingContactFields from '../components/request/LendingContactFields';
 import LendingTermsCheckbox from '../components/request/LendingTermsCheckbox';
+import OrderFields from '../components/request/OrderFields';
 
 export default function RequestThingPage() {
   const { code, thingCode } = useParams();
@@ -55,6 +56,8 @@ export default function RequestThingPage() {
   const L = useLocalized();
   const headline = L(thing?.headline);
   const isReservation = thing?.type === 'RESERVE_THING';
+  // A studio's thing: a number of them, for a day, with a note; the studio decides.
+  const isOrder = thing?.type === 'ORDER_THING';
   useCollectionLanguage(thing?.collection_language, [thing?.headline, thing?.description]);
   useCollectionTheeeme(thing?.collection_theeeme_colors, thing?.collection_koro);
   useDocumentTitle(
@@ -129,22 +132,27 @@ export default function RequestThingPage() {
       .catch(() => setFailedCode(thingCode));
   }, [userCode, thingCode, code]);
 
-  // Several identical ones to a loan or a rental: the field, and what it asks for.
-  const hasQuantity = !!thing && thing.type !== 'RESERVE_THING' && thing.units > 1;
+  // Several identical ones to a loan or a rental: the field, and what it asks for. An
+  // order asks for a number of its own, up to the thing's most per order (its field
+  // lives with the day, in `OrderFields`).
+  const hasQuantity = !!thing && thing.type !== 'RESERVE_THING' && !isOrder && thing.units > 1;
+  const quantityMax = isOrder ? thing?.order_max_quantity || 1 : thing?.units || 1;
   // A loan or a rental of a library that asks for the borrower's contact details, or for its
   // terms to be accepted: both are required, and a press with something missing says which.
   // Gifts, sales and reservations never show them.
   const lendingRequest = useLendingRequest(thing);
   const { asksLendingContact, asksTerms } = lendingRequest;
-  const askedQuantity = hasQuantity
-    ? Math.min(thing.units, Math.max(1, Math.round(Number(quantity)) || 1))
-    : 1;
+  const askedQuantity =
+    hasQuantity || isOrder
+      ? Math.min(quantityMax, Math.max(1, Math.round(Number(quantity)) || 1))
+      : 1;
   // What the dates were when the calendar was last asked for, read by the effect below
   // when a new answer comes in — a ref, so the request is not made again for each date.
   const datesRef = useRef({});
 
   useEffect(() => {
-    if (!userCode || !thing || !DATE_TYPES.includes(thing.type)) return undefined;
+    // An order's calendar is only its pause: the days that cannot be asked for.
+    if (!userCode || !thing || !PAUSABLE_TYPES.includes(thing.type)) return undefined;
     // `for=request`: a curator who books is shown what a member is — the stretches in
     // which every unit is taken — not the bookings with names. With several units,
     // `quantity` is how many are wanted: the days with fewer free come back as taken.
@@ -274,7 +282,11 @@ export default function RequestThingPage() {
         : {};
     const isDateBased = thing && DATE_TYPES.includes(thing.type);
     let body = null;
-    if (isReservation && hourly.isHourly) {
+    if (isOrder) {
+      const dayIso = displayToIso(startDate);
+      if (!dayIso) return null;
+      body = { day: dayIso, quantity: askedQuantity, note: projectNote.trim() };
+    } else if (isReservation && hourly.isHourly) {
       // Pickup date + a chosen slot; the backend derives end_date = start + 1
       // and auto-confirms.
       const slot = hourly.slot();
@@ -675,6 +687,19 @@ export default function RequestThingPage() {
             >
               {projectNoteField('reservation-project-note-hourly')}
             </HourlyReservationFields>
+          )}
+          {isOrder && (
+            <OrderFields
+              thing={thing}
+              quantity={quantity}
+              onQuantity={setQuantity}
+              day={startDate}
+              onDay={setStartDate}
+              note={projectNote}
+              onNote={setProjectNote}
+              attempted={attempted}
+              blockedPeriods={blockedPeriods}
+            />
           )}
           {isDateBased && !isConstrainedRental && !isReservation && (
             <FreeRentalFields

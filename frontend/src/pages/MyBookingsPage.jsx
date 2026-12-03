@@ -73,7 +73,7 @@ export default function MyBookingsPage() {
     fetchBookings();
   }, [navigate, t]);
 
-  const handleCancel = async (bookingCode, { reservation = false } = {}) => {
+  const handleCancel = async (bookingCode, { doneKey = 'myBookings.requestCancelled' } = {}) => {
     setCancelling(bookingCode);
     try {
       const res = await apiFetch(`/api/v1/bookings/${bookingCode}/cancel/`, {
@@ -85,9 +85,7 @@ export default function MyBookingsPage() {
         );
         setToast({
           type: 'success',
-          message: reservation
-            ? t('myBookings.reservationCancelled')
-            : t('myBookings.requestCancelled'),
+          message: t(doneKey),
         });
       } else {
         setToast({ type: 'error', message: t('myBookings.errorCancelling') });
@@ -163,14 +161,23 @@ export default function MyBookingsPage() {
   // the requester can still cancel it (frees the slot; the owner is told).
   const isFutureReservation = (row) =>
     row._type === 'RESERVE_THING' && row._status === 'ACCEPTED' && row._startDate >= todayIso;
+  // An accepted order is current until its day, and either side may still cancel it
+  // before then (the day itself is too late: the server refuses it).
+  const isFutureOrder = (row) =>
+    row._type === 'ORDER_THING' && row._status === 'ACCEPTED' && row._startDate > todayIso;
+  const isConfirmedAhead = (row) => isFutureReservation(row) || isFutureOrder(row);
 
   // What cancelling does, once, for the table's icon and the card's button alike:
-  // a reservation that is coming up asks first, a pending request goes at once.
+  // a reservation or an order that is coming up asks first, a pending request goes at once.
   const cancelAction = (row) =>
-    isFutureReservation(row) ? setCancelRow(row) : handleCancel(row._code);
+    isConfirmedAhead(row) ? setCancelRow(row) : handleCancel(row._code);
   const cancelLabel = (row) =>
-    isFutureReservation(row) ? t('myBookings.cancelReservation') : t('myBookings.cancelTooltip');
-  const canCancel = (row) => row._status === 'PENDING' || isFutureReservation(row);
+    isFutureOrder(row)
+      ? t('myBookings.cancelOrder')
+      : isFutureReservation(row)
+        ? t('myBookings.cancelReservation')
+        : t('myBookings.cancelTooltip');
+  const canCancel = (row) => row._status === 'PENDING' || isConfirmedAhead(row);
 
   const cols = [
     {
@@ -194,6 +201,12 @@ export default function MyBookingsPage() {
             })}
           </p>
           <p>{row._when || t('myBookings.noDates')}</p>
+          {/* What an order was asked with: the note goes to the studio and stays here. */}
+          {row._type === 'ORDER_THING' && row._projectNote && (
+            <p className="table-cell-line--note">
+              {t('myBookings.yourNote', { note: row._projectNote })}
+            </p>
+          )}
         </div>
       ),
     },
@@ -270,12 +283,14 @@ export default function MyBookingsPage() {
             // Each table decides on its own whether its rows carry the verb's label:
             // only when it mixes verbs.
             const pendingRows = markMixedVerbs(
-              rows.filter((r) => r._status === 'PENDING' || isFutureReservation(r))
+              rows.filter((r) => r._status === 'PENDING' || isConfirmedAhead(r))
             );
             const otherRows = markMixedVerbs(
-              rows.filter((r) => !(r._status === 'PENDING' || isFutureReservation(r)))
+              rows.filter((r) => !(r._status === 'PENDING' || isConfirmedAhead(r)))
             );
-            const topHeading = rows.some((r) => r._type === 'RESERVE_THING')
+            const topHeading = rows.some(
+              (r) => r._type === 'RESERVE_THING' || r._type === 'ORDER_THING'
+            )
               ? t('myBookings.currentHeading')
               : t('myBookings.statusPending');
             return (
@@ -338,13 +353,22 @@ export default function MyBookingsPage() {
       {cancelRow && (
         <CancelReservationDialog
           row={cancelRow}
-          body={t('myBookings.cancelReservationConfirmBody')}
-          confirmLabel={t('myBookings.cancelReservation')}
+          title={isFutureOrder(cancelRow) ? t('order.cancelConfirmTitle') : undefined}
+          body={
+            isFutureOrder(cancelRow)
+              ? t('myBookings.cancelOrderConfirmBody')
+              : t('myBookings.cancelReservationConfirmBody')
+          }
+          confirmLabel={cancelLabel(cancelRow)}
           busy={cancelling === cancelRow._code}
           onConfirm={() => {
             const row = cancelRow;
             setCancelRow(null);
-            handleCancel(row._code, { reservation: true });
+            handleCancel(row._code, {
+              doneKey: isFutureOrder(row)
+                ? 'myBookings.orderCancelled'
+                : 'myBookings.reservationCancelled',
+            });
           }}
           onClose={() => setCancelRow(null)}
           btnStyle={btnStyle}

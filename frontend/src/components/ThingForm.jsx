@@ -6,6 +6,8 @@ import {
   DETAIL_TYPES,
   AVAILABILITY_VALUES,
   CONDITION_VALUES,
+  ORDER_MAX_BOUNDS,
+  ORDER_NOTICE_BOUNDS,
   kindHasUnits,
 } from '../constants/things';
 import BoundedNumberInput from './BoundedNumberInput';
@@ -47,6 +49,8 @@ import hdsLang from '../utils/hdsLang';
  * or `'DAY'`, the shed's unit; `null` everywhere else) is asked for it right after its
  * place: its own opening hours (the JSON field of the Availability page) or its own
  * days. Left blank, it follows the shed's.
+ * A studio's thing asks how many days ahead it is ordered and how many fit in one order
+ * (`orderNoticeDays`, `orderMaxQuantity`); its price is optional and changes nothing.
  * `idPrefix` is `add-thing` or `edit-thing`.
  */
 export default function ThingForm({
@@ -61,6 +65,10 @@ export default function ThingForm({
   setIsEndless,
   units = 1,
   setUnits = () => {},
+  orderNoticeDays = ORDER_NOTICE_BOUNDS.fallback,
+  setOrderNoticeDays = () => {},
+  orderMaxQuantity = ORDER_MAX_BOUNDS.fallback,
+  setOrderMaxQuantity = () => {},
   headline,
   setHeadline,
   description,
@@ -106,6 +114,8 @@ export default function ThingForm({
   // things only. Its own gate, never the price's: a rental carries both, a loan only
   // this. A gift, a sale or a reservation has nothing to give back.
   const showDeposit = kind === 'LIBRARY';
+  // A studio's thing is ordered a number of days ahead, and a number of them at a time.
+  const showOrderRules = kind === 'STUDIO';
   const isDetailType = DETAIL_TYPES.includes(type);
   const showSpacer = (showFee || showDeposit) && isDetailType;
   const showDetailFields = isDetailType;
@@ -198,6 +208,30 @@ export default function ThingForm({
           invalid={!!errors.units}
           errorText={errors.units}
         />
+      )}
+      {showOrderRules && (
+        <>
+          <BoundedNumberInput
+            id={`${idPrefix}-order-notice`}
+            label={t('thingForm.orderNoticeLabel')}
+            helperText={t('thingForm.orderNoticeHelp')}
+            value={orderNoticeDays}
+            onChange={setOrderNoticeDays}
+            {...ORDER_NOTICE_BOUNDS}
+            invalid={!!errors.order_notice_days}
+            errorText={errors.order_notice_days}
+          />
+          <BoundedNumberInput
+            id={`${idPrefix}-order-max`}
+            label={t('thingForm.orderMaxLabel')}
+            helperText={t('thingForm.orderMaxHelp')}
+            value={orderMaxQuantity}
+            onChange={setOrderMaxQuantity}
+            {...ORDER_MAX_BOUNDS}
+            invalid={!!errors.order_max_quantity}
+            errorText={errors.order_max_quantity}
+          />
+        </>
       )}
       {approvalCatalogue.length > 0 && (
         <ApprovalNotice kind="thing_types" catalogue={approvalCatalogue} />

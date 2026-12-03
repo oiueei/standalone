@@ -2,7 +2,14 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
-import { DETAIL_TYPES, clampUnits, deriveThingType, kindHasUnits } from '../constants/things';
+import {
+  DETAIL_TYPES,
+  ORDER_MAX_BOUNDS,
+  ORDER_NOTICE_BOUNDS,
+  clampUnits,
+  deriveThingType,
+  kindHasUnits,
+} from '../constants/things';
 import { membersPriceFromVerbs } from '../utils/collectionKind';
 import { ownScheduleBody } from '../utils/rental';
 import { apiFetch, extractApiError } from '../services/api';
@@ -44,6 +51,8 @@ export default function AddThingPage() {
   const [condition, setCondition] = useState('');
   const [isEndless, setIsEndless] = useState(false);
   const [units, setUnits] = useState(1);
+  const [orderNoticeDays, setOrderNoticeDays] = useState(ORDER_NOTICE_BOUNDS.fallback);
+  const [orderMaxQuantity, setOrderMaxQuantity] = useState(ORDER_MAX_BOUNDS.fallback);
   // A shed that lets each thing keep its own schedule asks for it here, in its unit.
   const [scheduleUnit, setScheduleUnit] = useState(null);
   const [ownOpeningHours, setOwnOpeningHours] = useState({});
@@ -170,6 +179,11 @@ export default function AddThingPage() {
     }
     // Only a shed's space and a library's thing have several identical ones.
     if (kindHasUnits(kind)) body.units = clampUnits(units);
+    // A studio's thing: how far ahead it is ordered, and how many at a time.
+    if (kind === 'STUDIO') {
+      body.order_notice_days = orderNoticeDays;
+      body.order_max_quantity = orderMaxQuantity;
+    }
     Object.assign(body, ownScheduleBody(scheduleUnit, ownOpeningHours, ownOpenWeekdays));
     try {
       const res = await apiFetch('/api/v1/things/', {
@@ -218,6 +232,10 @@ export default function AddThingPage() {
           setIsEndless={setIsEndless}
           units={units}
           setUnits={setUnits}
+          orderNoticeDays={orderNoticeDays}
+          setOrderNoticeDays={setOrderNoticeDays}
+          orderMaxQuantity={orderMaxQuantity}
+          setOrderMaxQuantity={setOrderMaxQuantity}
           headline={headline}
           setHeadline={setHeadline}
           description={description}

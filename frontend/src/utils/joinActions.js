@@ -21,7 +21,14 @@
  * Returns '' when there is nothing to say (no types the door knows), so the caller
  * can fall back to the generic sentence rather than print a hole.
  */
-const VERB_ORDER = ['GIFT_THING', 'SELL_THING', 'LEND_THING', 'RENT_THING', 'RESERVE_THING'];
+const VERB_ORDER = [
+  'GIFT_THING',
+  'SELL_THING',
+  'LEND_THING',
+  'RENT_THING',
+  'RESERVE_THING',
+  'ORDER_THING',
+];
 const UNRESTRICTED = ['GIFT_THING', 'SELL_THING', 'LEND_THING', 'RENT_THING'];
 
 // One literal `t('…')` per verb, not a key built from the type, so the sweep in
@@ -32,6 +39,7 @@ const VERB = {
   LEND_THING: (t) => t('joinToAct.verb.LEND_THING'),
   RENT_THING: (t) => t('joinToAct.verb.RENT_THING'),
   RESERVE_THING: (t) => t('joinToAct.verb.RESERVE_THING'),
+  ORDER_THING: (t) => t('joinToAct.verb.ORDER_THING'),
 };
 
 export function joinActions({ allowedThingTypes, mode, t, locale }) {

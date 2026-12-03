@@ -6,6 +6,9 @@ import {
   DATE_TYPES,
   DETAIL_TYPES,
   KIND_THING_TYPES,
+  ORDER_MAX_BOUNDS,
+  ORDER_NOTICE_BOUNDS,
+  PAUSABLE_TYPES,
   clampUnits,
   deriveThingType,
   kindHasUnits,
@@ -59,6 +62,8 @@ export default function EditThingPage() {
   const [condition, setCondition] = useState('');
   const [isEndless, setIsEndless] = useState(false);
   const [units, setUnits] = useState(1);
+  const [orderNoticeDays, setOrderNoticeDays] = useState(ORDER_NOTICE_BOUNDS.fallback);
+  const [orderMaxQuantity, setOrderMaxQuantity] = useState(ORDER_MAX_BOUNDS.fallback);
   const [scheduleUnit, setScheduleUnit] = useState(null);
   const [ownOpeningHours, setOwnOpeningHours] = useState({});
   const [ownOpenWeekdays, setOwnOpenWeekdays] = useState([]);
@@ -114,6 +119,8 @@ export default function EditThingPage() {
           if (data.collection_tags) setCollectionTags(data.collection_tags);
           if (data.is_endless) setIsEndless(true);
           setUnits(data.units || 1);
+          setOrderNoticeDays(data.order_notice_days ?? ORDER_NOTICE_BOUNDS.fallback);
+          setOrderMaxQuantity(data.order_max_quantity ?? ORDER_MAX_BOUNDS.fallback);
           // Its shed lets each thing keep its own schedule: the box shows what it has.
           setScheduleUnit(
             data.type === 'RESERVE_THING' && data.collection_things_own_schedule
@@ -167,8 +174,9 @@ export default function EditThingPage() {
   const kind = isStray
     ? kindOfThingType(savedType)
     : thingCollectionKind || kindOfThingType(savedType) || 'STALL';
-  // Only a thing with a calendar (a loan, a rental, a reservation space) can be paused.
-  const hasCalendar = DATE_TYPES.includes(savedType);
+  // Only a thing with a calendar (a loan, a rental, a reservation space) or one made to
+  // order can be paused.
+  const hasCalendar = PAUSABLE_TYPES.includes(savedType);
   // The verb the price makes now (a stray's does not follow it).
   const type = isStray ? savedType : deriveThingType(kind, fee);
   // A community stall or library whose members may not set a price lists only its free
@@ -235,6 +243,11 @@ export default function EditThingPage() {
     }
     // Only a shed's space and a library's thing have several identical ones.
     if (kindHasUnits(kind)) body.units = clampUnits(units);
+    // A studio's thing: how far ahead it is ordered, and how many at a time.
+    if (kind === 'STUDIO') {
+      body.order_notice_days = orderNoticeDays;
+      body.order_max_quantity = orderMaxQuantity;
+    }
     Object.assign(body, ownScheduleBody(scheduleUnit, ownOpeningHours, ownOpenWeekdays));
     // Only a thing with a calendar can be paused. Off sends both days empty: that is
     // what takes a pause off.
@@ -297,6 +310,10 @@ export default function EditThingPage() {
           setIsEndless={setIsEndless}
           units={units}
           setUnits={setUnits}
+          orderNoticeDays={orderNoticeDays}
+          setOrderNoticeDays={setOrderNoticeDays}
+          orderMaxQuantity={orderMaxQuantity}
+          setOrderMaxQuantity={setOrderMaxQuantity}
           headline={headline}
           setHeadline={setHeadline}
           description={description}

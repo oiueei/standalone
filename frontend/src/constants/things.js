@@ -28,6 +28,15 @@ export const amountTimes = (value, count) => {
 // its reserve button navigates to RequestThingPage like LEND/RENT.
 export const DATE_TYPES = ['LEND_THING', 'RENT_THING', 'RESERVE_THING'];
 
+// What can be paused: a thing with a calendar, and a thing made to order, whose day can
+// fall in a pause (the server's `PAUSABLE_TYPES`).
+export const PAUSABLE_TYPES = [...DATE_TYPES, 'ORDER_THING'];
+
+/** A studio's thing: how many days ahead it is ordered (0 to 365) and how many fit in
+ *  one order (1 to 99), the server's `Thing.order_notice_days` / `order_max_quantity`. */
+export const ORDER_NOTICE_BOUNDS = { min: 0, max: 365, fallback: 1 };
+export const ORDER_MAX_BOUNDS = { min: 1, max: 99, fallback: 1 };
+
 // A rental has a condition and a place like a loan does (and its availability, live,
 // from the calendar), so RENT joins LEND here.
 export const DETAIL_TYPES = [

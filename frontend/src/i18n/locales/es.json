@@ -91,6 +91,7 @@
       "LEND_THING": "tomar prestado",
       "RENT_THING": "alquilar",
       "RESERVE_THING": "reservar",
+      "ORDER_THING": "encargar",
       "addOwn": "añadir tus propias cosas"
     },
     "emailLabel": "Correo electrónico",
@@ -336,6 +337,9 @@
     "reservationCancelledBody": "{{other_name}} ha cancelado una reserva de {{thing_headline}}.",
     "reservationCancelledByYouOwnBody": "Has cancelado tu reserva de {{thing_headline}}.",
     "reservationCancelledByYouOtherBody": "Has cancelado la reserva de {{member_name}} de {{thing_headline}}.",
+    "orderCancelledLabel": "Encargo cancelado",
+    "orderCancelledBody": "{{other_name}} ha cancelado un encargo de {{thing_headline}}.",
+    "orderCancelledYoursBody": "{{other_name}} ha cancelado tu encargo de {{thing_headline}}.",
     "reservationRegisteredAt": "Fecha y hora de registro: {{when}}",
     "reservationScheduledFor": "Fecha y horario de reserva: {{when}}",
     "requestedDates": "Fechas solicitadas: {{when}}",
@@ -395,6 +399,11 @@
     "unitsCount_one": "{{count}} unidad",
     "unitsCount_other": "{{count}} unidades",
     "unitsFreeToday": "Disponibles hoy: {{free}} de {{units}}",
+    "orderNoticeSameDay": "Se puede encargar para el mismo día",
+    "orderNotice_one": "Encárgala con {{count}} día de antelación",
+    "orderNotice_other": "Encárgala con {{count}} días de antelación",
+    "orderMax_one": "Una por encargo",
+    "orderMax_other": "Hasta {{count}} por encargo",
     "pausedRange": "Sin reservas del {{from}} al {{until}}",
     "pausedDay": "Sin reservas el {{date}}",
     "availabilityLabel": "Disponibilidad.",
@@ -462,7 +471,8 @@
       "SELL_THING": "Comprar",
       "RENT_THING": "Alquilar",
       "LEND_THING": "Tomar prestado",
-      "RESERVE_THING": "Reservar"
+      "RESERVE_THING": "Reservar",
+      "ORDER_THING": "Encargar"
     }
   },
   "thingTags": {
@@ -480,6 +490,11 @@
     "priceValue": "{{fee}} EUR",
     "quantityLabel": "¿Cuántos?",
     "quantityHelp": "Hasta {{units}}. Los días en que no quedan tantos libres salen en gris en el calendario.",
+    "orderQuantityLabel": "¿Cuántas?",
+    "orderDayLabel": "¿Para qué día?",
+    "orderDayRequired": "Elige el día para el que la quieres.",
+    "orderDayRange": "Elige un día entre el primero para el que se puede encargar y dentro de un año.",
+    "orderNoteLabel": "¿Algo que añadir? (opcional)",
     "priceTotal": "Precio: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Fianza: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Inicio",
@@ -650,9 +665,13 @@
     "captionPending": "Solicitudes a la espera de respuesta",
     "captionPast": "Solicitudes ya cerradas",
     "cancelReservation": "Cancelar la reserva",
+    "cancelOrder": "Cancelar encargo",
     "currentHeading": "Actuales",
     "cancelReservationConfirmBody": "Avisaremos a quien dinamiza el grupo, y quedará libre para que otra persona lo reserve. No se puede deshacer.",
-    "reservationCancelled": "Reserva cancelada."
+    "cancelOrderConfirmBody": "Avisaremos a quien lleva el obrador. No se puede deshacer.",
+    "reservationCancelled": "Reserva cancelada.",
+    "orderCancelled": "Encargo cancelado.",
+    "yourNote": "Tu nota: {{note}}"
   },
   "ownerBookings": {
     "pageTitle": "Solicitudes para mí",
@@ -671,8 +690,11 @@
     "captionPending": "Solicitudes esperando tu respuesta",
     "captionPast": "Solicitudes que ya has respondido",
     "cancelReservation": "Cancelar la reserva",
+    "cancelOrder": "Cancelar encargo",
     "reservationCancelled": "Reserva cancelada; hemos avisado al miembro.",
+    "orderCancelled": "Encargo cancelado: ya se le ha avisado.",
     "cancelReservationConfirmBody": "Le avisaremos de que se ha cancelado, y quedará libre para que otra persona lo reserve. No se puede deshacer.",
+    "cancelOrderConfirmBody": "Le avisaremos de que se ha cancelado. No se puede deshacer.",
     "remindReturn": "Recordar la devolución",
     "remindReturnSent": "Recordatorio enviado.",
     "remindedOn": "Recordado el {{date}}",
@@ -686,6 +708,9 @@
     "overdue": "Con retraso",
     "remindExtended": "Recordatorio enviado. Ahora debe volver el {{date}}.",
     "remindCutShort": "Recordatorio enviado. Solo se ha podido alargar hasta el {{date}}: a partir de ahí lo tiene otra persona."
+  },
+  "order": {
+    "cancelConfirmTitle": "¿Cancelar este encargo?"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunas personas ya recibieron una invitación y no se les puede enviar otra por correo. Mándales tú el enlace de invitación.",
@@ -808,7 +833,8 @@
     "SELL_THING": "Venta",
     "RENT_THING": "Alquiler",
     "LEND_THING": "Préstamo",
-    "RESERVE_THING": "Reserva"
+    "RESERVE_THING": "Reserva",
+    "ORDER_THING": "Encargo"
   },
   "availability": {
     "IMMEDIATE": "Inmediata",
@@ -1407,7 +1433,11 @@
     "priceLibraryHelp": "Sin precio, se presta gratis.",
     "unitsLabel": "¿Cuántas iguales hay?",
     "unitsHelp": "Si tienes varias iguales, se pueden reservar a la vez hasta este número. Cada persona reserva una.",
-    "unitsHelpLibrary": "Si tienes varias iguales, se pueden pedir varias a la vez, hasta este número."
+    "unitsHelpLibrary": "Si tienes varias iguales, se pueden pedir varias a la vez, hasta este número.",
+    "orderNoticeLabel": "Antelación mínima (días)",
+    "orderNoticeHelp": "Con cuántos días de antelación hay que encargarla. Con 0 se puede encargar para el mismo día.",
+    "orderMaxLabel": "Máximo por encargo",
+    "orderMaxHelp": "Cuántas se pueden pedir en un encargo."
   },
   "collectionSettings": {
     "general": "General",

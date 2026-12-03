@@ -80,6 +80,24 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
           <span>{t('availability.' + thing.availability)}</span>
         </div>
       )}
+      {/* A thing made to order: how far ahead, and how many at a time. Where a thing
+          with a calendar says when it is free. */}
+      {thing.type === 'ORDER_THING' && (
+        <>
+          <div className="thing-card-info-row">
+            <IconCalendar aria-hidden="true" />
+            <span>
+              {thing.order_notice_days > 0
+                ? t('thingPage.orderNotice', { count: thing.order_notice_days })
+                : t('thingPage.orderNoticeSameDay')}
+            </span>
+          </div>
+          <div className="thing-card-info-row">
+            <IconLayers aria-hidden="true" />
+            <span>{t('thingPage.orderMax', { count: thing.order_max_quantity || 1 })}</span>
+          </div>
+        </>
+      )}
       {/* How many identical ones a space has, only when there are several. */}
       {thing.units > 1 && (
         <div className="thing-card-info-row">
