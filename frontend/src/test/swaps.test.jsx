@@ -1,7 +1,10 @@
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { axe, toHaveNoViolations } from 'jest-axe';
 import en from '../i18n/locales/en.json';
+
+expect.extend(toHaveNoViolations);
 
 window.scrollTo = vi.fn();
 
@@ -162,6 +165,25 @@ describe('the negotiation page', () => {
     const items = screen.getAllByRole('listitem').map((li) => li.textContent);
     expect(items.some((text) => text.startsWith('Lili asked for it'))).toBe(true);
     expect(items.some((text) => text.startsWith('You proposed: Helmet'))).toBe(true);
+  });
+
+  test('axe finds nothing wrong on the turn of whoever chooses', async () => {
+    const { container } = renderSwap(SWAP);
+    await screen.findByRole('checkbox', { name: 'Helmet' });
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  test('axe finds nothing wrong while waiting for the other side', async () => {
+    const { container } = renderSwap({
+      ...SWAP,
+      my_side: 'REQUESTER',
+      my_turn: false,
+      offered: [brief('HELM01', 'Helmet')],
+    });
+    await screen.findByText("It's Lele's turn.");
+
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   test('a refused move is said in the reader’s language', async () => {
