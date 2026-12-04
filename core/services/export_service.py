@@ -40,6 +40,9 @@ Invariants, each pinned by a test in ``core/tests/unit/test_export_service.py``:
 - **Owner text stays raw.** A localized ``headline`` (``{"es": …, "ca": …}``)
   exports as the map the owner wrote, never resolved to one language: the file
   is for machines, and resolving would silently drop two thirds of it.
+- **A negotiation is its two sides'.** In the app only they see a swap's
+  negotiation, so it goes in each side's account copy and never in a group's; what
+  changed hands stays in the group's copy as the history of its things.
 - **No tombstones.** Deleted is deleted; the file is a photo of what exists.
 
 Photos and the welcome PDF travel as URLs, not bytes: it keeps the
@@ -432,8 +435,7 @@ def _faq_columns(faq):
 def _swap_columns(swap):
     """A negotiation as both its sides see it in the app: the thing asked for, the offer
     on the table, whose turn and the moves. People by code and name only
-    (``_person``). The asker's note is added in the two sides' own copies only, as a
-    booking's never reaches a group's copy."""
+    (``_person``). Only in the two sides' own copies."""
     return {
         "code": swap.code,
         "collection_code": swap.collection_id,
@@ -1058,18 +1060,6 @@ def _collection_transfers(thing_codes):
     ]
 
 
-def _collection_swaps(collection, people=None):
-    """The group's negotiations, with the rule its requests follow: outside PROPRIETARY
-    (a swap is always COMMUNITY) only those asked by the owner and the members."""
-    swaps = _swaps_query().filter(collection=collection)
-    if people is not None:
-        swaps = swaps.filter(requester_id__in=people)
-    return [
-        {**_swap_columns(swap), "owner": _person(swap.owner), "requester": _person(swap.requester)}
-        for swap in swaps.order_by("created")
-    ]
-
-
 def build_collection_export(collection, user=None):
     """A whole group, as a curator runs it. **Curator-only** (owner or
     co-curator) — the caller is what enforces that
@@ -1108,7 +1098,6 @@ def build_collection_export(collection, user=None):
         "bookings": _collection_bookings(thing_codes, people),
         "faqs": _collection_faqs(thing_codes, people),
         "transfers": _collection_transfers(thing_codes),
-        "swaps": _collection_swaps(collection, people),
         "stats": dict(collection_stats_rows(collection, user)),
     }
     return {

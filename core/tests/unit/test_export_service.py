@@ -788,7 +788,7 @@ class TestTheFile:
 
 class TestSwapsInTheExports:
     """A negotiation is its two sides' data: each gets it whole in their own copy, the
-    other side by code and name. A swap's copy carries the ones its own people asked."""
+    other side by code and name; a swap's copy never carries one."""
 
     @pytest.fixture
     def swaps(self, user, user2, stranger):
@@ -866,10 +866,13 @@ class TestSwapsInTheExports:
 
         assert payload["_manifest"]["counts"]["swaps"] == len(payload["swaps"]) == 2
 
-    def test_the_groups_copy_has_its_own_peoples_negotiations_only(self, user, user2, swaps):
-        rows = build_collection_export(swaps, user)["swaps"]
+    def test_the_groups_copy_does_not_carry_its_members_negotiations(self, user, user2, swaps):
+        # Only a negotiation's two sides see it in the app: a member's ask of another
+        # member is not the organiser's to download.
+        swaps.invites.add(User.objects.get(code="STRN01"))
+        raw = export_bytes(build_collection_export(swaps, user)).decode()
 
-        assert [row["code"] for row in rows] == ["SWP001"]
-        assert rows[0]["owner"] == {"code": user2.code, "name": user2.name}
-        assert rows[0]["requester"] == {"code": user.code, "name": user.name}
-        assert "note" not in rows[0]
+        assert "SWP001" not in raw and "SWP002" not in raw
+        assert "Mine's broken" not in raw
+        # ...while each side still has it in their own copy.
+        assert "SWP001" in export_bytes(build_account_export(user2)).decode()
