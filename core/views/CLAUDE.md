@@ -308,7 +308,7 @@ This provides IDOR protection — users can only see profiles of people who shar
 | **Endpoint** | `GET /api/v1/users/{user_code}/` |
 | **Permission** | `IsAuthenticated` + `can_view_user()` |
 
-Returns user profile. Own profile returns full data (`UserSerializer`), other profiles return public data (`UserPublicSerializer`) plus a `shared_collections` array (collections where both users are connected as owner/invite) with `code`, `headline` and `kind` for each (the app links to `/{kind}/{code}`).
+Returns user profile. Own profile returns full data (`UserSerializer`), other profiles return public data (`UserPublicSerializer`) plus a `shared_collections` array (collections where both users are connected as owner/invite) with `code`, `headline` and `kind` for each (the app links to `/{kind}/{code}`). Opened from a group (`?collection=<code>`, which the links on a thing's card and page add), another person's profile also carries `context_collection` (`code`, `kind`, `headline`, `theeeme_colors`, `koro`) so the page wears that group's palette and leads back to it; it is `null` unless the code is one of `shared_collections`, so a group the two do not share is never told apart from no group at all (one query more, only then). The own profile has no such field.
 
 | | |
 |---|---|

@@ -476,7 +476,7 @@ describe('the thing page — who brought it', () => {
     renderThing();
 
     await screen.findByRole('heading', { name: 'Blue armchair' });
-    expect(ownerLink()).toHaveAttribute('href', '/OWNER1');
+    expect(ownerLink()).toHaveAttribute('href', '/OWNER1?collection=COL001');
   });
 
   test('outside the group the name is only text: the profile would be a 403', async () => {

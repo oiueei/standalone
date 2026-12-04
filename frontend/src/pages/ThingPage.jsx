@@ -351,7 +351,10 @@ export default function ThingPage() {
           {menu && thing.owner_name && thing.owner ? (
             <>
               {' — '}
-              <Link to={`/${thing.owner}`} className="thing-card-owner-link">
+              <Link
+                to={`/${thing.owner}?collection=${encodeURIComponent(code)}`}
+                className="thing-card-owner-link"
+              >
                 {thing.owner_name}
               </Link>
             </>

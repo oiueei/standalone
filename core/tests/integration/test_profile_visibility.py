@@ -10,7 +10,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
-from core.models import Collection
+from core.models import Collection, Theeeme
 from core.tests.factories import CollectionFactory, UserFactory
 
 PUBLIC, PRIVATE = Collection.Visibility.PUBLIC, Collection.Visibility.PRIVATE
@@ -99,6 +99,7 @@ class TestInsideAGroup:
             "photo_url",
             "created",
             "shared_collections",
+            "context_collection",
         }
 
     def test_co_curator_sees_a_member_and_shares_the_group(self, team):
@@ -143,3 +144,88 @@ class TestQueryCount:
         for _ in range(8):
             group(team, visibility=PRIVATE)
         assert queries() == few
+
+
+def get_profile_from(viewer, target, code):
+    client = APIClient()
+    client.force_authenticate(viewer)
+    return client.get(f"/api/v1/users/{target.code}/", {"collection": code})
+
+
+class TestOpenedFromAGroup:
+    """A profile opened from a group carries that group's look, only if both are in it."""
+
+    def test_a_shared_group_gives_its_palette_its_koro_and_the_way_back(self, team):
+        collection = group(team, visibility=PRIVATE)
+        collection.theeeme = Theeeme.objects.get(code="JMPA01")
+        collection.koro = "beat"
+        collection.headline = "Chalmecoses"
+        collection.save()
+
+        context = get_profile_from(team["member"], team["curator"], collection.code).data[
+            "context_collection"
+        ]
+
+        assert context == {
+            "code": collection.code,
+            "kind": collection.kind,
+            "headline": "Chalmecoses",
+            "theeeme_colors": {
+                "color_01": "metro",
+                "color_02": "gold",
+                "color_03": "tram",
+                "color_04": "black",
+                "color_05": "white",
+                "color_06": Theeeme.objects.get(code="JMPA01").color_06,
+            },
+            "koro": "beat",
+        }
+
+    @pytest.mark.parametrize("which", ["the_targets_own", "a_private_one_of_another", "none_such"])
+    def test_a_group_they_do_not_share_says_nothing_of_it(self, team, which):
+        group(team, visibility=PRIVATE)
+        theirs = CollectionFactory(owner=team["curator"], visibility=PUBLIC)
+        stranger = UserFactory(code="STRA01", email="stranger@your-domain.test", name="X")
+        private = CollectionFactory(owner=stranger, visibility=PRIVATE)
+        code = {
+            "the_targets_own": theirs.code,
+            "a_private_one_of_another": private.code,
+            "none_such": "NONE01",
+        }[which]
+
+        plain = get_profile(team["member"], team["curator"])
+        given = get_profile_from(team["member"], team["curator"], code)
+
+        assert given.status_code == 200
+        assert given.data["context_collection"] is None
+        assert given.data == plain.data
+
+    def test_without_the_parameter_there_is_no_group_to_paint_with(self, team):
+        group(team, visibility=PRIVATE)
+
+        assert get_profile(team["member"], team["curator"]).data["context_collection"] is None
+
+    def test_ones_own_profile_does_not_change_with_it(self, team):
+        collection = group(team, visibility=PRIVATE)
+
+        res = get_profile_from(team["member"], team["member"], collection.code)
+
+        assert "context_collection" not in res.data
+        assert res.data == get_profile(team["member"], team["member"]).data
+
+    def test_costs_one_query_more_at_most(self, team):
+        collection = group(team, visibility=PRIVATE)
+
+        def queries(fetch):
+            with CaptureQueriesContext(connection) as ctx:
+                assert fetch().status_code == 200
+            return len(ctx)
+
+        def plain():
+            return get_profile(team["member"], team["curator"])
+
+        def from_group():
+            return get_profile_from(team["member"], team["curator"], collection.code)
+
+        queries(plain)
+        assert queries(from_group) <= queries(plain) + 1

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { learnCollectionNames } from '../utils/collectionNames';
-import { useParams, Link } from 'react-router';
+import { useParams, useSearchParams, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Koros, Notification } from 'hds-react';
 import BackLink from '../components/BackLink';
@@ -18,6 +18,7 @@ import AccountMenu from '../components/AccountMenu';
 import ButtonLink from '../components/ButtonLink';
 import ResponsiveTable from '../components/ResponsiveTable';
 import useTheeeme from '../hooks/useTheeeme';
+import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import { collectionPath } from '../utils/collectionPath';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
@@ -59,9 +60,19 @@ export default function UserPage() {
   const userCode = paramCode || localStorage.getItem('userCode');
   const isOwnProfile = !paramCode || paramCode === localStorage.getItem('userCode');
 
+  // Someone else's profile opened from a group (`?collection=<code>`, from a thing's
+  // card or page): the server answers with that group in `context_collection` only
+  // when both people are in it, and the page then wears its palette and leads back
+  // to it. Without it, a profile is an app page: the app's palette, whoever's it is.
+  const [searchParams] = useSearchParams();
+  const fromCollection = isOwnProfile ? null : searchParams.get('collection');
+  const context = user?.context_collection || null;
+  useCollectionTheeeme(context?.theeeme_colors, context?.koro);
+
   // This page builds its own hero (not PageLayout), so it derives the theeeme
   // styles itself — via the shared hook, so the keyboard-focus pins ride along.
-  // A profile is an app page: the app's palette, whoever's it is.
+  // The hero is not drawn before the profile answers (the loading state below), so
+  // the app's palette never shows for an instant before the group's.
   const { tc, koro: koroType, btnStyle, btnSecondaryStyle, tableTheme } = useTheeeme();
   useDocumentTitle(t('titles.user', { name: user?.name || t('common.profile') }));
 
@@ -89,7 +100,8 @@ export default function UserPage() {
 
     const fetchUser = async () => {
       try {
-        const res = await apiFetch(`/api/v1/users/${userCode}/`);
+        const query = fromCollection ? `?collection=${encodeURIComponent(fromCollection)}` : '';
+        const res = await apiFetch(`/api/v1/users/${userCode}/${query}`);
         if (res.ok) {
           const data = await res.json();
           setUser(data);
@@ -105,7 +117,7 @@ export default function UserPage() {
       }
     };
     fetchUser();
-  }, [userCode, isOwnProfile, t]);
+  }, [userCode, isOwnProfile, fromCollection, t]);
 
   useEffect(() => {
     if (!isOwnProfile) return undefined;
@@ -152,7 +164,11 @@ export default function UserPage() {
       <span className="hero-corners">
         <AccountMenu />
       </span>
-      <BackLink to="/" label={t('common.home')} />
+      {context ? (
+        <BackLink to={collectionPath(context.code, context.kind)} label={L(context.headline)} />
+      ) : (
+        <BackLink to="/" label={t('common.home')} />
+      )}
       {user.headline && (
         <p
           style={{
