@@ -346,9 +346,20 @@ export default function ThingPage() {
               Only that reader gets the generic stand-in: an empty name for a
               signed-in one means the owner never set one, and they are not
               "a member" in the anonymous sense — they are simply unnamed. */}
-          {thing.owner_name
-            ? ` — ${thing.owner_name}`
-            : !isAuthenticated && ` — ${t('common.aMember')}`}
+          {/* A link only for someone inside the group (`menu`), by the card's rule
+              (`ThingLinkbox`, `insideGroup`): the profile is a 403 to anyone else. */}
+          {menu && thing.owner_name && thing.owner ? (
+            <>
+              {' — '}
+              <Link to={`/${thing.owner}`} className="thing-card-owner-link">
+                {thing.owner_name}
+              </Link>
+            </>
+          ) : thing.owner_name ? (
+            ` — ${thing.owner_name}`
+          ) : (
+            !isAuthenticated && ` — ${t('common.aMember')}`
+          )}
         </p>
 
         <h1 className="page-title">{headline}</h1>
