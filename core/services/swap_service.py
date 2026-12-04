@@ -447,7 +447,7 @@ def notify(swap, move, mover_side=None):
                 "other_name": other.name,
                 "thing_headline": swap.thing.headline,
                 "thing_code": swap.thing_id,
-                "things": [t.headline for t in swap.offered.all()],
+                "things": [t.headline for t in swap.offered_in_order()],
             },
         )
         if reader.email:

@@ -67,7 +67,7 @@ class SwapSerializer(serializers.ModelSerializer):
         return _person(obj.requester)
 
     def get_offered(self, obj):
-        return [thing_brief(t) for t in obj.offered.all()]
+        return [thing_brief(t) for t in obj.offered_in_order()]
 
     def get_my_side(self, obj):
         return obj.side_of(self._reader())

@@ -167,6 +167,34 @@ describe('the negotiation page', () => {
     expect(items.some((text) => text.startsWith('You proposed: Helmet'))).toBe(true);
   });
 
+  const sentence = (start) =>
+    screen.getByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith(start));
+
+  test('the owner reads who asks them, and chooses among the asker’s things', async () => {
+    renderSwap(SWAP);
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(sentence("Lili asks you for 'Bike'.")).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: "Choose one to three of Lili's things" })
+    ).toBeTruthy();
+  });
+
+  test('the asker reads whom they ask, and counters choosing among their own things', async () => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap({
+      ...SWAP,
+      my_side: 'REQUESTER',
+      turn: 'REQUESTER',
+      offered: [brief('HELM01', 'Helmet')],
+    });
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(sentence("You ask Lele for 'Bike'.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
+    expect(screen.getByRole('group', { name: 'Choose one to three of your things' })).toBeTruthy();
+  });
+
   test('axe finds nothing wrong on the turn of whoever chooses', async () => {
     const { container } = renderSwap(SWAP);
     await screen.findByRole('checkbox', { name: 'Helmet' });

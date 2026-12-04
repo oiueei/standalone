@@ -2013,10 +2013,17 @@ def send_booking_confirmation_email(requester, thing, booking, collection=None, 
     header = headline  # the thing this confirms is this email's parent
 
     if booking.start_date and booking.end_date:
+        # The sentence already reads "request for '{thing}'", so an order's day is said
+        # as a plain day here ("on 11/12/2026"), not "for 11/12/2026" a second time.
+        if _is_order(booking):
+            day = _fmt_date(booking.start_date)
+            when = _phrase_for(T, day, day)
+        else:
+            when = _when_phrase(booking, T)
         plain = T("confirmation_plain_dated").format(
             action=action,
             thing=headline,
-            when=_when_phrase(booking, T),
+            when=when,
             outro=f"{outro} {contact_shared}",
             url=thing_url,
         )
@@ -2797,7 +2804,7 @@ def send_swap_move_email(recipient_email, swap, move, *, reader_side, other_name
     T, L = _texts(lang), _local(lang)
     thing = L(swap.thing.headline)
     other = _member_name(other_name, lang)
-    offered = [L(t.headline) for t in swap.offered.all()]
+    offered = [L(t.headline) for t in swap.offered_in_order()]
     url = f"{_frontend_base_url()}/swaps/{swap.code}"
     key = move
     if move == "accept":

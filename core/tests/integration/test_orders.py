@@ -122,6 +122,27 @@ class TestPlacingAnOrder:
         assert notice.payload["quantity"] == 3
         assert "start_date" not in notice.payload
 
+    @pytest.mark.parametrize(
+        ("lang", "sentence"),
+        [
+            ("es", "Tu solicitud de encargo para '3 × Tarta de queso' el {day} se ha enviado."),
+            (
+                "ca",
+                "La teva sol·licitud d'encàrrec per a '3 × Tarta de queso' el {day} s'ha enviat.",
+            ),
+            ("en", "Your order request for '3 × Tarta de queso' on {day} has been sent."),
+        ],
+    )
+    def test_the_requesters_copy_says_the_day_without_a_second_for(self, studio, lang, sentence):
+        studio["member"].language = lang
+        studio["member"].save(update_fields=["language"])
+        day = _today() + timedelta(days=5)
+
+        _order(_client(studio["member"]), studio["cake"], day, 3)
+
+        (sent,) = [m for m in mail.outbox if m.to == [studio["member"].email]]
+        assert sentence.format(day=f"{day:%d/%m/%Y}") in sent.body
+
     @pytest.mark.parametrize("quantity", [0, 5])
     def test_a_quantity_outside_one_to_the_maximum_is_refused(self, studio, quantity):
         response = _order(

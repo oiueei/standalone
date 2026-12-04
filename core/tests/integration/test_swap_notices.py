@@ -11,12 +11,14 @@ import pytest
 import time_machine
 from django.core import mail
 from django.core.management import call_command
+from django.db.models import Prefetch
 from django.utils import timezone
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models import Collection, SwapRequest, Thing, User
 from core.models.notification import InAppNotification
+from core.services.swap_service import notify
 
 pytestmark = pytest.mark.django_db
 
@@ -86,6 +88,48 @@ class TestOneMessagePerMove:
         assert _told() == (["lili@your-domain.test"], [("LILI01", "offer")])
         assert "Helmet" in mail.outbox[0].body
         assert f"/swaps/{code}" in mail.outbox[0].body
+
+    def test_what_is_on_the_table_is_listed_by_code_however_it_was_put_there(self, swap):
+        # Lamp is put on the table before Helmet: the page, the email and the notice
+        # still list Helmet (HELM01) first.
+        lamp = Thing.objects.create(
+            code="LAMP01", type="SWAP_THING", owner=swap["asker"], headline="Lamp"
+        )
+        Collection.objects.get(code="SWAP01").things.add(lamp)
+        code = _ask(swap)
+        negotiation = SwapRequest.objects.get(code=code)
+        through = SwapRequest.offered.through
+        for thing_code in ("LAMP01", "HELM01"):
+            through.objects.create(swaprequest_id=code, thing_id=thing_code)
+        negotiation.turn = SwapRequest.Turn.REQUESTER
+        negotiation.save(update_fields=["turn"])
+        mail.outbox.clear()
+        InAppNotification.objects.all().delete()
+
+        notify(negotiation, "offer", SwapRequest.Turn.OWNER)
+
+        body = mail.outbox[0].body
+        assert body.index("Helmet") < body.index("Lamp")
+        notice = InAppNotification.objects.get(type="SWAP_MOVE")
+        assert notice.payload["things"] == ["Helmet", "Lamp"]
+        page = _client(swap["owner"]).get(f"/api/v1/swaps/{code}/").data
+        assert [t["code"] for t in page["offered"]] == ["HELM01", "LAMP01"]
+
+    def test_the_order_does_not_hang_on_the_order_the_database_gives(self, swap):
+        # SQLite happens to give a many-to-many back by code; Postgres need not. A
+        # prefetch in the opposite order stands for a database that does not.
+        lamp = Thing.objects.create(
+            code="LAMP01", type="SWAP_THING", owner=swap["asker"], headline="Lamp"
+        )
+        code = _ask(swap)
+        SwapRequest.objects.get(code=code).offered.add(lamp, Thing.objects.get(code="HELM01"))
+
+        backwards = SwapRequest.objects.prefetch_related(
+            Prefetch("offered", queryset=Thing.objects.order_by("-code"))
+        ).get(code=code)
+
+        assert [t.code for t in backwards.offered.all()] == ["LAMP01", "HELM01"]
+        assert [t.code for t in backwards.offered_in_order()] == ["HELM01", "LAMP01"]
 
     def test_an_agreement_reaches_both_saying_what_each_receives(self, swap):
         code = _ask(swap)

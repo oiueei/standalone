@@ -71,6 +71,12 @@ class SwapRequest(models.Model):
     def __str__(self):
         return f"Swap {self.code} for {self.thing_id} ({self.status})"
 
+    def offered_in_order(self):
+        """What is on the table, by code: the page, the emails and the notices list it
+        the same way every time (a many-to-many has no order of its own). Sorted in
+        Python so a prefetched ``offered`` is not queried again."""
+        return sorted(self.offered.all(), key=lambda thing: thing.code)
+
     def side_of(self, user_code):
         """``OWNER`` / ``REQUESTER`` for the two sides, ``None`` for anyone else."""
         if user_code == self.owner_id:

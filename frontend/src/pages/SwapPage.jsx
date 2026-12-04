@@ -106,7 +106,9 @@ export default function SwapPage() {
 
   const chooser = (
     <fieldset className="section-mt">
-      <legend>{t('swap.choose', { name: mine === 'OWNER' ? otherName : t('swap.your') })}</legend>
+      <legend>
+        {mine === 'OWNER' ? t('swap.chooseTheirs', { name: otherName }) : t('swap.chooseYours')}
+      </legend>
       {swap.requester_things.map((th) => (
         <Checkbox
           key={th.code}
@@ -135,11 +137,9 @@ export default function SwapPage() {
       backLabel={t('common.collection')}
     >
       <p>
-        {t('swap.between', {
-          thing: L(swap.thing.headline),
-          owner: sideName('OWNER'),
-          requester: sideName('REQUESTER'),
-        })}{' '}
+        {mine === 'OWNER'
+          ? t('swap.betweenToOwner', { thing: L(swap.thing.headline), requester: otherName })
+          : t('swap.betweenToRequester', { thing: L(swap.thing.headline), owner: otherName })}{' '}
         <Link to={collectionThingPath(swap.collection_code, swap.collection_kind, swap.thing.code)}>
           {t('swap.seeThing')}
         </Link>
