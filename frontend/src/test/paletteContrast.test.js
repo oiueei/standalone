@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderHook } from '@testing-library/react';
 import { describe, test, expect } from 'vitest';
 import useTheeeme from '../hooks/useTheeeme';
@@ -146,7 +148,13 @@ const withPalette = (theeeme) =>
 // Resolve HDS colour tokens to hex from the design-tokens package — the single
 // source of truth for the values behind names like "bus" or "fog-medium-light".
 function loadTokenHexMap() {
-  const css = readFileSync('node_modules/hds-design-tokens/lib/color/all.css', 'utf8');
+  const css = readFileSync(
+    resolve(
+      dirname(fileURLToPath(import.meta.url)),
+      '../../node_modules/hds-design-tokens/lib/color/all.css'
+    ),
+    'utf8'
+  );
   const map = { black: '#000000', white: '#ffffff' };
   for (const m of css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,8})/g)) {
     map[m[1]] = m[2];

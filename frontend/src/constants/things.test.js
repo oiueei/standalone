@@ -1,5 +1,7 @@
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   DETAIL_TYPES,
   KIND_THING_TYPES,
@@ -8,6 +10,13 @@ import {
   kindOfThingType,
 } from './things';
 import parity from '../test/kindVerbParity.json';
+
+// Packages are read from this checkout's node_modules, not from where vitest was launched.
+const fromNodeModules = (path) =>
+  readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url)), '../../node_modules', path),
+    'utf8'
+  );
 
 // The table lives in src/test/kindVerbParity.json, read by this suite and by
 // core/tests/unit/test_kind_verb_parity.py (one of the shared fixtures CLAUDE.md
@@ -70,7 +79,7 @@ test('a rental has a condition and a place, like a loan', () => {
 // every tag's text must meet WCAG AA (4.5:1) on its own background, whether the
 // colour is a hex or an HDS token resolved from the design-tokens package.
 describe('status tag themes meet WCAG AA contrast', () => {
-  const css = readFileSync('node_modules/hds-design-tokens/lib/color/all.css', 'utf8');
+  const css = fromNodeModules('hds-design-tokens/lib/color/all.css');
   const tokens = { black: '#000000', white: '#ffffff' };
   for (const m of css.matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,8})/g)) tokens[m[1]] = m[2];
 
@@ -104,11 +113,13 @@ describe('status tag themes meet WCAG AA contrast', () => {
 // accepted keys are read from HDS's own typings: if the file or the interface is no
 // longer there, HDS changed and this fails on purpose.
 describe('status tag themes use the keys HDS reads', () => {
-  const typings = readFileSync('node_modules/hds-react/lib/components/Tag/Tag.d.ts', 'utf8');
+  // The folder is `tag`, lowercase, as the package ships it: a case-insensitive disk
+  // opens `Tag` too, a Linux one does not.
+  const typings = fromNodeModules('hds-react/lib/components/tag/Tag.d.ts');
   const body = /interface TagTheme\s*\{([^}]*)\}/.exec(typings)?.[1];
 
   test('HDS still declares TagTheme', () => {
-    expect(body, 'interface TagTheme not found in hds-react Tag.d.ts').toBeTruthy();
+    expect(body, 'interface TagTheme not found in hds-react tag/Tag.d.ts').toBeTruthy();
   });
 
   const accepted = [...(body || '').matchAll(/'(--[a-z-]+)'\??:/g)].map((m) => m[1]);
