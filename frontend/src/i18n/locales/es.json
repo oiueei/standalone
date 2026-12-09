@@ -119,6 +119,7 @@
   },
   "common": {
     "opensInNewTab": "Se abre en una pestaña nueva.",
+    "chooseOne": "Elige una opción",
     "skipToContent": "Saltar al contenido",
     "error": "Error",
     "done": "Hecho",

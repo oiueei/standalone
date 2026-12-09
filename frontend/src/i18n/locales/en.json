@@ -125,6 +125,7 @@
   },
   "common": {
     "opensInNewTab": "Opens in a new tab.",
+    "chooseOne": "Choose one",
     "skipToContent": "Skip to content",
     "error": "Error",
     "done": "Done",

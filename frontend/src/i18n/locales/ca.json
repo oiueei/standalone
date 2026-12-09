@@ -119,6 +119,7 @@
   },
   "common": {
     "opensInNewTab": "S'obre en una pestanya nova.",
+    "chooseOne": "Tria una opció",
     "skipToContent": "Vés al contingut",
     "error": "Error",
     "done": "Fet",
