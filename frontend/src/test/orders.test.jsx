@@ -271,7 +271,7 @@ describe('placing an order', () => {
 
     fireEvent.change(container.querySelector('#order-quantity'), { target: { value: '3' } });
 
-    expect(await screen.findByText('Price: 3 × 18.00 EUR = 54.00 EUR')).toBeInTheDocument();
+    expect(await screen.findByText('Price: 3 × €18 = €54')).toBeInTheDocument();
   });
 
   test('never asks for more than fit in one order', async () => {
