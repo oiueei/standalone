@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work the way it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for writing it up. For a security problem, **do not open an issue**: see [`SECURITY.md`](https://github.com/oiueei/standalone/blob/main/SECURITY.md).
+  - type: textarea
+    id: did
+    attributes:
+      label: What did you do?
+      description: The steps, in order.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page or URL
+      description: Where it happened.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language of the interface
+      options:
+        - Català
+        - Español
+        - English
+  - type: input
+    id: instance
+    attributes:
+      label: Your own instance, or which one?
+      description: A self-hosted deployment, or the address of the one you were using.

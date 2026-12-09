@@ -1,0 +1,30 @@
+name: Accessibility finding
+description: "Something that gets in the way of using the app with a keyboard, a screen reader, zoom or other support."
+labels: ["accessibility"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      description: The address, or what the page is.
+    validations:
+      required: true
+  - type: input
+    id: technology
+    attributes:
+      label: What assistive technology or setting?
+      description: A screen reader (which one), keyboard only, zoom, high contrast, voice control…
+    validations:
+      required: true
+  - type: textarea
+    id: happens
+    attributes:
+      label: What happens?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
