@@ -131,11 +131,14 @@ class TestAsking:
 
 
 class TestAnswering:
-    def test_giving_it_up_cancels_theirs_whole_and_makes_the_stretch_the_askers(self, van):
+    def test_giving_it_up_cancels_theirs_whole_and_makes_the_stretch_the_askers(
+        self, van, django_capture_on_commit_callbacks
+    ):
         request = _ask(van)
         mail.outbox.clear()
 
-        response = _client(van["holder"]).post(f"/api/v1/bookings/{request.code}/cede/")
+        with django_capture_on_commit_callbacks(execute=True):
+            response = _client(van["holder"]).post(f"/api/v1/bookings/{request.code}/cede/")
 
         assert response.data == {"status": "ok", "outcome": "ceded"}
         van["held"].refresh_from_db()

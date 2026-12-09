@@ -41,6 +41,8 @@ ONLY_INFORM = {
     Type.THING_HIDDEN,
     Type.ORDER_CANCELLED,
     Type.CEDE_ANSWERED,
+    Type.ASSET_BOOKED,
+    Type.ASSET_FREED,
     Type.SWAP_MOVE,
     Type.SWAP_CLOSED,
 }

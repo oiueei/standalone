@@ -2972,24 +2972,21 @@ def send_cede_outcome_email(requester_email, holder_name, thing, request, outcom
     )
 
 
-def send_cede_done_email(
-    recipient_email, holder_name, requester_name, thing, request, *, to_holder
-):
-    """A booking was given up: the holder's own confirmation (``to_holder``), or the
-    team's note of who gave which stretch to whom."""
+def send_cede_done_email(recipient_email, holder_name, requester_name, thing, request):
+    """A booking was given up: the holder's own confirmation. The rest of the group
+    hears of it as a new booking of the one who asked (``send_asset_group_email``)."""
     user, lang = _recipient(recipient_email)
     T, L = _texts(lang), _local(lang)
     headline = L(thing.headline)
     holder = _member_name(holder_name, lang)
     requester = _member_name(requester_name, lang, inline=True)
     start, end = _fmt_when(request)
-    side = "holder" if to_holder else "team"
-    plain = T(f"cede_done_{side}_plain").format(
+    plain = T("cede_done_holder_plain").format(
         holder=holder, requester=requester, thing=headline, when=_phrase_for(T, start, end)
     )
     html = _render_email(
         [
-            _para(T(f"cede_done_{side}_intro").format(holder=holder, requester=requester)),
+            _para(T("cede_done_holder_intro").format(holder=holder, requester=requester)),
             _field(T("dates_label"), _fmt_dates(start, end)),
         ],
         lang=lang,
@@ -2997,7 +2994,7 @@ def send_cede_done_email(
     )
     _send(
         recipient_email,
-        T(f"cede_done_{side}_subject").format(holder=holder, thing=headline),
+        T("cede_done_holder_subject").format(holder=holder, thing=headline),
         plain,
         html,
         CATEGORY_ACTIVITY,
@@ -3005,6 +3002,35 @@ def send_cede_done_email(
         lang=lang,
         header=headline,
     )
+
+
+def send_asset_group_email(emails, booked, actor_name, thing, booking, collection):
+    """Tell a shared thing's group that someone booked a stretch (``booked``) or cancelled
+    one: the thing, who, when, and a button to the thing. One send for the whole group,
+    each reader in their own language and bar those who turned activity emails off.
+
+    Never the booking's note or a contact detail: those are for the team that runs it."""
+    thing_url = _thing_url(thing, collection=collection)
+    start, end = _fmt_when(booking)
+
+    def compose(lang):
+        T, L = _texts(lang), _local(lang)
+        headline = L(thing.headline)
+        who = _member_name(actor_name, lang)
+        key = "asset_booked" if booked else "asset_freed"
+        plain = T(f"{key}_plain").format(who=who, thing=headline, when=_phrase_for(T, start, end))
+        blocks = [
+            _para(T(f"{key}_intro").format(who=who)),
+            _field(T("dates_label"), _fmt_dates(start, end)),
+            _cta(thing_url, T("view_thing_cta"), T("cta_fallback")),
+        ]
+        return (
+            T(f"{key}_subject").format(who=who, thing=headline),
+            plain + "\n\n" + thing_url,
+            _render_email(blocks, lang=lang, header=headline),
+        )
+
+    _send_per_language(emails, CATEGORY_ACTIVITY, compose, collection=collection)
 
 
 def send_reservation_cancel_confirmation_email(

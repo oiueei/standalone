@@ -356,6 +356,10 @@
     "orderCancelledLabel": "Order cancelled",
     "orderCancelledBody": "{{other_name}} cancelled an order of {{thing_headline}}.",
     "orderCancelledYoursBody": "{{other_name}} cancelled your order of {{thing_headline}}.",
+    "assetBookedLabel": "Shared thing booked",
+    "assetBookedBody": "{{requester_name}} has booked {{thing_headline}}.",
+    "assetFreedLabel": "Booking cancelled",
+    "assetFreedBody": "{{other_name}} cancelled a booking of {{thing_headline}}: that stretch is free again.",
     "cedeRequestedLabel": "Someone asks for your booking",
     "cedeRequestedBody": "{{requester_name}} asks you to give them your booking of {{thing_headline}}. It's up to you: if you don't answer, it stays yours.",
     "cedeAnswered": {

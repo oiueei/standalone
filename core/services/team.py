@@ -31,6 +31,33 @@ def managers_ready_collections():
     return Collection.objects.select_related("owner").prefetch_related("co_owners")
 
 
+def pool_group(thing):
+    """Everyone with a seat in the pool(s) a shared thing sits in, in one query:
+    each pool's members, its co-curators and its founder, plus the thing's owner.
+
+    The people a booking of the thing concerns — it takes the stretch from all of
+    them. Returns ``(users, collection)``: the users and the first pool the thing is
+    in (the one a notice links through; ``None`` when it sits in no pool). Reads the
+    thing's ``collections`` (a prefetch of them is used when there is one).
+    """
+    from django.db.models import Q
+
+    from core.models.collection import Collection
+    from core.models.user import User
+
+    pools = [c for c in thing.collections.all() if c.kind == Collection.Kind.POOL]
+    if not pools:
+        return [], None
+    ids = [c.pk for c in pools]
+    users = User.objects.filter(
+        Q(code=thing.owner_id)
+        | Q(invited_to_collections__in=ids)
+        | Q(co_owned_collections__in=ids)
+        | Q(owned_collections__in=ids)
+    ).distinct()
+    return list(users), pools[0]
+
+
 def load_team(thing):
     """Make ``thing.managers()`` free on this instance, whatever loaded it.
 

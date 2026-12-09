@@ -419,9 +419,14 @@ TEXTS = {
     "cede_done_holder_subject": "You gave up your booking of '{thing}'",
     "cede_done_holder_intro": "You gave your booking to {requester}:",
     "cede_done_holder_plain": "You gave your booking of '{thing}' {when} to {requester}.",
-    "cede_done_team_subject": "{holder} gave up a booking of '{thing}'",
-    "cede_done_team_intro": "{holder} gave their booking to {requester}:",
-    "cede_done_team_plain": "{holder} gave their booking of '{thing}' {when} to {requester}.",
+    "asset_booked_subject": "{who} booked '{thing}'",
+    "asset_booked_plain": "{who} booked '{thing}' {when}.",
+    "asset_booked_intro": "{who} has booked:",
+    "asset_freed_subject": "Free again: '{thing}'",
+    "asset_freed_plain": (
+        "{who} cancelled a booking of '{thing}' ({when}): that stretch is free again."
+    ),
+    "asset_freed_intro": "{who} has cancelled a booking, and that stretch is free again:",
     # Swaps
     "swap_move_ask_subject": "{other} would like your '{thing}'",
     "swap_move_ask_intro": "{other} would like to swap your '{thing}' for something of theirs.",

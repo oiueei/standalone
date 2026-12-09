@@ -350,6 +350,10 @@
     "orderCancelledLabel": "Encargo cancelado",
     "orderCancelledBody": "{{other_name}} ha cancelado un encargo de {{thing_headline}}.",
     "orderCancelledYoursBody": "{{other_name}} ha cancelado tu encargo de {{thing_headline}}.",
+    "assetBookedLabel": "Cosa en común reservada",
+    "assetBookedBody": "{{requester_name}} ha reservado {{thing_headline}}.",
+    "assetFreedLabel": "Reserva cancelada",
+    "assetFreedBody": "{{other_name}} ha cancelado una reserva de {{thing_headline}}: ese hueco vuelve a estar libre.",
     "cedeRequestedLabel": "Te piden tu reserva",
     "cedeRequestedBody": "{{requester_name}} te pide que le cedas tu reserva de {{thing_headline}}. Decides tú: si no contestas, sigue siendo tuya.",
     "cedeAnswered": {

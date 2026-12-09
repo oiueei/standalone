@@ -52,6 +52,8 @@ const RESERVATION_TYPES = new Set([
   'RESERVATION_CANCELLED',
   'CEDE_REQUESTED',
   'CEDE_ANSWERED',
+  'ASSET_BOOKED',
+  'ASSET_FREED',
 ]);
 const BOOKING_NOTICE_TYPES = new Set([
   ...RESERVATION_TYPES,
@@ -328,6 +330,10 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
         return t('home.reservationCancelledLabel');
       case 'ORDER_CANCELLED':
         return t('home.orderCancelledLabel');
+      case 'ASSET_BOOKED':
+        return t('home.assetBookedLabel');
+      case 'ASSET_FREED':
+        return t('home.assetFreedLabel');
       case 'CEDE_REQUESTED':
         return t('home.cedeRequestedLabel');
       case 'SWAP_MOVE':
@@ -507,6 +513,16 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
       case 'CEDE_ANSWERED':
         return t(`home.cedeAnswered.${p.outcome}Body`, {
           holder_name: p.holder_name,
+          thing_headline: p.thing_headline,
+        });
+      case 'ASSET_BOOKED':
+        return t('home.assetBookedBody', {
+          requester_name: p.requester_name,
+          thing_headline: p.thing_headline,
+        });
+      case 'ASSET_FREED':
+        return t('home.assetFreedBody', {
+          other_name: p.other_name,
           thing_headline: p.thing_headline,
         });
       case 'ORDER_CANCELLED':

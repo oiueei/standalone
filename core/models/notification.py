@@ -62,6 +62,13 @@ class InAppNotification(models.Model):
         # to whoever asked as CEDE_ANSWERED (``payload.outcome``).
         CEDE_REQUESTED = "CEDE_REQUESTED"
         CEDE_ANSWERED = "CEDE_ANSWERED"
+        # A shared thing was booked, or a booking of it cancelled, and the stretch is
+        # the whole group's business: one notice to everyone with a seat in the pool bar
+        # whoever made the change (the team gets this one instead of the team's own).
+        # Informative: neither asks anything of its reader nor belongs to the team's
+        # requests and reservations, which a plain member cannot open.
+        ASSET_BOOKED = "ASSET_BOOKED"
+        ASSET_FREED = "ASSET_FREED"
         # A swap. A move puts the turn on the reader, or ends it (agreed, rejected,
         # withdrawn, expired): SWAP_MOVE, ``payload.move``. One of its things is no longer
         # there to swap: SWAP_CLOSED, to each side that did not cause it. A thing that

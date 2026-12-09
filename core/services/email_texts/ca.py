@@ -433,9 +433,14 @@ TEXTS = {
     "cede_done_holder_subject": "Has cedit la teva reserva de '{thing}'",
     "cede_done_holder_intro": "Has cedit la teva reserva a {requester}:",
     "cede_done_holder_plain": "Has cedit la teva reserva de '{thing}' {when} a {requester}.",
-    "cede_done_team_subject": "{holder} ha cedit una reserva de '{thing}'",
-    "cede_done_team_intro": "{holder} ha cedit la seva reserva a {requester}:",
-    "cede_done_team_plain": "{holder} ha cedit la seva reserva de '{thing}' {when} a {requester}.",
+    "asset_booked_subject": "{who} ha reservat '{thing}'",
+    "asset_booked_plain": "{who} ha reservat '{thing}' {when}.",
+    "asset_booked_intro": "{who} ha reservat:",
+    "asset_freed_subject": "Torna a estar lliure: '{thing}'",
+    "asset_freed_plain": (
+        "{who} ha cancel·lat una reserva de '{thing}' ({when}): aquest forat torna a estar lliure."
+    ),
+    "asset_freed_intro": "{who} ha cancel·lat una reserva i aquest forat torna a estar lliure:",
     # Bescanvis
     "swap_move_ask_subject": "{other} vol la teva '{thing}'",
     "swap_move_ask_intro": "{other} vol intercanviar la teva '{thing}' per alguna cosa seva.",

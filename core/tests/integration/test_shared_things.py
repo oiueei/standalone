@@ -115,10 +115,13 @@ def _held(thing, requester, start, end):
 
 
 class TestAFreeStretch:
-    def test_is_the_members_at_once_and_the_team_is_told(self, pool):
-        response = _book(
-            _client(pool["member"]), pool["van"], "2027-01-08T18:00", "2027-01-09T10:00", "Move"
-        )
+    def test_is_the_members_at_once_and_the_group_is_told(
+        self, pool, django_capture_on_commit_callbacks
+    ):
+        with django_capture_on_commit_callbacks(execute=True):
+            response = _book(
+                _client(pool["member"]), pool["van"], "2027-01-08T18:00", "2027-01-09T10:00", "Move"
+            )
 
         assert response.status_code == 201, response.data
         booking = BookingPeriod.objects.get(code=response.data["booking_code"])
@@ -127,9 +130,13 @@ class TestAFreeStretch:
         assert booking.project_note == "Move"
         assert not ThingTransfer.objects.exists()
         assert InAppNotification.objects.filter(
-            user=pool["owner"], type=InAppNotification.Type.RESERVATION_MADE
+            user=pool["owner"], type=InAppNotification.Type.ASSET_BOOKED
         ).exists()
-        assert {m.to[0] for m in mail.outbox} == {pool["owner"].email, pool["member"].email}
+        assert {m.to[0] for m in mail.outbox} == {
+            pool["owner"].email,
+            pool["member"].email,
+            pool["lili"].email,
+        }
 
     def test_by_the_day_it_is_whole_days(self, pool):
         response = _book(_client(pool["member"]), pool["drone"], "2027-01-10", "2027-01-12")
@@ -165,17 +172,20 @@ class TestTheTeamReservesToo:
 
         assert response.status_code == 201, response.data
 
-    def test_the_owner_is_not_told_of_their_own_booking_but_the_other_managers_are(self, pool):
+    def test_the_owner_is_not_told_of_their_own_booking_but_the_rest_of_the_group_is(
+        self, pool, django_capture_on_commit_callbacks
+    ):
         co = User.objects.create(code="COCU01", email="co@your-domain.test", name="Co")
         pool["collection"].invites.add(co)
         pool["collection"].co_owners.add(co)
         mail.outbox.clear()
 
-        _book(_client(pool["owner"]), pool["drone"], "2027-01-10", "2027-01-11")
+        with django_capture_on_commit_callbacks(execute=True):
+            _book(_client(pool["owner"]), pool["drone"], "2027-01-10", "2027-01-11")
 
         assert not InAppNotification.objects.filter(user=pool["owner"]).exists()
         assert InAppNotification.objects.filter(
-            user=co, type=InAppNotification.Type.RESERVATION_MADE
+            user=co, type=InAppNotification.Type.ASSET_BOOKED
         ).exists()
         assert pool["owner"].email in {m.to[0] for m in mail.outbox}  # their confirmation
         assert len([m for m in mail.outbox if m.to[0] == pool["owner"].email]) == 1
@@ -388,7 +398,7 @@ class TestWhatAStretchMeets:
 
 
 class TestCancelling:
-    def test_whoever_booked_cancels_before_it_starts_and_the_team_is_told(self, pool):
+    def test_whoever_booked_cancels_before_it_starts_and_the_group_is_told(self, pool):
         booking = _held(
             pool["van"], pool["member"], datetime(2027, 1, 8, 10), datetime(2027, 1, 8, 12)
         )
@@ -399,7 +409,7 @@ class TestCancelling:
         booking.refresh_from_db()
         assert booking.status == BookingPeriod.Status.CANCELLED
         assert InAppNotification.objects.filter(
-            user=pool["owner"], type=InAppNotification.Type.RESERVATION_CANCELLED
+            user=pool["owner"], type=InAppNotification.Type.ASSET_FREED
         ).exists()
 
     def test_the_team_may_cancel_it_too(self, pool):

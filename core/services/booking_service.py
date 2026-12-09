@@ -23,7 +23,7 @@ from core.models.event import Event
 from core.models.notification import InAppNotification
 from core.models.transfer import ThingTransfer
 from core.services.contact_seal import seal, seal_phone
-from core.services.team import load_team
+from core.services.team import load_team, pool_group
 
 DEFAULT_AVAILABILITY_HORIZON_DAYS = 90
 
@@ -1299,6 +1299,18 @@ def _send_reservation_notifications(requester, thing, booking, owner_email, coll
 
     send_reservation_confirmed_email(requester, thing, booking, collection)
 
+    if booking.thing_type == Thing.Type.ASSET_THING:
+        # A shared thing's booking takes the stretch from the whole group: everyone with
+        # a seat is told, the team included, in place of the team's own notice.
+        _tell_the_pool(thing, booking, requester, InAppNotification.Type.ASSET_BOOKED)
+        Event.log(
+            Event.Kind.HOLD_REQUESTED, actor=requester, thing=thing, thing_type=booking.thing_type
+        )
+        Event.log(
+            Event.Kind.HOLD_ACCEPTED, actor=requester, thing=thing, thing_type=booking.thing_type
+        )
+        return
+
     payload = {
         "thing_headline": thing.headline,
         "requester_name": requester.display_name,
@@ -1325,6 +1337,48 @@ def _send_reservation_notifications(requester, thing, booking, owner_email, coll
         Event.Kind.HOLD_REQUESTED, actor=requester, thing=thing, thing_type=booking.thing_type
     )
     Event.log(Event.Kind.HOLD_ACCEPTED, actor=requester, thing=thing, thing_type=booking.thing_type)
+
+
+def _tell_the_pool(thing, booking, actor, kind, skip=()):
+    """Tell a shared thing's whole group that ``actor`` booked a stretch (``ASSET_BOOKED``)
+    or cancelled one (``ASSET_FREED``): everyone with a seat in the pool but ``actor`` and
+    the codes in ``skip`` (whoever already has a notice of their own about it).
+
+    One pass for the group: the in-app records in a single insert, the emails in one
+    send after the transaction commits, composed once per language. The notice names the
+    thing and the stretch and links to the thing — never the booking's note or any contact
+    detail, which are for the team.
+    """
+    from core.services.email_service import send_asset_group_email
+
+    members, pool = pool_group(thing)
+    left_out = {actor.code, *skip}
+    group = [u for u in members if u.code not in left_out]
+    if not group:
+        return
+    payload = {
+        "thing_headline": thing.headline,
+        "start_date": str(booking.start_date),
+        "end_date": str(booking.end_date),
+        "start_time": booking.start_time.strftime("%H:%M") if booking.start_time else None,
+        "end_time": booking.end_time.strftime("%H:%M") if booking.end_time else None,
+        "thing_code": thing.code,
+        "collection_code": pool.code,
+    }
+    # Bare name: the notice and the email cover an unset one ("a member").
+    if kind == InAppNotification.Type.ASSET_BOOKED:
+        payload["requester_name"] = actor.name
+    else:
+        payload["other_name"] = actor.name
+    InAppNotification.objects.bulk_create(
+        [InAppNotification(user=u, type=kind, payload=payload) for u in group]
+    )
+    emails = [u.email for u in group if u.email]
+    if emails:
+        booked = kind == InAppNotification.Type.ASSET_BOOKED
+        transaction.on_commit(
+            lambda: send_asset_group_email(emails, booked, actor.name, thing, booking, pool)
+        )
 
 
 def cancel_reservation(booking, by_user):
@@ -1394,9 +1448,12 @@ def _notify_reservation_cancelled(booking, thing, by_user):
     recipients = {}  # code -> (User, email)
     if by_user.code != requester_id:
         recipients[requester_id] = (booking.requester_code, booking.requester_email)
-    for curator in thing.managers():
-        if curator.code != by_user.code:
-            recipients.setdefault(curator.code, (curator, curator.email))
+    is_asset = booking.thing_type == Thing.Type.ASSET_THING
+    if not is_asset:
+        # A shared thing tells the whole group instead (below), the team included.
+        for curator in thing.managers():
+            if curator.code != by_user.code:
+                recipients.setdefault(curator.code, (curator, curator.email))
 
     # Bare name: the email's `_member_name` and the frontend's
     # `common.aMember` cover an unset name.
@@ -1420,6 +1477,17 @@ def _notify_reservation_cancelled(booking, thing, by_user):
             send_reservation_cancelled_email(
                 email, by_user.name, thing, booking, cancelled_by_owner=to_the_member
             )
+
+    if is_asset:
+        # The stretch is free again for everyone else in the pool; whoever held it has
+        # their own notice above (when someone else cancelled), never both.
+        _tell_the_pool(
+            thing,
+            booking,
+            by_user,
+            InAppNotification.Type.ASSET_FREED,
+            skip=(requester_id,),
+        )
 
     # The one recipient the loop above never reaches, by construction — a
     # confirmation, not the "somebody else acted" notice the others get. The
@@ -1840,12 +1908,14 @@ def notify_cede_outcome(request, outcome):
         return
     requester_name = request.requester_code.name
     if holder.email:
-        send_cede_done_email(
-            holder.email, holder_name, requester_name, thing, request, to_holder=True
-        )
-    for manager in thing.managers():
-        if manager.code in (holder.code, request.requester_code_id) or not manager.email:
-            continue
-        send_cede_done_email(
-            manager.email, holder_name, requester_name, thing, request, to_holder=False
-        )
+        send_cede_done_email(holder.email, holder_name, requester_name, thing, request)
+    # The rest of the group hears one thing: the stretch is now the requester's, as for
+    # any booking (it never became free, so there is no "cancelled" to add). The holder
+    # has their own confirmation above.
+    _tell_the_pool(
+        thing,
+        request,
+        request.requester_code,
+        InAppNotification.Type.ASSET_BOOKED,
+        skip=(holder.code,),
+    )

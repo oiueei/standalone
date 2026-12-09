@@ -350,6 +350,10 @@
     "orderCancelledLabel": "Encàrrec cancel·lat",
     "orderCancelledBody": "{{other_name}} ha cancel·lat un encàrrec de {{thing_headline}}.",
     "orderCancelledYoursBody": "{{other_name}} ha cancel·lat el teu encàrrec de {{thing_headline}}.",
+    "assetBookedLabel": "Cosa en comú reservada",
+    "assetBookedBody": "{{requester_name}} ha reservat {{thing_headline}}.",
+    "assetFreedLabel": "Reserva cancel·lada",
+    "assetFreedBody": "{{other_name}} ha cancel·lat una reserva de {{thing_headline}}: aquest forat torna a estar lliure.",
     "cedeRequestedLabel": "Et demanen la teva reserva",
     "cedeRequestedBody": "{{requester_name}} et demana que li cedeixis la teva reserva de {{thing_headline}}. Decideixes tu: si no contestes, continua sent teva.",
     "cedeAnswered": {

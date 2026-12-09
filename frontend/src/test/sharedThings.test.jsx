@@ -528,6 +528,56 @@ describe('answering a request to give up a booking', () => {
     expect(screen.getByText(/Lili is keeping their booking of Van/)).toBeInTheDocument();
   });
 
+  test.each([
+    ['ASSET_BOOKED', { requester_name: 'Lele' }, en.home.assetBookedLabel, /Lele has booked Van\./],
+    [
+      'ASSET_FREED',
+      { other_name: 'Lele' },
+      en.home.assetFreedLabel,
+      /Lele cancelled a booking of Van: that stretch is free again\./,
+    ],
+  ])(
+    'the group hears of a %s with the stretch and a link to the thing',
+    async (type, who, label, body) => {
+      apiFetch.mockImplementation(() =>
+        Promise.resolve(
+          respond([
+            {
+              code: 'NTC003',
+              created: '2027-01-06T10:00:00Z',
+              type,
+              payload: {
+                thing_headline: 'Van',
+                thing_code: 'VAN001',
+                collection_code: 'POOL01',
+                collection_kind: 'POOL',
+                start_date: '2027-01-08',
+                end_date: '2027-01-09',
+                start_time: '10:00',
+                end_time: '12:00',
+                ...who,
+              },
+            },
+          ])
+        )
+      );
+      render(
+        <MemoryRouter>
+          <InboxNotifications />
+        </MemoryRouter>
+      );
+      await settle(apiFetch);
+
+      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(screen.getByText(body)).toBeInTheDocument();
+      expect(screen.getByText(/Reserved for: .*08\/01\/2027/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: en.home.viewThing })).toHaveAttribute(
+        'href',
+        '/pool/POOL01/things/VAN001'
+      );
+    }
+  );
+
   const row = (over) => ({
     code: 'HELD01',
     status: 'ACCEPTED',

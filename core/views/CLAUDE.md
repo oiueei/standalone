@@ -1072,7 +1072,7 @@ Creates a reservation/booking request. A loan or rental of a thing with several 
 
 **ASSET_THING (`_request_asset`):**
 - Body `{ "start", "end", "note"? (≤512) }` via `AssetRequestSerializer`: ISO dates for a thing booked by days (`end` the day it is free again) or ISO date-times for one booked by hours, read in `TIME_ZONE`. `booking_service.request_asset_booking` judges the rest, each refusal coded: 403 `not_a_member`; 400 `asset_length` `{min, max, unit}`, `asset_off_grid`, `asset_too_soon` `{hours}`, `asset_too_far` `{days}`; 409 `thing_paused`, `asset_own_overlap`, `asset_overlaps_many`, `asset_cede_pending`.
-- Response `201 {"message", "booking_code", "status", "start", "end"}`: `ACCEPTED` for a free stretch (told like a shed's reservation), `PENDING` for a request that the one member whose booking it overlaps give it up.
+- Response `201 {"message", "booking_code", "status", "start", "end"}`: `ACCEPTED` for a free stretch (told to **the whole group**, `ASSET_BOOKED` by inbox and email, never to the requester themselves; and a cancellation likewise as `ASSET_FREED`), `PENDING` for a request that the one member whose booking it overlaps give it up.
 
 **ORDER_THING (`_request_order`):**
 - Body `{ "day", "quantity"? (default 1), "note"? (≤512), "contact_phone"? }` via `OrderRequestSerializer` (the shape only); `booking_service.request_order` judges the rest under the thing's lock, each refusal coded: 403 `not_a_member`; 400 `quantity_invalid` `{max}` outside 1 to `order_max_quantity`; 400 `order_too_soon` `{days}` before `today + order_notice_days`; 400 `order_too_far` more than 365 days ahead; 409 `thing_paused` on a day of the pause; 409 `already_requested` with a pending order of the same person for the thing.

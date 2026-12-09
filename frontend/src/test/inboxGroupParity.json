@@ -438,6 +438,38 @@
       },
       "grouped": false,
       "informative": true
+    },
+    {
+      "what": "a shared thing booked by someone else, to the rest of its group",
+      "type": "ASSET_BOOKED",
+      "payload": {
+        "thing_headline": "Van",
+        "thing_code": "THG090",
+        "collection_code": "COL009",
+        "start_date": "2027-01-09",
+        "end_date": "2027-01-10",
+        "start_time": "08:00",
+        "end_time": "12:00",
+        "requester_name": "Lele"
+      },
+      "grouped": false,
+      "informative": true
+    },
+    {
+      "what": "a booking of a shared thing cancelled by someone else, to the rest of its group",
+      "type": "ASSET_FREED",
+      "payload": {
+        "thing_headline": "Van",
+        "thing_code": "THG090",
+        "collection_code": "COL009",
+        "start_date": "2027-01-09",
+        "end_date": "2027-01-10",
+        "start_time": "08:00",
+        "end_time": "12:00",
+        "other_name": "Lele"
+      },
+      "grouped": false,
+      "informative": true
     }
   ]
 }

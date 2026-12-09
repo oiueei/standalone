@@ -574,13 +574,19 @@ def _(w):
 @sample("cede_done_to_holder", "send_cede_done_email")
 def _(w):
     _, asked = w.car_bookings()
-    es.send_cede_done_email(w.to, "Tú", "Lele", w.car, asked, to_holder=True)
+    es.send_cede_done_email(w.to, "Tú", "Lele", w.car, asked)
 
 
-@sample("cede_done_to_team", "send_cede_done_email")
+@sample("asset_booked_to_the_group", "send_asset_group_email")
 def _(w):
     _, asked = w.car_bookings()
-    es.send_cede_done_email(w.to, "Lele", "Lala", w.car, asked, to_holder=False)
+    es.send_asset_group_email([w.to], True, "Lele", w.car, asked, w.car.collections.first())
+
+
+@sample("asset_freed_to_the_group", "send_asset_group_email")
+def _(w):
+    held, _ = w.car_bookings()
+    es.send_asset_group_email([w.to], False, "Lele", w.car, held, w.car.collections.first())
 
 
 @sample("order_cancelled_by_the_team", "send_order_cancelled_email")

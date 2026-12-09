@@ -415,9 +415,14 @@ TEXTS = {
     "cede_done_holder_subject": "Has cedido tu reserva de '{thing}'",
     "cede_done_holder_intro": "Has cedido tu reserva a {requester}:",
     "cede_done_holder_plain": "Has cedido tu reserva de '{thing}' {when} a {requester}.",
-    "cede_done_team_subject": "{holder} ha cedido una reserva de '{thing}'",
-    "cede_done_team_intro": "{holder} ha cedido su reserva a {requester}:",
-    "cede_done_team_plain": "{holder} ha cedido su reserva de '{thing}' {when} a {requester}.",
+    "asset_booked_subject": "{who} ha reservado '{thing}'",
+    "asset_booked_plain": "{who} ha reservado '{thing}' {when}.",
+    "asset_booked_intro": "{who} ha reservado:",
+    "asset_freed_subject": "Vuelve a estar libre: '{thing}'",
+    "asset_freed_plain": (
+        "{who} ha cancelado una reserva de '{thing}' ({when}): ese hueco vuelve a estar libre."
+    ),
+    "asset_freed_intro": "{who} ha cancelado una reserva y ese hueco vuelve a estar libre:",
     # Trueques
     "swap_move_ask_subject": "{other} quiere tu '{thing}'",
     "swap_move_ask_intro": "{other} quiere intercambiar tu '{thing}' por algo suyo.",
