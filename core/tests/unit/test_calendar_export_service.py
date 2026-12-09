@@ -248,7 +248,7 @@ class TestOneEventPerReservation:
 
         events = {e["SUMMARY"]: e["DESCRIPTION"] for e in _events(build_calendar_export(group)[0])}
 
-        assert "Fianza: 25.00" in events["Taladre → Júlia"]
+        assert "Fianza: 25\u00a0€" in events["Taladre → Júlia"]
         assert "Proyecto: Ensayo de teatro" in events["Sala — Júlia"]
 
     def test_the_calendar_names_the_collection(self, group, owner, member):

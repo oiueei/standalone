@@ -104,3 +104,19 @@ def test_the_ics_is_written_byte_for_byte_as_before_the_split(every_kind_of_rese
         written = b"".join(build_calendar_export(c)[0] for c in (library, shed))
 
     assert written == FIXTURE.read_bytes()
+
+
+@pytest.mark.parametrize(
+    ("lang", "deposit"),
+    [("en", "Deposit: €20"), ("es", "Fianza: 20 €"), ("ca", "Dipòsit: 20 €")],
+)
+def test_a_rentals_deposit_is_written_as_the_language_writes_money(
+    every_kind_of_reservation, lang, deposit
+):
+    library, _ = every_kind_of_reservation
+
+    with override_settings(EMAIL_LANGUAGE=lang), time_machine.travel(NOW, tick=False):
+        written = build_calendar_export(library)[0].decode()
+
+    # Unfolded: the writer breaks long lines.
+    assert deposit in written.replace("\r\n ", "")

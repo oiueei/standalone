@@ -9,6 +9,7 @@ import json
 import re
 import secrets
 import string
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from urllib.parse import unquote
 
 from django.conf import settings
@@ -229,6 +230,51 @@ def resolve_localized(value, lang=None):
         if key and key in localized:
             return localized[key]
     return next(iter(localized.values()))
+
+
+# Each interface language writes an amount of euros its own way: the separators, where the
+# sign goes and whether a four-digit number is grouped (CLDR: Spanish leaves it alone).
+# English is Irish English, which puts the sign first.
+_MONEY_STYLES = {
+    "es": {"decimal": ",", "group": ".", "sign_first": False, "min_group": 5},
+    "ca": {"decimal": ",", "group": ".", "sign_first": False, "min_group": 4},
+    "en": {"decimal": ".", "group": ",", "sign_first": True, "min_group": 4},
+}
+
+
+def format_money(value, lang=None):
+    """An amount of euros written as the reader's language writes it.
+
+    ``1,50 €`` in Spanish and Catalan (a non-breaking space before the sign),
+    ``€1.50`` in English and for any other language. A whole amount has no decimals
+    (``5 €``); any other has exactly two (``5,10 €``). Empty, ``None`` or anything that
+    is not a number gives ``""``. The frontend's ``formatMoney`` writes the same text,
+    and ``frontend/src/test/moneyParity.json`` holds the two to it.
+    """
+    if value is None or isinstance(value, bool) or str(value).strip() == "":
+        return ""
+    try:
+        amount = Decimal(str(value).strip())
+    except InvalidOperation:
+        return ""
+    if not amount.is_finite():
+        return ""
+    style = _MONEY_STYLES.get((lang or "").split("-")[0].lower(), _MONEY_STYLES["en"])
+    amount = amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    negative = amount < 0
+    whole, cents = f"{abs(amount):.2f}".split(".")
+    if len(whole) >= style["min_group"]:
+        groups = []
+        while whole:
+            groups.insert(0, whole[-3:])
+            whole = whole[:-3]
+        whole = style["group"].join(groups)
+    text = whole if cents == "00" else f"{whole}{style['decimal']}{cents}"
+    if style["sign_first"]:
+        text = f"\u20ac{text}"
+        return f"-{text}" if negative else text
+    text = f"{text}\u00a0\u20ac"
+    return f"-{text}" if negative else text
 
 
 def asset_url(key):
