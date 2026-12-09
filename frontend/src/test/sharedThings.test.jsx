@@ -2,7 +2,9 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import i18n from 'i18next';
 import en from '../i18n/locales/en.json';
+import es from '../i18n/locales/es.json';
 
 expect.extend(toHaveNoViolations);
 
@@ -258,6 +260,22 @@ describe('booking a shared thing', () => {
       note: '',
       collection_code: 'POOL01',
     });
+  });
+
+  test('by hours, the two time pickers ask in the page’s language, not in HDS’s English', async () => {
+    i18n.addResourceBundle('es', 'translation', es, true, true);
+    await i18n.changeLanguage('es');
+    const view = renderRequest(VAN);
+    try {
+      await screen.findByLabelText(es.request.assetStartLabel, { exact: false });
+
+      expect(screen.getAllByText(es.reservation.startTimePlaceholder)).toHaveLength(2);
+      expect(screen.queryByText('Choose one')).toBeNull();
+    } finally {
+      // Nothing mounted while the language goes back, or the page re-renders outside act.
+      view.unmount();
+      await i18n.changeLanguage('en');
+    }
   });
 
   test('by hours: from a Friday evening to the Saturday morning, and how long it lasts', async () => {

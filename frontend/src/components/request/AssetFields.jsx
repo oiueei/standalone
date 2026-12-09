@@ -42,6 +42,7 @@ export default function AssetFields({
       texts={{
         label,
         language: hdsLang(i18n.language),
+        placeholder: t('reservation.startTimePlaceholder'),
         error: attempted && !value ? t('request.assetTimeRequired') : undefined,
       }}
       options={times}
