@@ -111,8 +111,12 @@ export default function useThingActions(
   // `canAct` covers a member; `loginToAct` shows the buttons to an anonymous
   // visitor on a public collection (each click routes to the join page).
   // Hidden from anyone who manages the thing — staff answer requests, they
-  // don't make them.
-  const showButton = (canAct || loginToAct) && !canManage && thing?.status !== 'INACTIVE';
+  // don't make them — except on a shared thing (ASSET_THING), which the team
+  // reserves like anyone else, next to its management buttons.
+  const showButton =
+    (canAct || loginToAct) &&
+    (!canManage || thing?.type === 'ASSET_THING') &&
+    thing?.status !== 'INACTIVE';
   // The current viewer holds the pending booking (locally requested, or returned
   // by the serializer). Only they see "waiting"; everyone else sees the reason
   // the disabled button can't be used — so the cause travels with the control.

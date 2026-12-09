@@ -85,8 +85,9 @@ class ThingRequestView(APIView):
         if denied:
             return denied
 
-        # Owner cannot request their own thing
-        if thing.is_owner(request.user.code):
+        # Owner cannot request their own thing — except a shared thing (ASSET_THING),
+        # which a group's team uses like anyone else: the van belongs to everyone.
+        if thing.type != Thing.Type.ASSET_THING and thing.is_owner(request.user.code):
             return Response(
                 refusal_body("Cannot request your own thing", code="cannot_request_own_thing"),
                 status=status.HTTP_400_BAD_REQUEST,

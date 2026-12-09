@@ -379,6 +379,61 @@ describe('ThingPage — guest reservation', () => {
   });
 });
 
+// A pool's team uses its shared things like any member: the book button sits next to the
+// management ones. Every other verb keeps "staff answer requests, they don't make them".
+describe('a shared thing, for the team that runs it', () => {
+  const shared = (over = {}) =>
+    makeThing({ type: 'ASSET_THING', status: 'ACTIVE', owner: 'OWNER1', ...over });
+
+  test('the card shows its owner the Book button next to Edit and Delete', async () => {
+    renderLinkbox({ thing: shared(), userCode: 'OWNER1' });
+
+    expect(await screen.findByRole('button', { name: 'Book' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+  });
+
+  test('the card shows a co-curator the Book button too', async () => {
+    renderLinkbox({ thing: shared({ can_manage: true }), userCode: 'CURATOR1' });
+
+    expect(await screen.findByRole('button', { name: 'Book' })).toBeInTheDocument();
+  });
+
+  test('the page shows its owner the Book button next to Edit and Delete', async () => {
+    localStorage.setItem('userCode', 'OWNER1');
+    setApi({ thing: shared() });
+    renderThingPage();
+
+    expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Book' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+  });
+
+  test('pressing it goes to the request page, as for a member', async () => {
+    localStorage.setItem('userCode', 'OWNER1');
+    setApi({ thing: shared() });
+    renderThingPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Book' }));
+
+    expect(await screen.findByTestId('navigated')).toBeInTheDocument();
+  });
+
+  test('a loan keeps no button for its owner, on the card or the page', async () => {
+    renderLinkbox({
+      thing: makeThing({ type: 'LEND_THING', status: 'ACTIVE' }),
+      userCode: 'OWNER1',
+    });
+    expect(screen.queryByRole('button', { name: 'Borrow' })).toBeNull();
+
+    localStorage.setItem('userCode', 'OWNER1');
+    setApi({ thing: makeThing({ type: 'LEND_THING', status: 'ACTIVE', owner: 'OWNER1' }) });
+    renderThingPage();
+    await screen.findByRole('link', { name: 'Edit' });
+    expect(screen.queryByRole('button', { name: 'Borrow' })).toBeNull();
+  });
+});
+
 describe('ThingPage — owner button matrix', () => {
   test('ACTIVE shows Edit + Delete, no Reactivate', async () => {
     localStorage.setItem('userCode', 'OWNER1');

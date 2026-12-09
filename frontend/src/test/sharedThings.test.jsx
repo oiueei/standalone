@@ -245,6 +245,17 @@ describe('booking a shared thing', () => {
     await pickOption(en.request.assetEndTimeLabel, '10:00');
   }
 
+  test('whoever runs the pool books on the same page, not sent away for managing it', async () => {
+    const { container } = renderRequest({ ...DRONE, can_manage: true, owner: 'ABC123' });
+    await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });
+
+    typeDate(container, 'asset-start-date', '10/01/2027');
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+
+    await screen.findByText(en.request.successLabel);
+    expect(sent('POST', /\/request\/$/)).toMatchObject({ start: '2027-01-10' });
+  });
+
   test('by days: the first day and how many make the stretch sent', async () => {
     const { container } = renderRequest(DRONE);
     await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });

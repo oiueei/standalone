@@ -747,5 +747,5 @@ The project consumes HDS directly from npm and applies three local overrides:
 3. `/verify/:code` calls the backend, which sets JWT tokens as HttpOnly cookies on the response.
 4. `userCode` is stored in `localStorage` (for ownership checks only — auth tokens are never in localStorage).
 5. Authenticated pages use `credentials: 'include'` to send the cookies. On 401, `apiFetch` silently attempts a token refresh via `POST /api/v1/auth/refresh/`; if the session is gone it redirects to `/login?next=<the page>` and the magic link brings the reader back to it.
-6. `userCode` determines ownership (e.g. hide the reservation button on own things).
+6. `userCode` determines ownership (e.g. hide the reservation button on own things — except a shared thing, `ASSET_THING`, which the team books too, next to its management buttons).
 7. The CSRF cookie is obtained on app load via a GET to `/api/v1/auth/me/` — a plain `fetch`, deliberately not `apiFetch` (a signed-out visitor's 401 must not trigger `apiFetch`'s refresh-then-redirect-to-login). The same call applies a signed-in visitor's own saved `language`, if set, via `i18n.changeLanguage` — the top tier of the hierarchy `useCollectionLanguage` otherwise only ever vetoes, never actively applies.
