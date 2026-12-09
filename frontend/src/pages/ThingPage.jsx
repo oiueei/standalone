@@ -365,7 +365,7 @@ export default function ThingPage() {
           )}
         </p>
 
-        <h1 className="page-title">{headline}</h1>
+        <h1>{headline}</h1>
 
         {thing.description && <MarkdownText text={L(thing.description)} />}
 

@@ -68,18 +68,13 @@ describe('the hero’s navigation band', () => {
 });
 
 describe('the hero’s title', () => {
-  test('is 40px under 768px and 48px from it, bold, tight, with no padding of its own', () => {
-    expect(declarations('.form-hero-title', 'font-size')).toEqual([
-      'var(--fontsize-heading-xl-mobile)',
-      'var(--fontsize-heading-xl)',
+  test('takes its size from the h1 rule: only the colour is its own, and no padding', () => {
+    for (const property of ['font-size', 'font-weight', 'line-height', 'letter-spacing']) {
+      expect(declarations('.form-hero-title', property)).toEqual([]);
+    }
+    expect(declarations('.form-hero-title', 'color')).toEqual([
+      'var(--hero-text-color, var(--color-black-90))',
     ]);
-    expect(declarationsInMedia(WIDE, '.form-hero-title', 'font-size')).toEqual([
-      'var(--fontsize-heading-xl)',
-    ]);
-    expect(declarations('.form-hero-title', 'letter-spacing')).toEqual(['-0.8px', '-1px']);
-    expect(declarationsInMedia(WIDE, '.form-hero-title', 'letter-spacing')).toEqual(['-1px']);
-    expect(declarations('.form-hero-title', 'font-weight')).toEqual(['700']);
-    expect(declarations('.form-hero-title', 'line-height')).toEqual(['var(--lineheight-s)']);
     expect(declarations('.form-hero-title', 'padding')).toEqual([]);
   });
 });

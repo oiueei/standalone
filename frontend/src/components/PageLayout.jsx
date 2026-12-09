@@ -46,7 +46,7 @@ import useTheeeme from '../hooks/useTheeeme';
  *   an `<img class="hero-logo" alt="">` between the back link and the title. Decorative,
  *   since the title already names whoever it belongs to.
  * - `heroClassName`: optional extra class for the `.form-hero`, for a page whose hero
- *   needs a rule of its own (the request page's smaller title: `form-hero--request`).
+ *   needs a rule of its own (a collection's hero: `form-hero--collection`).
  * - `children`: page-container content.
  */
 export default function PageLayout({

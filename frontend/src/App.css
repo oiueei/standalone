@@ -59,18 +59,69 @@ body {
   padding: var(--page-margin);
 }
 
-.page-title {
+/* Headings: one scale for every page and section title, the "Heading scales" table of
+   the design kit. HDS tokens, one step below HDS's own scale on purpose (h1 takes the
+   sizes HDS gives an h2, and so on): Small under breakpoint-xl, Default from it.
+
+     level  Small (< 1248px)        Default (>= 1248px)
+     h1     heading-l  (32)         heading-xl (48)
+     h2     heading-m  (24)         heading-l  (32)
+     h3     heading-s  (20)         heading-m  (24)
+
+   Line height and tracking go with the size, not the level: 48 → 1 and -1px, 32 → 1.2
+   and -0.4px, 24 → 1.2 and -0.2px, 20 → 1.5 and 0. Element selectors, so a component
+   that sizes its own heading (a card's title, a Markdown heading, the login pitch) wins
+   with a single class. h4–h6 have no rule: no page writes one; only an owner's Markdown
+   does, and `.markdown-text` sizes those. The swap page's `legend` titles a block, so it
+   takes the h2 rule. */
+h1,
+h2,
+h3,
+.swap-page legend {
+  font-weight: 700;
+}
+
+h1 {
   font-size: var(--fontsize-heading-l);
-  font-weight: 600;
-  line-height: var(--lineheight-m);
+  line-height: 1.2;
   letter-spacing: -0.4px;
 }
 
+h2,
+.swap-page legend {
+  font-size: var(--fontsize-heading-m);
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+}
+
+h3 {
+  font-size: var(--fontsize-heading-s);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+@media (min-width: 1248px) {
+  h1 {
+    font-size: var(--fontsize-heading-xl);
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  h2,
+  .swap-page legend {
+    font-size: var(--fontsize-heading-l);
+    line-height: 1.2;
+    letter-spacing: -0.4px;
+  }
+
+  h3 {
+    font-size: var(--fontsize-heading-m);
+    line-height: 1.2;
+    letter-spacing: -0.2px;
+  }
+}
+
 .page-title-xl {
-  font-size: var(--fontsize-heading-xl-mobile);
-  font-weight: 400;
-  line-height: var(--lineheight-s);
-  letter-spacing: -0.8px;
   padding-top: var(--spacing-l);
 }
 
@@ -148,29 +199,9 @@ body {
   margin: calc(28px - var(--hero-band)) 0 28px;
 }
 
+/* The hero's <h1>: its size is the h1 rule's; only the colour is the hero's. */
 .form-hero-title {
-  font-size: var(--fontsize-heading-xl-mobile);
-  font-weight: 700;
-  line-height: var(--lineheight-s);
-  letter-spacing: -0.8px;
   color: var(--hero-text-color, var(--color-black-90));
-}
-
-@media (min-width: 768px) {
-  .form-hero-title {
-    font-size: var(--fontsize-heading-xl);
-    letter-spacing: -1px;
-  }
-}
-
-/* The request page's title is the size of the thing page's (`.page-title`), at
-   every width. Two classes outrank the `.form-hero-title` rule in the 768px query
-   above, so no media query repeats it. */
-.form-hero--request .form-hero-title {
-  font-size: var(--fontsize-heading-l);
-  font-weight: 600;
-  line-height: var(--lineheight-m);
-  letter-spacing: -0.4px;
 }
 
 .form-hero-text {
@@ -1454,13 +1485,8 @@ body :focus-visible {
   padding-top: var(--spacing-s);
 }
 
-.swap-page h2,
 .swap-page legend {
   padding: 0;
-  font-size: var(--fontsize-heading-m);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.2px;
 }
 
 /* The choice stays a `<fieldset>` for the group of checkboxes, without its box. A
@@ -2084,12 +2110,15 @@ figure[class*='Highlight-module_highlight'] {
   line-height: 28px;
 }
 
+/* An owner's headings keep their own measure: the page scale's tracking (on h2 and h3)
+   does not reach them. */
 .markdown-text h2,
 .markdown-text h3,
 .markdown-text h4,
 .markdown-text h5 {
   font-weight: 700;
   line-height: 1.3;
+  letter-spacing: normal;
   margin: var(--spacing-s) 0 var(--spacing-2-xs);
 }
 
@@ -2660,11 +2689,8 @@ caption:has(.sr-only:only-child) {
   font-size: var(--fontsize-body-m);
 }
 
-/* A heading that opens a group of fields in the collection forms ("Visibility"), at the size
-   of the legend of the mode group above it. */
+/* A heading that opens a group of fields in the collection forms ("Visibility"); its size
+   is the h2 rule's. */
 .form-section-heading {
   margin: 0;
-  font-size: var(--fontsize-heading-m);
-  line-height: var(--lineheight-m);
-  font-weight: 700;
 }
