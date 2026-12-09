@@ -2205,3 +2205,36 @@ def test_a_broadcast_links_the_collection_by_its_name_when_it_has_one(user, coll
     )
     assert "/c/casa-del-mig" in mail.outbox[0].alternatives[0][0]
     assert collection.path() not in mail.outbox[0].alternatives[0][0]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("lang", "price"), [("es", "1,50\u00a0€"), ("ca", "1,50\u00a0€"), ("en", "€1.50")]
+)
+def test_a_reservation_confirmation_writes_the_price_as_the_language_does(
+    user, user2, thing, lang, price
+):
+    from datetime import date
+
+    from core.models import BookingPeriod
+
+    thing.type = "RESERVE_THING"
+    thing.fee = "1.50"
+    thing.save(update_fields=["type", "fee"])
+    booking = BookingPeriod.objects.create(
+        thing_code=thing,
+        thing_type=thing.type,
+        requester_code=user2,
+        requester_email=user2.email,
+        owner_code=user,
+        start_date=date(2026, 10, 5),
+        end_date=date(2026, 10, 6),
+        status=BookingPeriod.Status.ACCEPTED,
+    )
+
+    with override_settings(EMAIL_LANGUAGE=lang):
+        email_service.send_reservation_confirmed_email(user2, thing, booking)
+
+    sent = mail.outbox[0]
+    assert price in sent.alternatives[0][0]
+    assert "1.50" not in sent.alternatives[0][0].replace("€1.50", "")

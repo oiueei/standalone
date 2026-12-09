@@ -21,9 +21,10 @@ its footing, and it comes down to two things:
    there is no retroactive signature. Until that agreement exists, the honest
    answer is "not yet".
 
-If and when pull requests open, contributors will be asked to sign a Contributor
-License Agreement. That will be announced here, in this file. No timeline is
-promised.
+A contribution is asked to sign a Contributor License Agreement only when it is
+going to be taken in as it is — see [What happens to an improvement](#what-happens-to-an-improvement).
+If pull requests ever open, that will be announced here, in this file. No
+timeline is promised.
 
 ## What is welcome, today
 
@@ -39,12 +40,43 @@ to write them up:
 - **Translation corrections.** The interface ships in Catalan, Spanish and
   English. None of the translations have been reviewed by a native speaker; if
   something reads wrong to you, please say so.
+- **Code improvements.** Something that works but could be done better: faster,
+  safer, clearer, simpler. Say where (file and line), what you see and why it
+  would be better; a short snippet to illustrate is enough. To show it working,
+  **link a fork** with the change — a branch of its own, rather than `main`.
 - **Questions about the license.** Ask. Getting this right matters more than
   getting it quickly.
 
+The issue forms in `.github/ISSUE_TEMPLATE/` ask for the details that make each
+kind of report easy to act on; anything that does not fit one can be a blank issue.
+
 **Please do not** open an issue that is a pull request in disguise — a full patch
 pasted into the description raises exactly the copyright question this file is
-trying to avoid. A clear description of the problem is more useful anyway.
+trying to avoid. A fork is the right way to show code: link it, and describe the
+problem and the idea in the issue itself.
+
+## What happens to an improvement
+
+Two paths, and you know which from the start:
+
+1. **The idea is rewritten here.** It is written again in this codebase, from
+   the description in the issue and not from the code in the fork, and the
+   commit cites the issue (`#12`). Nothing of the fork is copied, so nothing
+   needs signing. The idea is yours; the credit is in the issue.
+2. **The change is taken in as it is.** If a change in your fork is wanted just
+   as you wrote it, you are asked first to sign a Contributor License Agreement.
+   Once signed, the commits come in with you as their author. If you would
+   rather not sign, path 1 is always open.
+
+Either way the work you put into showing it is read and weighed on its merits;
+the agreement only decides how the code can come in, not whether it is welcome.
+
+## AI-generated content
+
+Using tools to find or write something is fine. What is asked is that **someone
+has understood and checked what is sent**. An issue or a fork that was generated
+and not reviewed by whoever sends it — an automated analysis pasted as it came,
+bulk changes with no explanation — is closed without a reply.
 
 ## The bar, for when this changes
 
@@ -64,7 +96,8 @@ against something. These are the house rules the codebase already follows:
   rather than replacing them, and deviate only where sharing-specific UX
   genuinely requires it.
 - **An issue comes first.** For anything beyond a small fix, the approach is
-  worth agreeing on before the code is written.
+  worth agreeing on before the code is written, and a fork shows it better than
+  a paragraph.
 - **The data model is relational.** Model a relationship as a relationship — a
   `ForeignKey` / `ManyToManyField`, not a list of IDs in a `JSONField`.
   (JSONField is used on purpose for a few things — localized owner text, small
@@ -72,9 +105,8 @@ against something. These are the house rules the codebase already follows:
 
 ## Security
 
-**Do not report security issues in a public issue.** Email
-`maintainer@oiueei.com` with what you found and how to reproduce it. You will get
-an answer.
+**Do not report security issues in a public issue.** How to report one, and what
+is maintained, is in [`SECURITY.md`](SECURITY.md).
 
 ## About the license
 

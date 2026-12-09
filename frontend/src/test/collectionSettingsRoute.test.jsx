@@ -6,7 +6,7 @@ import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
  * sub-routes of a collection, and is not read as the optional `/:curatorCode?` of the
  * collection's own page. Only the whole App can say the route table has it.
  */
-globalThis.fetch = vi.fn((url) => {
+function defaultFetch(url) {
   const u = String(url);
   if (u.includes('/theeemes/') || u.includes('/inbox/')) {
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
@@ -28,13 +28,15 @@ globalThis.fetch = vi.fn((url) => {
           : {}
       ),
   });
-});
+}
 window.scrollTo = vi.fn();
 
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
   vi.resetModules();
+  // A new one for every test: a test that swaps it for its own does not hand it to the next.
+  globalThis.fetch = vi.fn(defaultFetch);
 });
 
 afterEach(() => {

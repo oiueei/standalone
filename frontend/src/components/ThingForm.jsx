@@ -332,7 +332,11 @@ export default function ThingForm({
       {showAvailability && (
         <Select
           id={`${idPrefix}-availability`}
-          texts={{ label: t('addThing.availabilityLabel'), language: hdsLang(i18n.language) }}
+          texts={{
+            label: t('addThing.availabilityLabel'),
+            placeholder: t('common.chooseOne'),
+            language: hdsLang(i18n.language),
+          }}
           options={availabilityOptions}
           value={availabilityOptions.filter((o) => o.value === availability)}
           onChange={(sel) => setAvailability(sel.length > 0 ? sel[0].value : '')}
@@ -343,7 +347,11 @@ export default function ThingForm({
         <>
           <Select
             id={`${idPrefix}-condition`}
-            texts={{ label: t('addThing.conditionLabel'), language: hdsLang(i18n.language) }}
+            texts={{
+              label: t('addThing.conditionLabel'),
+              placeholder: t('common.chooseOne'),
+              language: hdsLang(i18n.language),
+            }}
             options={conditionOptions}
             value={conditionOptions.filter((o) => o.value === condition)}
             onChange={(sel) => setCondition(sel.length > 0 ? sel[0].value : '')}

@@ -3,6 +3,7 @@ import { FileInput, Button, Notification } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import Papa from 'papaparse';
 import { CSV_PARSE_OPTIONS } from '../utils/csv';
+import { useFormatMoney } from '../utils/formatMoney';
 import { apiFetch, apiErrorMessage } from '../services/api';
 import { uploadImage, UploadRateLimitedError, UPLOADS_PER_HOUR } from '../utils/uploadImage';
 import { MAX_GALLERY, MAX_ROWS, mapRow, photoNames, validateRows } from '../utils/bulkCsv';
@@ -59,6 +60,7 @@ function mimeFromName(name) {
  */
 export default function BulkAddCsv({ collectionCode, onImported }) {
   const { t, i18n } = useTranslation();
+  const money = useFormatMoney();
   const { btnStyle } = useTheeeme();
   const [rows, setRows] = useState([]);
   // basename(lowercased) → JSZip entry, for the rows' `photo` references (ZIP only).
@@ -286,8 +288,8 @@ export default function BulkAddCsv({ collectionCode, onImported }) {
               <li key={i}>
                 {row.headline}
                 {row.type ? ` — ${t(`types.${row.type}`, row.type)}` : ''}
-                {hasAmount(row.fee) ? ` · ${row.fee}` : ''}
-                {hasAmount(row.deposit) ? ` · 🔒${row.deposit}` : ''}
+                {hasAmount(row.fee) ? ` · ${money(row.fee)}` : ''}
+                {hasAmount(row.deposit) ? ` · 🔒${money(row.deposit)}` : ''}
                 {row.tags ? ` · ${row.tags.join(', ')}` : ''}
                 {row.photo || row.photos
                   ? ` · 📷 ${[row.photo, row.photos && `+${row.photos.length}`].filter(Boolean).join(' ')}`

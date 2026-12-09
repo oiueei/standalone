@@ -160,17 +160,18 @@ export function kindOfThingType(type) {
   return Object.keys(KIND_THING_TYPES).find((kind) => KIND_THING_TYPES[kind].includes(type));
 }
 
-// The status tags' colours. Tokens wherever HDS has the colour; the amber pair
+// The status tags' colours, under the keys of HDS's `TagTheme` (a key it does not
+// know is ignored and the tag falls back to its default grey). Tokens wherever HDS has the colour; the amber pair
 // (requested / pending questions) stays hex because HDS has no amber text
 // colour of this contrast on a light amber ground.
 export const TAG_THEMES = {
-  taken: { '--tag-background': '#fff4e5', '--tag-color': '#b54708' },
-  inactive: { '--tag-background': 'var(--color-black-10)', '--tag-color': 'var(--color-black-70)' },
-  pending: { '--tag-background': '#fff4e5', '--tag-color': '#b54708' },
+  taken: { '--background-color': '#fff4e5', '--color': '#b54708' },
+  inactive: { '--background-color': 'var(--color-black-10)', '--color': 'var(--color-black-70)' },
+  pending: { '--background-color': '#fff4e5', '--color': '#b54708' },
   // Owner-defined collection tags assigned to a thing — neutral bussi tint,
   // distinct from the amber status tags and grey inactive tag.
-  custom: { '--tag-background': 'var(--color-bus-light)', '--tag-color': 'var(--color-bus)' },
+  custom: { '--background-color': 'var(--color-bus-light)', '--color': 'var(--color-bus)' },
   // "New" signal — summer yellow + black text, AA contrast,
   // warm rather than alarming.
-  fresh: { '--tag-background': 'var(--color-summer)', '--tag-color': 'var(--color-black-90)' },
+  fresh: { '--background-color': 'var(--color-summer)', '--color': 'var(--color-black-90)' },
 };

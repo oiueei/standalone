@@ -1,7 +1,8 @@
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import i18n from 'i18next';
 import en from '../i18n/locales/en.json';
 import es from '../i18n/locales/es.json';
 import ca from '../i18n/locales/ca.json';
@@ -486,7 +487,7 @@ describe('RequestThingPage — asking for several', () => {
       fireEvent.change(quantityInput(container), { target: { value: '9' } });
 
       expect(quantityInput(container)).toHaveValue(6);
-      expect(await screen.findByText('Price: 6 × 5.00 EUR = 30.00 EUR')).toBeInTheDocument();
+      expect(await screen.findByText('Price: 6 × €5 = €30')).toBeInTheDocument();
       await settle(apiFetch);
     });
 
@@ -685,8 +686,9 @@ describe('RequestThingPage — asking for several', () => {
       renderRequest();
       await screen.findByText(/Arduino kit/);
 
-      expect(screen.getByText(en.request.priceLabel)).toBeInTheDocument();
-      expect(screen.getByText('5.00 EUR', { exact: false })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: en.thingPage.priceLabel })).toHaveTextContent(
+        'Price: €5'
+      );
       expect(screen.getByText(en.thingPage.depositLabel)).toBeInTheDocument();
       expect(screen.queryByText(/×/)).toBeNull();
       await settle(apiFetch);
@@ -699,10 +701,10 @@ describe('RequestThingPage — asking for several', () => {
 
       fireEvent.change(quantityInput(container), { target: { value: '6' } });
 
-      expect(await screen.findByText('Price: 6 × 5.00 EUR = 30.00 EUR')).toBeInTheDocument();
-      expect(screen.getByText(/Deposit: 6 × 20.00 € = 120.00 €/)).toBeInTheDocument();
-      // The price label is the sentence's own now, not a second line.
-      expect(screen.queryByText(en.request.priceLabel)).toBeNull();
+      expect(
+        await screen.findByRole('region', { name: en.thingPage.priceLabel })
+      ).toHaveTextContent('Price: 6 × €5 = €30');
+      expect(screen.getByText(/Deposit: 6 × €20 = €120/)).toBeInTheDocument();
       await settle(apiFetch);
     });
 
@@ -713,7 +715,7 @@ describe('RequestThingPage — asking for several', () => {
       await screen.findByText(/Arduino kit/);
       fireEvent.change(quantityInput(container), { target: { value: '2' } });
 
-      await screen.findByText('Price: 2 × 5.00 EUR = 10.00 EUR');
+      await screen.findByText('Price: 2 × €5 = €10');
       expect(screen.queryByText(/Deposit/)).toBeNull();
       await settle(apiFetch);
     });
@@ -725,9 +727,36 @@ describe('RequestThingPage — asking for several', () => {
       await screen.findByText(/Arduino kit/);
       fireEvent.change(quantityInput(container), { target: { value: '2' } });
 
-      await screen.findByText(/Deposit: 2 × 20.00 € = 40.00 €/);
+      await screen.findByText(/Deposit: 2 × €20 = €40/);
       expect(screen.queryByText(/Price/)).toBeNull();
+      expect(screen.queryByRole('region', { name: en.thingPage.priceLabel })).toBeNull();
       await settle(apiFetch);
+    });
+
+    test('the price is written the way the language on screen writes it', async () => {
+      i18n.addResourceBundle('es', 'translation', es, true, true);
+      await i18n.changeLanguage('es');
+      try {
+        thing = { ...LOAN, fee: '1.50' };
+        setApi();
+        const view = renderRequest();
+        await screen.findByText(/Arduino kit/);
+
+        expect(
+          await screen.findByRole('region', { name: es.thingPage.priceLabel })
+        ).toHaveTextContent('Precio: 1,50 €');
+        const { container } = view;
+        fireEvent.change(quantityInput(container), { target: { value: '6' } });
+        await waitFor(() =>
+          expect(screen.getByRole('region', { name: es.thingPage.priceLabel })).toHaveTextContent(
+            'Precio: 6 × 1,50 € = 9 €'
+          )
+        );
+        await settle(apiFetch);
+      } finally {
+        cleanup();
+        await i18n.changeLanguage('en');
+      }
     });
   });
 

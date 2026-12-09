@@ -49,7 +49,7 @@ describe('DepositPolicy', () => {
   test('the thing’s rows carry it under the deposit', () => {
     render(<ThingInfoRows thing={{ ...THING, fee: null }} isDateBased />);
 
-    expect(screen.getByText('50.00 € (refundable)')).toBeInTheDocument();
+    expect(screen.getByText('€50 (refundable)')).toBeInTheDocument();
     expect(screen.getByTestId('deposit-policy')).toBeInTheDocument();
   });
 
