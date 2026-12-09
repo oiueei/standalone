@@ -1,7 +1,8 @@
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import i18n from 'i18next';
 import en from '../i18n/locales/en.json';
 import es from '../i18n/locales/es.json';
 import ca from '../i18n/locales/ca.json';
@@ -685,8 +686,7 @@ describe('RequestThingPage — asking for several', () => {
       renderRequest();
       await screen.findByText(/Arduino kit/);
 
-      expect(screen.getByText(en.request.priceLabel)).toBeInTheDocument();
-      expect(screen.getByText('€5', { exact: false })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: en.thingPage.priceLabel })).toHaveTextContent('€5');
       expect(screen.getByText(en.thingPage.depositLabel)).toBeInTheDocument();
       expect(screen.queryByText(/×/)).toBeNull();
       await settle(apiFetch);
@@ -699,10 +699,10 @@ describe('RequestThingPage — asking for several', () => {
 
       fireEvent.change(quantityInput(container), { target: { value: '6' } });
 
-      expect(await screen.findByText('Price: 6 × €5 = €30')).toBeInTheDocument();
+      expect(
+        await screen.findByRole('region', { name: en.thingPage.priceLabel })
+      ).toHaveTextContent('Price: 6 × €5 = €30');
       expect(screen.getByText(/Deposit: 6 × €20 = €120/)).toBeInTheDocument();
-      // The price label is the sentence's own now, not a second line.
-      expect(screen.queryByText(en.request.priceLabel)).toBeNull();
       await settle(apiFetch);
     });
 
@@ -727,7 +727,27 @@ describe('RequestThingPage — asking for several', () => {
 
       await screen.findByText(/Deposit: 2 × €20 = €40/);
       expect(screen.queryByText(/Price/)).toBeNull();
+      expect(screen.queryByRole('region', { name: en.thingPage.priceLabel })).toBeNull();
       await settle(apiFetch);
+    });
+
+    test('the price is written the way the language on screen writes it', async () => {
+      i18n.addResourceBundle('es', 'translation', es, true, true);
+      await i18n.changeLanguage('es');
+      try {
+        thing = { ...LOAN, fee: '1.50' };
+        setApi();
+        renderRequest();
+        await screen.findByText(/Arduino kit/);
+
+        expect(
+          await screen.findByRole('region', { name: es.thingPage.priceLabel })
+        ).toHaveTextContent('1,50 €');
+        await settle(apiFetch);
+      } finally {
+        cleanup();
+        await i18n.changeLanguage('en');
+      }
     });
   });
 

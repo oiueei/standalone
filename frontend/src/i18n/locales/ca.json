@@ -476,7 +476,6 @@
     "availableToday": "Disponible avui",
     "firstFreeDay": "Primer dia lliure: {{date}}",
     "noFreeDaysSoon": "Sense dies lliures properament",
-    "priceLabel": "Preu:",
     "quantityLabel": "Quants?",
     "quantityHelp": "Fins a {{units}}. Els dies en què no en queden tants de lliures surten en gris al calendari.",
     "priceTotal": "Preu: {{count}} × {{unit}} = {{total}}",

@@ -587,20 +587,22 @@ export default function RequestThingPage() {
       ) : (
         <>
           <NetworkPointLine point={thing.network_point} />
-          {hasAmount(thing.fee) &&
-            (askedQuantity > 1 ? (
-              <p>
-                {t('request.priceTotal', {
-                  count: askedQuantity,
-                  unit: money(thing.fee),
-                  total: money(amountTimes(thing.fee, askedQuantity)),
-                })}
-              </p>
-            ) : (
-              <p>
-                <strong>{t('request.priceLabel')}</strong> {money(thing.fee)}
-              </p>
-            ))}
+          {hasAmount(thing.fee) && (
+            <Notification
+              type="info"
+              size="small"
+              label={t('thingPage.priceLabel')}
+              notificationAriaLabel={t('thingPage.priceLabel')}
+            >
+              {askedQuantity > 1
+                ? t('request.priceTotal', {
+                    count: askedQuantity,
+                    unit: money(thing.fee),
+                    total: money(amountTimes(thing.fee, askedQuantity)),
+                  })
+                : money(thing.fee)}
+            </Notification>
+          )}
           <div className="spacer-m" />
           {isDateBased && (
             <>

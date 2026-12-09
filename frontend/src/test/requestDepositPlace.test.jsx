@@ -85,7 +85,7 @@ describe('RequestThingPage — where the deposit stands', () => {
     const { container } = renderPage(LEND_THING);
     await screen.findByText(/Request: Ladder/);
 
-    const price = screen.getByText('Price:').closest('p');
+    const price = screen.getByRole('region', { name: 'Price.' });
     expect(follows(price, container.querySelector('#request-start-date'))).toBe(true);
   });
 

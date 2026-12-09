@@ -113,8 +113,8 @@ describe('RequestThingPage (what the pickers produce is what the POST carries)',
     renderPage('RCOL01', 'RTHG01');
     await screen.findByText('Rental length');
 
-    if (shown) expect(screen.getByText('Price:')).toBeInTheDocument();
-    else expect(screen.queryByText('Price:')).toBeNull();
+    if (shown) expect(screen.getByRole('region', { name: 'Price.' })).toBeInTheDocument();
+    else expect(screen.queryByRole('region', { name: 'Price.' })).toBeNull();
   });
 
   test('a 409 overlap shows the date-overlap message and no success screen', async () => {

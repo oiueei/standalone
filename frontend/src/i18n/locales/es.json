@@ -476,7 +476,6 @@
     "availableToday": "Disponible hoy",
     "firstFreeDay": "Primer día libre: {{date}}",
     "noFreeDaysSoon": "Sin días libres próximamente",
-    "priceLabel": "Precio:",
     "quantityLabel": "¿Cuántos?",
     "quantityHelp": "Hasta {{units}}. Los días en que no quedan tantos libres salen en gris en el calendario.",
     "priceTotal": "Precio: {{count}} × {{unit}} = {{total}}",
