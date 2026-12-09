@@ -478,6 +478,7 @@
     "noFreeDaysSoon": "Sin días libres próximamente",
     "quantityLabel": "¿Cuántos?",
     "quantityHelp": "Hasta {{units}}. Los días en que no quedan tantos libres salen en gris en el calendario.",
+    "priceOne": "Precio: {{amount}}",
     "priceTotal": "Precio: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Fianza: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Inicio",

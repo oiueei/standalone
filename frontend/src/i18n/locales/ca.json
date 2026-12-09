@@ -478,6 +478,7 @@
     "noFreeDaysSoon": "Sense dies lliures properament",
     "quantityLabel": "Quants?",
     "quantityHelp": "Fins a {{units}}. Els dies en què no en queden tants de lliures surten en gris al calendari.",
+    "priceOne": "Preu: {{amount}}",
     "priceTotal": "Preu: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Fiança: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Inici",

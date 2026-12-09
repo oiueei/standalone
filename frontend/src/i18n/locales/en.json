@@ -484,6 +484,7 @@
     "noFreeDaysSoon": "No free days coming up",
     "quantityLabel": "How many?",
     "quantityHelp": "Up to {{units}}. Days with fewer than that free are greyed out in the calendar.",
+    "priceOne": "Price: {{amount}}",
     "priceTotal": "Price: {{count}} × {{unit}} = {{total}}",
     "depositTotal": "Deposit: {{count}} × {{unit}} = {{total}}",
     "startLabel": "Start",

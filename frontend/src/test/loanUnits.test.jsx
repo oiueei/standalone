@@ -686,7 +686,9 @@ describe('RequestThingPage — asking for several', () => {
       renderRequest();
       await screen.findByText(/Arduino kit/);
 
-      expect(screen.getByRole('region', { name: en.thingPage.priceLabel })).toHaveTextContent('€5');
+      expect(screen.getByRole('region', { name: en.thingPage.priceLabel })).toHaveTextContent(
+        'Price: €5'
+      );
       expect(screen.getByText(en.thingPage.depositLabel)).toBeInTheDocument();
       expect(screen.queryByText(/×/)).toBeNull();
       await settle(apiFetch);
@@ -737,12 +739,19 @@ describe('RequestThingPage — asking for several', () => {
       try {
         thing = { ...LOAN, fee: '1.50' };
         setApi();
-        renderRequest();
+        const view = renderRequest();
         await screen.findByText(/Arduino kit/);
 
         expect(
           await screen.findByRole('region', { name: es.thingPage.priceLabel })
-        ).toHaveTextContent('1,50 €');
+        ).toHaveTextContent('Precio: 1,50 €');
+        const { container } = view;
+        fireEvent.change(quantityInput(container), { target: { value: '6' } });
+        await waitFor(() =>
+          expect(screen.getByRole('region', { name: es.thingPage.priceLabel })).toHaveTextContent(
+            'Precio: 6 × 1,50 € = 9 €'
+          )
+        );
         await settle(apiFetch);
       } finally {
         cleanup();

@@ -600,7 +600,7 @@ export default function RequestThingPage() {
                     unit: money(thing.fee),
                     total: money(amountTimes(thing.fee, askedQuantity)),
                   })
-                : money(thing.fee)}
+                : t('request.priceOne', { amount: money(thing.fee) })}
             </Notification>
           )}
           <div className="spacer-m" />
