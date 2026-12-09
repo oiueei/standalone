@@ -91,10 +91,30 @@ describe('status tag themes meet WCAG AA contrast', () => {
   };
 
   test.each(Object.entries(TAG_THEMES))('%s', (name, theme) => {
-    const fg = hexOf(theme['--tag-color']);
-    const bg = hexOf(theme['--tag-background']);
+    const fg = hexOf(theme['--color']);
+    const bg = hexOf(theme['--background-color']);
     expect(fg, `${name} text colour resolves`).toMatch(/^#[0-9a-f]{6}$/i);
     expect(bg, `${name} background resolves`).toMatch(/^#[0-9a-f]{6}$/i);
     expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+// HDS 6 reads `--background-color` and `--color` and ignores any other key, so a tag
+// given the old `--tag-*` names painted its default grey with inherited text. The
+// accepted keys are read from HDS's own typings: if the file or the interface is no
+// longer there, HDS changed and this fails on purpose.
+describe('status tag themes use the keys HDS reads', () => {
+  const typings = readFileSync('node_modules/hds-react/lib/components/Tag/Tag.d.ts', 'utf8');
+  const body = /interface TagTheme\s*\{([^}]*)\}/.exec(typings)?.[1];
+
+  test('HDS still declares TagTheme', () => {
+    expect(body, 'interface TagTheme not found in hds-react Tag.d.ts').toBeTruthy();
+  });
+
+  const accepted = [...(body || '').matchAll(/'(--[a-z-]+)'\??:/g)].map((m) => m[1]);
+
+  test.each(Object.entries(TAG_THEMES))('%s only uses keys of TagTheme', (_name, theme) => {
+    expect(accepted.length).toBeGreaterThan(0);
+    for (const key of Object.keys(theme)) expect(accepted).toContain(key);
   });
 });

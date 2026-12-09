@@ -78,8 +78,8 @@ describe('BulkAddCsv — plain CSV', () => {
     pick(container, csvFile('headline,type,fee\nCazo de acero,RENT_THING,1\nSartén,SELL_THING,3'));
 
     expect(await screen.findByText('Preview (2)')).toBeInTheDocument();
-    expect(screen.getByText('Cazo de acero — Rental · 1')).toBeInTheDocument();
-    expect(screen.getByText('Sartén — Sale · 3')).toBeInTheDocument();
+    expect(screen.getByText('Cazo de acero — Rental · €1')).toBeInTheDocument();
+    expect(screen.getByText('Sartén — Sale · €3')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Add 2 items'));
 
@@ -105,7 +105,7 @@ describe('BulkAddCsv — plain CSV', () => {
     pick(container, csvFile('headline,fee\nCazo de acero,1\nSartén,'));
 
     expect(await screen.findByText('Preview (2)')).toBeInTheDocument();
-    expect(screen.getByText('Cazo de acero · 1')).toBeInTheDocument();
+    expect(screen.getByText('Cazo de acero · €1')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Add 2 items'));
 
     await waitFor(() => expect(onImported).toHaveBeenCalledWith(2));
@@ -131,7 +131,7 @@ describe('BulkAddCsv — plain CSV', () => {
     pick(container, csvFile('headline,deposit\nCazo,0\nOlla,12'));
 
     expect(await screen.findByText('Cazo')).toBeInTheDocument();
-    expect(screen.getByText('Olla · 🔒12')).toBeInTheDocument();
+    expect(screen.getByText('Olla · 🔒€12')).toBeInTheDocument();
   });
 
   test('a price of zero is not previewed, a positive one is', async () => {
@@ -140,7 +140,7 @@ describe('BulkAddCsv — plain CSV', () => {
     pick(container, csvFile('headline,fee\nCazo,0\nOlla,5'));
 
     expect(await screen.findByText('Cazo')).toBeInTheDocument();
-    expect(screen.getByText('Olla · 5')).toBeInTheDocument();
+    expect(screen.getByText('Olla · €5')).toBeInTheDocument();
   });
 
   test('a tags cell is split on the pipe and previewed', async () => {

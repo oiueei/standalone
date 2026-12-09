@@ -50,7 +50,7 @@ from django.utils.safestring import mark_safe
 from core.models.braaanding import braaanding
 from core.services.email_texts import T, viral_lines
 from core.services.palette_contrast import AA_NORMAL, WHITE, contrast_ratio
-from core.utils import parse_localized, redact_email, resolve_localized
+from core.utils import format_money, parse_localized, redact_email, resolve_localized
 
 logger = logging.getLogger(__name__)
 
@@ -2598,7 +2598,7 @@ def send_reservation_confirmed_email(requester, thing, booking, collection=None)
         _field(T("dates_label"), _fmt_dates(start, end)),
     ]
     if thing.fee:
-        blocks.append(_field(T("reservation_fee_label"), str(thing.fee)))
+        blocks.append(_field(T("reservation_fee_label"), format_money(thing.fee, lang)))
     if thing.location:
         blocks.append(_field(T("reservation_where_label"), thing.location))
     # Where they will be written to: said, not printed.

@@ -47,7 +47,11 @@ class TestRoundTrip:
         token = seal(DETAILS)
 
         assert isinstance(token, str)
-        for secret in ("12345678Z", "Laura", "Fusteria", "600"):
+        # Whole details and pieces of five characters or more: a token is random base64, so
+        # shorter runs (three digits, say) turn up by chance.
+        phone = DETAILS["phone"].replace(" ", "")
+        secrets = [*DETAILS.values(), phone, phone.removeprefix("+34"), "Laura", "Fusteria"]
+        for secret in secrets:
             assert secret not in token
 
     def test_two_seals_of_the_same_details_differ(self):

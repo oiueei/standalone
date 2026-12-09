@@ -66,7 +66,7 @@ from core.models import BookingPeriod, Collection
 from core.models.booking import DATE_BASED_TYPES
 from core.models.thing import Thing
 from core.services.email_service import resolve_email_language
-from core.utils import resolve_localized
+from core.utils import format_money, resolve_localized
 
 # RFC 5545 §3.1: content lines are delimited by CRLF and must not be longer
 # than 75 OCTETS — bytes, not characters, so a multibyte UTF-8 sequence must
@@ -252,7 +252,9 @@ def event_fields(booking, texts, lang, collection_headline):
     if booking.thing_type in (Thing.Type.LEND_THING, Thing.Type.RENT_THING):
         description.append(texts["return_by"].format(date=_ddmy(booking.end_date)))
         if booking.deposit_amount:
-            description.append(texts["deposit"].format(amount=booking.deposit_amount))
+            description.append(
+                texts["deposit"].format(amount=format_money(booking.deposit_amount, lang))
+            )
     if booking.thing_type == Thing.Type.RESERVE_THING and booking.project_note.strip():
         description.append(texts["note"].format(note=booking.project_note.strip()))
     description.append(

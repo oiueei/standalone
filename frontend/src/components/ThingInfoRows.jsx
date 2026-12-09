@@ -12,6 +12,7 @@ import {
 } from 'hds-react';
 import { formatDate } from '../utils/rental';
 import { hasAmount } from '../constants/things';
+import { useFormatMoney } from '../utils/formatMoney';
 import DepositPolicy from './DepositPolicy';
 
 /**
@@ -24,6 +25,7 @@ import DepositPolicy from './DepositPolicy';
  */
 export default function ThingInfoRows({ thing, isDateBased, hideType = false, lead, children }) {
   const { t } = useTranslation();
+  const money = useFormatMoney();
   return (
     <div className="thing-card-info">
       {lead}
@@ -39,7 +41,7 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
         <div className="thing-card-info-row">
           <IconEuroSign aria-hidden="true" />
           <span className="thing-card-info-label">{t('thingPage.priceLabel')}</span>
-          <span>{thing.fee} €</span>
+          <span>{money(thing.fee)}</span>
         </div>
       )}
       {/* A distinct icon and a qualifying word, on purpose: a RENT thing shows
@@ -51,7 +53,7 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
           <IconLock aria-hidden="true" />
           <span className="thing-card-info-label">{t('thingPage.depositLabel')}</span>
           <span>
-            {thing.deposit} € {t('thingPage.depositRefundableNote')}
+            {money(thing.deposit)} {t('thingPage.depositRefundableNote')}
           </span>
         </div>
       )}

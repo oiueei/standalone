@@ -1,6 +1,6 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
-import { vi, describe, test, expect, beforeEach } from 'vitest';
+import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 
 window.scrollTo = vi.fn();
 
@@ -17,7 +17,9 @@ vi.mock('../services/api', async (importOriginal) => ({
 import { apiFetch } from '../services/api';
 import AddThingPage from '../pages/AddThingPage';
 import EditThingPage from '../pages/EditThingPage';
+import i18n from 'i18next';
 import en from '../i18n/locales/en.json';
+import es from '../i18n/locales/es.json';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
 
@@ -413,6 +415,27 @@ describe('AddThingPage — clearing a detail select', () => {
       expect(call).toBeTruthy();
       expect(JSON.parse(call[1].body).availability).toBeUndefined();
     });
+  });
+});
+
+describe('AddThingPage — the empty selects speak the page’s language', () => {
+  // HDS shows its own English "Choose one" in a clearable select with nothing chosen
+  // unless it is handed a placeholder.
+  afterEach(async () => {
+    cleanup();
+    await i18n.changeLanguage('en');
+  });
+
+  test('availability and condition, still empty, ask in Spanish', async () => {
+    i18n.addResourceBundle('es', 'translation', es, true, true);
+    await i18n.changeLanguage('es');
+    const { container } = await renderAdd({
+      collection: { kind: 'STALL', headline: 'Plain', mode: 'PROPRIETARY' },
+    });
+
+    await waitFor(() => expect(container.querySelector('#add-thing-headline')).toBeTruthy());
+    expect(screen.getAllByText(es.common.chooseOne)).toHaveLength(2);
+    expect(screen.queryByText('Choose one')).toBeNull();
   });
 });
 

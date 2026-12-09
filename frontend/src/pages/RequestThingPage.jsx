@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Notification, TextArea, TextInput } from 'hds-react';
 import BoundedNumberInput from '../components/BoundedNumberInput';
 import { DATE_TYPES, amountTimes, hasAmount } from '../constants/things';
+import { useFormatMoney } from '../utils/formatMoney';
 import {
   isPickupDisabled,
   reservationPickupDisabled,
@@ -46,6 +47,7 @@ export default function RequestThingPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
+  const money = useFormatMoney();
   const userCode = localStorage.getItem('userCode');
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
   const backPath = location.state?.backPath || '/';
@@ -585,21 +587,22 @@ export default function RequestThingPage() {
       ) : (
         <>
           <NetworkPointLine point={thing.network_point} />
-          {hasAmount(thing.fee) &&
-            (askedQuantity > 1 ? (
-              <p>
-                {t('request.priceTotal', {
-                  count: askedQuantity,
-                  unit: t('request.priceValue', { fee: thing.fee }),
-                  total: t('request.priceValue', { fee: amountTimes(thing.fee, askedQuantity) }),
-                })}
-              </p>
-            ) : (
-              <p>
-                <strong>{t('request.priceLabel')}</strong>{' '}
-                {t('request.priceValue', { fee: thing.fee })}
-              </p>
-            ))}
+          {hasAmount(thing.fee) && (
+            <Notification
+              type="info"
+              size="small"
+              label={t('thingPage.priceLabel')}
+              notificationAriaLabel={t('thingPage.priceLabel')}
+            >
+              {askedQuantity > 1
+                ? t('request.priceTotal', {
+                    count: askedQuantity,
+                    unit: money(thing.fee),
+                    total: money(amountTimes(thing.fee, askedQuantity)),
+                  })
+                : t('request.priceOne', { amount: money(thing.fee) })}
+            </Notification>
+          )}
           <div className="spacer-m" />
           {isDateBased && (
             <>
@@ -704,14 +707,14 @@ export default function RequestThingPage() {
                 <p>
                   {t('request.depositTotal', {
                     count: askedQuantity,
-                    unit: `${thing.deposit} €`,
-                    total: `${amountTimes(thing.deposit, askedQuantity)} €`,
+                    unit: money(thing.deposit),
+                    total: money(amountTimes(thing.deposit, askedQuantity)),
                   })}{' '}
                   {t('thingPage.depositRefundableNote')}
                 </p>
               ) : (
                 <p>
-                  <strong>{t('thingPage.depositLabel')}</strong> {thing.deposit} €{' '}
+                  <strong>{t('thingPage.depositLabel')}</strong> {money(thing.deposit)}{' '}
                   {t('thingPage.depositRefundableNote')}
                 </p>
               ))}
