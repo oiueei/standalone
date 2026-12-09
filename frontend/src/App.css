@@ -1399,6 +1399,121 @@ body :focus-visible {
   }
 }
 
+/* A column of buttons, each the width of the column at every size, 16 apart: the moves
+   of one turn of a swap (primary first, then the secondary ones). `.button-row-wide`
+   only stacks below 768px and is used by many pages, so this is its own class. */
+.button-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-s);
+}
+
+.button-stack > button,
+.button-stack > a,
+.button-stack > a button {
+  width: 100%;
+}
+
+/* The swap page (`/swaps/:code`): one column at the page margin, 32 above and below
+   (the page container already gives one margin), 16 between blocks. Every block after
+   the first adds 16 on top, and 8 between its heading and its lines. */
+.swap-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-s);
+  padding-block: calc(var(--spacing-l) - var(--page-margin));
+}
+
+.swap-page p,
+.swap-page h2,
+.swap-page ul,
+.swap-page ol {
+  margin: 0;
+}
+
+.swap-page p {
+  font-size: var(--fontsize-body-m);
+  line-height: 24px;
+}
+
+.swap-between {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3-xs);
+}
+
+.swap-between a {
+  font-size: var(--fontsize-body-s);
+  line-height: 24px;
+}
+
+.swap-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2-xs);
+  padding-top: var(--spacing-s);
+}
+
+.swap-page h2,
+.swap-page legend {
+  padding: 0;
+  font-size: var(--fontsize-heading-m);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+}
+
+/* The choice stays a `<fieldset>` for the group of checkboxes, without its box. A
+   fieldset draws its top padding under the legend, so the 16 above it are a margin. */
+.swap-choose {
+  min-inline-size: 0;
+  margin: var(--spacing-s) 0 0;
+  border: 0;
+  padding: 0;
+}
+
+/* The buttons of a turn: 16 between them (`.swap-block` alone would give 8). */
+.swap-block.button-stack {
+  gap: var(--spacing-s);
+}
+
+.swap-choose legend {
+  margin-bottom: var(--spacing-2-xs);
+}
+
+.swap-list,
+.swap-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2-xs);
+}
+
+/* HDS's Checkbox already carries 8 above itself after the first one. */
+.swap-choose-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.swap-list {
+  list-style: disc inside;
+  padding: 0;
+}
+
+.swap-list li {
+  font-size: var(--fontsize-body-m);
+  line-height: 24px;
+}
+
+.swap-history {
+  list-style: none;
+  padding: 0;
+}
+
+.swap-history li {
+  font-size: var(--fontsize-body-m);
+  line-height: 24px;
+}
+
 .back-link {
   display: inline-block;
   color: inherit;

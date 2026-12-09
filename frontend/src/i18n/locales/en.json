@@ -809,7 +809,6 @@
   "swap": {
     "title": "Swap",
     "notFound": "This swap isn't there, or it isn't yours.",
-    "you": "You",
     "chooseTheirs": "Choose one to three of {{name}}'s things",
     "chooseYours": "Choose one to three of your things",
     "chooseHelp_one": "{{count}} chosen, up to 3.",
@@ -828,6 +827,9 @@
       "EXPIRED": "Lapsed: nobody moved in 7 days.",
       "CLOSED": "Closed: one of the things is no longer there to swap."
     },
+    "statusBody": {
+      "AGREED": "Each thing is now hidden for its new owner, who decides whether it goes back in the swap."
+    },
     "theirTurn": "It's {{name}}'s turn.",
     "yourTurn": "It's your turn",
     "accept": "Accept",
@@ -840,7 +842,12 @@
       "offer": "{{who}} proposed: {{things}}",
       "accept": "{{who}} accepted: {{things}}",
       "reject": "{{who}} turned it down",
-      "withdraw": "{{who}} withdrew"
+      "withdraw": "{{who}} withdrew",
+      "ask_you": "You asked for it",
+      "offer_you": "You proposed: {{things}}",
+      "accept_you": "You accepted: {{things}}",
+      "reject_you": "You turned it down",
+      "withdraw_you": "You withdrew"
     },
     "nothingToOffer": "Put something of yours in the swap to propose swaps.",
     "putBack": "Put it back in the swap",

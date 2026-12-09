@@ -803,7 +803,6 @@
   "swap": {
     "title": "Trueque",
     "notFound": "Este trueque no está, o no es tuyo.",
-    "you": "Tú",
     "chooseTheirs": "Elige de una a tres de las cosas de {{name}}",
     "chooseYours": "Elige de una a tres de tus cosas",
     "chooseHelp_one": "{{count}} elegida, hasta 3.",
@@ -822,6 +821,9 @@
       "EXPIRED": "Caducado: nadie movió ficha en 7 días.",
       "CLOSED": "Cerrado: una de las cosas ya no está para intercambiar."
     },
+    "statusBody": {
+      "AGREED": "Cada cosa queda oculta para quien la tiene ahora, que decide si vuelve al trueque."
+    },
     "theirTurn": "Le toca a {{name}}.",
     "yourTurn": "Te toca",
     "accept": "Aceptar",
@@ -834,7 +836,12 @@
       "offer": "{{who}} propuso: {{things}}",
       "accept": "{{who}} aceptó: {{things}}",
       "reject": "{{who}} lo rechazó",
-      "withdraw": "{{who}} lo retiró"
+      "withdraw": "{{who}} lo retiró",
+      "ask_you": "La pediste",
+      "offer_you": "Propusiste: {{things}}",
+      "accept_you": "Aceptaste: {{things}}",
+      "reject_you": "Lo rechazaste",
+      "withdraw_you": "Lo retiraste"
     },
     "nothingToOffer": "Sube algo tuyo para poder proponer cambios.",
     "putBack": "Volver a ponerla en el trueque",

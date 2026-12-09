@@ -86,10 +86,6 @@ export default function SwapPage() {
   const mine = swap.my_side;
   const other = mine === 'OWNER' ? swap.requester : swap.owner;
   const otherName = other.name || t('common.aMember');
-  const sideName = (side) =>
-    side === mine
-      ? t('swap.you')
-      : (side === 'OWNER' ? swap.owner.name : swap.requester.name) || t('common.aMember');
   const thingHeadline = (codeOf) => {
     const all = [swap.thing, ...swap.offered, ...(swap.requester_things || [])];
     return L(all.find((th) => th.code === codeOf)?.headline || codeOf);
@@ -104,31 +100,30 @@ export default function SwapPage() {
           : current
     );
 
+  const choosingNow = open && swap.my_turn && (firstOffer || choosing);
   const chooser = (
-    <fieldset className="section-mt">
+    <fieldset className="swap-block swap-choose">
       <legend>
         {mine === 'OWNER' ? t('swap.chooseTheirs', { name: otherName }) : t('swap.chooseYours')}
       </legend>
-      {swap.requester_things.map((th) => (
-        <Checkbox
-          key={th.code}
-          id={`swap-offer-${th.code}`}
-          label={L(th.headline)}
-          checked={chosen.includes(th.code)}
-          disabled={!chosen.includes(th.code) && chosen.length >= MAX_OFFERED}
-          onChange={() => toggle(th.code)}
-        />
-      ))}
+      <div className="swap-choose-list">
+        {swap.requester_things.map((th) => (
+          <Checkbox
+            key={th.code}
+            id={`swap-offer-${th.code}`}
+            label={L(th.headline)}
+            checked={chosen.includes(th.code)}
+            disabled={!chosen.includes(th.code) && chosen.length >= MAX_OFFERED}
+            onChange={() => toggle(th.code)}
+          />
+        ))}
+      </div>
       <p className="text-muted">{t('swap.chooseHelp', { count: chosen.length })}</p>
-      <Button
-        style={btnStyle}
-        disabled={busy || chosen.length === 0}
-        onClick={() => move('offer', { things: chosen })}
-      >
-        {t('swap.propose')}
-      </Button>
     </fieldset>
   );
+
+  const statusBody = swap.status === 'AGREED' ? t('swap.statusBody.AGREED') : null;
+  const showActions = open && (swap.my_turn || mine === 'REQUESTER');
 
   return (
     <PageLayout
@@ -136,90 +131,107 @@ export default function SwapPage() {
       backTo={collectionPath(swap.collection_code, swap.collection_kind)}
       backLabel={t('common.collection')}
     >
-      <p>
-        {mine === 'OWNER'
-          ? t('swap.betweenToOwner', { thing: L(swap.thing.headline), requester: otherName })
-          : t('swap.betweenToRequester', { thing: L(swap.thing.headline), owner: otherName })}{' '}
-        <Link to={collectionThingPath(swap.collection_code, swap.collection_kind, swap.thing.code)}>
-          {t('swap.seeThing')}
-        </Link>
-      </p>
-
-      <h2>{t('swap.onTheTable')}</h2>
-      {swap.offered.length === 0 ? (
-        <p className="text-muted">{t('swap.nothingYet')}</p>
-      ) : (
-        <ul>
-          {swap.offered.map((th) => (
-            <li key={th.code}>{L(th.headline)}</li>
-          ))}
-        </ul>
-      )}
-
-      {!open && <Notification type="info" label={t(`swap.status.${swap.status}`)} />}
-      {open && !swap.my_turn && <p>{t('swap.theirTurn', { name: otherName })}</p>}
-
-      {open && swap.my_turn && (firstOffer || choosing) && chooser}
-      {open && swap.my_turn && !firstOffer && !choosing && (
-        <div className="button-row-wide">
-          <Button style={btnStyle} disabled={busy} onClick={() => move('accept')}>
-            {t('swap.accept')}
-          </Button>
-          <Button
-            variant="secondary"
-            style={btnSecondaryStyle}
-            disabled={busy}
-            onClick={() => setChoosing(true)}
+      <div className="swap-page">
+        <div className="swap-between">
+          <p>
+            {mine === 'OWNER'
+              ? t('swap.betweenToOwner', { thing: L(swap.thing.headline), requester: otherName })
+              : t('swap.betweenToRequester', { thing: L(swap.thing.headline), owner: otherName })}
+          </p>
+          <Link
+            to={collectionThingPath(swap.collection_code, swap.collection_kind, swap.thing.code)}
           >
-            {t('swap.counter')}
-          </Button>
-          <Button
-            variant="secondary"
-            style={btnSecondaryStyle}
-            disabled={busy}
-            onClick={() => move('reject')}
-          >
-            {t('swap.reject')}
-          </Button>
+            {t('swap.seeThing')}
+          </Link>
         </div>
-      )}
-      {open && swap.my_turn && firstOffer && (
-        <div className="button-row-wide">
-          <Button
-            variant="secondary"
-            style={btnSecondaryStyle}
-            disabled={busy}
-            onClick={() => move('reject')}
-          >
-            {t('swap.reject')}
-          </Button>
-        </div>
-      )}
-      {open && mine === 'REQUESTER' && (
-        <div className="button-row-wide section-mt">
-          <Button
-            variant="secondary"
-            style={btnSecondaryStyle}
-            disabled={busy}
-            onClick={() => move('withdraw')}
-          >
-            {t('swap.withdraw')}
-          </Button>
-        </div>
-      )}
 
-      <h2 className="section-mt">{t('swap.history')}</h2>
-      <ol>
-        {swap.history.map((entry) => (
-          <li key={`${entry.at}-${entry.move}`}>
-            {t(`swap.moves.${entry.move}`, {
-              who: sideName(entry.by),
-              things: entry.things.map(thingHeadline).join(', '),
-            })}{' '}
-            · {formatDate(entry.at)}
-          </li>
-        ))}
-      </ol>
+        <section className="swap-block">
+          <h2>{t('swap.onTheTable')}</h2>
+          {swap.offered.length === 0 ? (
+            <p className="text-muted">{t('swap.nothingYet')}</p>
+          ) : (
+            <ul className="swap-list">
+              {swap.offered.map((th) => (
+                <li key={th.code}>{L(th.headline)}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {!open && (
+          <Notification type="info" label={t(`swap.status.${swap.status}`)}>
+            {statusBody}
+          </Notification>
+        )}
+        {open && !swap.my_turn && <p>{t('swap.theirTurn', { name: otherName })}</p>}
+
+        {choosingNow && chooser}
+
+        {showActions && (
+          <div className="swap-block button-stack">
+            {swap.my_turn && choosingNow && (
+              <Button
+                style={btnStyle}
+                disabled={busy || chosen.length === 0}
+                onClick={() => move('offer', { things: chosen })}
+              >
+                {t('swap.propose')}
+              </Button>
+            )}
+            {swap.my_turn && !choosingNow && (
+              <>
+                <Button style={btnStyle} disabled={busy} onClick={() => move('accept')}>
+                  {t('swap.accept')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  style={btnSecondaryStyle}
+                  disabled={busy}
+                  onClick={() => setChoosing(true)}
+                >
+                  {t('swap.counter')}
+                </Button>
+              </>
+            )}
+            {swap.my_turn && !choosing && (
+              <Button
+                variant="secondary"
+                style={btnSecondaryStyle}
+                disabled={busy}
+                onClick={() => move('reject')}
+              >
+                {t('swap.reject')}
+              </Button>
+            )}
+            {mine === 'REQUESTER' && (
+              <Button
+                variant="secondary"
+                style={btnSecondaryStyle}
+                disabled={busy}
+                onClick={() => move('withdraw')}
+              >
+                {t('swap.withdraw')}
+              </Button>
+            )}
+          </div>
+        )}
+
+        <section className="swap-block">
+          <h2>{t('swap.history')}</h2>
+          <ol className="swap-history">
+            {swap.history.map((entry) => (
+              <li key={`${entry.at}-${entry.move}`}>
+                {t(`swap.moves.${entry.move}`, {
+                  context: entry.by === mine ? 'you' : undefined,
+                  who: otherName,
+                  things: entry.things.map(thingHeadline).join(', '),
+                })}{' '}
+                · {formatDate(entry.at)}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
 
       <Toast toast={toast} onClose={() => setToast(null)} />
     </PageLayout>

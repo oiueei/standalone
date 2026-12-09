@@ -803,7 +803,6 @@
   "swap": {
     "title": "Bescanvi",
     "notFound": "Aquest bescanvi no hi és, o no és teu.",
-    "you": "Tu",
     "chooseTheirs": "Tria d'una a tres de les coses de {{name}}",
     "chooseYours": "Tria d'una a tres de les teves coses",
     "chooseHelp_one": "{{count}} triada, fins a 3.",
@@ -822,6 +821,9 @@
       "EXPIRED": "Caducat: ningú no va moure fitxa en 7 dies.",
       "CLOSED": "Tancat: una de les coses ja no hi és per intercanviar."
     },
+    "statusBody": {
+      "AGREED": "Cada cosa queda amagada per a qui la té ara, que decideix si torna a l'intercanvi."
+    },
     "theirTurn": "Li toca a {{name}}.",
     "yourTurn": "Et toca",
     "accept": "Acceptar",
@@ -834,7 +836,12 @@
       "offer": "{{who}} va proposar: {{things}}",
       "accept": "{{who}} va acceptar: {{things}}",
       "reject": "{{who}} el va rebutjar",
-      "withdraw": "{{who}} el va retirar"
+      "withdraw": "{{who}} el va retirar",
+      "ask_you": "La vas demanar",
+      "offer_you": "Vas proposar: {{things}}",
+      "accept_you": "Vas acceptar: {{things}}",
+      "reject_you": "El vas rebutjar",
+      "withdraw_you": "El vas retirar"
     },
     "nothingToOffer": "Puja alguna cosa teva per poder proposar canvis.",
     "putBack": "Tornar-la a posar al bescanvi",

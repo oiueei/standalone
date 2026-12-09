@@ -2,7 +2,10 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import i18n from 'i18next';
 import en from '../i18n/locales/en.json';
+import es from '../i18n/locales/es.json';
+import ca from '../i18n/locales/ca.json';
 
 expect.extend(toHaveNoViolations);
 
@@ -232,6 +235,175 @@ describe('the negotiation page', () => {
     fireEvent.click(await screen.findByRole('button', { name: en.swap.accept }));
 
     expect(await screen.findByText(en.requestErrors.swap_not_your_turn)).toBeInTheDocument();
+  });
+});
+
+describe('the negotiation page, turn by turn', () => {
+  // The buttons of a turn are one block: the node they share holds no other control.
+  const block = (...names) => {
+    const parents = names.map((name) => screen.getByRole('button', { name }).parentElement);
+    expect(new Set(parents).size).toBe(1);
+    return parents[0];
+  };
+  const labels = (el) =>
+    within(el)
+      .getAllByRole('button')
+      .map((b) => b.textContent);
+
+  test('the owner choosing: Propose and Turn it down sit together, apart from the checkboxes', async () => {
+    renderSwap(SWAP);
+    await screen.findByRole('checkbox', { name: 'Helmet' });
+
+    const actions = block(en.swap.propose, en.swap.reject);
+    expect(labels(actions)).toEqual([en.swap.propose, en.swap.reject]);
+    expect(within(actions).queryByRole('checkbox')).toBeNull();
+  });
+
+  test('the asker answering: Accept, Counter, Turn it down and Withdraw share one block, primary first', async () => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap({
+      ...SWAP,
+      my_side: 'REQUESTER',
+      turn: 'REQUESTER',
+      offered: [brief('HELM01', 'Helmet')],
+    });
+    await screen.findByText(en.swap.onTheTable);
+
+    const actions = block(en.swap.accept, en.swap.counter, en.swap.reject, en.swap.withdraw);
+    expect(labels(actions)).toEqual([
+      en.swap.accept,
+      en.swap.counter,
+      en.swap.reject,
+      en.swap.withdraw,
+    ]);
+  });
+
+  test('the owner answering has no Withdraw', async () => {
+    renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] });
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(labels(block(en.swap.accept, en.swap.counter, en.swap.reject))).toEqual([
+      en.swap.accept,
+      en.swap.counter,
+      en.swap.reject,
+    ]);
+    expect(screen.queryByRole('button', { name: en.swap.withdraw })).toBeNull();
+  });
+
+  test('the asker choosing a counter: Propose and Withdraw share the block', async () => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap({
+      ...SWAP,
+      my_side: 'REQUESTER',
+      turn: 'REQUESTER',
+      offered: [brief('HELM01', 'Helmet')],
+    });
+    fireEvent.click(await screen.findByRole('button', { name: en.swap.counter }));
+
+    expect(labels(block(en.swap.propose, en.swap.withdraw))).toEqual([
+      en.swap.propose,
+      en.swap.withdraw,
+    ]);
+  });
+
+  test('when it is not the reader’s turn, Withdraw is alone in its block', async () => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap({ ...SWAP, my_side: 'REQUESTER', my_turn: false });
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(labels(block(en.swap.withdraw))).toEqual([en.swap.withdraw]);
+  });
+
+  test('a closed swap says what happened, and an agreed one what became of the things', async () => {
+    const view = renderSwap({ ...SWAP, status: 'AGREED', my_turn: false });
+    const note = (await screen.findByText(en.swap.status.AGREED)).closest('section, div');
+    expect(screen.getByText(en.swap.statusBody.AGREED)).toBeInTheDocument();
+    expect(note).toBeTruthy();
+    expect(screen.queryByRole('button', { name: en.swap.accept })).toBeNull();
+    view.unmount();
+
+    renderSwap({ ...SWAP, status: 'REJECTED', my_turn: false });
+    expect(await screen.findByText(en.swap.status.REJECTED)).toBeInTheDocument();
+    expect(screen.queryByText(en.swap.statusBody.AGREED)).toBeNull();
+  });
+
+  describe('the history, in the reader’s own grammar', () => {
+    const asked = { by: 'REQUESTER', move: 'ask', things: [], at: '2027-01-06T10:00:00Z' };
+    const offer = { by: 'OWNER', move: 'offer', things: ['HELM01'], at: '2027-01-07T10:00:00Z' };
+    const accept = {
+      by: 'REQUESTER',
+      move: 'accept',
+      things: ['HELM01'],
+      at: '2027-01-08T10:00:00Z',
+    };
+    const reject = { by: 'OWNER', move: 'reject', things: [], at: '2027-01-09T10:00:00Z' };
+    const withdraw = { by: 'REQUESTER', move: 'withdraw', things: [], at: '2027-01-10T10:00:00Z' };
+
+    // Reset before each, with nothing mounted: switching while a page is on screen
+    // re-renders it outside act.
+    beforeEach(async () => {
+      await i18n.changeLanguage('en');
+    });
+
+    const historyLines = async (swap, lang, resources) => {
+      i18n.addResourceBundle(lang, 'translation', resources, true, true);
+      await i18n.changeLanguage(lang);
+      renderSwap(swap);
+      const heading = await screen.findByRole('heading', {
+        level: 2,
+        name: resources.swap.history,
+      });
+      return within(heading.parentElement)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent.split(' · ')[0]);
+    };
+    const base = (my_side, history) => ({
+      ...SWAP,
+      my_side,
+      my_turn: false,
+      offered: [brief('HELM01', 'Helmet')],
+      history,
+    });
+
+    test('Spanish: the reader’s own moves are in the second person, the other side’s in the third', async () => {
+      localStorage.setItem('userCode', 'LILI01');
+      expect(await historyLines(base('REQUESTER', [asked, offer, accept]), 'es', es)).toEqual([
+        'La pediste',
+        'Lele propuso: Helmet',
+        'Aceptaste: Helmet',
+      ]);
+    });
+
+    test('Spanish: turning it down and withdrawing, from each side', async () => {
+      expect(await historyLines(base('OWNER', [asked, reject]), 'es', es)).toEqual([
+        'Lili la pidió',
+        'Lo rechazaste',
+      ]);
+    });
+
+    test('Catalan: the same, in the reader’s own grammar', async () => {
+      localStorage.setItem('userCode', 'LILI01');
+      expect(
+        await historyLines(base('REQUESTER', [asked, offer, accept, withdraw]), 'ca', ca)
+      ).toEqual([
+        'La vas demanar',
+        'Lele va proposar: Helmet',
+        'Vas acceptar: Helmet',
+        'El vas retirar',
+      ]);
+    });
+
+    test('English: the reader’s own moves say “You”, in every key', async () => {
+      localStorage.setItem('userCode', 'LILI01');
+      expect(
+        await historyLines(base('REQUESTER', [asked, offer, accept, withdraw]), 'en', en)
+      ).toEqual([
+        'You asked for it',
+        'Lele proposed: Helmet',
+        'You accepted: Helmet',
+        'You withdrew',
+      ]);
+    });
   });
 });
 
