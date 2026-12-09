@@ -9,6 +9,7 @@ import {
   IconLayers,
   IconCheckCircle,
   IconCrossCircle,
+  IconDocument,
 } from 'hds-react';
 import { formatDate } from '../utils/rental';
 import { hasAmount } from '../constants/things';
@@ -140,6 +141,22 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
           <IconShield aria-hidden="true" />
           <span className="thing-card-info-label">{t('thingPage.conditionLabel')}</span>
           <span>{t('condition.' + thing.condition)}</span>
+        </div>
+      )}
+      {/* The thing's Instructions, a PDF its managers upload: for whoever can see the
+          thing, so only the page that is served the link shows it (the card is not). */}
+      {thing.instructions_doc_url && (
+        <div className="thing-card-info-row">
+          <IconDocument aria-hidden="true" />
+          <span className="thing-card-info-label">{t('thingPage.instructionsLabel')}</span>
+          <a
+            href={thing.instructions_doc_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${t('thingPage.instructionsLabel')} ${t('thingPage.instructionsLink')}. ${t('common.opensInNewTab')}`}
+          >
+            {t('thingPage.instructionsLink')}
+          </a>
         </div>
       )}
       {children}

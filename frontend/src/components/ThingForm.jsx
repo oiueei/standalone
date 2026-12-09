@@ -17,6 +17,7 @@ import RadioOptionGroup from './RadioOptionGroup';
 import BoundedNumberInput from './BoundedNumberInput';
 import ImageUpload from './ImageUpload';
 import GalleryUpload from './GalleryUpload';
+import PdfUpload from './PdfUpload';
 import LocalizedInfo from './LocalizedInfo';
 import FieldNotice from './FieldNotice';
 import OpeningHoursField from './OpeningHoursField';
@@ -105,6 +106,8 @@ export default function ThingForm({
   thumbnailUrl,
   gallery,
   setGallery,
+  instructionsUrl = '',
+  setInstructions,
   scheduleUnit = null,
   ownOpeningHours = {},
   setOwnOpeningHours = () => {},
@@ -424,6 +427,13 @@ export default function ThingForm({
         folder="oiueei/things"
       />
       <GalleryUpload items={gallery} onChange={setGallery} />
+      <PdfUpload
+        id={`${idPrefix}-instructions`}
+        label={t('upload.instructionsLabel')}
+        onChange={setInstructions}
+        currentUrl={instructionsUrl}
+        helperText={t('upload.instructionsHelper')}
+      />
     </>
   );
 }

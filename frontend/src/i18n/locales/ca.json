@@ -454,6 +454,8 @@
     "pausedDay": "Sense reserves el {{date}}",
     "availabilityLabel": "Disponibilitat.",
     "locationLabel": "Ubicació.",
+    "instructionsLabel": "Instruccions.",
+    "instructionsLink": "Obrir el PDF",
     "conditionLabel": "Estat.",
     "faqHeading": "Preguntes o comentaris?",
     "faqPlaceholder": "Escriu la teva pregunta aquí...",
@@ -596,7 +598,9 @@
     "rateLimited": "Has arribat al màxim de {{max}} fotos per hora. Torna-ho a provar d'aquí a una estona.",
     "pdfRateLimited": "Has arribat al màxim de {{max}} documents per hora. Torna-ho a provar d'aquí a una estona.",
     "welcomeDocLabel": "Document de benvinguda (PDF)",
-    "welcomeDocHelper": "Opcional. Qui entra al grup el rep per correu, una sola vegada."
+    "welcomeDocHelper": "Opcional. Qui entra al grup el rep per correu, una sola vegada.",
+    "instructionsLabel": "Instruccions (PDF)",
+    "instructionsHelper": "Opcional. Un PDF amb el que convé saber per fer-la servir: com funciona, cures, ingredients… El veurà qui pugui veure la cosa i li arribarà amb la confirmació."
   },
   "addThing": {
     "pageTitle": "Afegir cosa",

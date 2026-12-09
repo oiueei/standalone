@@ -454,6 +454,8 @@
     "pausedDay": "Sin reservas el {{date}}",
     "availabilityLabel": "Disponibilidad.",
     "locationLabel": "Ubicación.",
+    "instructionsLabel": "Instrucciones.",
+    "instructionsLink": "Abrir el PDF",
     "conditionLabel": "Estado.",
     "faqHeading": "¿Preguntas o comentarios?",
     "faqPlaceholder": "Escribe tu pregunta aquí...",
@@ -596,7 +598,9 @@
     "rateLimited": "Has llegado al máximo de {{max}} fotos por hora. Vuelve a intentarlo dentro de un rato.",
     "pdfRateLimited": "Has llegado al máximo de {{max}} documentos por hora. Vuelve a intentarlo dentro de un rato.",
     "welcomeDocLabel": "Documento de bienvenida (PDF)",
-    "welcomeDocHelper": "Opcional. Quien entra en el grupo lo recibe por correo, una sola vez."
+    "welcomeDocHelper": "Opcional. Quien entra en el grupo lo recibe por correo, una sola vez.",
+    "instructionsLabel": "Instrucciones (PDF)",
+    "instructionsHelper": "Opcional. Un PDF con lo que conviene saber para usarla: cómo funciona, cuidados, ingredientes… Lo verá quien pueda ver la cosa y le llegará con la confirmación."
   },
   "addThing": {
     "pageTitle": "Añadir cosa",

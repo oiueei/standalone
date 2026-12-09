@@ -460,6 +460,8 @@
     "pausedDay": "No bookings on {{date}}",
     "availabilityLabel": "Availability.",
     "locationLabel": "Location.",
+    "instructionsLabel": "Instructions.",
+    "instructionsLink": "Open the PDF",
     "conditionLabel": "Condition.",
     "faqHeading": "Questions or comments?",
     "faqPlaceholder": "Write your question here...",
@@ -602,7 +604,9 @@
     "rateLimited": "You've reached the limit of {{max}} photos an hour. Try again in a while.",
     "pdfRateLimited": "You've reached the limit of {{max}} documents an hour. Try again in a while.",
     "welcomeDocLabel": "Welcome document (PDF)",
-    "welcomeDocHelper": "Optional. Everyone who joins the group receives it by email, once."
+    "welcomeDocHelper": "Optional. Everyone who joins the group receives it by email, once.",
+    "instructionsLabel": "Instructions (PDF)",
+    "instructionsHelper": "Optional. A PDF with what is worth knowing to use it: how it works, care, ingredients… Whoever can see the thing will see it, and it reaches them with the confirmation."
   },
   "addThing": {
     "pageTitle": "Add thing",

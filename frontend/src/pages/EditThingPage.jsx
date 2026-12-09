@@ -84,6 +84,8 @@ export default function EditThingPage() {
   const [pauseErrors, setPauseErrors] = useState({});
   const [bookings, setBookings] = useState([]);
   const [gallery, setGallery] = useState([]);
+  const [instructions, setInstructions] = useState('');
+  const [instructionsUrl, setInstructionsUrl] = useState('');
   const [tags, setTags] = useState([]);
   const [collectionTags, setCollectionTags] = useState([]);
   const [errors, setErrors] = useState({});
@@ -113,6 +115,8 @@ export default function EditThingPage() {
           setDescription(data.description || '');
           setThumbnail(data.thumbnail || '');
           setThumbnailUrl(data.thumbnail_url || '');
+          setInstructions(data.instructions_doc || '');
+          setInstructionsUrl(data.instructions_doc_url || '');
           setFee(data.fee != null ? data.fee : '');
           setDeposit(data.deposit != null ? data.deposit : '');
           setAvailability(data.availability || '');
@@ -245,6 +249,7 @@ export default function EditThingPage() {
       body.condition = condition || '';
     }
     body.gallery = gallery.map((g) => g.publicId);
+    body.instructions_doc = instructions;
     body.tags = tags;
     if (kind === 'STALL') {
       body.is_endless = isEndless;
@@ -351,6 +356,8 @@ export default function EditThingPage() {
           thumbnailUrl={thumbnailUrl}
           gallery={gallery}
           setGallery={setGallery}
+          instructionsUrl={instructionsUrl}
+          setInstructions={setInstructions}
           scheduleUnit={scheduleUnit}
           ownOpeningHours={ownOpeningHours}
           setOwnOpeningHours={setOwnOpeningHours}

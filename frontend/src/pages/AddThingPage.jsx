@@ -64,6 +64,7 @@ export default function AddThingPage() {
   const [ownOpenWeekdays, setOwnOpenWeekdays] = useState([]);
   const [ownHoursValid, setOwnHoursValid] = useState(true);
   const [gallery, setGallery] = useState([]);
+  const [instructions, setInstructions] = useState('');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
@@ -173,6 +174,7 @@ export default function AddThingPage() {
       if (!isNetwork && location.trim()) body.location = location.trim();
       if (condition) body.condition = condition;
     }
+    if (instructions) body.instructions_doc = instructions;
     if (gallery.length > 0) {
       body.gallery = gallery.map((g) => g.publicId);
     }
@@ -267,6 +269,7 @@ export default function AddThingPage() {
           setThumbnail={setThumbnail}
           gallery={gallery}
           setGallery={setGallery}
+          setInstructions={setInstructions}
           scheduleUnit={scheduleUnit}
           ownOpeningHours={ownOpeningHours}
           setOwnOpeningHours={setOwnOpeningHours}
