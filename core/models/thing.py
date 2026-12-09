@@ -95,6 +95,11 @@ class Thing(models.Model):
     # backstop; the serializer is the guard.
     description = models.TextField(blank=True, default="")
     thumbnail = models.CharField(max_length=255, blank=True, default="")
+    # An optional PDF ("Instructions") of what is worth knowing to use the thing: how it
+    # works, care, ingredients. Whoever can see the thing sees it, and it travels as a
+    # link in the emails that confirm the thing is theirs. A storage key, like
+    # ``Collection.welcome_doc``; a ``db_default`` for the previous release's dynos.
+    instructions_doc = models.CharField(max_length=255, blank=True, default="", db_default="")
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.ACTIVE)
     fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     # What the owner asks to be left as security on a loan or a rental — and

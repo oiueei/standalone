@@ -619,6 +619,8 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
     """Full thing serializer."""
 
     thumbnail_url = serializers.SerializerMethodField()
+    instructions_doc = serializers.SerializerMethodField()
+    instructions_doc_url = serializers.SerializerMethodField()
     owner = serializers.CharField(source="owner_id")
     faqs = serializers.SerializerMethodField()
     deal = serializers.SlugRelatedField(slug_field="code", many=True, read_only=True)
@@ -670,6 +672,8 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "thumbnail_url",
             "gallery",
             "gallery_urls",
+            "instructions_doc",
+            "instructions_doc_url",
             "tags",
             "collection_tags",
             "status",
@@ -740,6 +744,15 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
 
     def get_thumbnail_url(self, obj):
         return asset_url(obj.thumbnail)
+
+    def get_instructions_doc(self, obj):
+        """The raw key, for the edit form: only for whoever manages the thing."""
+        return obj.instructions_doc if self.get_can_manage(obj) else ""
+
+    def get_instructions_doc_url(self, obj):
+        """The PDF's address, for anyone who can see the thing (this serializer is only
+        reached by them): no membership filter, unlike a group's welcome document."""
+        return doc_asset_url(obj.instructions_doc) if obj.instructions_doc else None
 
     def _viewer_collection_codes(self):
         """Codes of every collection the requesting user owns or belongs to.
@@ -1186,6 +1199,7 @@ class ThingCreateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSer
         allow_blank=True,
     )
     thumbnail = ImageIdField(folder="oiueei/things")
+    instructions_doc = ImageIdField(folder="oiueei/documents", required=False, allow_blank=True)
     location = SafeHeadlineField(max_length=64, required=False, allow_blank=True)
     gallery = serializers.ListField(
         child=ImageIdField(folder="oiueei/things", allow_blank=False),
@@ -1218,6 +1232,7 @@ class ThingCreateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSer
             "description",
             "thumbnail",
             "gallery",
+            "instructions_doc",
             "tags",
             "fee",
             "deposit",
@@ -1256,6 +1271,7 @@ class ThingUpdateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSer
         allow_blank=True,
     )
     thumbnail = ImageIdField(folder="oiueei/things")
+    instructions_doc = ImageIdField(folder="oiueei/documents", required=False, allow_blank=True)
     location = SafeHeadlineField(max_length=64, required=False, allow_blank=True)
     gallery = serializers.ListField(
         child=ImageIdField(folder="oiueei/things", allow_blank=False),
@@ -1290,6 +1306,7 @@ class ThingUpdateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSer
             "description",
             "thumbnail",
             "gallery",
+            "instructions_doc",
             "tags",
             "status",
             "fee",

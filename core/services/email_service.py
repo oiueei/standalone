@@ -51,7 +51,13 @@ from core.models.booking import ORDER_TYPES
 from core.models.braaanding import braaanding
 from core.services.email_texts import T, viral_lines
 from core.services.palette_contrast import AA_NORMAL, WHITE, contrast_ratio
-from core.utils import format_money, parse_localized, redact_email, resolve_localized
+from core.utils import (
+    doc_asset_url,
+    format_money,
+    parse_localized,
+    redact_email,
+    resolve_localized,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -855,6 +861,47 @@ def email_style():
 
 def link_style():
     return email_style()["link_style"]
+
+
+def _instructions_url(thing):
+    """The link to a thing's Instructions PDF, or ``None`` when it has none. A link,
+    never an attachment, like the welcome document."""
+    return doc_asset_url(thing.instructions_doc) if thing.instructions_doc else None
+
+
+def _action_blocks(thing_url, T, thing=None):
+    """The listing button every confirmation ends with, and, when the thing carries
+    Instructions, a secondary button to open them next to it. Only the emails that
+    say the thing is the reader's now use it (never a request, refusal, cancellation
+    or reminder). Returns ``(blocks, plain_line)``; the line is ``""`` with none."""
+    doc = _instructions_url(thing) if thing is not None else None
+    if not doc:
+        return [_cta(thing_url, T("view_thing_cta"), T("cta_fallback"))], ""
+    return (
+        [
+            _ctas(
+                (thing_url, T("view_thing_cta")),
+                (doc, T("instructions_cta")),
+                T("ctas_fallback"),
+            )
+        ],
+        T("instructions_plain").format(url=doc),
+    )
+
+
+def _instructions_only(things, T, L):
+    """For an email with no listing button (a booking given up, a swap agreed): one
+    button per thing that has Instructions, headed by the thing's title when there
+    are several. Returns ``(blocks, plain_lines)``, both empty with none."""
+    docs = [(t, _instructions_url(t)) for t in things if t.instructions_doc]
+    blocks, lines = [], []
+    for thing, doc in docs:
+        if len(docs) > 1:
+            blocks.append(_para(T("instructions_for").format(thing=L(thing.headline))))
+            lines.append(T("instructions_for").format(thing=L(thing.headline)))
+        blocks.append(_cta(doc, T("instructions_cta"), T("cta_fallback")))
+        lines.append(T("instructions_plain").format(url=doc))
+    return blocks, lines
 
 
 def _ctas(primary, secondary, fallback):
@@ -1891,10 +1938,13 @@ def send_booking_decision_email(booking, thing, accepted=True, collection=None, 
     # a refused hold is unscannable in an inbox, and reads as a teaser rather
     # than as news (DESIGN §2 direct, §6 no curiosity gaps).
     subject = T("decision_subject_confirmed") if accepted else T("decision_subject_cancelled")
+    action_blocks, instructions_line = _action_blocks(thing_url, T, thing if accepted else None)
+    if instructions_line:
+        plain += "\n\n" + instructions_line
     html_blocks = [
         _para(T("decision_intro").format(action=action, decision=decision_word)),
         *_booking_detail_blocks(booking, lang),
-        _cta(thing_url, T("view_thing_cta"), T("cta_fallback")),
+        *action_blocks,
     ]
     # The owner's note rides an ACCEPTED decision only — that is the moment
     # the hold becomes real and the note's "how to collect / where we are"
@@ -1936,17 +1986,20 @@ def _send_network_decision_email(
     subject = T("decision_subject_confirmed") if accepted else T("decision_subject_cancelled")
     detail_blocks = _booking_detail_blocks(booking, lang)
     point_blocks, point_lines = _point_details(point, lang) if accepted else ([], [])
+    action_blocks, instructions_line = _action_blocks(thing_url, T, thing if accepted else None)
     html_blocks = [
         _para(intro),
         *detail_blocks,
         *point_blocks,
-        _cta(thing_url, T("view_thing_cta"), T("cta_fallback")),
+        *action_blocks,
     ]
     plain_lines = [intro, f"'{headline}'"]
     if booking.start_date and booking.end_date:
         dates = _fmt_dates(_fmt_date(booking.start_date), _fmt_date(booking.end_date))
         plain_lines.append(f"{T('dates_label')}: {dates}")
     plain = "\n".join([*plain_lines, *point_lines, "", thing_url])
+    if instructions_line:
+        plain += "\n" + instructions_line
     if accepted:
         note_plain, note_blocks = _note_blocks(L(_loan_email_note(thing, network)))
         if note_plain:
@@ -2642,7 +2695,10 @@ def send_reservation_confirmed_email(requester, thing, booking, collection=None)
     contact_shared = T("contact_shared_reservation")
     plain += "\n\n" + contact_shared
     blocks.append(_para(contact_shared))
-    blocks.append(_cta(thing_url, T("view_thing_cta"), T("cta_fallback")))
+    action_blocks, instructions_line = _action_blocks(thing_url, T, thing)
+    blocks.extend(action_blocks)
+    if instructions_line:
+        plain += "\n" + instructions_line
     # The owner's note for whoever books here — after the listing link, before
     # the legal footer (which _render_email appends itself). Same collection
     # fallback the header line above uses, so the note always belongs to the
@@ -2826,6 +2882,12 @@ def send_swap_move_email(recipient_email, swap, move, *, reader_side, other_name
     if move in ("ask", "offer"):
         blocks.append(_para(T("swap_turn_line")))
         lines.append(T("swap_turn_line"))
+    if move == "accept":
+        # What each side receives: the owner the offered things, the requester the asked one.
+        received = swap.offered_in_order() if reader_side == "OWNER" else [swap.thing]
+        extra_blocks, extra_lines = _instructions_only(received, T, L)
+        blocks.extend(extra_blocks)
+        lines += extra_lines
     blocks.append(_cta(url, T("swap_cta"), T("cta_fallback")))
     html = _render_email(blocks, lang=lang, header=thing)
     _send(
@@ -2959,6 +3021,10 @@ def send_cede_outcome_email(requester_email, holder_name, thing, request, outcom
     ]
     if outcome == "kept":
         blocks.append(_cta(url, T("view_thing_cta"), T("cta_fallback")))
+    elif outcome == "ceded":
+        extra_blocks, extra_lines = _instructions_only([thing], T, L)
+        blocks.extend(extra_blocks)
+        plain = "\n".join([plain, *extra_lines])
     html = _render_email(blocks, lang=lang, header=headline)
     _send(
         requester_email,

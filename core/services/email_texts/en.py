@@ -346,6 +346,9 @@ TEXTS = {
         "If you've already returned it, you can ignore this email."
     ),
     "return_overdue_new_date": "Please bring it back by {date} at the latest.",
+    "instructions_cta": "Open the instructions",
+    "instructions_plain": "Instructions: {url}",
+    "instructions_for": "Instructions for '{thing}':",
     "view_thing_cta": "View the thing",
     "demo_note": "This group is a demo: its things and its people are examples.",
     # Reservations (RESERVE_THING) — auto-confirmed, so "confirmed", not "requested"
