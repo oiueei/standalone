@@ -39,13 +39,17 @@ function groupRows(running, memberships) {
   return [...once.filter((c) => c._runs), ...once.filter((c) => !c._runs)];
 }
 
+// What a loaded profile is keyed by: the person and the group it was opened from.
+const loadKey = (code, fromCollection) => `${code}|${fromCollection || ''}`;
+
 export default function UserPage() {
   const { userCode: paramCode } = useParams();
   const { t, i18n } = useTranslation();
   // A group's headline may carry one text per language.
   const L = useLocalized();
-  const [user, setUser] = useState(null);
-  const [error, setError] = useState('');
+  // What was loaded, and for which address (`key`, below): `user` and `error` are only
+  // read while they belong to the profile the address names now (see `loaded.key`).
+  const [loaded, setLoaded] = useState({ key: null, user: null, error: '' });
   // Every group the account is in, so the profile shows them all: the ones it
   // runs, owner or co-curator (`/collections/`, the list Home calls "My
   // collections"), and the ones it is only a member of (`/invited-collections/`).
@@ -66,6 +70,13 @@ export default function UserPage() {
   // to it. Without it, a profile is an app page: the app's palette, whoever's it is.
   const [searchParams] = useSearchParams();
   const fromCollection = isOwnProfile ? null : searchParams.get('collection');
+  // `/me` and `/:userCode` are one component, which React keeps when the address changes
+  // between them. What was loaded for another address is therefore not shown: the page
+  // goes through its loading state instead of painting the last profile (with its
+  // group's palette and way back) until the new answer arrives.
+  const key = loadKey(userCode, fromCollection);
+  const user = loaded.key === key ? loaded.user : null;
+  const error = loaded.key === key ? loaded.error : '';
   const context = user?.context_collection || null;
   useCollectionTheeeme(context?.theeeme_colors, context?.koro);
 
@@ -83,19 +94,27 @@ export default function UserPage() {
 
   useEffect(() => {
     if (loadedFromMe.current && loadedFromMe.current === userCode) return;
+    // The answer of a profile left behind, if it is still on its way, is dropped.
+    let live = true;
+    const show = (code, patch) =>
+      live && setLoaded({ key: loadKey(code, fromCollection), user: null, error: '', ...patch });
     if (!userCode) {
       // If no userCode yet, fetch /me to get it
       apiFetch('/api/v1/auth/me/')
         .then((res) => (res.ok ? res.json() : Promise.reject()))
         .then((data) => {
+          if (!live) return;
           if (data.code) {
             loadedFromMe.current = data.code;
             localStorage.setItem('userCode', data.code);
           }
-          setUser(data);
+          // the stored code is what the next render's key will be made of
+          show(data.code || userCode, { user: data });
         })
-        .catch(() => setError(errorKey('userPage.errorLoading')));
-      return;
+        .catch(() => show(userCode, { error: errorKey('userPage.errorLoading') }));
+      return () => {
+        live = false;
+      };
     }
 
     const fetchUser = async () => {
@@ -104,19 +123,22 @@ export default function UserPage() {
         const res = await apiFetch(`/api/v1/users/${userCode}/${query}`);
         if (res.ok) {
           const data = await res.json();
-          setUser(data);
+          show(userCode, { user: data });
         } else if (res.status === 403) {
-          setError(errorKey('userPage.noPermission'));
+          show(userCode, { error: errorKey('userPage.noPermission') });
         } else if (res.status === 404) {
-          setError(errorKey('userPage.notFound'));
+          show(userCode, { error: errorKey('userPage.notFound') });
         } else {
-          setError(errorKey('userPage.errorLoading'));
+          show(userCode, { error: errorKey('userPage.errorLoading') });
         }
       } catch {
-        setError(errorKey('common.connectionError'));
+        show(userCode, { error: errorKey('common.connectionError') });
       }
     };
     fetchUser();
+    return () => {
+      live = false;
+    };
   }, [userCode, isOwnProfile, fromCollection, t]);
 
   useEffect(() => {
