@@ -393,6 +393,7 @@ def _thing_columns(thing):
         "is_endless": thing.is_endless,
         "thumbnail_url": asset_url(thing.thumbnail),
         "gallery_urls": [asset_url(image_id) for image_id in thing.gallery],
+        "instructions_url": doc_asset_url(thing.instructions_doc),
     }
 
 

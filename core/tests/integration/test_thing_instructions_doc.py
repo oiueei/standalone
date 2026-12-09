@@ -270,3 +270,10 @@ class TestASwapSendsEachSideWhatItReceives:
             swap.owner.email, swap, "ask", reader_side="OWNER", other_name="Lele"
         )
         assert "-doc" not in mail.outbox[0].body
+
+
+def test_the_owners_copy_of_their_data_carries_the_link(user, with_doc):
+    from core.services.export_service import build_account_export
+
+    things = build_account_export(user)["things"]
+    assert [t["instructions_url"] for t in things] == [_doc_url()]

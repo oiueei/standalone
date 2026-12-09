@@ -610,6 +610,17 @@ def _(w):
     )
 
 
+@sample("booking_confirmed_with_instructions", "send_booking_decision_email")
+def _(w):
+    # The thing carries an Instructions PDF: the confirmation adds a button to it. The
+    # run is rolled back, so the sample key is never kept.
+    w.lend.instructions_doc = "oiueei/documents/sample-instructions"
+    w.lend.save(update_fields=["instructions_doc"])
+    es.send_booking_decision_email(
+        w.booking(w.lend, w.me, accepted=True), w.lend, accepted=True, collection=w.library
+    )
+
+
 @sample("booking_declined", "send_booking_decision_email")
 def _(w):
     es.send_booking_decision_email(
