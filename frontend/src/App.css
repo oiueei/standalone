@@ -2682,9 +2682,10 @@ caption:has(.sr-only:only-child) {
 }
 
 /* The kind of the collection being edited, said once under the title: a fact about
-   it, not a control — it never changes. */
+   it, not a control — it never changes. 8px above it, so a bold 48px title with a
+   line height of 1 does not sit on it. */
 .collection-kind {
-  margin: 0 0 var(--spacing-s);
+  margin: var(--spacing-2-xs) 0 var(--spacing-s);
   color: var(--color-black-60);
   font-size: var(--fontsize-body-m);
 }
