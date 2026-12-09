@@ -1,5 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { describe, test, expect } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { describe, test, expect, afterEach } from 'vitest';
+import i18n from 'i18next';
+import es from '../i18n/locales/es.json';
+import ca from '../i18n/locales/ca.json';
 import ThingInfoRows from './ThingInfoRows';
 
 // The row that only the deposit exists to protect:
@@ -15,7 +18,7 @@ describe('ThingInfoRows — deposit row', () => {
     render(<ThingInfoRows thing={{ type: 'LEND_THING', deposit: '50.00' }} isDateBased={false} />);
 
     expect(screen.getByText('Deposit.')).toBeInTheDocument();
-    expect(screen.getByText(/50\.00 €/)).toBeInTheDocument();
+    expect(screen.getByText(/€50/)).toBeInTheDocument();
     expect(screen.getByText(/refundable/i)).toBeInTheDocument();
   });
 
@@ -28,8 +31,8 @@ describe('ThingInfoRows — deposit row', () => {
     // whether 10 and 50 are one number or two separate promises.
     expect(screen.getByText('Price.')).toBeInTheDocument();
     expect(screen.getByText('Deposit.')).toBeInTheDocument();
-    expect(screen.getByText(/10\.00 €/)).toBeInTheDocument();
-    expect(screen.getByText(/50\.00 €/)).toBeInTheDocument();
+    expect(screen.getByText(/€10/)).toBeInTheDocument();
+    expect(screen.getByText(/€50/)).toBeInTheDocument();
   });
 });
 
@@ -72,5 +75,31 @@ describe('ThingInfoRows — availability row', () => {
     const label = screen.getByText('Availability.');
     expect(label.parentElement).toHaveTextContent(/^Availability\.\s*09\/11\/2026$/);
     expect(screen.queryByText(/First free day/)).toBeNull();
+  });
+});
+
+// The prices are written the way each language writes them, not as the server sent them.
+describe('ThingInfoRows — prices in the language on screen', () => {
+  // Unmount first: going back to English re-renders whatever is still mounted.
+  afterEach(async () => {
+    cleanup();
+    await i18n.changeLanguage('en');
+  });
+
+  const THING = { type: 'RENT_THING', fee: '1.50', deposit: '20.00' };
+
+  // Testing Library collapses the non-breaking space the formatter writes into a plain one.
+  const BUNDLES = { es, ca };
+
+  test.each([
+    ['es', '1,50 €', '20 €'],
+    ['ca', '1,50 €', '20 €'],
+    ['en', '€1.50', '€20'],
+  ])('in %s the price is %s and the deposit %s', async (lang, price, deposit) => {
+    if (BUNDLES[lang]) i18n.addResourceBundle(lang, 'translation', BUNDLES[lang], true, true);
+    await i18n.changeLanguage(lang);
+    render(<ThingInfoRows thing={THING} isDateBased={false} />);
+    expect(screen.getByText(price)).toBeInTheDocument();
+    expect(screen.getByText(deposit, { exact: false })).toBeInTheDocument();
   });
 });

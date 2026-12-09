@@ -486,7 +486,7 @@ describe('RequestThingPage — asking for several', () => {
       fireEvent.change(quantityInput(container), { target: { value: '9' } });
 
       expect(quantityInput(container)).toHaveValue(6);
-      expect(await screen.findByText('Price: 6 × 5.00 EUR = 30.00 EUR')).toBeInTheDocument();
+      expect(await screen.findByText('Price: 6 × €5 = €30')).toBeInTheDocument();
       await settle(apiFetch);
     });
 
@@ -686,7 +686,7 @@ describe('RequestThingPage — asking for several', () => {
       await screen.findByText(/Arduino kit/);
 
       expect(screen.getByText(en.request.priceLabel)).toBeInTheDocument();
-      expect(screen.getByText('5.00 EUR', { exact: false })).toBeInTheDocument();
+      expect(screen.getByText('€5', { exact: false })).toBeInTheDocument();
       expect(screen.getByText(en.thingPage.depositLabel)).toBeInTheDocument();
       expect(screen.queryByText(/×/)).toBeNull();
       await settle(apiFetch);
@@ -699,8 +699,8 @@ describe('RequestThingPage — asking for several', () => {
 
       fireEvent.change(quantityInput(container), { target: { value: '6' } });
 
-      expect(await screen.findByText('Price: 6 × 5.00 EUR = 30.00 EUR')).toBeInTheDocument();
-      expect(screen.getByText(/Deposit: 6 × 20.00 € = 120.00 €/)).toBeInTheDocument();
+      expect(await screen.findByText('Price: 6 × €5 = €30')).toBeInTheDocument();
+      expect(screen.getByText(/Deposit: 6 × €20 = €120/)).toBeInTheDocument();
       // The price label is the sentence's own now, not a second line.
       expect(screen.queryByText(en.request.priceLabel)).toBeNull();
       await settle(apiFetch);
@@ -713,7 +713,7 @@ describe('RequestThingPage — asking for several', () => {
       await screen.findByText(/Arduino kit/);
       fireEvent.change(quantityInput(container), { target: { value: '2' } });
 
-      await screen.findByText('Price: 2 × 5.00 EUR = 10.00 EUR');
+      await screen.findByText('Price: 2 × €5 = €10');
       expect(screen.queryByText(/Deposit/)).toBeNull();
       await settle(apiFetch);
     });
@@ -725,7 +725,7 @@ describe('RequestThingPage — asking for several', () => {
       await screen.findByText(/Arduino kit/);
       fireEvent.change(quantityInput(container), { target: { value: '2' } });
 
-      await screen.findByText(/Deposit: 2 × 20.00 € = 40.00 €/);
+      await screen.findByText(/Deposit: 2 × €20 = €40/);
       expect(screen.queryByText(/Price/)).toBeNull();
       await settle(apiFetch);
     });

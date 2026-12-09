@@ -483,7 +483,6 @@
     "firstFreeDay": "First free day: {{date}}",
     "noFreeDaysSoon": "No free days coming up",
     "priceLabel": "Price:",
-    "priceValue": "{{fee}} EUR",
     "quantityLabel": "How many?",
     "quantityHelp": "Up to {{units}}. Days with fewer than that free are greyed out in the calendar.",
     "priceTotal": "Price: {{count}} × {{unit}} = {{total}}",
