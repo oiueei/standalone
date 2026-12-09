@@ -82,6 +82,19 @@ def clean_lending_contact(raw):
     return cleaned
 
 
+def require_contact_phone(phone):
+    """A request to a studio that asks for a contact phone must carry one: an empty one is
+    refused coded ``phone_required``, on the field."""
+    if not phone:
+        raise serializers.ValidationError(
+            {
+                "contact_phone": [
+                    ErrorDetail("Leave a contact phone to place the order.", code="phone_required")
+                ]
+            }
+        )
+
+
 def require_accepted_terms(raw):
     """A request to a library that asks borrowers to accept its terms must say it did:
     ``accepts_terms`` is exactly ``true``. Anything else (missing, ``false``, the string
@@ -415,6 +428,16 @@ class OrderRequestSerializer(serializers.Serializer):
     day = serializers.DateField()
     quantity = serializers.IntegerField(required=False, default=1)
     note = SafeTextField(max_length=512, required=False, allow_blank=True)
+    # Read for its shape only; whether the studio asks for it (and then wants it) is the
+    # view's call, like the reservation's. A number sent to a studio that does not ask is
+    # dropped, not refused.
+    contact_phone = serializers.CharField(required=False, allow_blank=True, trim_whitespace=True)
+
+    def validate_contact_phone(self, value):
+        value = value.strip()
+        if not value:
+            return ""
+        return _check_phone(value)
 
 
 class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):

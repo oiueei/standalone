@@ -276,6 +276,7 @@ class Command(BaseCommand):
                 # collection that says nothing keeps the free date range.
                 "rental_durations": data.get("rental_durations", []),
                 "rental_weekdays": data.get("rental_weekdays", []),
+                "reservation_asks_phone": data.get("reservation_asks_phone", False),
                 "reservation_max_days": data.get("reservation_max_days", 1),
                 "reservation_horizon_days": data.get("reservation_horizon_days", 90),
                 "closed_dates": data.get("closed_dates", []),

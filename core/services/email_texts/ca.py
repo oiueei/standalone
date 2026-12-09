@@ -213,6 +213,11 @@ TEXTS = {
         "Confirmar la sol·licitud: {accept} | Rebutjar la sol·licitud: {reject}"
     ),
     "order_request_intro": "{requester} t'ha fet un encàrrec:",
+    # Ha deixat un telèfon (un obrador que el demana): només això, mai el número.
+    "order_request_phone": (
+        "Ha deixat un telèfon de contacte: el tens a «Sol·licituds per a mi» fins l'endemà "
+        "de l'encàrrec."
+    ),
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.

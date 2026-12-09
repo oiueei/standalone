@@ -30,6 +30,7 @@ from core.serializers.booking import (
     ThingRequestWithDatesSerializer,
     clean_lending_contact,
     require_accepted_terms,
+    require_contact_phone,
 )
 from core.services.booking_service import (
     BookingRequestError,
@@ -204,6 +205,13 @@ class ThingRequestView(APIView):
         serializer = OrderRequestSerializer(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        # A studio that asks for a phone wants one on every order, or no order. One that
+        # does not ask ignores whatever came, without an error, and keeps none.
+        asking = resolve_request_collection(thing, collection_code, request.user)
+        contact_phone = ""
+        if asking is not None and asking.reservation_asks_phone:
+            contact_phone = serializer.validated_data.get("contact_phone", "")
+            require_contact_phone(contact_phone)
         booking = request_order(
             thing,
             request.user,
@@ -211,6 +219,7 @@ class ThingRequestView(APIView):
             serializer.validated_data["quantity"],
             serializer.validated_data.get("note", ""),
             collection_code,
+            contact_phone=contact_phone,
         )
         return Response(
             {

@@ -909,7 +909,9 @@ def request_standard_booking(thing, requester, collection_code=None):
     return booking
 
 
-def request_order(thing, requester, day, quantity=1, note="", collection_code=None):
+def request_order(
+    thing, requester, day, quantity=1, note="", collection_code=None, contact_phone=""
+):
     """ORDER_THING — ask a studio for ``quantity`` of a thing for ``day``, with a note.
 
     The order is a PENDING ``BookingPeriod`` (``start_date`` = ``day``, ``end_date``
@@ -923,6 +925,12 @@ def request_order(thing, requester, day, quantity=1, note="", collection_code=No
     ``ORDER_HORIZON_DAYS`` ahead (400 ``order_too_far``); a day inside the thing's
     pause (409 ``thing_paused``); and a second pending order of the same person for the
     same thing (409 ``already_requested``). Judged under the thing's lock.
+
+    ``contact_phone`` is what the view passes when the studio asks for one (it has
+    refused an empty one already): kept **sealed**, like a reservation's, in the same
+    column, so it is served only to whoever manages the order, blank from the day after
+    (``end_date`` is the day after the order) and emptied for good by
+    ``purge_expired_data``. Nothing is kept when none comes.
     """
     require_a_seat(thing, requester)
     today = timezone.localdate()
@@ -968,6 +976,7 @@ def request_order(thing, requester, day, quantity=1, note="", collection_code=No
             end_date=day + timedelta(days=1),
             quantity=quantity,
             project_note=note or "",
+            contact_phone=seal_phone(contact_phone) if contact_phone else "",
         )
 
     send_booking_request_notifications(requester, thing, booking, collection_code)

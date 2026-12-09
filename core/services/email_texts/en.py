@@ -210,6 +210,11 @@ TEXTS = {
         "Confirm request: {accept} | Decline request: {reject}"
     ),
     "order_request_intro": "{requester} has placed an order:",
+    # The requester left a phone (a studio that asks for one): only that, never the number.
+    "order_request_phone": (
+        "They left a contact phone number: you'll find it in Requests to me until the day "
+        "after the order."
+    ),
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.

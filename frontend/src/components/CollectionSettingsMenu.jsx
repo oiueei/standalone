@@ -63,7 +63,7 @@ export default function CollectionSettingsMenu({ code, kind }) {
             <span>{t('collectionSettings.notifications')}</span>
           </Link>
           {/* A stall has no request page, so nothing to say about when it can be asked for. */}
-          {(kind === 'LIBRARY' || kind === 'SHED') && (
+          {(kind === 'LIBRARY' || kind === 'SHED' || kind === 'STUDIO') && (
             <Link to={`${base}/settings/availability`} onClick={close}>
               <IconCalendar aria-hidden="true" />
               <span>{t('collectionSettings.availability')}</span>

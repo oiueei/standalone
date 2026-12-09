@@ -359,6 +359,112 @@ describe('placing an order', () => {
   });
 });
 
+describe('the contact phone of an order', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(TODAY);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const ASKING = { ...CAKE, collection_reservation_asks_phone: true };
+
+  function renderRequest(thing, { refusal } = {}) {
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/request\/$/.test(url) && opts.method === 'POST')
+        return Promise.resolve(
+          refusal ? respond(refusal.body, false, refusal.status) : respond({}, true, 201)
+        );
+      if (/\/calendar\//.test(url)) return Promise.resolve(respond([]));
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(respond(thing));
+      return Promise.resolve(respond({}));
+    });
+    return render(
+      <MemoryRouter initialEntries={['/studio/STUD01/things/CAKE01/request']}>
+        <Routes>
+          <Route path="/studio/:code/things/:thingCode/request" element={<RequestThingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  }
+
+  const press = () =>
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ORDER_THING }));
+
+  test('a studio that does not ask has no such field', async () => {
+    const { container } = renderRequest(CAKE);
+    await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+
+    expect(container.querySelector('#order-phone')).toBeNull();
+  });
+
+  test('a studio that asks shows it, required, with why and until when', async () => {
+    const { container } = renderRequest(ASKING);
+    await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+
+    const field = container.querySelector('#order-phone');
+    expect(field).toBeRequired();
+    expect(field).toHaveAttribute('type', 'tel');
+    expect(field).toHaveAttribute('autocomplete', 'tel');
+    expect(screen.getByText(en.request.orderPhoneHelp)).toBeInTheDocument();
+  });
+
+  test('pressing without it says so on the field and sends nothing', async () => {
+    const { container } = renderRequest(ASKING);
+    await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    typeDate(container, 'order-day', '05/06/2026');
+
+    press();
+
+    expect(await screen.findByText(en.request.orderPhoneRequired)).toBeInTheDocument();
+    expect(sent('POST', /\/request\/$/)).toBeUndefined();
+  });
+
+  test('with it, it goes in the request, trimmed', async () => {
+    const { container } = renderRequest(ASKING);
+    await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    typeDate(container, 'order-day', '05/06/2026');
+    fireEvent.change(container.querySelector('#order-phone'), {
+      target: { value: '  600 123 456 ' },
+    });
+
+    press();
+
+    await screen.findByText(en.request.successLabel);
+    expect(sent('POST', /\/request\/$/)).toMatchObject({
+      day: '2026-06-05',
+      contact_phone: '600 123 456',
+    });
+  });
+
+  test('typing in the field takes the message away', async () => {
+    const { container } = renderRequest(ASKING);
+    await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    typeDate(container, 'order-day', '05/06/2026');
+    press();
+    await screen.findByText(en.request.orderPhoneRequired);
+
+    fireEvent.change(container.querySelector('#order-phone'), { target: { value: '6' } });
+
+    expect(screen.queryByText(en.request.orderPhoneRequired)).toBeNull();
+  });
+
+  test('a refusal of the server for a missing phone is said on the field, not in a toast', async () => {
+    const { container } = renderRequest(ASKING, {
+      refusal: {
+        status: 400,
+        body: { contact_phone: ['Leave a contact phone.'], code: 'phone_required' },
+      },
+    });
+    await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    typeDate(container, 'order-day', '05/06/2026');
+    fireEvent.change(container.querySelector('#order-phone'), { target: { value: '600123456' } });
+
+    press();
+
+    expect(await screen.findByText(en.requestErrors.phone_required)).toBeInTheDocument();
+  });
+});
+
 describe('an accepted order in the lists', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });

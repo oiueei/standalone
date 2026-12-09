@@ -64,7 +64,7 @@ describe('CollectionSettingsMenu', () => {
     ]);
   });
 
-  test.each(['LIBRARY', 'SHED'])('a %s also has Availability, last', (kind) => {
+  test.each(['LIBRARY', 'SHED', 'STUDIO'])('a %s also has Availability, last', (kind) => {
     renderMenu(kind);
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 

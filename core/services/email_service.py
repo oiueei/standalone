@@ -1803,6 +1803,11 @@ def send_booking_request_email(requester, thing, booking, manager_email, accept_
     if is_order and booking.project_note:
         plain += "\n\n" + T("reservation_note_label") + ": " + booking.project_note
         note_blocks = [_field(T("reservation_note_label"), booking.project_note)]
+    if is_order and booking.contact_phone:
+        # Only that there is one: the number lives in the app until the day after the
+        # order and is then deleted; an email copy would outlive that.
+        plain += "\n\n" + T("order_request_phone")
+        note_blocks.append(_para(T("order_request_phone")))
 
     subject = T(f"{prefix}_subject").format(action=action)
     html = _render_email(

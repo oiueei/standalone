@@ -174,6 +174,50 @@ describe('CollectionAvailabilityPage — a library', () => {
   });
 });
 
+const STUDIO = {
+  ...OTHERS,
+  kind: 'STUDIO',
+  allowed_thing_types: ['ORDER_THING'],
+  request_info: 'Orders on Fridays.',
+  closed_dates: [],
+  rental_weekdays: [],
+  reservation_asks_phone: false,
+};
+
+describe('CollectionAvailabilityPage — a studio', () => {
+  test('has the request note and the phone switch, off, and nothing about closed days', async () => {
+    mockApi({ collection: STUDIO });
+    renderPage('studio');
+    await loaded();
+
+    const toggle = screen.getByLabelText(en.reservation.asksPhoneOrderFull);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(document.querySelector('#availability-request-info')).not.toBeNull();
+    expect(screen.queryByText(en.closedDates.label, { exact: false })).toBeNull();
+  });
+
+  test('turning it on is saved as the studio’s reservation_asks_phone', async () => {
+    mockApi({ collection: STUDIO });
+    renderPage('studio');
+    await loaded();
+
+    fireEvent.click(screen.getByLabelText(en.reservation.asksPhoneOrderFull));
+    await save();
+
+    expect(patchBody().reservation_asks_phone).toBe(true);
+  });
+
+  test('an unchanged save keeps it as it was loaded', async () => {
+    mockApi({ collection: { ...STUDIO, reservation_asks_phone: true } });
+    renderPage('studio');
+    await loaded();
+
+    await save();
+
+    expect(patchBody().reservation_asks_phone).toBe(true);
+  });
+});
+
 describe('CollectionAvailabilityPage — a shed by day', () => {
   test('saves its fields, with no opening hours and no minutes', async () => {
     mockApi({ collection: SHED_DAYS });

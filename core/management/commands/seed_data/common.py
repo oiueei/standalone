@@ -311,6 +311,9 @@ COLLECTIONS = [
         "is_onboarding": True,
         "kind": "STUDIO",
         "allowed_thing_types": ["ORDER_THING"],
+        # Asks whoever orders for a contact phone (required, deleted the day after), so the
+        # field shows on the order page.
+        "reservation_asks_phone": True,
     },
     {
         # Lolo's shared things: a van booked by the hour and a drone by the day. Every

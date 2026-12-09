@@ -203,6 +203,11 @@ TEXTS = {
         "Confirmar la solicitud: {accept} | Rechazar la solicitud: {reject}"
     ),
     "order_request_intro": "{requester} te ha hecho un encargo:",
+    # Ha dejado un teléfono (un obrador que lo pide): solo eso, nunca el número.
+    "order_request_phone": (
+        "Ha dejado un teléfono de contacto: lo tienes en «Solicitudes para mí» hasta el día "
+        "después del encargo."
+    ),
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.

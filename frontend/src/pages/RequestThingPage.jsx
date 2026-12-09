@@ -335,7 +335,7 @@ export default function RequestThingPage() {
     } else if (isOrder) {
       const dayIso = displayToIso(startDate);
       if (!dayIso) return null;
-      body = { day: dayIso, quantity: askedQuantity, note: projectNote.trim() };
+      body = { day: dayIso, quantity: askedQuantity, note: projectNote.trim(), ...phone };
     } else if (isReservation && hourly.isHourly) {
       // Pickup date + a chosen slot; the backend derives end_date = start + 1
       // and auto-confirms.
@@ -401,8 +401,13 @@ export default function RequestThingPage() {
       // (apiErrorMessage); anything else is the server's own text.
       const data = await res.json();
       if (data?.contact_phone) {
-        // A field error belongs on the field, not in a toast.
-        setPhoneError(t('reservation.phoneInvalid'));
+        // A field error belongs on the field, not in a toast. A studio that asks for a
+        // phone refuses an order without one, coded.
+        setPhoneError(
+          data.code === 'phone_required'
+            ? t('requestErrors.phone_required')
+            : t('reservation.phoneInvalid')
+        );
         return;
       }
       // The terms' box and the borrower's contact details say so on their own fields.
@@ -500,11 +505,15 @@ export default function RequestThingPage() {
     // field, what is missing. The dates come first on the page, so while one of them is
     // missing it keeps the focus question to itself.
     const lendingMissing = lendingRequest.flagMissing({ focus: !!body });
+    // A studio that asks for a phone wants it on every order: say so on the field.
+    const phoneMissing =
+      isOrder && !!thing?.collection_reservation_asks_phone && !contactPhone.trim();
+    if (phoneMissing) setPhoneError(t('request.orderPhoneRequired'));
     if (!body) {
       hourly.focusMissingChoice();
       return;
     }
-    if (lendingMissing) return;
+    if (lendingMissing || phoneMissing) return;
 
     setSubmitting(true);
     setToast(null);
@@ -760,6 +769,13 @@ export default function RequestThingPage() {
               onDay={setStartDate}
               note={projectNote}
               onNote={setProjectNote}
+              asksPhone={!!thing.collection_reservation_asks_phone}
+              phone={contactPhone}
+              onPhone={(value) => {
+                setContactPhone(value);
+                setPhoneError('');
+              }}
+              phoneError={phoneError}
               attempted={attempted}
               blockedPeriods={blockedPeriods}
             />

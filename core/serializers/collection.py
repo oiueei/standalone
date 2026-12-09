@@ -485,8 +485,8 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
     reservation_max_active_per_member = serializers.IntegerField(
         min_value=1, max_value=50, required=False
     )
-    # Sheds only: whether the request page asks for an optional contact phone.
-    # A True on any other kind is refused (``_validate_phone_switch``).
+    # Sheds (optional phone) and studios (required phone): whether the request page asks
+    # for a contact phone. A True on any other kind is refused (``_validate_phone_switch``).
     reservation_asks_phone = serializers.BooleanField(required=False)
     # Sheds only: whether each thing may keep its own schedule. Ignored on any other kind.
     things_own_schedule = serializers.BooleanField(required=False)
@@ -679,11 +679,12 @@ def _validate_donations(kind, accepts, info):
 
 
 def _validate_phone_switch(kind, asks_phone):
-    """The contact-phone switch means something in a shed only: turning it on anywhere
+    """The contact-phone switch means something in a shed (an optional phone on a
+    reservation) and in a studio (a required one on an order) only: turning it on anywhere
     else would promise a field no request page of that kind will ever show."""
-    if asks_phone and kind != Collection.Kind.SHED:
+    if asks_phone and kind not in (Collection.Kind.SHED, Collection.Kind.STUDIO):
         raise serializers.ValidationError(
-            {"reservation_asks_phone": "Only a shed can ask for a contact phone."}
+            {"reservation_asks_phone": "Only a shed or a studio can ask for a contact phone."}
         )
 
 
@@ -921,8 +922,8 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
     reservation_max_active_per_member = serializers.IntegerField(
         min_value=1, max_value=50, required=False
     )
-    # Sheds only: whether the request page asks for an optional contact phone.
-    # A True on any other kind is refused (``_validate_phone_switch``).
+    # Sheds (optional phone) and studios (required phone): whether the request page asks
+    # for a contact phone. A True on any other kind is refused (``_validate_phone_switch``).
     reservation_asks_phone = serializers.BooleanField(required=False)
     # Sheds only: whether each thing may keep its own schedule. Ignored on any other kind.
     things_own_schedule = serializers.BooleanField(required=False)

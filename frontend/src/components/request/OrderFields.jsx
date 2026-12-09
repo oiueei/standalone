@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DateInput, TextArea } from 'hds-react';
+import { DateInput, TextArea, TextInput } from 'hds-react';
 import BoundedNumberInput from '../BoundedNumberInput';
 import { daysFromToday, isPickupBlocked, DISPLAY_DATE_FORMAT } from '../../utils/rental';
 import hdsLang from '../../utils/hdsLang';
@@ -13,8 +13,9 @@ export const ORDER_HORIZON_DAYS = 365;
  * An order of a studio's thing: how many (only when more than one fits in an order),
  * the day it is for and an optional note. The day goes from today plus the thing's
  * notice to a year ahead, and the days of its pause cannot be picked (`blockedPeriods`
- * is the thing's calendar, which for an order is only its pause). The server judges
- * all of it again.
+ * is the thing's calendar, which for an order is only its pause). When the studio asks
+ * for a contact phone (`asksPhone`) it is required, with a line on why it is asked and
+ * when it is deleted. The server judges all of it again.
  */
 export default function OrderFields({
   thing,
@@ -24,6 +25,10 @@ export default function OrderFields({
   onDay,
   note,
   onNote,
+  asksPhone = false,
+  phone = '',
+  onPhone = () => {},
+  phoneError = '',
   attempted,
   blockedPeriods,
 }) {
@@ -68,6 +73,24 @@ export default function OrderFields({
         isDateDisabledBy={(date) => isPickupBlocked(date, blockedPeriods)}
         malformedDateErrorText={t('request.orderDayRange')}
       />
+      {asksPhone && (
+        <>
+          <div className="spacer-xxxs" />
+          <TextInput
+            id="order-phone"
+            type="tel"
+            autoComplete="tel"
+            maxLength={32}
+            label={t('request.orderPhoneLabel')}
+            helperText={t('request.orderPhoneHelp')}
+            value={phone}
+            onChange={(e) => onPhone(e.target.value)}
+            required
+            invalid={!!phoneError}
+            errorText={phoneError || undefined}
+          />
+        </>
+      )}
       <div className="spacer-xxxs" />
       <TextArea
         id="order-note"
