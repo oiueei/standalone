@@ -559,7 +559,7 @@ The source of truth for thing type definitions (display labels are i18n: `t('typ
 - `DETAIL_TYPES` — types with condition/location fields (all five verbs; the static availability hint is shown for the non-date ones).
 - `KIND_THING_TYPES` — the verbs each kind holds (`STALL`: gift/sell, `LIBRARY`: lend/rent, `SHED`: reserve), the browser's copy of the server's map. `deriveThingType(kind, fee)` is the verb a price makes in a kind (the server's `derive_thing_type`; **only to decide what the form shows and what the policy is asked about — a request never carries it**) and `kindOfThingType(verb)` its inverse (used for a thing a mixed collection kept from the other family). Both copies are held equal by `src/test/kindVerbParity.json`, read by `constants/things.test.js` and `core/tests/unit/test_kind_verb_parity.py`.
 - `AVAILABILITY_VALUES`, `CONDITION_VALUES` — value strings (labels from i18n).
-- `TAG_THEMES` — theme objects for status tags (taken, inactive, pending, custom, fresh).
+- `TAG_THEMES` — theme objects for status tags (taken, inactive, pending, custom, fresh), keyed by HDS's `TagTheme` (`--background-color`, `--color`): a key HDS does not read is ignored and the tag turns its default grey. `things.test.js` reads `TagTheme` from `hds-react`'s `Tag.d.ts` and fails if a key is not there.
 
 ---
 

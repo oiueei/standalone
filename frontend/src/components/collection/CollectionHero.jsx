@@ -97,18 +97,16 @@ export default function CollectionHero({
   const teamLine = teamParts(collection, t, uiLanguage(i18n));
   const isAuthenticated = !!userCode;
   // The Community/visibility tags in the H1 are purely informational — no
-  // click, no delete, so no hover/focus state to design for — so they follow
-  // the theeeme's primary-button colours (color_01/color_06) instead of a
-  // fixed HDS token pair, matching every other themed surface on the page.
-  // They are also the curators' own bookkeeping — how the group is set up, not
-  // something a member or a passer-by needs before the title —
+  // click, no delete, so no hover/focus state to design for. They keep HDS's
+  // neutral grey ground and take the theeeme's secondary-button text colour
+  // (`color_04`), so they stay legible whatever the koros colour behind the
+  // title. They are also the curators' own bookkeeping — how the group is set up,
+  // not something a member or a passer-by needs before the title —
   // so both render for `isCurator` only.
-  const tagTheme = tc.color_01
-    ? {
-        '--tag-background': `var(--color-${tc.color_01})`,
-        '--tag-color': `var(--color-${tc.color_06})`,
-      }
-    : undefined;
+  const tagTheme = {
+    '--background-color': 'var(--color-black-10)',
+    '--color': `var(--color-${tc.color_04})`,
+  };
   // Who may hand the group's link to someone: a curator, and — in a PUBLIC group
   // — any member. A PUBLIC group is shared by its own address,
   // with no token to mint, rotate or revoke, so a member can pass it on without
