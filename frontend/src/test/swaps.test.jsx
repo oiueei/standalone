@@ -152,6 +152,30 @@ describe('the negotiation page', () => {
     expect(JSON.parse(posted(/\/offer\/$/)[1].body)).toEqual({ things: ['KETL01'] });
   });
 
+  test('a counter-offer can be abandoned: Accept and Turn it down come back, nothing sent', async () => {
+    renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] });
+    await screen.findByText(en.swap.onTheTable);
+
+    fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kettle' }));
+    fireEvent.click(screen.getByRole('button', { name: en.common.cancel }));
+
+    expect(screen.getByRole('button', { name: en.swap.accept })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.swap.reject })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(apiFetch.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
+    expect(screen.getByRole('checkbox', { name: 'Kettle' })).not.toBeChecked();
+  });
+
+  test('the owner’s first offer has nothing to go back to, so no Cancel', async () => {
+    renderSwap(SWAP);
+    await screen.findByRole('checkbox', { name: 'Helmet' });
+
+    expect(screen.queryByRole('button', { name: en.common.cancel })).toBeNull();
+  });
+
   test('not the reader’s turn: whose it is, and no moves — but the asker can withdraw', async () => {
     localStorage.setItem('userCode', 'LILI01');
     renderSwap({ ...SWAP, my_side: 'REQUESTER', my_turn: false });
@@ -378,7 +402,7 @@ describe('the negotiation page, turn by turn', () => {
     expect(screen.queryByRole('button', { name: en.swap.withdraw })).toBeNull();
   });
 
-  test('the asker choosing a counter: Propose and Withdraw share the block', async () => {
+  test('the asker choosing a counter: Propose, Cancel and Withdraw share the block', async () => {
     localStorage.setItem('userCode', 'LILI01');
     renderSwap({
       ...SWAP,
@@ -388,8 +412,9 @@ describe('the negotiation page, turn by turn', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: en.swap.counter }));
 
-    expect(labels(block(en.swap.propose, en.swap.withdraw))).toEqual([
+    expect(labels(block(en.swap.propose, en.common.cancel, en.swap.withdraw))).toEqual([
       en.swap.propose,
+      en.common.cancel,
       en.swap.withdraw,
     ]);
   });

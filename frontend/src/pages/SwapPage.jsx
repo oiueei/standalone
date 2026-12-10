@@ -184,6 +184,18 @@ export default function SwapPage() {
                 {t('swap.propose')}
               </Button>
             )}
+            {swap.my_turn && choosing && !firstOffer && (
+              <Button
+                variant="supplementary"
+                disabled={busy}
+                onClick={() => {
+                  setChoosing(false);
+                  setChosen([]);
+                }}
+              >
+                {t('common.cancel')}
+              </Button>
+            )}
             {swap.my_turn && !choosingNow && (
               <>
                 <InlineConfirm
