@@ -120,7 +120,7 @@
     "digestUnmuted": "Fet: tornaràs a rebre els resums d'aquest grup.",
     "muteGroupEmails": "Silenciar els correus del grup",
     "unmuteGroupEmails": "Tornar a rebre els correus del grup",
-    "groupEmailsMuted": "Fet: ja no et arribaran els correus d'aquest grup.",
+    "groupEmailsMuted": "Fet: ja no t'arribaran els correus d'aquest grup.",
     "groupEmailsUnmuted": "Fet: et tornaran a arribar els correus d'aquest grup.",
     "digestError": "No hem pogut canviar-ho. Torna-ho a provar."
   },
