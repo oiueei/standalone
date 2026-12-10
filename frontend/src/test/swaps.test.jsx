@@ -272,6 +272,114 @@ describe('the negotiation page', () => {
   });
 });
 
+describe('what is on the table, and what to choose from, can be looked at', () => {
+  const withPhoto = (code, headline) => ({
+    ...brief(code, headline),
+    thumbnail_url: `https://img.test/${code}.jpg`,
+  });
+  const ON_THE_TABLE = {
+    ...SWAP,
+    offered: [withPhoto('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+  };
+  const tableRows = () => {
+    const heading = screen.getByRole('heading', { name: en.swap.onTheTable });
+    return within(heading.closest('section')).getAllByRole('listitem');
+  };
+
+  // Where a link went, and what it carried: the thing's page as a probe.
+  function Landed() {
+    const { pathname, state } = useLocation();
+    return <p data-testid="landed">{JSON.stringify({ pathname, state })}</p>;
+  }
+  const renderWithThingRoute = (swap) => {
+    apiFetch.mockImplementation(() => Promise.resolve(respond(swap)));
+    return render(
+      <MemoryRouter initialEntries={['/swaps/SWP001']}>
+        <Routes>
+          <Route path="/swaps/:code" element={<SwapPage />} />
+          <Route path="/swap/:code/things/:thingCode" element={<Landed />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+  const landed = () => JSON.parse(screen.getByTestId('landed').textContent);
+
+  test('each thing on the table is a row with its picture and its title linking to its page', async () => {
+    renderSwap(ON_THE_TABLE);
+    await screen.findByText(en.swap.onTheTable);
+
+    const [helmet, lamp] = tableRows();
+    expect(helmet.querySelector('img')).toHaveAttribute('src', 'https://img.test/HELM01.jpg');
+    expect(helmet.querySelector('img')).toHaveAttribute('alt', '');
+    expect(within(helmet).getByRole('link', { name: 'Helmet' })).toHaveAttribute(
+      'href',
+      '/swap/SWAP01/things/HELM01'
+    );
+    expect(within(lamp).getByRole('link', { name: 'Lamp' })).toHaveAttribute(
+      'href',
+      '/swap/SWAP01/things/LAMP01'
+    );
+  });
+
+  test('without a photo, the row shows the placeholder, not a broken image', async () => {
+    renderSwap(ON_THE_TABLE);
+    await screen.findByText(en.swap.onTheTable);
+
+    const lampPicture = tableRows()[1].querySelector('img');
+    expect(lampPicture.getAttribute('src')).toMatch(/image-m\.png/);
+  });
+
+  test('following a thing on the table opens its page in this tab, saying the way back is this swap', async () => {
+    renderWithThingRoute(ON_THE_TABLE);
+    fireEvent.click(await screen.findByRole('link', { name: 'Helmet' }));
+
+    expect(landed()).toEqual({
+      pathname: '/swap/SWAP01/things/HELM01',
+      state: { backPath: '/swaps/SWP001', backLabel: en.swap.title },
+    });
+  });
+
+  test('to choose from: the checkbox, the picture and a link of its own naming the thing', async () => {
+    renderWithThingRoute({
+      ...SWAP,
+      requester_things: [withPhoto('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+    });
+    const checkbox = await screen.findByRole('checkbox', { name: 'Helmet' });
+    const row = checkbox.closest('.swap-thing-row');
+
+    expect(row.querySelector('img')).toHaveAttribute('src', 'https://img.test/HELM01.jpg');
+    const label = row.querySelector(`label[for="${checkbox.id}"]`);
+    expect(within(label).queryByRole('link')).toBeNull();
+    const seeIt = within(row).getByRole('link', { name: "See 'Helmet'" });
+    expect(seeIt).toHaveTextContent(en.swap.seeIt);
+
+    fireEvent.click(seeIt);
+    expect(landed()).toEqual({
+      pathname: '/swap/SWAP01/things/HELM01',
+      state: { backPath: '/swaps/SWP001', backLabel: en.swap.title },
+    });
+  });
+
+  test('a thing to choose from is still ticked by pressing its title', async () => {
+    renderSwap(SWAP);
+    const checkbox = await screen.findByRole('checkbox', { name: 'Lamp' });
+
+    fireEvent.click(screen.getByText('Lamp', { selector: 'label' }));
+
+    expect(checkbox).toBeChecked();
+  });
+
+  test('axe finds nothing wrong with the rows to choose from, pictures and links included', async () => {
+    const { container } = renderSwap({
+      ...SWAP,
+      requester_things: [withPhoto('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+    });
+    await screen.findByRole('checkbox', { name: 'Helmet' });
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
 describe('the moves that cannot be undone ask first', () => {
   const OWNER_ANSWERING = { ...SWAP, offered: [brief('HELM01', 'Helmet')] };
   const ASKER_ANSWERING = {

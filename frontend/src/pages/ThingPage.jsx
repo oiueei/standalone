@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router';
+import { useParams, useNavigate, useLocation, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
 import { apiFetch } from '../services/api';
@@ -39,6 +39,9 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 export default function ThingPage() {
   const { code, thingCode } = useParams();
   const navigate = useNavigate();
+  // A page that sends the reader here to look and come back (a swap's things) says
+  // where the back arrow goes; otherwise it goes to the collection.
+  const cameFrom = useLocation().state;
   const { t } = useTranslation();
   const userCode = localStorage.getItem('userCode');
   const isAuthenticated = !!userCode;
@@ -316,8 +319,8 @@ export default function ThingPage() {
 
   return (
     <PageLayout
-      backTo={backPath}
-      backLabel={backLabel}
+      backTo={cameFrom?.backPath || backPath}
+      backLabel={cameFrom?.backPath ? cameFrom.backLabel : backLabel}
       heroActions={decisionActions}
       collectionMenu={collectionMenu}
     >

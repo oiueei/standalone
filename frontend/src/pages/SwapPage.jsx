@@ -12,6 +12,8 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLocalized } from '../utils/localized';
 import { formatDate } from '../utils/rental';
 import { collectionPath, collectionThingPath } from '../utils/collectionPath';
+import { onImageError } from '../utils/imageFallback';
+import placeholder from '../assets/image-m.png';
 
 const MAX_OFFERED = 3;
 
@@ -107,6 +109,22 @@ export default function SwapPage() {
           : current
     );
 
+  // Each thing on the table, or to choose from, is a row: its picture (the placeholder
+  // without one) and a way to its page, in this tab, whose back arrow returns here.
+  const thingLinkProps = (th) => ({
+    to: collectionThingPath(swap.collection_code, swap.collection_kind, th.code),
+    state: { backPath: `/swaps/${swap.code}`, backLabel: t('swap.title') },
+  });
+  const thumbnail = (th) => (
+    <img
+      src={th.thumbnail_url || placeholder}
+      alt=""
+      className="swap-thing-thumb"
+      loading="lazy"
+      onError={onImageError}
+    />
+  );
+
   const choosingNow = open && swap.my_turn && (firstOffer || choosing);
   const chooser = (
     <fieldset className="swap-block swap-choose">
@@ -115,14 +133,24 @@ export default function SwapPage() {
       </legend>
       <div className="swap-choose-list">
         {swap.requester_things.map((th) => (
-          <Checkbox
-            key={th.code}
-            id={`swap-offer-${th.code}`}
-            label={L(th.headline)}
-            checked={chosen.includes(th.code)}
-            disabled={!chosen.includes(th.code) && chosen.length >= MAX_OFFERED}
-            onChange={() => toggle(th.code)}
-          />
+          // The checkbox's label is only the title: the way to the thing's page is a
+          // link of its own beside it, never inside the label.
+          <div key={th.code} className="swap-thing-row">
+            <Checkbox
+              id={`swap-offer-${th.code}`}
+              label={L(th.headline)}
+              checked={chosen.includes(th.code)}
+              disabled={!chosen.includes(th.code) && chosen.length >= MAX_OFFERED}
+              onChange={() => toggle(th.code)}
+            />
+            {thumbnail(th)}
+            <Link
+              {...thingLinkProps(th)}
+              aria-label={t('swap.seeItNamed', { thing: L(th.headline) })}
+            >
+              {t('swap.seeIt')}
+            </Link>
+          </div>
         ))}
       </div>
       <p className="text-muted">{t('swap.chooseHelp', { count: chosen.length })}</p>
@@ -159,7 +187,10 @@ export default function SwapPage() {
           ) : (
             <ul className="swap-list">
               {swap.offered.map((th) => (
-                <li key={th.code}>{L(th.headline)}</li>
+                <li key={th.code} className="swap-thing-row">
+                  {thumbnail(th)}
+                  <Link {...thingLinkProps(th)}>{L(th.headline)}</Link>
+                </li>
               ))}
             </ul>
           )}

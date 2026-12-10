@@ -1524,15 +1524,31 @@ body :focus-visible {
   gap: var(--spacing-2-xs);
 }
 
-/* HDS's Checkbox already carries 8 above itself after the first one. */
+/* Each thing to choose from is a row of its own, 8 apart. */
 .swap-choose-list {
   display: flex;
   flex-direction: column;
+  gap: var(--spacing-2-xs);
 }
 
 .swap-list {
-  list-style: disc inside;
+  list-style: none;
   padding: 0;
+}
+
+/* A thing on the table or to choose from: its 64 × 64 picture, then its title (on the
+   table) or its checkbox and a link to its page (to choose from). */
+.swap-thing-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+}
+
+.swap-thing-thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
 }
 
 .swap-list li {

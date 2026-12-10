@@ -875,7 +875,9 @@
     "rejectConfirmTitle": "Rebutjar el bescanvi?",
     "rejectConfirmBody": "La negociació es tanca i no es pot reobrir.",
     "withdrawConfirmTitle": "Retirar la teva petició?",
-    "withdrawConfirmBody": "La negociació es tanca i no es pot reobrir."
+    "withdrawConfirmBody": "La negociació es tanca i no es pot reobrir.",
+    "seeIt": "Veure-la",
+    "seeItNamed": "Veure «{{thing}}»"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunes persones ja van rebre una invitació i no se'ls en pot enviar una altra per correu. Envia'ls tu l'enllaç d'invitació.",

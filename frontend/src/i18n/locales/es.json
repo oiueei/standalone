@@ -875,7 +875,9 @@
     "rejectConfirmTitle": "¿Rechazar el trueque?",
     "rejectConfirmBody": "La negociación se cierra y no se puede reabrir.",
     "withdrawConfirmTitle": "¿Retirar tu petición?",
-    "withdrawConfirmBody": "La negociación se cierra y no se puede reabrir."
+    "withdrawConfirmBody": "La negociación se cierra y no se puede reabrir.",
+    "seeIt": "Verla",
+    "seeItNamed": "Ver «{{thing}}»"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunas personas ya recibieron una invitación y no se les puede enviar otra por correo. Mándales tú el enlace de invitación.",

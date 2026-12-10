@@ -881,7 +881,9 @@
     "rejectConfirmTitle": "Turn the swap down?",
     "rejectConfirmBody": "The negotiation closes and can't be reopened.",
     "withdrawConfirmTitle": "Withdraw your request?",
-    "withdrawConfirmBody": "The negotiation closes and can't be reopened."
+    "withdrawConfirmBody": "The negotiation closes and can't be reopened.",
+    "seeIt": "See it",
+    "seeItNamed": "See '{{thing}}'"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Some people have already had an invitation and can't get another by email. Send them the invitation link yourself.",
