@@ -13,6 +13,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models import RSVP, BookingPeriod, Collection, SwapRequest, Thing, ThingTransfer, User
 from core.models.notification import InAppNotification
+from core.services import swap_service
 
 pytestmark = pytest.mark.django_db
 
@@ -144,6 +145,8 @@ class TestTheHandsChange:
 
         assert response.status_code == 200
         assert response.data["status"] == "CLOSED"
+        last = SwapRequest.objects.get(code=code).history[-1]
+        assert (last["by"], last["move"]) == ("REQUESTER", "accept")
         assert Thing.objects.get(code="BIKE01").owner_id == "TEST02"
         assert not ThingTransfer.objects.exists()
         told = set(
@@ -157,6 +160,19 @@ class TestTheHandsChange:
 
         assert _accept(swap, code).data["status"] == "CLOSED"
         assert Thing.objects.get(code="BIKE01").owner_id == "TEST02"
+
+
+class TestLeavingMidSwap:
+    def test_when_the_owner_leaves_the_asker_is_told_and_not_the_owner(self, swap):
+        code = _negotiate(swap)
+
+        closed = swap_service.close_negotiations_with(swap["owner"])
+
+        assert [s.code for s in closed] == [code]
+        assert SwapRequest.objects.get(code=code).status == "CLOSED"
+        notices = InAppNotification.objects.filter(type="SWAP_CLOSED")
+        assert list(notices.values_list("user_id", flat=True)) == ["LILI01"]
+        assert "swap_code" not in notices.get().payload
 
 
 class TestPuttingItBack:
