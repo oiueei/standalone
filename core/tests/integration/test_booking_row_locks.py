@@ -982,6 +982,50 @@ class TestKeepingABookingWhileItIsCancelled:
         assert request.status == BookingPeriod.Status.ACCEPTED
 
 
+class TestWithdrawingARequestWhileItIsCeded:
+    def test_both_finish_and_never_two_bookings_hold_the_stretch(self, monkeypatch, user, user2):
+        """Whoever asked withdraws the request while the holder gives the booking up. The
+        cede locks the thing, then the request and the booking in code order; with the
+        request's code first, a withdrawal that locked the request before the thing would
+        hold the row the cede waits for while waiting for the thing the cede holds. Both
+        must finish, the cede finding the request already withdrawn, and the holder keeps
+        their booking."""
+        from core.services.booking_service import cancel_booking, cede_booking
+
+        lili, held, request = _van_with_a_request(
+            user, user2, held_code="ZZHELD", request_code="AAASKS"
+        )
+
+        def first(guard):
+            original_save = BookingPeriod.save
+            monkeypatch.setattr(BookingPeriod, "save", _one_shot(original_save, guard))
+            try:
+                return cancel_booking(BookingPeriod.objects.get(pk=request.pk))
+            finally:
+                monkeypatch.setattr(BookingPeriod, "save", original_save)
+
+        def second():
+            try:
+                return cede_booking(
+                    BookingPeriod.objects.select_related("displaces").get(pk=request.pk), lili
+                )
+            except BookingRequestError as refusal:
+                return refusal.code
+
+        _, outcome, was_blocked = _run_both(first, second)
+
+        assert was_blocked, "giving it up read straight past the withdrawal's lock"
+        assert outcome == "cede_not_pending"
+        held.refresh_from_db()
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.CANCELLED
+        assert held.status == BookingPeriod.Status.ACCEPTED
+        accepted = BookingPeriod.objects.filter(
+            thing_code=held.thing_code_id, status=BookingPeriod.Status.ACCEPTED
+        )
+        assert accepted.count() == 1
+
+
 class TestTwoMovesOfOneSwapAtOnce:
     def test_the_second_waits_and_finds_the_turn_gone(self, monkeypatch, user, user2):
         """Whoever has the turn presses "Offer" and "Reject" at once (two tabs). The

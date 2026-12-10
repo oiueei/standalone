@@ -302,14 +302,23 @@ def cancel_booking(booking):
     racing an owner accept) are serialised: the second one finds the booking
     no longer PENDING and returns None instead of double-processing.
 
+    A shared thing's request (a request to give up a booking) locks the thing first,
+    as everything else touching such a request does (``_locked_pair``): withdrawing it
+    while the holder answers it must not wait on each other in opposite orders. Every
+    other verb keeps booking, then thing, the order ``accept_booking`` takes too.
+
     Returns the Thing on success, or None if the booking was no longer PENDING.
     """
     with transaction.atomic():
+        thing = None
+        if booking.thing_type == Thing.Type.ASSET_THING:
+            thing = Thing.objects.select_for_update().get(code=booking.thing_code_id)
         booking = BookingPeriod.objects.select_for_update().get(code=booking.code)
         if booking.status != BookingPeriod.Status.PENDING:
             return None
         booking.cancel()
-        thing = Thing.objects.select_for_update().get(code=booking.thing_code_id)
+        if thing is None:
+            thing = Thing.objects.select_for_update().get(code=booking.thing_code_id)
         if booking.thing_type in SINGLE_USE_TYPES and not thing.is_endless:
             thing.status = Thing.Status.ACTIVE
             thing.save(update_fields=["status"])
@@ -1860,7 +1869,8 @@ def _locked_pair(request_code, held_code):
     opposite orders.
 
     Everything that touches a pair of a request and the booking it displaces locks the
-    **thing first** (``cede_booking``, ``keep_booking``, ``cancel_reservation``), and only
+    **thing first** (``cede_booking``, ``keep_booking``, ``cancel_reservation``, the lapse
+    in ``request_asset_booking`` and ``cancel_booking`` of a shared thing's request), and only
     then these rows: otherwise keeping a booking (request, then booking) and cancelling
     it (booking, then request) could each hold the row the other waits for."""
     rows = {}
