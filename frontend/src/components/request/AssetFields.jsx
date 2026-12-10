@@ -4,6 +4,7 @@ import BoundedNumberInput from '../BoundedNumberInput';
 import { daysFromToday, DISPLAY_DATE_FORMAT } from '../../utils/rental';
 import { HALF_HOURS } from '../../utils/assetStretch';
 import hdsLang from '../../utils/hdsLang';
+import { PROJECT_NOTE_MAX } from '../../constants/things';
 
 /**
  * A booking of a pool's shared thing. By days: the first day and how many (the thing's
@@ -108,8 +109,10 @@ export default function AssetFields({
       <TextArea
         id="asset-note"
         label={t('request.orderNoteLabel')}
-        helperText={t('reservation.projectNoteHelper', { remaining: 512 - note.length })}
-        maxLength={512}
+        helperText={t('reservation.projectNoteHelper', {
+          remaining: PROJECT_NOTE_MAX - note.length,
+        })}
+        maxLength={PROJECT_NOTE_MAX}
         value={note}
         onChange={(e) => onNote(e.target.value)}
       />

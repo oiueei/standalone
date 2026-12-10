@@ -3,7 +3,13 @@ import { useParams, useNavigate, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification, TextArea, TextInput } from 'hds-react';
 import BoundedNumberInput from '../components/BoundedNumberInput';
-import { DATE_TYPES, PAUSABLE_TYPES, amountTimes, hasAmount } from '../constants/things';
+import {
+  DATE_TYPES,
+  PAUSABLE_TYPES,
+  PROJECT_NOTE_MAX,
+  amountTimes,
+  hasAmount,
+} from '../constants/things';
 import { useFormatMoney } from '../utils/formatMoney';
 import {
   isPickupDisabled,
@@ -563,8 +569,10 @@ export default function RequestThingPage() {
       <TextArea
         id={id}
         label={t('reservation.projectNoteLabel')}
-        helperText={t('reservation.projectNoteHelper', { remaining: 512 - projectNote.length })}
-        maxLength={512}
+        helperText={t('reservation.projectNoteHelper', {
+          remaining: PROJECT_NOTE_MAX - projectNote.length,
+        })}
+        maxLength={PROJECT_NOTE_MAX}
         value={projectNote}
         onChange={(e) => setProjectNote(e.target.value)}
       />

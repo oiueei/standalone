@@ -4,6 +4,12 @@
  */
 
 /**
+ * The longest note a request may carry (a reservation, an order, a shared thing's
+ * booking): `BookingPeriod.project_note` (512), which the server caps the same.
+ */
+export const PROJECT_NOTE_MAX = 512;
+
+/**
  * How many identical ones a shed's space has, as it goes to the server: a whole number
  * from 1 to 20, whatever is left in the field (empty, a decimal, out of range) —
  * `Thing.units`.
