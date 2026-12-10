@@ -24,6 +24,7 @@ import {
   reservationMaxDays,
 } from '../utils/rental';
 import { apiFetch, apiErrorMessage, codedErrorMessage } from '../services/api';
+import { assetLengthError } from '../utils/assetRules';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import DemoNotice from '../components/DemoNotice';
@@ -383,7 +384,12 @@ export default function RequestThingPage() {
       }
       // The terms' box and the borrower's contact details say so on their own fields.
       if (lendingRequest.applyRefusal(data)) return;
-      setToast({ type: 'error', message: apiErrorMessage(data) || t('thingPage.invalidRequest') });
+      setToast({
+        type: 'error',
+        // A shared thing's length comes in days or minutes: said in words, never raw.
+        message:
+          assetLengthError(t, data) || apiErrorMessage(data) || t('thingPage.invalidRequest'),
+      });
     } else if (res.status === 403) {
       const data = await res.json();
       setToast({ type: 'error', message: apiErrorMessage(data) || t('request.errorSending') });

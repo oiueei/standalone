@@ -16,6 +16,7 @@ import { hasAmount } from '../constants/things';
 import { useFormatMoney } from '../utils/formatMoney';
 import DepositPolicy from './DepositPolicy';
 import { orderNoticeText } from '../utils/orderNotice';
+import { assetRuleTexts } from '../utils/assetRules';
 
 /**
  * The `thing-card-info` rows shared by ThingPage and ThingLinkbox: type, fee,
@@ -98,6 +99,15 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
           </div>
         </>
       )}
+      {/* A pool's shared thing: how long a booking may be, how far ahead it has to be
+          made (only when it has to) and how far ahead it can be, as an order's rows. */}
+      {thing.type === 'ASSET_THING' &&
+        assetRuleTexts(t, thing).map((text) => (
+          <div key={text} className="thing-card-info-row">
+            <IconCalendar aria-hidden="true" />
+            <span>{text}</span>
+          </div>
+        ))}
       {/* How many identical ones a space has, only when there are several. */}
       {thing.units > 1 && (
         <div className="thing-card-info-row">

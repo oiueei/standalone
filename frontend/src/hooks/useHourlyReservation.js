@@ -13,6 +13,7 @@ import {
   isHourlyPickupDisabled,
 } from '../utils/rental';
 import { optionPickerFocusId } from '../utils/optionPicker';
+import { durationLabel } from '../utils/assetRules';
 
 /**
  * The choices of an HOUR-unit reservation: day → duration → start time, in that
@@ -80,13 +81,7 @@ export default function useHourlyReservation({ thing, startDate, blockedPeriods 
   const durationMissing = isHourly && !!selectedIso && !chosenDurationOption;
   const startTimeMissing =
     isHourly && !!chosenDurationOption && startTimeChoices.length > 0 && !chosenStartTime;
-  const durationOptionLabel = (opt) => {
-    const hours = Math.floor(opt.minutes / 60);
-    const minutes = opt.minutes % 60;
-    if (hours === 0) return t('reservation.minutes', { count: minutes });
-    if (minutes === 0) return t('reservation.hours', { count: hours });
-    return t('reservation.hoursAndMinutes', { hours, minutes });
-  };
+  const durationOptionLabel = (opt) => durationLabel(t, opt.minutes);
   // Radios for a handful, a dropdown past OptionPicker's RADIO_MAX — a short
   // minimum turns both lists long (48 start times at 15 minutes over 12 hours).
   const durationPickerOptions = durationChoices.map((opt) => ({
