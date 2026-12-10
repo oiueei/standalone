@@ -568,10 +568,14 @@ class BookingPeriod(models.Model):
     def get_blocked_periods(cls, thing_code):
         """
         The blocked periods of a thing (``blocking_filter``: PENDING and
-        ACCEPTED bookings not already over). Returns a queryset.
+        ACCEPTED bookings not already over). Returns a queryset. ``displaces`` is
+        joined: a shared thing's availability asks each pending request whether it
+        still holds (``cede_request_lapsed``), which reads it.
         """
-        return cls.objects.filter(cls.blocking_filter(), thing_code=thing_code).order_by(
-            "start_date"
+        return (
+            cls.objects.filter(cls.blocking_filter(), thing_code=thing_code)
+            .select_related("displaces")
+            .order_by("start_date")
         )
 
     @classmethod

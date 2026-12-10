@@ -1822,18 +1822,31 @@ def _tell_lapsed_requests(lapsed):
         notify_cede_outcome(request, "expired")
 
 
+def _holds_asset_stretch(period, now):
+    """Whether a blocked row of a shared thing takes its stretch: an ACCEPTED booking
+    always, a pending request to give one up until it lapses."""
+    status = getattr(period, "status", BookingPeriod.Status.ACCEPTED)
+    if status == BookingPeriod.Status.ACCEPTED:
+        return True
+    return status == BookingPeriod.Status.PENDING and not period.cede_request_lapsed(now)
+
+
 def compute_asset_availability(thing, blocked_periods, now=None):
     """``(available_today, next_available)`` of a shared thing: the first day, from the
     thing's notice to its horizon, with room for its shortest booking — a free whole day
     when it goes by days, a free stretch of ``asset_min`` minutes starting on the
-    half-hour grid when it goes by hours. Only ACCEPTED bookings and the pause hold it;
-    a pending request to give one up holds nothing."""
+    half-hour grid when it goes by hours. ACCEPTED bookings and the pause hold it, and so
+    does a pending request to give one up while it can still be answered: it keeps its
+    whole stretch, as ``request_asset_booking`` does, so the card never offers a stretch
+    the request would refuse. One that can no longer be answered
+    (``cede_request_lapsed``) holds nothing. ``blocked_periods`` should come with
+    ``displaces`` already joined, or each pending row reads it with a query."""
     now = now or _naive_now()
     today = now.date()
     spans = [
         p.span()
         for p in blocked_periods
-        if p.start_date and p.end_date and getattr(p, "status", "ACCEPTED") == "ACCEPTED"
+        if p.start_date and p.end_date and _holds_asset_stretch(p, now)
     ]
     pause = thing.pause_period(today)
     if pause is not None:

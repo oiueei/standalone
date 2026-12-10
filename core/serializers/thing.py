@@ -310,6 +310,9 @@ def optimise_thing_queryset(queryset, *, with_collections=False):
                 # Without it the field would trade one query per card for one per
                 # booking — a worse N+1 than the one it removes.
                 .select_related("requester_code")
+                # A shared thing's availability asks each pending request to give a
+                # booking up whether it still holds, which reads `displaces`.
+                .select_related("displaces")
                 .order_by("start_date"),
                 to_attr="_blocked_periods",
             ),

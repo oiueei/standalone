@@ -591,6 +591,89 @@ class TestWhenItIsFree:
         assert window == {"available_today": False, "next_available": None}
 
 
+def _asking(thing, requester, start, end, displaced):
+    """A request of ``requester`` waiting for ``displaced`` to be given up, for
+    ``[start, end)``, as ``request_asset_booking`` leaves it."""
+    row = _held(thing, requester, start, end)
+    row.status = BookingPeriod.Status.PENDING
+    row.displaces = displaced
+    row.save()
+    return row
+
+
+class TestAWaitingRequestHoldsItsStretch:
+    """The card says what the request would answer: a stretch under a request still
+    waiting for its answer is not free (``asset_cede_pending``)."""
+
+    def test_by_the_hour_the_free_part_of_a_waiting_request_is_not_on_offer_today(self, pool):
+        # Lili holds 14:00 to 20:00; Lele asks for 18:00 to midnight. Only 20:00 to
+        # midnight is outside a booking, and that part is the waiting request's.
+        held = _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 14), datetime(2027, 1, 6, 20))
+        _asking(pool["van"], pool["member"], datetime(2027, 1, 6, 18), datetime(2027, 1, 7), held)
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 7)}
+
+    def test_by_the_day_the_day_only_a_request_asks_for_is_not_free(self, pool):
+        # Wednesday is Lele's, Thursday Lili's; Lele asks for Thursday and Friday.
+        _held(pool["drone"], pool["member"], datetime(2027, 1, 6), datetime(2027, 1, 7))
+        held = _held(pool["drone"], pool["lili"], datetime(2027, 1, 7), datetime(2027, 1, 8))
+        _asking(pool["drone"], pool["member"], datetime(2027, 1, 7), datetime(2027, 1, 9), held)
+
+        window = pool["drone"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 9)}
+
+    def test_a_request_that_can_no_longer_be_answered_holds_nothing(self, pool):
+        # Lili's booking began at 11:00, so the request on it has lapsed: from 20:00
+        # the van is free today.
+        held = _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 11), datetime(2027, 1, 6, 20))
+        _asking(pool["van"], pool["member"], datetime(2027, 1, 6, 18), datetime(2027, 1, 7), held)
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": True, "next_available": date(2027, 1, 6)}
+
+    def test_reading_the_pool_costs_the_same_however_many_requests_wait(self, pool):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        client = _client(pool["member"])
+        urls = [
+            f"/api/v1/collections/{pool['collection'].code}/",
+            f"/api/v1/things/{pool['van'].code}/?collection={pool['collection'].code}",
+        ]
+
+        def cost():
+            counts = []
+            for url in urls:
+                with CaptureQueriesContext(connection) as queries:
+                    assert client.get(url).status_code == 200
+                counts.append(len(queries))
+            return counts
+
+        def wait_on_a_booking(day):
+            held = _held(
+                pool["van"], pool["lili"], datetime(2027, 1, day, 9), datetime(2027, 1, day, 11)
+            )
+            _asking(
+                pool["van"],
+                pool["member"],
+                datetime(2027, 1, day, 10),
+                datetime(2027, 1, day, 12),
+                held,
+            )
+
+        wait_on_a_booking(10)
+        cost()  # the day's first request also writes the reader's activity
+        with_one = cost()
+        for day in (11, 12, 13):
+            wait_on_a_booking(day)
+
+        assert cost() == with_one
+
+
 def test_no_return_reminder_for_an_order_or_a_shared_thing(pool, user2):
     from django.core.management import call_command
 
