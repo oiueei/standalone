@@ -30,6 +30,7 @@ import { formatBookingWhen } from '../utils/rental';
 import { bookingSpan, stretchMeets } from '../utils/assetStretch';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
+import { declarations, declarationsInMedia } from './cssRules';
 
 /**
  * A pool's shared things: their rules on the form, booking a stretch (by days, or by
@@ -489,7 +490,10 @@ describe('answering a request to give up a booking', () => {
     expect(
       await screen.findByText(/Lele asks you to give them your booking of Van/)
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: en.cede.give }));
+    const trigger = screen.getByRole('button', { name: en.cede.give });
+    fireEvent.click(trigger);
+    const box = document.getElementById(trigger.getAttribute('aria-controls'));
+    fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
 
     await waitFor(() => expect(screen.queryByText(/Lele asks you/)).toBeNull());
     expect(
@@ -497,6 +501,98 @@ describe('answering a request to give up a booking', () => {
         ([url, o]) => url === '/api/v1/bookings/ASK001/cede/' && o?.method === 'POST'
       )
     ).toBe(true);
+  });
+
+  describe('giving it up asks first, keeping it does not', () => {
+    const posts = () => apiFetch.mock.calls.filter(([, o]) => o?.method === 'POST');
+    const ASKED = (over = {}) => ({
+      code: 'NTC001',
+      created: '2027-01-06T10:00:00Z',
+      type: 'CEDE_REQUESTED',
+      payload: {
+        thing_headline: 'Van',
+        requester_name: 'Lele',
+        booking_code: 'ASK001',
+        thing_code: 'VAN001',
+        start_date: '2027-01-09',
+        end_date: '2027-01-10',
+        start_time: '08:00',
+        end_time: '12:00',
+        ...over,
+      },
+    });
+    const renderInbox = async (notice) => {
+      apiFetch.mockImplementation((url, opts = {}) =>
+        Promise.resolve(
+          opts.method === 'POST'
+            ? respond({ status: 'ok', outcome: /\/cede\/$/.test(url) ? 'ceded' : 'kept' })
+            : respond([notice])
+        )
+      );
+      render(
+        <MemoryRouter>
+          <InboxNotifications />
+        </MemoryRouter>
+      );
+      await settle(apiFetch);
+      return screen.findByRole('button', { name: en.cede.give });
+    };
+
+    test('in the inbox, one press on Give it up sends nothing and says what it does', async () => {
+      const trigger = await renderInbox(ASKED());
+
+      fireEvent.click(trigger);
+
+      expect(screen.getByText(en.cede.confirmTitle)).toBeInTheDocument();
+      expect(
+        screen.getByText("Your whole booking is cancelled and goes to Lele. It can't be undone.")
+      ).toBeInTheDocument();
+      expect(posts()).toHaveLength(0);
+    });
+
+    test('in the inbox, whoever asks with no name is a member', async () => {
+      fireEvent.click(await renderInbox(ASKED({ requester_name: '' })));
+
+      expect(
+        screen.getByText(
+          "Your whole booking is cancelled and goes to a member. It can't be undone."
+        )
+      ).toBeInTheDocument();
+    });
+
+    test('in the inbox, Cancel closes the box and sends nothing', async () => {
+      const trigger = await renderInbox(ASKED());
+      fireEvent.click(trigger);
+      const box = document.getElementById(trigger.getAttribute('aria-controls'));
+
+      fireEvent.click(within(box).getByRole('button', { name: en.common.cancel }));
+
+      expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
+      expect(posts()).toHaveLength(0);
+    });
+
+    test('the box opens under both buttons, on a line of its own', async () => {
+      const trigger = await renderInbox(ASKED());
+      fireEvent.click(trigger);
+      const box = document.getElementById(trigger.getAttribute('aria-controls'));
+
+      expect(box.parentElement).toHaveClass('confirm-actions');
+      const panel = '.confirm-actions > .thing-report-confirm';
+      expect(declarations('.confirm-actions', 'flex-wrap')).toEqual(['wrap']);
+      expect(declarations(panel, 'order')).toEqual(['1']);
+      expect(declarations(panel, 'align-self')).toEqual(['stretch']);
+      expect(declarationsInMedia('(min-width: 768px)', panel, 'flex')).toEqual(['1 1 100%']);
+    });
+
+    test('in the inbox, Keep it still answers at the first press', async () => {
+      await renderInbox(ASKED());
+
+      fireEvent.click(screen.getByRole('button', { name: en.cede.keep }));
+
+      await waitFor(() => expect(posts()).toHaveLength(1));
+      expect(posts()[0][0]).toBe('/api/v1/bookings/ASK001/keep/');
+      expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
+    });
   });
 
   describe('from the inbox, when the answer does not go through', () => {
@@ -744,6 +840,102 @@ describe('answering a request to give up a booking', () => {
         ([url, o]) => url === '/api/v1/bookings/ASK001/keep/' && o?.method === 'POST'
       )
     ).toBe(true);
+  });
+
+  describe('from my bookings, giving it up asks first', () => {
+    const posts = () => apiFetch.mock.calls.filter(([, o]) => o?.method === 'POST');
+    const asked = (code, requester_name) => ({
+      code,
+      requester_name,
+      start_date: '2027-03-09',
+      end_date: '2027-03-10',
+      start_time: '08:00:00',
+      end_time: '12:00:00',
+      note: '',
+    });
+    const renderMine = async () => {
+      apiFetch.mockImplementation((url, opts = {}) => {
+        if (opts.method === 'POST')
+          return Promise.resolve(
+            respond({ status: 'ok', outcome: /\/cede\/$/.test(url) ? 'ceded' : 'kept' })
+          );
+        return Promise.resolve(
+          respond({
+            results: [
+              row({ cede_request: asked('ASK001', 'Lele') }),
+              row({
+                code: 'HELD02',
+                thing_code: 'DRN001',
+                thing_headline: 'Drone',
+                cede_request: asked('ASK002', 'Lulu'),
+              }),
+            ],
+            next: null,
+          })
+        );
+      });
+      render(
+        <MemoryRouter>
+          <MyBookingsPage />
+        </MemoryRouter>
+      );
+      await screen.findAllByRole('button', { name: en.cede.give });
+      return screen.getAllByRole('button', { name: en.cede.give });
+    };
+
+    test('one press sends nothing and says to whom the booking goes', async () => {
+      const [first] = await renderMine();
+
+      fireEvent.click(first);
+
+      expect(screen.getByText(en.cede.confirmTitle)).toBeInTheDocument();
+      expect(
+        screen.getByText("Your whole booking is cancelled and goes to Lele. It can't be undone.")
+      ).toBeInTheDocument();
+      expect(posts()).toHaveLength(0);
+    });
+
+    test('only one box is open at a time', async () => {
+      const [first, second] = await renderMine();
+
+      fireEvent.click(first);
+      fireEvent.click(second);
+
+      expect(screen.getAllByText(en.cede.confirmTitle)).toHaveLength(1);
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      expect(second).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText(/goes to Lulu/)).toBeInTheDocument();
+    });
+
+    test('confirming gives it up: the answer goes to that request and the row says so', async () => {
+      const [first] = await renderMine();
+      fireEvent.click(first);
+      const box = document.getElementById(first.getAttribute('aria-controls'));
+
+      fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
+
+      expect(await screen.findByText(en.myBookings.ceded)).toBeInTheDocument();
+      expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK001/cede/']);
+      expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
+    });
+
+    test('the box opens under both buttons, as in the inbox', async () => {
+      const [first] = await renderMine();
+      fireEvent.click(first);
+
+      expect(
+        document.getElementById(first.getAttribute('aria-controls')).parentElement
+      ).toHaveClass('confirm-actions');
+    });
+
+    test('Keep it still answers at the first press', async () => {
+      await renderMine();
+
+      fireEvent.click(screen.getAllByRole('button', { name: en.cede.keep })[1]);
+
+      expect(await screen.findByText(en.myBookings.kept)).toBeInTheDocument();
+      expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK002/keep/']);
+    });
   });
 
   test('and the asker, whose booking they asked for', async () => {

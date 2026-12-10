@@ -1401,20 +1401,25 @@ body :focus-visible {
    the panel an InlineConfirm opens (`.thing-report-confirm`, a sibling of its
    trigger) leaves the row of buttons and takes a line of its own under it: last in
    the order, the width of the row from 768px (a flex-basis only means "the whole
-   line" in a row; in the column of a phone `align-self` gives it the width). */
-.hero-actions {
+   line" in a row; in the column of a phone `align-self` gives it the width).
+   `.confirm-actions` does the same for a row of buttons in the content whose first
+   one asks before it acts (giving up a shared booking, in the inbox and My bookings). */
+.hero-actions,
+.confirm-actions {
   flex-wrap: wrap;
   align-items: flex-start;
 }
 
-.hero-actions > .thing-report-confirm {
+.hero-actions > .thing-report-confirm,
+.confirm-actions > .thing-report-confirm {
   order: 1;
   align-self: stretch;
   margin-top: 0;
 }
 
 @media (min-width: 768px) {
-  .hero-actions > .thing-report-confirm {
+  .hero-actions > .thing-report-confirm,
+  .confirm-actions > .thing-report-confirm {
     flex: 1 1 100%;
   }
 }

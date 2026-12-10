@@ -737,14 +737,22 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                 </div>
               )}
               {n.type === 'CEDE_REQUESTED' && (
-                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
-                  <Button
-                    style={btnStyle}
-                    disabled={answering === n.code}
-                    onClick={() => answerCede(n, 'cede')}
-                  >
-                    {t('cede.give')}
-                  </Button>
+                <div
+                  className="button-row-wide confirm-actions"
+                  style={{ marginTop: 'var(--spacing-xs)' }}
+                >
+                  <InlineConfirm
+                    triggerLabel={t('cede.give')}
+                    triggerProps={{ style: btnStyle, disabled: answering === n.code }}
+                    title={t('cede.confirmTitle')}
+                    body={t('cede.confirmBody', {
+                      name: n.payload?.requester_name || t('common.aMemberInline'),
+                    })}
+                    confirmLabel={t('cede.give')}
+                    confirmProps={{ style: btnStyle }}
+                    confirming={answering === n.code}
+                    onConfirm={() => answerCede(n, 'cede')}
+                  />
                   <Button
                     variant="secondary"
                     style={btnSecondaryStyle}

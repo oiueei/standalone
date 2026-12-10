@@ -788,7 +788,9 @@
   },
   "cede": {
     "give": "Ceder mi reserva",
-    "keep": "Quedármela"
+    "keep": "Quedármela",
+    "confirmTitle": "¿Ceder tu reserva?",
+    "confirmBody": "Tu reserva entera se cancela y pasa a {{name}}. No se puede deshacer."
   },
   "assetCalendar": {
     "title": "Próximas reservas",

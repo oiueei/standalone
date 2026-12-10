@@ -794,7 +794,9 @@
   },
   "cede": {
     "give": "Give it up",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "confirmTitle": "Give up your booking?",
+    "confirmBody": "Your whole booking is cancelled and goes to {{name}}. It can't be undone."
   },
   "assetCalendar": {
     "title": "Coming bookings",

@@ -15,6 +15,7 @@ import { formatDate, formatBookingWhen, toISODate } from '../utils/rental';
 import { markMixedVerbs } from '../utils/bookingRows';
 import ButtonLink from '../components/ButtonLink';
 import CancelReservationDialog from '../components/CancelReservationDialog';
+import InlineConfirm from '../components/InlineConfirm';
 import ResponsiveTable from '../components/ResponsiveTable';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
@@ -43,6 +44,8 @@ export default function MyBookingsPage() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const [cancelling, setCancelling] = useState(null);
+  // The request to give up a booking whose confirm is open: one at a time.
+  const [cedeConfirmFor, setCedeConfirmFor] = useState(null);
   // A confirmed reservation waiting on the member's confirm before it is
   // cancelled — see CancelReservationDialog. A pending request of their own
   // still withdraws on one press.
@@ -265,15 +268,33 @@ export default function MyBookingsPage() {
               {row._cedeRequest.note && (
                 <p>{t('reservation.noteFrom', { note: row._cedeRequest.note })}</p>
               )}
-              <div className="button-row-wide">
-                <Button
-                  size="small"
-                  style={btnStyle}
-                  disabled={cancelling === row._cedeRequest.code}
-                  onClick={() => answerCede(row._cedeRequest.code, 'cede')}
-                >
-                  {t('cede.give')}
-                </Button>
+              <div className="button-row-wide confirm-actions">
+                <InlineConfirm
+                  open={cedeConfirmFor === row._cedeRequest.code}
+                  onTriggerClick={() =>
+                    setCedeConfirmFor((open) =>
+                      open === row._cedeRequest.code ? null : row._cedeRequest.code
+                    )
+                  }
+                  onClose={() => setCedeConfirmFor(null)}
+                  triggerLabel={t('cede.give')}
+                  triggerProps={{
+                    size: 'small',
+                    style: btnStyle,
+                    disabled: cancelling === row._cedeRequest.code,
+                  }}
+                  title={t('cede.confirmTitle')}
+                  body={t('cede.confirmBody', {
+                    name: row._cedeRequest.requester_name || t('common.aMemberInline'),
+                  })}
+                  confirmLabel={t('cede.give')}
+                  confirmProps={{ size: 'small', style: btnStyle }}
+                  confirming={cancelling === row._cedeRequest.code}
+                  onConfirm={async () => {
+                    await answerCede(row._cedeRequest.code, 'cede');
+                    setCedeConfirmFor(null);
+                  }}
+                />
                 <Button
                   size="small"
                   variant="secondary"

@@ -788,7 +788,9 @@
   },
   "cede": {
     "give": "Cedir la meva reserva",
-    "keep": "Quedar-me-la"
+    "keep": "Quedar-me-la",
+    "confirmTitle": "Cedir la teva reserva?",
+    "confirmBody": "La teva reserva sencera es cancel·la i passa a {{name}}. No es pot desfer."
   },
   "assetCalendar": {
     "title": "Properes reserves",
