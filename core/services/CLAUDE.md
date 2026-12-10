@@ -16,7 +16,7 @@ WhatsApp, Telegram, Signal, iMessage and Slack read the HTML the server sends an
 
 | Route (trailing `/` optional) | Previewed when | Filled in |
 |---|---|---|
-| `<prefix>/<code>` and `<prefix>/<code>/join`, for each prefix in `PREVIEW_COLLECTION_PREFIXES` (`collections`, `stall`, `library`, `shed`) | `collection.can_view(None)` | name, description, photo |
+| `<prefix>/<code>` and `<prefix>/<code>/join`, for each prefix in `PREVIEW_COLLECTION_PREFIXES` (`collections` and every kind's from `KIND_PREFIXES`: `stall`, `library`, `shed`, `studio`, `pool`, `swap`) | `collection.can_view(None)` | name, description, photo |
 | `<prefix>/<code>/things/<thing>` (same prefixes) and `things/<thing>` | `thing.can_view(None)` | name, description, photo |
 | `c/<name>` and `c/<name>/join` (the collection's web address: the current name or an old one) | the name resolves (`resolve_slug`) and `collection.can_view(None)` | name, description, photo; `og:url` is the **current** name's address with the same subpage |
 | `c/<name>/things/<thing>` | as above, **and** the thing is in that collection and `thing.can_view(None)` | the thing's card; `og:url` `/c/<current>/things/<thing>` |
