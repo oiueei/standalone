@@ -415,3 +415,171 @@ def test_whoever_runs_the_group_reads_the_members_calendar_when_asking_for_it(va
     asked = next(row for row in rows if row["status"] == "PENDING")
     assert asked["displaces"] == "HELD01"
     assert "requester_email" not in asked
+
+
+def _member(van, code, name="Lolo"):
+    other = User.objects.create(code=code, email=f"{code.lower()}@your-domain.test", name=name)
+    van["thing"].collections.first().invites.add(other)
+    return other
+
+
+def _cancel_held(by):
+    return _client(by).post("/api/v1/bookings/HELD01/cancel/")
+
+
+def _answer_to(van):
+    notice = InAppNotification.objects.get(type=InAppNotification.Type.CEDE_ANSWERED)
+    assert notice.user_id == van["asker"].code
+    return notice.payload["outcome"]
+
+
+class TestWhenTheBookingAskedForIsCancelled:
+    """The booking a request asks to be given up is cancelled while the request waits:
+    the request is answered then and there, never left holding its stretch until the
+    daily ``expire_bookings``."""
+
+    def test_by_its_holder_the_stretch_asked_for_becomes_the_askers(
+        self, van, django_capture_on_commit_callbacks
+    ):
+        request = _ask(van)
+        lolo = _member(van, "LOLO01")
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            response = _cancel_held(van["holder"])
+
+        assert response.status_code == 200, response.data
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.ACCEPTED
+        assert request.displaces_id == "HELD01"
+        assert _answer_to(van) == "freed"
+        # Lele is in the group too: the group's "free again" and their own answer.
+        to_asker = {m.subject: m for m in mail.outbox if m.to == [van["asker"].email]}
+        assert set(to_asker) == {"Free again: 'Van'", "'Van' is yours"}
+        to_asker = to_asker["'Van' is yours"]
+        assert "Lili's booking was cancelled, so 'Van' is yours" in to_asker.body
+        # The holder asked nothing any more and gets only their cancellation's
+        # confirmation, not a "you gave it up" one.
+        assert not InAppNotification.objects.filter(type="CEDE_REQUESTED").exists()
+        assert not RSVP.objects.filter(target_code=request.code).exists()
+        to_holder = [m.subject for m in mail.outbox if m.to == [van["holder"].email]]
+        assert len(to_holder) == 1
+        # The group hears it was freed, then that it is booked again.
+        to_lolo = [m.subject for m in mail.outbox if m.to == [lolo.email]]
+        assert to_lolo == ["Free again: 'Van'", f"{van['asker'].name} booked 'Van'"]
+        assert set(InAppNotification.objects.filter(user=lolo).values_list("type", flat=True)) == {
+            "ASSET_FREED",
+            "ASSET_BOOKED",
+        }
+
+    def test_and_the_stretch_is_held_by_the_asker_from_then_on(self, van):
+        request = _ask(van)
+        lolo = _member(van, "LOLO01")
+        _cancel_held(van["holder"])
+
+        response = _client(lolo).post(
+            REQUEST_URL.format(van["thing"].code),
+            {"start": "2027-01-09T09:00", "end": "2027-01-09T11:00"},
+            format="json",
+        )
+
+        # Lolo now meets Lele's booking: asking for it is asking Lele to give it up.
+        assert response.status_code == 201, response.data
+        asked = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (asked.status, asked.displaces_id) == (BookingPeriod.Status.PENDING, request.code)
+
+    def test_by_the_team_too(self, van):
+        request = _ask(van)
+
+        response = _cancel_held(van["owner"])
+
+        assert response.status_code == 200, response.data
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.ACCEPTED
+        assert _answer_to(van) == "freed"
+        assert not InAppNotification.objects.filter(type="CEDE_REQUESTED").exists()
+        assert InAppNotification.objects.filter(
+            user=van["holder"], type="RESERVATION_CANCELLED"
+        ).exists()
+
+    def test_a_stretch_asked_for_that_has_already_started_lapses(self, van, frozen):
+        """Friday 16:00 to 20:00 over Lili's Friday 18:00; she cancels at 17:00."""
+        response = _client(van["asker"]).post(
+            REQUEST_URL.format(van["thing"].code),
+            {"start": "2027-01-08T16:00", "end": "2027-01-08T20:00"},
+            format="json",
+        )
+        request = BookingPeriod.objects.get(code=response.data["booking_code"])
+        frozen.move_to("2027-01-08 17:00:00+00:00")
+
+        assert _cancel_held(van["holder"]).status_code == 200
+
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.EXPIRED
+        assert _answer_to(van) == "expired"
+
+    def test_a_stretch_asked_for_in_the_pause_lapses(self, van):
+        request = _ask(van)
+        Thing.objects.filter(code="VAN001").update(
+            paused_from=datetime(2027, 1, 9).date(), paused_until=datetime(2027, 1, 9).date()
+        )
+
+        assert _cancel_held(van["holder"]).status_code == 200
+
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.EXPIRED
+        assert _answer_to(van) == "expired"
+
+
+class TestARequestThatCanNoLongerBeAnsweredHoldsNothing:
+    """Lili's booking has started (Friday 19:00): Lele's request for Saturday 08:00 to
+    12:00 can no longer be answered, so it keeps nothing of its stretch."""
+
+    @pytest.fixture
+    def started(self, van, frozen):
+        request = _ask(van)
+        frozen.move_to("2027-01-08 19:00:00+00:00")
+        mail.outbox.clear()
+        return request
+
+    def test_someone_else_books_the_free_part_and_the_request_lapses(self, van, started):
+        lolo = _member(van, "LOLO01")
+
+        response = _client(lolo).post(
+            REQUEST_URL.format(van["thing"].code),
+            {"start": "2027-01-09T10:00", "end": "2027-01-09T12:00"},
+            format="json",
+        )
+
+        assert response.status_code == 201, response.data
+        booked = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert booked.status == BookingPeriod.Status.ACCEPTED
+        started.refresh_from_db()
+        assert started.status == BookingPeriod.Status.EXPIRED
+        assert _answer_to(van) == "expired"
+        assert any(m.to == [van["asker"].email] for m in mail.outbox)
+        assert not InAppNotification.objects.filter(type="CEDE_REQUESTED").exists()
+        assert not RSVP.objects.filter(target_code=started.code).exists()
+
+    def test_whoever_asked_can_ask_for_the_free_part_again(self, van, started):
+        response = _client(van["asker"]).post(
+            REQUEST_URL.format(van["thing"].code),
+            {"start": "2027-01-09T10:00", "end": "2027-01-09T12:00"},
+            format="json",
+        )
+
+        assert response.status_code == 201, response.data
+        started.refresh_from_db()
+        assert started.status == BookingPeriod.Status.EXPIRED
+
+    def test_the_members_calendar_does_not_serve_it(self, van, started):
+        rows = _client(van["asker"]).get(f"/api/v1/things/{van['thing'].code}/calendar/").data
+
+        assert [row["status"] for row in rows] == ["ACCEPTED"]
+
+    def test_nor_does_a_public_pools_calendar(self, van, started):
+        Collection.objects.filter(code="POOL01").update(visibility=Collection.Visibility.PUBLIC)
+
+        rows = APIClient().get(f"/api/v1/things/{van['thing'].code}/calendar/").data
+
+        assert [row["status"] for row in rows] == ["ACCEPTED"]

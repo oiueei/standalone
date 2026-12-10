@@ -416,6 +416,13 @@ TEXTS = {
     "cede_ceded_subject": "'{thing}' és teva",
     "cede_ceded_intro": "{holder} t'ha cedit la seva reserva. És teva:",
     "cede_ceded_plain": "{holder} t'ha cedit la seva reserva: '{thing}' és teva {when}.",
+    "cede_freed_subject": "'{thing}' és teva",
+    "cede_freed_intro": (
+        "S'ha cancel·lat la reserva de {holder}, així que el forat que vas demanar és teu:"
+    ),
+    "cede_freed_plain": (
+        "S'ha cancel·lat la reserva de {holder}, així que '{thing}' és teva {when}."
+    ),
     "cede_kept_subject": "{holder} es queda la seva reserva de '{thing}'",
     "cede_kept_intro": (
         "{holder} es queda la seva reserva. Mira al calendari un altre forat lliure."

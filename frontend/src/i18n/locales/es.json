@@ -360,6 +360,8 @@
     "cedeAnswered": {
       "cededLabel": "Es tuya",
       "cededBody": "{{holder_name}} te ha cedido su reserva de {{thing_headline}}.",
+      "freedLabel": "Es tuya",
+      "freedBody": "Se ha cancelado la reserva de {{holder_name}} de {{thing_headline}}: el hueco que pediste es tuyo.",
       "keptLabel": "Se la queda",
       "keptBody": "{{holder_name}} se queda su reserva de {{thing_headline}}. Mira otro hueco libre.",
       "expiredLabel": "Tu petición ha caducado",

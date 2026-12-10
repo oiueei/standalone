@@ -401,6 +401,13 @@ TEXTS = {
     "cede_ceded_subject": "'{thing}' es tuya",
     "cede_ceded_intro": "{holder} te ha cedido su reserva. Es tuya:",
     "cede_ceded_plain": "{holder} te ha cedido su reserva: '{thing}' es tuya {when}.",
+    "cede_freed_subject": "'{thing}' es tuya",
+    "cede_freed_intro": (
+        "Se ha cancelado la reserva de {holder}, así que el hueco que pediste es tuyo:"
+    ),
+    "cede_freed_plain": (
+        "Se ha cancelado la reserva de {holder}, así que '{thing}' es tuya {when}."
+    ),
     "cede_kept_subject": "{holder} se queda su reserva de '{thing}'",
     "cede_kept_intro": "{holder} se queda su reserva. Mira en el calendario otro hueco libre.",
     "cede_kept_plain": (

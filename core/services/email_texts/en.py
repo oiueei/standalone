@@ -403,6 +403,9 @@ TEXTS = {
     "cede_ceded_subject": "'{thing}' is yours",
     "cede_ceded_intro": "{holder} has given you their booking. It's yours:",
     "cede_ceded_plain": "{holder} has given you their booking: '{thing}' is yours {when}.",
+    "cede_freed_subject": "'{thing}' is yours",
+    "cede_freed_intro": "{holder}'s booking was cancelled, so the stretch you asked for is yours:",
+    "cede_freed_plain": "{holder}'s booking was cancelled, so '{thing}' is yours {when}.",
     "cede_kept_subject": "{holder} is keeping their booking of '{thing}'",
     "cede_kept_intro": (
         "{holder} is keeping their booking. Have a look at the calendar for another free stretch."

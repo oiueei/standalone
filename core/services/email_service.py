@@ -3005,8 +3005,10 @@ def send_cede_request_email(holder_email, requester, thing, request, held, cede_
 
 def send_cede_outcome_email(requester_email, holder_name, thing, request, outcome):
     """Tell whoever asked for a booking how it ended: ``ceded`` (the stretch is theirs),
-    ``kept`` (kindly, with the way to the thing's calendar) or ``expired`` (no answer in
-    time, or the booking started: it stays the holder's)."""
+    ``freed`` (the holder cancelled their booking, so the stretch is theirs), ``kept``
+    (kindly, with the way to the thing's calendar) or ``expired`` (no answer in time, or
+    the booking started: it stays the holder's). The two that make it theirs carry the
+    thing's Instructions."""
     user, lang = _recipient(requester_email)
     T, L = _texts(lang), _local(lang)
     headline = L(thing.headline)
@@ -3021,7 +3023,7 @@ def send_cede_outcome_email(requester_email, holder_name, thing, request, outcom
     ]
     if outcome == "kept":
         blocks.append(_cta(url, T("view_thing_cta"), T("cta_fallback")))
-    elif outcome == "ceded":
+    elif outcome in ("ceded", "freed"):
         extra_blocks, extra_lines = _instructions_only([thing], T, L)
         blocks.extend(extra_blocks)
         plain = "\n".join([plain, *extra_lines])

@@ -360,6 +360,8 @@
     "cedeAnswered": {
       "cededLabel": "És teva",
       "cededBody": "{{holder_name}} t'ha cedit la seva reserva de {{thing_headline}}.",
+      "freedLabel": "És teva",
+      "freedBody": "S'ha cancel·lat la reserva de {{holder_name}} de {{thing_headline}}: el forat que vas demanar és teu.",
       "keptLabel": "Se la queda",
       "keptBody": "{{holder_name}} es queda la seva reserva de {{thing_headline}}. Mira un altre forat lliure.",
       "expiredLabel": "La teva petició ha caducat",

@@ -730,6 +730,37 @@ describe('answering a request to give up a booking', () => {
     expect(screen.getByText(/Lili is keeping their booking of Van/)).toBeInTheDocument();
   });
 
+  test('the asker hears the stretch is theirs once the holder cancelled', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond([
+          {
+            code: 'NTC003',
+            created: '2027-01-06T10:00:00Z',
+            type: 'CEDE_ANSWERED',
+            payload: {
+              thing_headline: 'Van',
+              holder_name: 'Lili',
+              outcome: 'freed',
+              thing_code: 'VAN001',
+            },
+          },
+        ])
+      )
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    expect(await screen.findByText(en.home.cedeAnswered.freedLabel)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Lili's booking of Van was cancelled: the stretch you asked for is yours\./)
+    ).toBeInTheDocument();
+  });
+
   test.each([
     ['ASSET_BOOKED', { requester_name: 'Lele' }, en.home.assetBookedLabel, /Lele has booked Van\./],
     [

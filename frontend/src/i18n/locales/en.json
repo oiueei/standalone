@@ -366,6 +366,8 @@
     "cedeAnswered": {
       "cededLabel": "It's yours",
       "cededBody": "{{holder_name}} has given you their booking of {{thing_headline}}.",
+      "freedLabel": "It's yours",
+      "freedBody": "{{holder_name}}'s booking of {{thing_headline}} was cancelled: the stretch you asked for is yours.",
       "keptLabel": "They're keeping it",
       "keptBody": "{{holder_name}} is keeping their booking of {{thing_headline}}. Have a look for another free stretch.",
       "expiredLabel": "Your request has lapsed",
