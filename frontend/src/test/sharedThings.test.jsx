@@ -499,6 +499,109 @@ describe('answering a request to give up a booking', () => {
     ).toBe(true);
   });
 
+  describe('from the inbox, when the answer does not go through', () => {
+    const CEDE_NOTICE = {
+      code: 'NTC001',
+      created: '2027-01-06T10:00:00Z',
+      type: 'CEDE_REQUESTED',
+      payload: {
+        thing_headline: 'Van',
+        requester_name: 'Lele',
+        booking_code: 'ASK001',
+        thing_code: 'VAN001',
+        start_date: '2027-01-09',
+        end_date: '2027-01-10',
+        start_time: '08:00',
+        end_time: '12:00',
+      },
+    };
+    // `answer` is what the POST gets: a response, or an error it rejects with.
+    const renderInbox = async (answer, onNetworkError) => {
+      const answers = Array.isArray(answer) ? [...answer] : null;
+      apiFetch.mockImplementation((url, opts = {}) => {
+        if (opts.method === 'POST') {
+          const next = answers ? answers.shift() : answer;
+          return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+        }
+        return Promise.resolve(respond([CEDE_NOTICE]));
+      });
+      render(
+        <MemoryRouter>
+          <InboxNotifications onNetworkError={onNetworkError} />
+        </MemoryRouter>
+      );
+      await settle(apiFetch);
+      await screen.findByText(/Lele asks you/);
+    };
+    const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+    test('a refusal is said under the buttons and the notice stays', async () => {
+      await renderInbox(
+        respond(
+          { error: 'Only whoever holds the booking can answer.', code: 'cede_forbidden' },
+          false,
+          403
+        )
+      );
+
+      press(en.cede.keep);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(en.requestErrors.cede_forbidden);
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: en.cede.give })).toBeEnabled();
+    });
+
+    test('a refusal with no words of its own says that something went wrong', async () => {
+      await renderInbox(respond({ detail: 'Server error' }, false, 500));
+
+      press(en.cede.keep);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(en.common.error);
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+    });
+
+    test('already answered or expired: the notice goes, its outcome comes in its own', async () => {
+      await renderInbox(
+        respond(
+          { error: 'This request has already been answered.', code: 'cede_not_pending' },
+          false,
+          400
+        )
+      );
+
+      press(en.cede.keep);
+
+      await waitFor(() => expect(screen.queryByText(/Lele asks you/)).toBeNull());
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    test('a dropped connection goes to the page’s channel and the notice stays', async () => {
+      const onNetworkError = vi.fn();
+      const cause = new TypeError('Failed to fetch');
+      await renderInbox(cause, onNetworkError);
+
+      press(en.cede.keep);
+
+      await waitFor(() => expect(onNetworkError).toHaveBeenCalledWith(cause));
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    test('pressing again clears what the last press said', async () => {
+      await renderInbox([
+        respond({ detail: 'Server error' }, false, 500),
+        new TypeError('Failed to fetch'),
+      ]);
+
+      press(en.cede.keep);
+      await screen.findByRole('alert');
+      press(en.cede.keep);
+
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+    });
+  });
+
   test('the asker hears the holder kept it', async () => {
     apiFetch.mockImplementation(() =>
       Promise.resolve(

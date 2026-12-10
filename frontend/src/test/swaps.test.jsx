@@ -604,6 +604,54 @@ describe('the inbox about swaps', () => {
     expect(posted(/\/things\/BIKE01\/put-back\/$/)).toBeTruthy();
   });
 
+  const SWAP_YOURS = {
+    code: 'NTC001',
+    created: '2027-01-06T10:00:00Z',
+    type: 'SWAP_YOURS',
+    payload: { thing_headline: 'Bike', thing_code: 'BIKE01' },
+  };
+
+  test('putting it back, refused: said under the button, and the notice stays', async () => {
+    apiFetch.mockImplementation((url, opts = {}) =>
+      Promise.resolve(
+        opts.method === 'POST'
+          ? respond({ error: 'This thing is not in a swap.', code: 'swap_not_a_swap' }, false, 400)
+          : respond([SWAP_YOURS])
+      )
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    fireEvent.click(await screen.findByRole('button', { name: en.swap.putBack }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.requestErrors.swap_not_a_swap);
+    expect(screen.getByRole('button', { name: en.swap.putBack })).toBeEnabled();
+  });
+
+  test('putting it back with no connection: the page hears it, the notice stays', async () => {
+    const onNetworkError = vi.fn();
+    const cause = new TypeError('Failed to fetch');
+    apiFetch.mockImplementation((url, opts = {}) =>
+      opts.method === 'POST' ? Promise.reject(cause) : Promise.resolve(respond([SWAP_YOURS]))
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications onNetworkError={onNetworkError} />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    fireEvent.click(await screen.findByRole('button', { name: en.swap.putBack }));
+
+    await waitFor(() => expect(onNetworkError).toHaveBeenCalledWith(cause));
+    expect(screen.getByRole('button', { name: en.swap.putBack })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   test('a move leads to the negotiation', async () => {
     await renderInbox([
       {

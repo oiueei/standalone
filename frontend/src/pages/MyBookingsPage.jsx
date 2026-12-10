@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification, StatusLabel, Tag, IconCrossCircle } from 'hds-react';
-import { apiFetch, codedErrorMessage } from '../services/api';
+import { apiFetch } from '../services/api';
+import { answerCede as answerCedeRequest } from '../services/cede';
 import { SELF_BOOKED_TYPES } from '../constants/things';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -78,32 +79,28 @@ export default function MyBookingsPage() {
   // up (cancelled) or kept, and the request is gone from it either way.
   const answerCede = async (requestCode, answer) => {
     setCancelling(requestCode);
-    try {
-      const res = await apiFetch(`/api/v1/bookings/${requestCode}/${answer}/`, { method: 'POST' });
-      const data = await res.json().catch(() => null);
-      if (res.ok) {
-        setBookings((prev) =>
-          prev.map((b) =>
-            b.cede_request?.code === requestCode
-              ? {
-                  ...b,
-                  cede_request: null,
-                  status: data?.outcome === 'ceded' ? 'CANCELLED' : b.status,
-                }
-              : b
-          )
-        );
-        setToast({
-          type: 'success',
-          message: t(data?.outcome === 'ceded' ? 'myBookings.ceded' : 'myBookings.kept'),
-        });
-      } else {
-        setToast({ type: 'error', message: codedErrorMessage(data) || t('common.error') });
-      }
-    } catch {
+    const result = await answerCedeRequest(requestCode, answer);
+    setCancelling(null);
+    if (result.ok) {
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.cede_request?.code === requestCode
+            ? {
+                ...b,
+                cede_request: null,
+                status: result.outcome === 'ceded' ? 'CANCELLED' : b.status,
+              }
+            : b
+        )
+      );
+      setToast({
+        type: 'success',
+        message: t(result.outcome === 'ceded' ? 'myBookings.ceded' : 'myBookings.kept'),
+      });
+    } else if (result.network) {
       setToast({ type: 'error', message: t('common.connectionError') });
-    } finally {
-      setCancelling(null);
+    } else {
+      setToast({ type: 'error', message: result.error || t('common.error') });
     }
   };
 
