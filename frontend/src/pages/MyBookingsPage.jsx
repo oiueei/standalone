@@ -254,7 +254,6 @@ export default function MyBookingsPage() {
             })}
           </p>
           <p>{row._when || t('myBookings.noDates')}</p>
-          {/* What an order was asked with: the note goes to the studio and stays here. */}
           {/* Someone asks the reader to give this booking up: who, for when, and the two
               answers, the same as the email's. */}
           {row._cedeRequest && (
@@ -315,6 +314,7 @@ export default function MyBookingsPage() {
               })}
             </p>
           )}
+          {/* What an order was asked with: the note goes to the studio and stays here. */}
           {row._type === 'ORDER_THING' && row._projectNote && (
             <p className="table-cell-line--note">
               {t('myBookings.yourNote', { note: row._projectNote })}
