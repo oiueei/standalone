@@ -171,6 +171,8 @@ class TestTheTeamReservesToo:
         response = _book(_client(co), pool["drone"], "2027-01-10", "2027-01-11")
 
         assert response.status_code == 201, response.data
+        booking = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (booking.requester_code, booking.status) == (co, "ACCEPTED")
 
     def test_the_owner_is_not_told_of_their_own_booking_but_the_rest_of_the_group_is(
         self, pool, django_capture_on_commit_callbacks
@@ -248,6 +250,11 @@ class TestTheThingsRules:
         longest = _book(client, pool["van"], "2027-01-10T10:00", "2027-01-11T10:00")
 
         assert (shortest.status_code, longest.status_code) == (201, 201)
+        rows = BookingPeriod.objects.filter(thing_code=pool["van"]).order_by("start_date")
+        assert [(row.span(), row.status) for row in rows] == [
+            ((datetime(2027, 1, 8, 10), datetime(2027, 1, 8, 11)), "ACCEPTED"),
+            ((datetime(2027, 1, 10, 10), datetime(2027, 1, 11, 10)), "ACCEPTED"),
+        ]
 
     def test_by_the_day_four_days_is_too_long(self, pool):
         response = _book(_client(pool["member"]), pool["drone"], "2027-01-10", "2027-01-14")
@@ -302,6 +309,8 @@ class TestTheThingsRules:
         response = _book(_client(pool["member"]), pool["drone"], "2027-01-06", "2027-01-07")
 
         assert response.status_code == 201, response.data
+        booking = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (booking.start_date, booking.status) == (WED, "ACCEPTED")
 
     def test_the_last_day_of_the_horizon_is_bookable_and_the_next_is_not(self, pool):
         client = _client(pool["member"])
@@ -420,6 +429,11 @@ class TestCancelling:
         response = _client(pool["owner"]).post(CANCEL_URL.format(booking.code))
 
         assert response.status_code == 200, response.data
+        booking.refresh_from_db()
+        assert booking.status == BookingPeriod.Status.CANCELLED
+        assert InAppNotification.objects.filter(
+            user=pool["member"], type=InAppNotification.Type.RESERVATION_CANCELLED
+        ).exists()
 
     def test_not_once_it_has_started(self, pool):
         booking = _held(

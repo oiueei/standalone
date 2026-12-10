@@ -184,6 +184,11 @@ class TestOffering:
         response = _move(swap["owner"], code, "offer", ["HELM01", "LAMP01", "BOOK01"])
 
         assert response.status_code == 200, response.data
+        on_the_table = ["BOOK01", "HELM01", "LAMP01"]
+        assert sorted(t["code"] for t in response.data["offered"]) == on_the_table
+        row = SwapRequest.objects.get(code=code)
+        assert sorted(row.offered.values_list("code", flat=True)) == on_the_table
+        assert row.turn == "REQUESTER"
 
     def test_the_asker_counters_in_turn_and_back_it_goes_with_no_limit(self, swap):
         code = _ask(swap)["code"]

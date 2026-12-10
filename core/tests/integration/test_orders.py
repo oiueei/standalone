@@ -160,6 +160,7 @@ class TestPlacingAnOrder:
         )
 
         assert response.status_code == 201, response.data
+        assert BookingPeriod.objects.get(code=response.data["booking_code"]).quantity == 4
 
     def test_a_day_inside_the_notice_is_refused_and_the_first_day_after_it_is_not(self, studio):
         client = _client(studio["member"])
@@ -179,6 +180,8 @@ class TestPlacingAnOrder:
         response = _order(_client(studio["member"]), studio["cake"], _today())
 
         assert response.status_code == 201, response.data
+        order = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (order.start_date, order.status) == (_today(), "PENDING")
 
     def test_a_day_more_than_a_year_ahead_is_refused_and_a_year_is_not(self, studio):
         client = _client(studio["member"])
@@ -218,6 +221,11 @@ class TestPlacingAnOrder:
         response = _order(_client(studio["member"]), studio["cake"], _today() + timedelta(days=9))
 
         assert response.status_code == 201, response.data
+        orders = BookingPeriod.objects.filter(
+            thing_code=studio["cake"], requester_code=studio["member"]
+        )
+        assert orders.count() == 2
+        assert orders.get(code=response.data["booking_code"]).status == "PENDING"
 
     def test_somebody_outside_the_group_cannot_order(self, studio):
         outsider = User.objects.create(code="OUTS01", email="lulu@your-domain.test", name="Lulu")
