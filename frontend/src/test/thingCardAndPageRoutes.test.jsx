@@ -574,3 +574,49 @@ describe('ThingPage — photos', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+// ════════════════════════════════════════════════════════════════════════
+// Why the request button waits, read with the button
+// ════════════════════════════════════════════════════════════════════════
+describe('the reason a request button waits describes it', () => {
+  // A swap thing the reader has nothing of their own to offer for.
+  const swapThing = (overrides = {}) =>
+    makeThing({
+      type: 'SWAP_THING',
+      owner: 'LELE01',
+      can_manage: false,
+      in_negotiation: false,
+      swap_offerable: false,
+      ...overrides,
+    });
+  const action = () => screen.getByRole('button', { name: en.thingCard.action.SWAP_THING });
+
+  beforeEach(() => localStorage.setItem('userCode', 'LILI01'));
+
+  test('on the card', () => {
+    renderCard({ thing: swapThing(), userCode: 'LILI01', collectionCode: 'SWAP01' });
+
+    expect(action()).toBeDisabled();
+    expect(action()).toHaveAccessibleDescription(en.swap.nothingToOffer);
+  });
+
+  test('on the thing’s page', async () => {
+    setApi({ thing: swapThing({ collection_code: 'SWAP01', collection_kind: 'SWAP' }) });
+    renderPage();
+    await settle(apiFetch);
+
+    await waitFor(() => expect(action()).toBeDisabled());
+    expect(action()).toHaveAccessibleDescription(en.swap.nothingToOffer);
+  });
+
+  test('a button that does not wait has no description', () => {
+    renderCard({
+      thing: swapThing({ swap_offerable: true }),
+      userCode: 'LILI01',
+      collectionCode: 'SWAP01',
+    });
+
+    expect(action()).toBeEnabled();
+    expect(action()).not.toHaveAttribute('aria-describedby');
+  });
+});

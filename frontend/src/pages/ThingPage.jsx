@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
@@ -127,6 +127,8 @@ export default function ThingPage() {
         : null,
     joinedGroupName: L(thing?.collection_headline),
   });
+  // The line that says why the request button waits describes that button.
+  const disabledReasonId = useId();
 
   // The owner "Confirm request" label, with its in-flight ("Confirming…") state. Shared
   // by the plain accept Button and the ownership-transfer <InlineConfirm> trigger.
@@ -461,6 +463,7 @@ export default function ThingPage() {
           <Button
             fullWidth
             disabled={loginToAct ? loginButtonDisabled : buttonDisabled}
+            aria-describedby={disabledReason ? disabledReasonId : undefined}
             style={btnStyle}
             onClick={
               loginToAct
@@ -482,7 +485,7 @@ export default function ThingPage() {
           </Button>
         )}
         {showButton && disabledReason && (
-          <p className="text-muted" style={{ margin: 0 }}>
+          <p id={disabledReasonId} className="text-muted" style={{ margin: 0 }}>
             {disabledReason}
           </p>
         )}
