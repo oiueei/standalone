@@ -282,13 +282,19 @@ describe('the moves that cannot be undone ask first', () => {
   };
   const anyPost = () => apiFetch.mock.calls.some(([, o]) => o?.method === 'POST');
 
+  // Turning it down is the owner's; withdrawing, the asker's.
+  const asSide = (move) => {
+    if (move === 'reject') return OWNER_ANSWERING;
+    localStorage.setItem('userCode', 'LILI01');
+    return ASKER_ANSWERING;
+  };
+
   test.each([
     ['accept', en.swap.accept, en.swap.acceptConfirmTitle],
     ['reject', en.swap.reject, en.swap.rejectConfirmTitle],
     ['withdraw', en.swap.withdraw, en.swap.withdrawConfirmTitle],
-  ])('one press on %s sends nothing and asks', async (_, name, title) => {
-    localStorage.setItem('userCode', 'LILI01');
-    renderSwap(ASKER_ANSWERING);
+  ])('one press on %s sends nothing and asks', async (move, name, title) => {
+    renderSwap(asSide(move));
     await screen.findByText(en.swap.onTheTable);
 
     const trigger = screen.getByRole('button', { name });
@@ -303,9 +309,8 @@ describe('the moves that cannot be undone ask first', () => {
     ['accept', en.swap.accept, en.swap.acceptConfirm, /\/accept\/$/],
     ['reject', en.swap.reject, en.swap.reject, /\/reject\/$/],
     ['withdraw', en.swap.withdraw, en.swap.withdraw, /\/withdraw\/$/],
-  ])('confirming %s sends that move, and only it', async (_, name, confirmName, url) => {
-    localStorage.setItem('userCode', 'LILI01');
-    renderSwap(ASKER_ANSWERING, (s) => ({ ...s, status: 'AGREED', my_turn: false }));
+  ])('confirming %s sends that move, and only it', async (move, name, confirmName, url) => {
+    renderSwap(asSide(move), (s) => ({ ...s, status: 'AGREED', my_turn: false }));
     await screen.findByText(en.swap.onTheTable);
 
     confirmMove(name, confirmName);
@@ -423,7 +428,7 @@ describe('the negotiation page, turn by turn', () => {
     expect(within(actions).queryByRole('checkbox')).toBeNull();
   });
 
-  test('the asker answering: Accept, Counter, Turn it down and Withdraw share one block, primary first', async () => {
+  test('the asker answering: Accept, Counter and Withdraw share one block, primary first, and no Turn it down', async () => {
     localStorage.setItem('userCode', 'LILI01');
     renderSwap({
       ...SWAP,
@@ -433,16 +438,12 @@ describe('the negotiation page, turn by turn', () => {
     });
     await screen.findByText(en.swap.onTheTable);
 
-    const actions = block(en.swap.accept, en.swap.counter, en.swap.reject, en.swap.withdraw);
-    expect(labels(actions)).toEqual([
-      en.swap.accept,
-      en.swap.counter,
-      en.swap.reject,
-      en.swap.withdraw,
-    ]);
+    const actions = block(en.swap.accept, en.swap.counter, en.swap.withdraw);
+    expect(labels(actions)).toEqual([en.swap.accept, en.swap.counter, en.swap.withdraw]);
+    expect(screen.queryByRole('button', { name: en.swap.reject })).toBeNull();
   });
 
-  test('the owner answering has no Withdraw', async () => {
+  test('the owner answering has Turn it down and no Withdraw', async () => {
     renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] });
     await screen.findByText(en.swap.onTheTable);
 

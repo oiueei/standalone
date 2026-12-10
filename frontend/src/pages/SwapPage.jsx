@@ -19,8 +19,9 @@ const MAX_OFFERED = 3;
  * `/swaps/:code`: one swap, for its two sides. At the top the thing asked for and the
  * two people; in the middle what is on the table; then, when it is the reader's turn,
  * their moves — the owner's first is choosing one to three of the asker's things, and
- * from then on whoever has the turn accepts, counters (choosing again) or turns it
- * down. Whoever asked can withdraw at any time. Below, the history of moves. When it is
+ * from then on whoever has the turn accepts or counters (choosing again); the owner,
+ * in their turn, can also turn it down, and whoever asked can withdraw at any time
+ * (their way out, so they are not offered a second button that does the same). Below, the history of moves. When it is
  * not the reader's turn the page says whose it is.
  */
 export default function SwapPage() {
@@ -218,7 +219,7 @@ export default function SwapPage() {
                 </Button>
               </>
             )}
-            {swap.my_turn && !choosing && (
+            {mine === 'OWNER' && swap.my_turn && !choosing && (
               <InlineConfirm
                 triggerLabel={t('swap.reject')}
                 triggerProps={{ variant: 'secondary', style: btnSecondaryStyle, disabled: busy }}
