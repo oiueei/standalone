@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        To show it working, link a fork with the change on a branch of its own. What happens to an improvement, and when a Contributor License Agreement is asked for, is in [`CONTRIBUTING.md`](https://github.com/oiueei/standalone/blob/main/CONTRIBUTING.md).
+        Describe it in words here; to show it working, link a fork with the change on a branch of its own. What happens to an improvement is in [`CONTRIBUTING.md`](https://github.com/oiueei/standalone/blob/main/CONTRIBUTING.md#what-happens-to-an-improvement); if you want the change taken in as you wrote it, that is signed with [`CLA.md`](https://github.com/oiueei/standalone/blob/main/CLA.md).
   - type: input
     id: where
     attributes:
@@ -17,7 +17,7 @@ body:
     id: sees
     attributes:
       label: What you see
-      description: What the code does now. A short snippet is enough.
+      description: "What the code does now, in words. Please paste no code here: show it in your fork."
     validations:
       required: true
   - type: textarea

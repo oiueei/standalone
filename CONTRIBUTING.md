@@ -12,19 +12,20 @@ its footing, and it comes down to two things:
 1. **One maintainer.** OIUEEI is built and run by one person. Reviewing,
    testing and maintaining third-party code is real, ongoing work, and right now
    that time goes into finishing the product.
-2. **There is no contributor agreement yet.** The licence is settled — OIUEEI is
-   EUPL-1.2 — but the maintainer still holds all copyright in the codebase, and
-   that is what keeps the project's options open: relicensing later, or granting
-   different terms to someone who needs them. Accepting outside contributions
-   without a contributor agreement in place would close those options
-   permanently for that code, with no way back — if a contributor moves on,
-   there is no retroactive signature. Until that agreement exists, the honest
-   answer is "not yet".
+2. **The agreement is signed change by change, in an issue.** The licence is
+   settled — OIUEEI is EUPL-1.2 — and the maintainer holds all copyright in the
+   codebase, which is what keeps the project's options open: relicensing later,
+   or granting different terms to someone who needs them. A first outside pull
+   request merged without an agreement would close those options permanently
+   for that code, with no way back — if a contributor moves on, there is no
+   retroactive signature. So there is a [Contributor License Agreement](CLA.md),
+   signed for one change at a time on the issue where it was discussed, and code
+   comes in only after that conversation and that signature.
 
-A contribution is asked to sign a Contributor License Agreement only when it is
-going to be taken in as it is — see [What happens to an improvement](#what-happens-to-an-improvement).
-If pull requests ever open, that will be announced here, in this file. No
-timeline is promised.
+The agreement is asked for only when a change is going to be taken in as it is —
+see [What happens to an improvement](#what-happens-to-an-improvement). Ideas,
+reports and suggestions need none. If pull requests ever open, that will be
+announced here, in this file. No timeline is promised.
 
 ## What is welcome, today
 
@@ -42,31 +43,38 @@ to write them up:
   something reads wrong to you, please say so.
 - **Code improvements.** Something that works but could be done better: faster,
   safer, clearer, simpler. Say where (file and line), what you see and why it
-  would be better; a short snippet to illustrate is enough. To show it working,
-  **link a fork** with the change — a branch of its own, rather than `main`.
+  would be better, **in words**: please paste no code in the issue. To show it
+  working, **link a fork** with the change — a branch of its own, rather than
+  `main`. Code is shown there, and only there.
 - **Questions about the license.** Ask. Getting this right matters more than
   getting it quickly.
 
 The issue forms in `.github/ISSUE_TEMPLATE/` ask for the details that make each
 kind of report easy to act on; anything that does not fit one can be a blank issue.
 
-**Please do not** open an issue that is a pull request in disguise — a full patch
-pasted into the description raises exactly the copyright question this file is
-trying to avoid. A fork is the right way to show code: link it, and describe the
-problem and the idea in the issue itself.
+**Please do not** open an issue that is a pull request in disguise — neither a
+full patch nor fragments of code pasted into the description. Code in an issue
+raises exactly the copyright question this file is trying to avoid. A fork is
+the right way to show code: link it, and describe the problem and the idea in
+the issue itself.
 
 ## What happens to an improvement
 
 Two paths, and you know which from the start:
 
-1. **The idea is rewritten here.** It is written again in this codebase, from
-   the description in the issue and not from the code in the fork, and the
-   commit cites the issue (`#12`). Nothing of the fork is copied, so nothing
-   needs signing. The idea is yours; the credit is in the issue.
+1. **The idea is rewritten here.** It is written again in this codebase,
+   independently, from the description in the issue — no code is copied from
+   the fork or from the issue — and the commit cites the issue (`#12`). Ideas
+   are free; what an agreement covers is code as it was written. This path is
+   for small changes: anything beyond a few lines is taken only by path 2, at
+   the maintainer's judgement. The idea is yours; the credit is in the issue.
 2. **The change is taken in as it is.** If a change in your fork is wanted just
-   as you wrote it, you are asked first to sign a Contributor License Agreement.
-   Once signed, the commits come in with you as their author. If you would
-   rather not sign, path 1 is always open.
+   as you wrote it, you are asked first to sign the [Contributor License
+   Agreement](CLA.md) for it: a comment on the issue, from your own GitHub
+   account, with the sentence in [§7](CLA.md#7-how-to-sign) naming a commit of
+   your fork. The maintainer replies, and nothing comes in before that reply;
+   the commits are then brought across with you as their author, with no pull
+   request. If you would rather not sign, path 1 stays open for a small change.
 
 Either way the work you put into showing it is read and weighed on its merits;
 the agreement only decides how the code can come in, not whether it is welcome.
@@ -76,7 +84,9 @@ the agreement only decides how the code can come in, not whether it is welcome.
 Using tools to find or write something is fine. What is asked is that **someone
 has understood and checked what is sent**. An issue or a fork that was generated
 and not reviewed by whoever sends it — an automated analysis pasted as it came,
-bulk changes with no explanation — is closed without a reply.
+bulk changes with no explanation — is closed without a reply. A change taken in
+under the agreement carries that confirmation in writing ([`CLA.md`](CLA.md) §5):
+whoever used a tool has reviewed and understood what it produced.
 
 ## The bar, for when this changes
 
@@ -139,5 +149,5 @@ original MIT license.
 
 ## Contact
 
-`maintainer@oiueei.com` — license questions, commercial licensing, security
+`maintainer@oiueei.com` — license or CLA questions, commercial licensing, security
 reports, and anything that does not fit in an issue.

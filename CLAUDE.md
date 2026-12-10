@@ -95,7 +95,7 @@ AI-assistant: Claude Code (<model name and version>)
 - **Not `Co-Authored-By:`, deliberately** (changed 2026-09-27). Git, GitHub and DCO
   practice all read that trailer as *another author with standing*, and this
   codebase's licensing rests on all copyright sitting in one pair of hands
-  (`CONTRIBUTING.md`, and the CLA that closes before launch). A model cannot be a
+  (`CONTRIBUTING.md`, and the contributor agreement in `CLA.md`). A model cannot be a
   co-author, so claiming it in the one field a reader checks was the wrong claim in
   the most sensitive place. `AI-assistant:` says what actually happened and leaves
   `Co-Authored-By:` for people.
