@@ -604,6 +604,28 @@ class TestWhenItIsFree:
 
         assert window == {"available_today": False, "next_available": None}
 
+    def test_a_pause_takes_its_days_out(self, pool):
+        # Nothing is booked; the drone rests from today to Friday, both included.
+        pool["drone"].paused_from = WED
+        pool["drone"].paused_until = date(2027, 1, 8)
+        pool["drone"].save()
+
+        window = pool["drone"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 9)}
+
+    def test_by_the_hour_nothing_free_until_the_horizon_says_none(self, pool):
+        # Tomorrow is the last day it may be booked for, and from today's first bookable
+        # hour (two hours' notice) to the end of tomorrow it is all taken.
+        pool["van"].asset_horizon_days = 1
+        pool["van"].save()
+        _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 14), datetime(2027, 1, 7))
+        _held(pool["van"], pool["member"], datetime(2027, 1, 7), datetime(2027, 1, 8))
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": False, "next_available": None}
+
 
 def _asking(thing, requester, start, end, displaced):
     """A request of ``requester`` waiting for ``displaced`` to be given up, for
