@@ -436,6 +436,126 @@ class TestSilencingThePool:
         assert many == few
 
 
+class TestADailyCapOnTheGroupsEmails:
+    """Ten bookings an hour are allowed and cancelling has no limit, so one person
+    booking and cancelling in a loop mailed every member some twenty times an hour.
+    Each person's bookings and cancellations send at most ten emails a day to one
+    pool's group; past that the inbox notices are still written."""
+
+    @pytest.fixture(autouse=True)
+    def limits_on(self, settings):
+        from django.core.cache import cache
+
+        settings.RATELIMIT_ENABLE = True
+        cache.clear()
+        yield
+        cache.clear()
+
+    @staticmethod
+    def _tell(group, who, kind=Type.ASSET_BOOKED, thing=None):
+        from core.services.booking_service import _tell_the_pool
+
+        thing = thing or group["van"]
+        booking = _held(group, who)
+        _tell_the_pool(thing, booking, who, kind)
+
+    @staticmethod
+    def _spend(group, who, django_capture_on_commit_callbacks, times=10):
+        """Ten group emails charged to ``who`` today: bookings and cancellations."""
+        for i in range(times):
+            kind = Type.ASSET_BOOKED if i % 2 else Type.ASSET_FREED
+            with django_capture_on_commit_callbacks(execute=True):
+                TestADailyCapOnTheGroupsEmails._tell(group, who, kind)
+
+    def test_the_eleventh_of_a_day_writes_the_notices_but_sends_no_email(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        self._spend(group, group["lele"], django_capture_on_commit_callbacks)
+        InAppNotification.objects.all().delete()
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            res = _book(group["lele"], group["van"], "2027-01-09T10:00", "2027-01-09T12:00")
+            assert res.status_code == 201, res.data
+
+        assert _got(Type.ASSET_BOOKED) == _all_codes(group, "owner", "co", "lili")
+        assert {m.to[0] for m in mail.outbox} == {group["lele"].email}  # their own only
+
+    def test_up_to_the_tenth_every_one_is_sent(self, group, django_capture_on_commit_callbacks):
+        mail.outbox.clear()
+        self._spend(group, group["lele"], django_capture_on_commit_callbacks)
+
+        assert len([m for m in mail.outbox if m.to == [group["lili"].email]]) == 10
+
+    def test_another_person_in_the_same_pool_still_sends(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        self._spend(group, group["lele"], django_capture_on_commit_callbacks)
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            self._tell(group, group["lili"])
+
+        assert group["co"].email in {m.to[0] for m in mail.outbox}
+
+    def test_the_same_person_in_another_pool_still_sends(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        other = Collection.objects.create(
+            code="POOL02",
+            owner=group["owner"],
+            headline="Other things",
+            kind=Collection.Kind.POOL,
+            allowed_thing_types=["ASSET_THING"],
+        )
+        other.invites.add(group["lele"], group["lili"])
+        drone = Thing.objects.create(
+            code="DRN001", type=Thing.Type.ASSET_THING, owner=group["owner"], headline="Drone"
+        )
+        other.things.add(drone)
+        self._spend(group, group["lele"], django_capture_on_commit_callbacks)
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            self._tell(group, group["lele"], thing=drone)
+
+        assert group["lili"].email in {m.to[0] for m in mail.outbox}
+
+    def test_the_next_day_they_are_sent_again(self, group, django_capture_on_commit_callbacks):
+        self._spend(group, group["lele"], django_capture_on_commit_callbacks)
+        mail.outbox.clear()
+
+        with time_machine.travel("2027-01-07 09:00:00+00:00", tick=False):
+            with django_capture_on_commit_callbacks(execute=True):
+                self._tell(group, group["lele"])
+
+        assert group["lili"].email in {m.to[0] for m in mail.outbox}
+
+    def test_the_cap_names_the_pool_in_the_log_and_nobody(
+        self, group, django_capture_on_commit_callbacks, caplog
+    ):
+        self._spend(group, group["lele"], django_capture_on_commit_callbacks)
+
+        with caplog.at_level("INFO", logger="core.services.booking_service"):
+            with django_capture_on_commit_callbacks(execute=True):
+                self._tell(group, group["lele"])
+
+        (line,) = [r.getMessage() for r in caplog.records if "Pool" in r.getMessage()]
+        assert "POOL01" in line
+        for person in ("lele", "lili", "co", "owner"):
+            assert group[person].email not in line and group[person].name not in line
+
+    def test_with_rate_limits_off_there_is_no_cap(
+        self, group, settings, django_capture_on_commit_callbacks
+    ):
+        settings.RATELIMIT_ENABLE = False
+        mail.outbox.clear()
+
+        self._spend(group, group["lele"], django_capture_on_commit_callbacks, times=12)
+
+        assert len([m for m in mail.outbox if m.to == [group["lili"].email]]) == 12
+
+
 class TestTheGroupsEmailsLeaveOffTheRequest:
     """One send per member, about a second each: a pool of some twenty-five people held
     the response past the router's 30 seconds with the booking already saved."""

@@ -5,8 +5,11 @@ Extracts accept/reject logic from views into reusable service functions.
 Uses transaction.atomic to ensure BookingPeriod and Thing updates are consistent.
 """
 
+import logging
 from datetime import date, datetime, time, timedelta
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -29,6 +32,40 @@ DEFAULT_AVAILABILITY_HORIZON_DAYS = 90
 
 # How far ahead an order may be placed, whatever the thing's own notice.
 ORDER_HORIZON_DAYS = 365
+
+logger = logging.getLogger(__name__)
+
+# How many emails to its whole group (ASSET_BOOKED and ASSET_FREED together) one
+# person's bookings and cancellations may send to one pool in a day. Ten bookings an
+# hour are allowed and cancelling has no limit, so booking and cancelling in a loop
+# was some twenty emails an hour to every member. Past it the inbox notices are still
+# written; only the email stops. A product rule, not an operator's setting; like the
+# other daily counters it lives on the shared cache and follows RATELIMIT_ENABLE.
+POOL_GROUP_EMAILS_PER_DAY = 10
+# ~24h. The date is in the key, so the day rolls over on its own; the TTL only stops
+# yesterday's keys accumulating in the cache table.
+_POOL_QUOTA_TTL = 60 * 60 * 24
+
+
+def _pool_quota_key(actor_code, collection_code):
+    return f"poolq:{actor_code}:{collection_code}:{timezone.localdate().isoformat()}"
+
+
+def _claim_pool_email(actor_code, collection_code):
+    """Whether ``actor_code`` may send one more email to this pool's group today, and
+    if so count it. Always yes with rate limiting off (development, tests).
+
+    Read-then-set on a DatabaseCache is not atomic (see ``config/settings/base.py``),
+    so a burst can slip one or two past the line: coarse abuse prevention, the same
+    trade-off as the invitation and join counters."""
+    if not getattr(settings, "RATELIMIT_ENABLE", True):
+        return True
+    key = _pool_quota_key(actor_code, collection_code)
+    sent = cache.get(key, 0)
+    if sent >= POOL_GROUP_EMAILS_PER_DAY:
+        return False
+    cache.set(key, sent + 1, _POOL_QUOTA_TTL)
+    return True
 
 
 class BookingRequestError(Exception):
@@ -1358,6 +1395,10 @@ def _tell_the_pool(thing, booking, actor, kind, skip=()):
     request (``send_in_background``): one send per member would otherwise hold it. The
     notice names the thing and the stretch and links to the thing — never the booking's
     note or any contact detail, which are for the team.
+
+    At most ``POOL_GROUP_EMAILS_PER_DAY`` such sends a day are charged to ``actor`` in
+    one pool, bookings and cancellations alike (a cession's or a freed request's
+    ``ASSET_BOOKED`` too); past them the notices are still written and no email goes.
     """
     from core.services.email_service import send_asset_group_email, send_in_background
 
@@ -1386,11 +1427,18 @@ def _tell_the_pool(thing, booking, actor, kind, skip=()):
     emails = [u.email for u in group if u.email]
     if emails:
         booked = kind == InAppNotification.Type.ASSET_BOOKED
-        transaction.on_commit(
-            lambda: send_in_background(
+
+        def send():
+            # Counted when the send is scheduled, after the commit, so a booking
+            # that rolled back costs nothing (POOL_GROUP_EMAILS_PER_DAY).
+            if not _claim_pool_email(actor.code, pool.code):
+                logger.info("Pool %s: daily group emails of one member reached", pool.code)
+                return
+            send_in_background(
                 send_asset_group_email, emails, booked, actor.name, thing, booking, pool
             )
-        )
+
+        transaction.on_commit(send)
 
 
 def cancel_reservation(booking, by_user):
