@@ -54,7 +54,6 @@ const SWAP = {
   offered: [],
   collection_code: 'SWAP01',
   collection_kind: 'SWAP',
-  note: '',
   history: [{ by: 'REQUESTER', move: 'ask', things: [], at: '2027-01-06T10:00:00Z' }],
   requester_things: [
     brief('HELM01', 'Helmet'),

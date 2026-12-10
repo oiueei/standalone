@@ -57,10 +57,8 @@ def swap(user, user2):
     }
 
 
-def _ask(swap, note="Mine's broken"):
-    response = _client(swap["asker"]).post(
-        "/api/v1/things/BIKE01/swap/", {"note": note}, format="json"
-    )
+def _ask(swap):
+    response = _client(swap["asker"]).post("/api/v1/things/BIKE01/swap/", format="json")
     assert response.status_code == 201, response.data
     return response.data
 
@@ -80,7 +78,6 @@ class TestAsking:
             "REQUESTER",
             False,
         )
-        assert data["note"] == "Mine's broken"
         assert [entry["move"] for entry in data["history"]] == ["ask"]
         assert [t["code"] for t in data["requester_things"]] == [
             "HELM01",
@@ -88,6 +85,17 @@ class TestAsking:
             "BOOK01",
             "KETL01",
         ]
+
+    def test_a_note_sent_along_is_neither_kept_nor_served(self, swap):
+        response = _client(swap["asker"]).post(
+            "/api/v1/things/BIKE01/swap/", {"note": "Mine's broken"}, format="json"
+        )
+
+        assert response.status_code == 201, response.data
+        assert "note" not in response.data
+        detail = _client(swap["owner"]).get(f"/api/v1/swaps/{response.data['code']}/")
+        assert "note" not in detail.data
+        assert "Mine's broken" not in str(detail.data)
 
     def test_not_without_something_of_theirs_on_offer(self, swap):
         for code in ("HELM01", "LAMP01", "BOOK01", "KETL01"):

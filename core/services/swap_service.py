@@ -63,7 +63,7 @@ def _record(swap, side, move, things=()):
     ]
 
 
-def request_swap(thing, requester, note=""):
+def request_swap(thing, requester):
     """Ask for ``thing``: a member of its swap who is not its owner and has at least one
     thing of their own on offer there (400 ``swap_nothing_to_offer``), with no other open
     negotiation of theirs for it (409 ``swap_already_open``). The owner's turn."""
@@ -96,7 +96,6 @@ def request_swap(thing, requester, note=""):
             owner=locked.owner,
             requester=requester,
             collection=collection,
-            note=note or "",
             turn=SwapRequest.Turn.OWNER,
         )
         _record(swap, SwapRequest.Turn.REQUESTER, "ask")

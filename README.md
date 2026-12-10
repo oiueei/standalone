@@ -229,7 +229,7 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 | POST | `/api/v1/things/{code}/activate/` | Reactivate an inactive thing — a manager (`IsThingManager`) |
 | POST | `/api/v1/things/{code}/hide/` | Set an active thing to inactive — a manager (`IsThingManager`) |
 | POST | `/api/v1/things/{code}/report/` | Report a listing anonymously (logged-in non-owners) |
-| POST | `/api/v1/things/{code}/swap/` | Ask for a thing in a swap, with an optional `note`: a member with a thing of their own in the swap, not its owner (rate limited: 24/h) |
+| POST | `/api/v1/things/{code}/swap/` | Ask for a thing in a swap (no body): a member with a thing of their own in the swap, not its owner (rate limited: 24/h) |
 | GET | `/api/v1/swaps/` | List the negotiations the reader takes part in, from either side, latest move first |
 | GET | `/api/v1/swaps/{code}/` | View one negotiation — its two sides only; anyone else gets a 404 |
 | POST | `/api/v1/swaps/{code}/{offer\|accept\|reject\|withdraw}/` | A move in a negotiation, by the side whose turn it is (`offer` takes `{things}`, one to three of the asker's own swap things); only the asker withdraws, at any time (rate limited: 48/h) |

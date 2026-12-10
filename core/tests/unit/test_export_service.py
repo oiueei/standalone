@@ -816,7 +816,6 @@ class TestSwapsInTheExports:
             requester=user,
             collection=group,
             turn="REQUESTER",
-            note="Mine's broken",
             history=[{"by": "OWNER", "move": "offer", "things": ["HELM01"], "at": "2027-01-06"}],
         )
         asked.offered.set([helmet])
@@ -833,9 +832,7 @@ class TestSwapsInTheExports:
         )
         return group
 
-    def test_each_side_gets_the_negotiation_with_the_note_and_the_other_side(
-        self, user, user2, swaps
-    ):
+    def test_each_side_gets_the_negotiation_and_the_other_side(self, user, user2, swaps):
         (mine,) = build_account_export(user)["swaps"]
         theirs = next(r for r in build_account_export(user2)["swaps"] if r["code"] == "SWP001")
 
@@ -845,11 +842,8 @@ class TestSwapsInTheExports:
         for row in (mine, theirs):
             assert row["thing"] == {"code": "BIKE01", "headline": "BIKE01"}
             assert row["offered"] == [{"code": "HELM01", "headline": "HELM01"}]
-            assert (row["status"], row["turn"], row["note"]) == (
-                "OPEN",
-                "REQUESTER",
-                "Mine's broken",
-            )
+            assert (row["status"], row["turn"]) == ("OPEN", "REQUESTER")
+            assert "note" not in row
             assert row["history"][0]["move"] == "offer"
 
     def test_no_email_and_no_token_ride_along(self, user, user2, swaps):

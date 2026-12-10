@@ -609,8 +609,3 @@ ORDERS = [
 ASSET_BOOKINGS = [
     {"code": "ASK001", "note": "For the move: only the morning, I'll bring it back full."},
 ]
-
-# What Lili wrote asking Lele for his bike (plain text, follows --lang).
-SWAP_REQUESTS = [
-    {"code": "SWP001", "note": "Mine's broken and I cycle to work every day."},
-]

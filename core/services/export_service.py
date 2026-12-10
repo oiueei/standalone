@@ -751,9 +751,7 @@ def _swaps(user):
     for swap in swaps:
         mine = swap.side_of(user.code)
         other = swap.requester if mine == SwapRequest.Turn.OWNER else swap.owner
-        rows.append(
-            {**_swap_columns(swap), "note": swap.note, "my_side": mine, "other": _person(other)}
-        )
+        rows.append({**_swap_columns(swap), "my_side": mine, "other": _person(other)})
     return rows
 
 

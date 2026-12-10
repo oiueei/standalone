@@ -77,13 +77,13 @@ class SwapSerializer(serializers.ModelSerializer):
 
 
 class SwapDetailSerializer(SwapSerializer):
-    """One negotiation, for its two sides: also the asker's note, the history of moves,
-    and the asker's things that can be put on the table."""
+    """One negotiation, for its two sides: also the history of moves, and the asker's
+    things that can be put on the table."""
 
     requester_things = serializers.SerializerMethodField()
 
     class Meta(SwapSerializer.Meta):
-        fields = [*SwapSerializer.Meta.fields, "note", "history", "requester_things"]
+        fields = [*SwapSerializer.Meta.fields, "history", "requester_things"]
 
     def get_requester_things(self, obj):
         return [thing_brief(t) for t in offerable_things(obj.collection, obj.requester)]

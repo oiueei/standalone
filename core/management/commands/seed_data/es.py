@@ -618,8 +618,3 @@ ASSET_BOOKINGS = [
         "note": "Para la mudanza: solo la mañana, la devuelvo con el depósito lleno.",
     },
 ]
-
-# What Lili wrote asking Lele for his bike (plain text, follows --lang).
-SWAP_REQUESTS = [
-    {"code": "SWP001", "note": "La mía está rota y voy en bici al trabajo cada día."},
-]

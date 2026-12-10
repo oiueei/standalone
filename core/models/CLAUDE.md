@@ -840,7 +840,6 @@ A negotiation over a thing in a swap collection (`core/models/swap.py`, table `s
 | `status` | CharField(9) | No | `OPEN`, `AGREED` (the hands changed), `REJECTED`, `WITHDRAWN`, `EXPIRED` (no move in 7 days), `CLOSED` (one of its things is no longer there to swap) |
 | `turn` | CharField(9) | No | `OWNER` / `REQUESTER`: whose move it is |
 | `offered` | M2M Thing | — | The offer on the table: one to three (`MAX_OFFERED`) of the asker's own ACTIVE swap things in this collection (`related_name="swap_offers"`). A many-to-many has no order, so whatever lists it (the page, the emails, the `SWAP_MOVE` notice) reads `offered_in_order()`, by code |
-| `note` | CharField(512) | No | What the asker wrote, optional |
 | `history` | JSONField (list) | No | One entry per move: `{by, move, things, at}` |
 | `created` / `moved_at` / `reminded_at` / `closed_at` | DateTimeField | `reminded_at`, `closed_at` | When it began, its last move (the 7 days count from here), whether whoever's turn it is was reminded this turn, and when it ended |
 
