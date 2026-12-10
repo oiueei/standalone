@@ -11,7 +11,7 @@ from django.core import mail
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from core.models import RSVP, Collection, SwapRequest, Thing, ThingTransfer, User
+from core.models import RSVP, BookingPeriod, Collection, SwapRequest, Thing, ThingTransfer, User
 from core.models.notification import InAppNotification
 
 pytestmark = pytest.mark.django_db
@@ -187,6 +187,36 @@ class TestPuttingItBack:
 
         APIClient().post(f"/api/v1/auth/verify/{token}/")
         assert Thing.objects.get(code="BIKE01").status == "ACTIVE"
+
+    def test_a_thing_of_another_kind_is_not_put_back(self, swap, user, user2):
+        """A gift taken by a request that waits stays taken: the swap's door does not
+        make any other thing ACTIVE again."""
+        gift = Thing.objects.create(
+            code="GIFT01", type="GIFT_THING", owner=user, headline="Lamp", status="TAKEN"
+        )
+        waiting = BookingPeriod.objects.create(
+            thing_code=gift,
+            thing_type=gift.type,
+            requester_code=user2,
+            requester_email=user2.email,
+            owner_code=user,
+        )
+
+        response = _client(user).post("/api/v1/things/GIFT01/put-back/")
+
+        assert response.status_code == 400
+        assert response.data["code"] == "swap_not_a_swap"
+        assert Thing.objects.get(code="GIFT01").status == "TAKEN"
+        assert BookingPeriod.objects.get(code=waiting.code).status == "PENDING"
+
+    def test_nor_a_swap_thing_that_is_neither_hidden_nor_active(self, swap):
+        Thing.objects.filter(code="BIKE01").update(status="TAKEN")
+
+        response = _client(swap["owner"]).post("/api/v1/things/BIKE01/put-back/")
+
+        assert response.status_code == 400
+        assert response.data["code"] == "thing_not_inactive"
+        assert Thing.objects.get(code="BIKE01").status == "TAKEN"
 
 
 class TestAThingThatIsNoLongerThere:

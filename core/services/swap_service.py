@@ -396,9 +396,17 @@ def _offer_to_put_back(thing, new_owner, collection):
 def put_back(thing, user):
     """Put a thing that came by a swap back in it: ACTIVE again, by its owner only (403
     ``not_allowed``); one that is already ACTIVE is left as it is. The ``SWAP_YOURS``
-    notice about it goes."""
+    notice about it goes.
+
+    Only a swap's thing, hidden or active (400 ``swap_not_a_swap`` for any other verb,
+    400 ``thing_not_inactive`` for a swap thing in another state): this is no way to
+    make, say, a gift with a request waiting ACTIVE again."""
     if thing.owner_id != user.code:
         raise SwapError(Refusal("Not yours.", "not_allowed"), 403)
+    if thing.type != Thing.Type.SWAP_THING:
+        raise SwapError(Refusal("This thing is not in a swap.", "swap_not_a_swap"))
+    if thing.status not in (Thing.Status.INACTIVE, Thing.Status.ACTIVE):
+        raise SwapError(Refusal("Thing is not inactive.", "thing_not_inactive"))
     if thing.status != Thing.Status.ACTIVE:
         thing.status = Thing.Status.ACTIVE
         thing.save(update_fields=["status"])
