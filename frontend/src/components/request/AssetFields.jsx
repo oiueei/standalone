@@ -88,7 +88,7 @@ export default function AssetFields({
           />
           {timeSelect('asset-end-time', t('request.assetEndTimeLabel'), values.endTime, 'endTime')}
           {durationHours > 0 && (
-            <p className="text-muted" style={{ margin: 0 }}>
+            <p className="text-muted text-muted--flush">
               {t('request.assetDuration', { hours: durationHours })}
             </p>
           )}

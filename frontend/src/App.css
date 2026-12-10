@@ -1417,6 +1417,11 @@ body :focus-visible {
   margin-top: 0;
 }
 
+/* The buttons a notice of the inbox carries, a little under its text. */
+.inbox-actions {
+  margin-top: var(--spacing-xs);
+}
+
 @media (min-width: 768px) {
   .hero-actions > .thing-report-confirm,
   .confirm-actions > .thing-report-confirm {
@@ -1801,6 +1806,12 @@ figure[class*='Highlight-module_highlight'] {
 
 .text-muted {
   color: var(--color-black-60);
+}
+
+/* A muted line that sits in a column with its own gaps (a thing's card and page, the
+   request page's fields): no margin of its own, so the column's gap is all there is. */
+.text-muted--flush {
+  margin: 0;
 }
 
 .invite-list {

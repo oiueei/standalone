@@ -726,7 +726,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                 </>
               )}
               {n.type === 'SWAP_YOURS' && (
-                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
+                <div className="button-row-wide inbox-actions">
                   <Button
                     style={btnStyle}
                     disabled={answering === n.code}
@@ -737,10 +737,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                 </div>
               )}
               {n.type === 'CEDE_REQUESTED' && (
-                <div
-                  className="button-row-wide confirm-actions"
-                  style={{ marginTop: 'var(--spacing-xs)' }}
-                >
+                <div className="button-row-wide confirm-actions inbox-actions">
                   <InlineConfirm
                     triggerLabel={t('cede.give')}
                     triggerProps={{ style: btnStyle, disabled: answering === n.code }}

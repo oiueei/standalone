@@ -296,7 +296,8 @@ describe('booking a shared thing', () => {
 
     await chooseNight(container);
 
-    expect(screen.getByText('16 h')).toBeInTheDocument();
+    expect(screen.getByText('16 h')).toHaveClass('text-muted', 'text-muted--flush');
+    expect(screen.getByText('16 h')).not.toHaveAttribute('style');
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
     await screen.findByText(en.request.successLabel);
     expect(sent('POST', /\/request\/$/)).toMatchObject({
@@ -576,7 +577,9 @@ describe('answering a request to give up a booking', () => {
       fireEvent.click(trigger);
       const box = document.getElementById(trigger.getAttribute('aria-controls'));
 
-      expect(box.parentElement).toHaveClass('confirm-actions');
+      expect(box.parentElement).toHaveClass('confirm-actions', 'inbox-actions');
+      expect(box.parentElement).not.toHaveAttribute('style');
+      expect(declarations('.inbox-actions', 'margin-top')).toEqual(['var(--spacing-xs)']);
       const panel = '.confirm-actions > .thing-report-confirm';
       expect(declarations('.confirm-actions', 'flex-wrap')).toEqual(['wrap']);
       expect(declarations(panel, 'order')).toEqual(['1']);

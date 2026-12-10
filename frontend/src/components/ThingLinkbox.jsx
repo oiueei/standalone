@@ -344,7 +344,7 @@ function ThingLinkbox({
           )}
           {/* Why the button waits (a swap with nothing of the reader's on offer). */}
           {showButton && disabledReason && (
-            <p id={disabledReasonId} className="text-muted" style={{ margin: 0 }}>
+            <p id={disabledReasonId} className="text-muted text-muted--flush">
               {disabledReason}
             </p>
           )}

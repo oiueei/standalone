@@ -689,7 +689,10 @@ describe('the inbox about swaps', () => {
       },
     ]);
 
-    fireEvent.click(await screen.findByRole('button', { name: en.swap.putBack }));
+    const putBack = await screen.findByRole('button', { name: en.swap.putBack });
+    expect(putBack.parentElement).toHaveClass('button-row-wide', 'inbox-actions');
+    expect(putBack.parentElement).not.toHaveAttribute('style');
+    fireEvent.click(putBack);
 
     await waitFor(() => expect(screen.queryByText(en.home.swapYoursLabel)).toBeNull());
     expect(posted(/\/things\/BIKE01\/put-back\/$/)).toBeTruthy();
