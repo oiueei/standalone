@@ -21,6 +21,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models import BookingPeriod, Collection, Thing, User
 from core.models.notification import InAppNotification
 from core.models.transfer import ThingTransfer
+from core.services.booking_service import asset_request_violation
 from core.services.calendar_export_service import build_calendar_export
 from core.services.google_calendar_service import _desired_events
 
@@ -128,6 +129,7 @@ class TestAFreeStretch:
         assert booking.status == BookingPeriod.Status.ACCEPTED
         assert booking.span() == (datetime(2027, 1, 8, 18), datetime(2027, 1, 9, 10))
         assert booking.project_note == "Move"
+        assert booking.requester_email == pool["member"].email
         assert not ThingTransfer.objects.exists()
         assert InAppNotification.objects.filter(
             user=pool["owner"], type=InAppNotification.Type.ASSET_BOOKED
@@ -347,6 +349,19 @@ class TestTheThingsRules:
         assert response.status_code == 403
         assert response.data["code"] == "not_a_member"
 
+    def test_seconds_at_either_end_are_off_the_grid(self, pool):
+        on_the_hour = datetime(2027, 1, 8, 18)
+
+        refusals = [
+            asset_request_violation(pool["van"], start, end)
+            for start, end in [
+                (on_the_hour.replace(second=30), datetime(2027, 1, 8, 20)),
+                (on_the_hour, datetime(2027, 1, 8, 20, 0, 30)),
+            ]
+        ]
+
+        assert [r.code if r else None for r in refusals] == ["asset_off_grid"] * 2
+
 
 class TestWhatAStretchMeets:
     def test_one_across_midnight_meets_the_next_morning_and_not_the_afternoon(self, pool):
@@ -404,6 +419,37 @@ class TestWhatAStretchMeets:
 
         assert response.status_code == 409
         assert response.data["code"] == "asset_overlaps_many"
+
+    def test_a_booking_of_another_shared_thing_meets_nothing(self, pool):
+        other = Thing.objects.create(
+            code="VAN002",
+            type=Thing.Type.ASSET_THING,
+            owner=pool["owner"],
+            headline="Other van",
+            asset_unit=Thing.AssetUnit.HOUR,
+            asset_min=60,
+            asset_max=1440,
+        )
+        pool["collection"].things.add(other)
+        _held(other, pool["lili"], datetime(2027, 1, 8, 10), datetime(2027, 1, 8, 12))
+
+        response = _book(
+            _client(pool["member"]), pool["van"], "2027-01-08T10:00", "2027-01-08T12:00"
+        )
+
+        assert response.status_code == 201, response.data
+        booking = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (booking.status, booking.displaces_id) == (BookingPeriod.Status.ACCEPTED, None)
+
+    def test_a_stretch_one_cancelled_can_be_booked_again(self, pool):
+        client = _client(pool["member"])
+        first = _book(client, pool["van"], "2027-01-08T10:00", "2027-01-08T12:00")
+        assert client.post(CANCEL_URL.format(first.data["booking_code"])).status_code == 200
+
+        again = _book(client, pool["van"], "2027-01-08T10:00", "2027-01-08T12:00")
+
+        assert again.status_code == 201, again.data
+        assert again.data["status"] == BookingPeriod.Status.ACCEPTED
 
 
 class TestCancelling:
@@ -603,6 +649,33 @@ class TestWhenItIsFree:
         window = pool["drone"].availability_window()
 
         assert window == {"available_today": False, "next_available": None}
+
+    def test_by_the_day_the_last_day_of_the_horizon_is_on_offer(self, pool):
+        pool["drone"].asset_horizon_days = 2
+        pool["drone"].save()
+        _held(pool["drone"], pool["lili"], datetime(2027, 1, 6), datetime(2027, 1, 8))
+
+        window = pool["drone"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 8)}
+
+    def test_by_the_hour_the_last_day_of_the_horizon_is_on_offer(self, pool):
+        pool["van"].asset_horizon_days = 1
+        pool["van"].save()
+        _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 14), datetime(2027, 1, 7))
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 7)}
+
+    def test_a_notice_ending_on_the_grid_offers_that_very_start(self, pool):
+        # Two hours' notice from 12:00 ends at 14:00 exactly: 14:00-15:00 is the one
+        # free hour today, and it is on offer.
+        _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 15), datetime(2027, 3, 8))
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": True, "next_available": WED}
 
     def test_a_pause_takes_its_days_out(self, pool):
         # Nothing is booked; the drone rests from today to Friday, both included.

@@ -104,6 +104,7 @@ class TestAsking:
         notice = InAppNotification.objects.get(type=InAppNotification.Type.CEDE_REQUESTED)
         assert notice.user_id == van["holder"].code
         assert notice.payload["booking_code"] == request.code
+        assert notice.payload["collection_code"] == "POOL01"
         links = set(
             RSVP.objects.filter(target_code=request.code).values_list("action", "user_code")
         )
