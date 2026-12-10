@@ -562,7 +562,7 @@
     "orderDayRange": "Tria un dia entre el primer per al qual es pot encarregar i d'aquí a un any.",
     "orderNoteLabel": "Alguna cosa a afegir? (opcional)",
     "orderPhoneLabel": "Telèfon de contacte",
-    "orderPhoneHelp": "Per si cal avisar-te d'alguna cosa de l'encàrrec. Només el veu qui el fa, i s'esborra l'endemà.",
+    "orderPhoneHelp": "Per si cal avisar-te d'alguna cosa de l'encàrrec. Només el veu l'obrador, i s'esborra l'endemà.",
     "orderPhoneRequired": "Deixa un telèfon per fer l'encàrrec.",
     "assetFirstDayLabel": "Primer dia",
     "assetDaysLabel": "Quants dies?",

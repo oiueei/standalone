@@ -568,7 +568,7 @@
     "orderDayRange": "Choose a day between the first one it can be ordered for and a year from now.",
     "orderNoteLabel": "Anything to add? (optional)",
     "orderPhoneLabel": "Contact phone",
-    "orderPhoneHelp": "In case we need to tell you something about the order. Only whoever makes it sees it, and it is deleted the day after.",
+    "orderPhoneHelp": "In case we need to tell you something about the order. Only the studio sees it, and it is deleted the day after.",
     "orderPhoneRequired": "Leave a phone number to place the order.",
     "assetFirstDayLabel": "First day",
     "assetDaysLabel": "How many days?",

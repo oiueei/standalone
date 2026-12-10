@@ -562,7 +562,7 @@
     "orderDayRange": "Elige un día entre el primero para el que se puede encargar y dentro de un año.",
     "orderNoteLabel": "¿Algo que añadir? (opcional)",
     "orderPhoneLabel": "Teléfono de contacto",
-    "orderPhoneHelp": "Por si hay que avisarte de algo del encargo. Solo lo ve quien lo hace, y se borra el día después.",
+    "orderPhoneHelp": "Por si hay que avisarte de algo del encargo. Solo lo ve el obrador, y se borra el día después.",
     "orderPhoneRequired": "Deja un teléfono para hacer el encargo.",
     "assetFirstDayLabel": "Primer día",
     "assetDaysLabel": "¿Cuántos días?",
