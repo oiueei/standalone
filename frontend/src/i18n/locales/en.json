@@ -615,7 +615,7 @@
     "welcomeDocLabel": "Welcome document (PDF)",
     "welcomeDocHelper": "Optional. Everyone who joins the group receives it by email, once.",
     "instructionsLabel": "Instructions (PDF)",
-    "instructionsHelper": "Optional. A PDF with what is worth knowing to use it: how it works, care, ingredients… Whoever can see the thing will see it, and it reaches them with the confirmation."
+    "instructionsHelper": "Optional. A PDF with what is worth knowing to use it: how it works, care, ingredients… Whoever can see the thing will see it — in a public group, anyone on the internet — and it reaches them with the confirmation."
   },
   "addThing": {
     "pageTitle": "Add thing",

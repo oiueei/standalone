@@ -609,7 +609,7 @@
     "welcomeDocLabel": "Documento de bienvenida (PDF)",
     "welcomeDocHelper": "Opcional. Quien entra en el grupo lo recibe por correo, una sola vez.",
     "instructionsLabel": "Instrucciones (PDF)",
-    "instructionsHelper": "Opcional. Un PDF con lo que conviene saber para usarla: cómo funciona, cuidados, ingredientes… Lo verá quien pueda ver la cosa y le llegará con la confirmación."
+    "instructionsHelper": "Opcional. Un PDF con lo que conviene saber para usarla: cómo funciona, cuidados, ingredientes… Lo verá quien pueda ver la cosa —en un grupo público, cualquiera en internet— y le llegará con la confirmación."
   },
   "addThing": {
     "pageTitle": "Añadir cosa",
