@@ -1123,3 +1123,148 @@ class TestTwoCrossedSwapsAtOnce:
         assert Thing.objects.get(code="HELM01").owner_id == user2.code
         assert ThingTransfer.objects.count() == 2
         assert SwapRequest.objects.get(code=leles.code).status == "CLOSED"
+
+
+class TestTwoFreeBookingsOfAPoolsThingAtOnce:
+    def test_one_holds_the_stretch_and_the_other_asks_for_it(self, monkeypatch, user, user2):
+        """Lele and Lili book the same free stretch of the van at once. The first holds
+        the thing's row; the second waits, then finds the stretch held by someone else,
+        which ``request_asset_booking`` turns into a request to give it up — never two
+        ACCEPTED bookings on top of each other."""
+        from datetime import datetime
+
+        from core.services import booking_service
+
+        lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+        pool = Collection.objects.create(
+            owner=user,
+            headline="Pool",
+            kind=Collection.Kind.POOL,
+            allowed_thing_types=["ASSET_THING"],
+        )
+        pool.invites.add(user2, lili)
+        van = Thing.objects.create(
+            type=Thing.Type.ASSET_THING,
+            owner=user,
+            headline="Van",
+            asset_unit=Thing.AssetUnit.HOUR,
+            asset_min=60,
+            asset_max=1440,
+        )
+        pool.things.add(van)
+        day = date.today() + timedelta(days=5)
+        start = datetime.combine(day, datetime.min.time()).replace(hour=10)
+        end = start.replace(hour=12)
+        original = booking_service.asset_overlaps
+
+        def first(guard):
+            monkeypatch.setattr(booking_service, "asset_overlaps", _one_shot(original, guard))
+            try:
+                return booking_service.request_asset_booking(van, user2, start, end)
+            finally:
+                monkeypatch.setattr(booking_service, "asset_overlaps", original)
+
+        def second():
+            try:
+                return booking_service.request_asset_booking(van, lili, start, end)
+            except BookingRequestError as exc:
+                return ("refused", exc.code)
+
+        held, asked, was_blocked = _run_both(first, second)
+
+        assert was_blocked, "the second booking read straight past the thing's lock"
+        assert held.status == BookingPeriod.Status.ACCEPTED
+        assert isinstance(asked, BookingPeriod), asked
+        assert (asked.status, asked.displaces_id) == (BookingPeriod.Status.PENDING, held.code)
+        assert (
+            BookingPeriod.objects.filter(
+                thing_code=van, status=BookingPeriod.Status.ACCEPTED
+            ).count()
+            == 1
+        )
+
+
+class TestTwoOrdersOfOnePersonAtOnce:
+    def test_one_waits_for_the_studio_and_the_other_is_already_requested(
+        self, monkeypatch, user, user2
+    ):
+        """Lele presses "Order" twice at once (two tabs). The first holds the thing's
+        row; the second waits, then finds Lele's pending order and is refused — never
+        two pending orders of one person for one thing."""
+        from core.services.booking_service import request_order
+
+        studio = Collection.objects.create(
+            owner=user,
+            headline="Obrador",
+            kind=Collection.Kind.STUDIO,
+            allowed_thing_types=["ORDER_THING"],
+        )
+        studio.invites.add(user2)
+        cake = Thing.objects.create(
+            type=Thing.Type.ORDER_THING, owner=user, headline="Cheesecake", order_max_quantity=4
+        )
+        studio.things.add(cake)
+        day = date.today() + timedelta(days=5)
+        original = Thing.pause_overlaps
+
+        def first(guard):
+            monkeypatch.setattr(Thing, "pause_overlaps", _one_shot(original, guard))
+            try:
+                return request_order(cake, user2, day)
+            finally:
+                monkeypatch.setattr(Thing, "pause_overlaps", original)
+
+        def second():
+            try:
+                return request_order(cake, user2, day)
+            except BookingRequestError as exc:
+                return ("refused", exc.status_code, exc.code)
+
+        order, refused, was_blocked = _run_both(first, second)
+
+        assert was_blocked, "the second order read straight past the thing's lock"
+        assert order.status == BookingPeriod.Status.PENDING
+        assert refused == ("refused", 409, "already_requested")
+        assert BookingPeriod.objects.filter(thing_code=cake, requester_code=user2).count() == 1
+
+
+class TestTwoAsksForOneSwapThingAtOnce:
+    def test_one_negotiation_opens_and_the_other_is_already_open(self, monkeypatch, user, user2):
+        """Lili presses "Ask for it" twice at once. The first holds the thing's row; the
+        second waits, then finds her open negotiation and is refused — never two open
+        negotiations of one person for one thing."""
+        from core.models import SwapRequest
+        from core.services import swap_service
+
+        lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+        group = Collection.objects.create(
+            owner=user,
+            headline="Swap",
+            kind=Collection.Kind.SWAP,
+            mode=Collection.Mode.COMMUNITY,
+            allowed_thing_types=["SWAP_THING"],
+        )
+        group.invites.add(user2, lili)
+        bike = Thing.objects.create(type="SWAP_THING", owner=user2, headline="Bike")
+        helmet = Thing.objects.create(type="SWAP_THING", owner=lili, headline="Helmet")
+        group.things.add(bike, helmet)
+        original = swap_service._record
+
+        def first(guard):
+            monkeypatch.setattr(swap_service, "_record", _one_shot(original, guard))
+            try:
+                return swap_service.request_swap(bike, lili).status
+            finally:
+                monkeypatch.setattr(swap_service, "_record", original)
+
+        def second():
+            try:
+                return swap_service.request_swap(bike, lili).status
+            except swap_service.SwapError as exc:
+                return exc.refusal.code
+
+        opened, refused, was_blocked = _run_both(first, second)
+
+        assert was_blocked, "the second ask read straight past the thing's lock"
+        assert (opened, refused) == (SwapRequest.Status.OPEN, "swap_already_open")
+        assert SwapRequest.objects.filter(thing=bike, requester=lili).count() == 1
