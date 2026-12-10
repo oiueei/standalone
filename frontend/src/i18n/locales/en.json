@@ -878,7 +878,7 @@
       "reject_you": "You turned it down",
       "withdraw_you": "You withdrew"
     },
-    "nothingToOffer": "Put something of yours in the swap to propose swaps.",
+    "nothingToOffer": "<0>Add something of yours</0> to the swap to propose swaps.",
     "putBack": "Put it back in the swap",
     "putBackLabel": "It's hidden",
     "putBackBody": "Put it back in the swap with the button below, or edit or delete it.",

@@ -872,7 +872,7 @@
       "reject_you": "Lo rechazaste",
       "withdraw_you": "Lo retiraste"
     },
-    "nothingToOffer": "Sube algo tuyo para poder proponer cambios.",
+    "nothingToOffer": "<0>Sube algo tuyo</0> para poder proponer cambios.",
     "putBack": "Volver a ponerla en el trueque",
     "putBackLabel": "Está oculta",
     "putBackBody": "Vuelve a ponerla en el trueque con el botón de abajo, o edítala o bórrala.",

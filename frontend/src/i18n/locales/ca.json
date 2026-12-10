@@ -872,7 +872,7 @@
       "reject_you": "El vas rebutjar",
       "withdraw_you": "El vas retirar"
     },
-    "nothingToOffer": "Puja alguna cosa teva per poder proposar canvis.",
+    "nothingToOffer": "<0>Puja alguna cosa teva</0> per poder proposar canvis.",
     "putBack": "Tornar-la a posar al bescanvi",
     "putBackLabel": "Està amagada",
     "putBackBody": "Torna-la a posar al bescanvi amb el botó de sota, o edita-la o esborra-la.",

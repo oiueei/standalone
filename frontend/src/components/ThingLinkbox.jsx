@@ -15,6 +15,7 @@ import { onImageError } from '../utils/imageFallback';
 import { useLocalized } from '../utils/localized';
 import { formatDate } from '../utils/rental';
 import ButtonLink from './ButtonLink';
+import ButtonWaitReason from './ButtonWaitReason';
 import { collectionPath, collectionThingPath } from '../utils/collectionPath';
 
 // Memoised: CollectionPage keeps broadcast/tag-filter state at its root, so a
@@ -344,9 +345,11 @@ function ThingLinkbox({
           )}
           {/* Why the button waits (a swap with nothing of the reader's on offer). */}
           {showButton && disabledReason && (
-            <p id={disabledReasonId} className="text-muted text-muted--flush">
-              {disabledReason}
-            </p>
+            <ButtonWaitReason
+              id={disabledReasonId}
+              reasonKey={disabledReason}
+              addPath={collectionPath(collectionCode || thing.collection_code, kind, '/add')}
+            />
           )}
           {isCollectionOwner && !canManage && (
             <Button

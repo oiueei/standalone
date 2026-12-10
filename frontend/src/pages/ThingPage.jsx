@@ -28,6 +28,7 @@ import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import useThingActions from '../hooks/useThingActions';
 import ButtonLink from '../components/ButtonLink';
+import ButtonWaitReason from '../components/ButtonWaitReason';
 import RefusalWayOut from '../components/RefusalWayOut';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useCollectionDownloads from '../hooks/useCollectionDownloads';
@@ -491,9 +492,11 @@ export default function ThingPage() {
           </Button>
         )}
         {showButton && disabledReason && (
-          <p id={disabledReasonId} className="text-muted text-muted--flush">
-            {disabledReason}
-          </p>
+          <ButtonWaitReason
+            id={disabledReasonId}
+            reasonKey={disabledReason}
+            addPath={collectionPath(collectionCode, kind, '/add')}
+          />
         )}
 
         {isCollectionOwner && !canManage && (

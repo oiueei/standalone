@@ -713,7 +713,7 @@ describe('asking for a thing in a swap', () => {
     const view = await renderHook({ swap_offerable: false });
 
     expect(view.result.current.buttonDisabled).toBe(true);
-    expect(view.result.current.disabledReason).toBe(en.swap.nothingToOffer);
+    expect(view.result.current.disabledReason).toBe('swap.nothingToOffer');
     expect(view.result.current.buttonLabel).toBe(en.thingCard.action.SWAP_THING);
   });
 
