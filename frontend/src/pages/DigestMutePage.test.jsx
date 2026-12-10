@@ -75,6 +75,21 @@ describe('DigestMutePage', () => {
     expect(screen.getByText(/still hear about your own requests/)).toBeInTheDocument();
   });
 
+  test('a pool’s link says the group’s emails stopped, not a summary', async () => {
+    mockFetch(ok({ collection_headline: 'The van', collection_kind: 'POOL' }));
+    renderPage();
+
+    expect(
+      await screen.findByText(
+        "You won't get the emails of “The van” about its shared things any more."
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/only this group's emails about everyone else's bookings/)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/summaries from/)).toBeNull();
+  });
+
   test('a collection written in several languages resolves to the reader’s', async () => {
     mockFetch(ok({ collection_headline: '{"es": "La calle", "en": "The street"}' }));
     renderPage();

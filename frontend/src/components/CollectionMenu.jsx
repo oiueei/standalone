@@ -129,7 +129,9 @@ export default function CollectionMenu({
     <button type="button" disabled={digest.busy} onClick={runAndClose(digest.toggle)}>
       {digest.muted ? <IconBell aria-hidden="true" /> : <IconBellCrossed aria-hidden="true" />}
       <span>
-        {digest.muted ? t('collectionMenu.unmuteDigest') : t('collectionMenu.muteDigest')}
+        {digest.pool
+          ? t(digest.muted ? 'collectionMenu.unmuteGroupEmails' : 'collectionMenu.muteGroupEmails')
+          : t(digest.muted ? 'collectionMenu.unmuteDigest' : 'collectionMenu.muteDigest')}
       </span>
     </button>
   );

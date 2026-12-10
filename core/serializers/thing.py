@@ -1066,9 +1066,14 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         if not (is_curator or is_member):
             return None
 
-        sends_digest = collection.digest_frequency != Collection.DigestFrequency.NONE
-        # The digest goes to the members and the founder, so a curator may mute it too.
-        is_digest_muted = sends_digest and collection.code in self._viewer_muted_collection_codes()
+        # The digest goes to the members and the founder, so a curator may mute it too;
+        # a pool's group emails (its shared things' bookings) follow the same switch,
+        # with or without a digest.
+        mutable = (
+            collection.digest_frequency != Collection.DigestFrequency.NONE
+            or collection.kind == Collection.Kind.POOL
+        )
+        is_digest_muted = mutable and collection.code in self._viewer_muted_collection_codes()
         has_date_things = is_curator and self._collection_has_date_things(collection)
 
         return {

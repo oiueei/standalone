@@ -3098,7 +3098,15 @@ def send_asset_group_email(emails, booked, actor_name, thing, booking, collectio
     one: the thing, who, when, and a button to the thing. One send for the whole group,
     each reader in their own language and bar those who turned activity emails off.
 
+    Also bar those who silenced the pool (``Collection.digest_muted``, the digest's switch,
+    one query for the whole group); each footer carries the one-click link to silence it,
+    signed for its reader. Only the email: the in-app notices are written for everyone.
+
     Never the booking's note or a contact detail: those are for the team that runs it."""
+    muted = set(collection.digest_muted.filter(email__in=emails).values_list("email", flat=True))
+    emails = [e for e in emails if e not in muted]
+    if not emails:
+        return
     thing_url = _thing_url(thing, collection=collection)
     start, end = _fmt_when(booking)
 
@@ -3119,7 +3127,15 @@ def send_asset_group_email(emails, booked, actor_name, thing, booking, collectio
             _render_email(blocks, lang=lang, header=headline),
         )
 
-    _send_per_language(emails, CATEGORY_ACTIVITY, compose, collection=collection)
+    def mute_footer(footer_user, lang):
+        if footer_user is None:
+            return None
+        token = make_digest_mute_token(footer_user, collection)
+        return T("pool_mute_cta", lang), f"{_frontend_base_url()}/digest/mute/{token}"
+
+    _send_per_language(
+        emails, CATEGORY_ACTIVITY, compose, collection=collection, extra_footer=mute_footer
+    )
 
 
 def send_reservation_cancel_confirmation_email(

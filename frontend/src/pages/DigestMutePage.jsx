@@ -27,6 +27,8 @@ export default function DigestMutePage() {
   const L = useLocalized();
   const [status, setStatus] = useState('working'); // 'working' | 'done' | 'error'
   const [headline, setHeadline] = useState('');
+  // A pool's link silences its emails about the shared things, not a summary.
+  const [pool, setPool] = useState(false);
   const sentRef = useRef(false);
 
   useDocumentTitle(t('digestMute.pageTitle'));
@@ -43,6 +45,7 @@ export default function DigestMutePage() {
         }
         const data = await res.json().catch(() => ({}));
         setHeadline(data.collection_headline || '');
+        setPool(data.collection_kind === 'POOL');
         setStatus('done');
       } catch {
         setStatus('error');
@@ -58,10 +61,14 @@ export default function DigestMutePage() {
           <>
             <Notification label={t('digestMute.doneLabel')} type="success">
               {headline
-                ? t('digestMute.doneNamed', { collection: L(headline) })
-                : t('digestMute.done')}
+                ? t(pool ? 'digestMute.doneGroupNamed' : 'digestMute.doneNamed', {
+                    collection: L(headline),
+                  })
+                : t(pool ? 'digestMute.doneGroup' : 'digestMute.done')}
             </Notification>
-            <p className="section-mt measure">{t('digestMute.stillGet')}</p>
+            <p className="section-mt measure">
+              {t(pool ? 'digestMute.stillGetGroup' : 'digestMute.stillGet')}
+            </p>
           </>
         )}
         {status === 'error' && (

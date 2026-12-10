@@ -528,6 +528,7 @@ TEXTS = {
         "— you're still part of the group."
     ),
     "digest_mute_cta": "Stop the summaries from this group",
+    "pool_mute_cta": "Stop this group's emails about its shared things",
 }
 
 # Growth blurbs appended to outbound emails (above the preferences footer) to

@@ -64,6 +64,7 @@ export default function ThingPage() {
   const downloads = useCollectionDownloads(code);
   const digestPref = useDigestPreference({
     code,
+    pool: thing?.collection_kind === 'POOL',
     muted: !!thing?.collection_menu?.is_digest_muted,
     onChange: useCallback(
       (muted) =>
@@ -302,7 +303,9 @@ export default function ThingPage() {
       downloads={downloads}
       welcomeDocUrl={menu.welcome_doc_url || ''}
       digest={
-        menu.is_curator || (menu.is_member && menu.digest_frequency !== 'NONE') ? digestPref : null
+        menu.is_curator || (menu.is_member && (menu.digest_frequency !== 'NONE' || kind === 'POOL'))
+          ? digestPref
+          : null
       }
       googleCalendar={{
         enabled: !!menu.google_calendar_enabled,

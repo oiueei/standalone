@@ -314,6 +314,20 @@ def test_digest_footer_link_mutes_that_collection_without_a_login(db, noti_user)
     assert mail.outbox == [], "the next digest must not be sent after unsubscribing"
 
 
+def test_the_mute_answer_names_the_kind_so_a_pool_can_say_which_emails_stopped(
+    db, noti_user, collection
+):
+    """A pool's link silences its emails about the shared things, not only a summary:
+    the page says so, and it learns the collection's kind from the answer."""
+    collection.kind = "POOL"
+    collection.save(update_fields=["kind"])
+
+    resp = APIClient().post(f"/api/v1/digest/mute/{make_digest_mute_token(noti_user, collection)}/")
+
+    assert resp.status_code == 200
+    assert resp.data["collection_kind"] == "POOL"
+
+
 def test_digest_mute_token_rejects_a_tampered_signature(db):
     """An unsigned or edited token must not write anything.
 

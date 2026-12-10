@@ -547,6 +547,7 @@ TEXTS = {
         "més: continues formant part del grup."
     ),
     "digest_mute_cta": "Deixar de rebre els resums d'aquest grup",
+    "pool_mute_cta": "Deixar de rebre els correus d'aquest grup sobre les seves coses compartides",
 }
 
 

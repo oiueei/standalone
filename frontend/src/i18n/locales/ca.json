@@ -118,6 +118,10 @@
     "unmuteDigest": "Tornar a rebre els resums",
     "digestMuted": "Fet: ja no rebràs els resums d'aquest grup.",
     "digestUnmuted": "Fet: tornaràs a rebre els resums d'aquest grup.",
+    "muteGroupEmails": "Silenciar els correus del grup",
+    "unmuteGroupEmails": "Tornar a rebre els correus del grup",
+    "groupEmailsMuted": "Fet: ja no et arribaran els correus d'aquest grup.",
+    "groupEmailsUnmuted": "Fet: et tornaran a arribar els correus d'aquest grup.",
     "digestError": "No hem pogut canviar-ho. Torna-ho a provar."
   },
   "common": {
@@ -437,6 +441,9 @@
     "done": "Ja no rebràs els resums d'aquest grup.",
     "doneNamed": "Ja no rebràs els resums de “{{collection}}”.",
     "stillGet": "Continuaràs sabent de les teves sol·licituds, reserves, preguntes i respostes: només hem aturat els resums d'aquest grup. Els pots tornar a activar des de la pàgina de la col·lecció quan vulguis.",
+    "doneGroup": "Ja no rebràs els correus d'aquest grup sobre les seves coses compartides.",
+    "doneGroupNamed": "Ja no rebràs els correus de “{{collection}}” sobre les seves coses compartides.",
+    "stillGetGroup": "Continuaràs sabent de les teves reserves, sol·licituds, preguntes i respostes: només hem aturat els correus d'aquest grup sobre les reserves dels altres, i els seus resums. Els pots tornar a activar des de la pàgina de la col·lecció quan vulguis.",
     "error": "Aquest enllaç no és vàlid o ha caducat. El pots canviar des de la pàgina de la col·lecció."
   },
   "thingPage": {

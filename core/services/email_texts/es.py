@@ -528,6 +528,7 @@ TEXTS = {
         "nada más: sigues formando parte del grupo."
     ),
     "digest_mute_cta": "Dejar de recibir los resúmenes de este grupo",
+    "pool_mute_cta": "Dejar de recibir los correos de este grupo sobre sus cosas compartidas",
 }
 
 

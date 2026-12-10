@@ -368,7 +368,7 @@ Unauthenticated endpoint scoped to editing `notify_activity` / `notify_news` on 
 
 The one-click unsubscribe at the foot of every digest. The token signs `{user_code}:{collection_code}` under its own salt (`make_digest_mute_token`), so it can't be exchanged for a preferences token; its blast radius is one row in one M2M, which the member can undo from the collection page.
 
-**POST, not GET** — the same anti-prefetch reasoning as the booking decisions in `VerifyLinkView`: a mail client's link scanner issues a bare GET and runs no JS, so it must not be able to unsubscribe someone. The SPA page at `/digest/mute/:token` fires the POST from JS on mount. Answers 401 on an invalid/expired/tampered token, and never reveals whether the member was subscribed.
+**POST, not GET** — the same anti-prefetch reasoning as the booking decisions in `VerifyLinkView`: a mail client's link scanner issues a bare GET and runs no JS, so it must not be able to unsubscribe someone. The SPA page at `/digest/mute/:token` fires the POST from JS on mount. Answers 401 on an invalid/expired/tampered token, and never reveals whether the member was subscribed. The answer is `{muted, collection_headline, collection_kind}`: the kind lets the page say, for a pool, that the group's emails stopped rather than its summaries (it reveals nothing: whoever holds the token is in the group).
 
 ---
 
@@ -573,9 +573,9 @@ The owner's or a co-owner's in-app answer; the email links reach the same two de
 | **Permission** | `IsAuthenticated` + must be an invited member or the founder |
 | **Rate limit** | 30 requests/hour per user |
 
-A member — or the founder — silences (or un-silences) this one group's digest **and the daily sign-ups email to the team**: `{"muted": true|false}` → `Collection.digest_muted`. The digest goes to the whole team (`invites`, which holds the co-curators, and the founder), so each of them has the switch; anyone else gets **400**. Idempotent (`add`/`remove`), so a double POST is harmless.
+A member — or the founder — silences (or un-silences) this one group's digest, **the daily sign-ups email to the team and, in a pool, the emails about each booking or cancellation of its shared things** (`send_asset_group_email`; the in-app notices keep coming): `{"muted": true|false}` → `Collection.digest_muted`. The digest goes to the whole team (`invites`, which holds the co-curators, and the founder), so each of them has the switch; anyone else gets **400**. Idempotent (`add`/`remove`), so a double POST is harmless.
 
-This is the control that lets `User.notify_news` default to `True` without it being a pre-ticked opt-in (DESIGN §6): leaving one group's summaries costs the member none of their Cat. 2 activity email. Read back as `is_digest_muted` on `CollectionSerializer`. **Two ways out, both one click**: the "Mute the summary" / "Get the summary again" entry of the collection menu (for a member and for whoever runs the group; `useDigestPreference` in the frontend posts here and reads `is_digest_muted` back to word the entry), and the link in every digest's footer (`DigestMuteByTokenView`, below). The hero itself carries no switch any more (2026-09-21).
+This is the control that lets `User.notify_news` default to `True` without it being a pre-ticked opt-in (DESIGN §6): leaving one group's summaries costs the member none of their Cat. 2 activity email. Read back as `is_digest_muted` on `CollectionSerializer`. **Two ways out, both one click**: the "Mute the summary" / "Get the summary again" entry of the collection menu (for a member and for whoever runs the group; `useDigestPreference` in the frontend posts here and reads `is_digest_muted` back to word the entry) — in a pool it is "Mute the group's emails" / "Get the group's emails again" and a member has it even when the pool sends no summary — and the link in every digest's footer and every pool email's (`DigestMuteByTokenView`, below). The hero itself carries no switch any more (2026-09-21).
 
 ### CollectionSlugAvailableView
 

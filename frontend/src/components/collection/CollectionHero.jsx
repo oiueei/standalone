@@ -142,7 +142,11 @@ export default function CollectionHero({
   const showInvite = !!collection.allow_member_proposals && !isDemo;
   // A member has a summary only where the group sends the weekly or monthly one; whoever
   // runs the group also gets the daily one about sign-ups, whatever the frequency.
-  const sendsDigest = !!collection.digest_frequency && collection.digest_frequency !== 'NONE';
+  // A pool's group emails (each booking of a shared thing) follow the same switch, so
+  // its members have the entry whether or not the group sends a summary.
+  const sendsDigest =
+    (!!collection.digest_frequency && collection.digest_frequency !== 'NONE') ||
+    collection.kind === 'POOL';
   // A signed-out reader of a PUBLIC group is offered one door in the hero, "Sign in",
   // which leads to the group's join page — whatever the mode and whether it holds
   // things or not. The join page serves whoever types an address alike (a new

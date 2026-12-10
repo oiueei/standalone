@@ -124,6 +124,10 @@
     "unmuteDigest": "Get the summaries again",
     "digestMuted": "Done: you won't get this group's summaries any more.",
     "digestUnmuted": "Done: you'll get this group's summaries again.",
+    "muteGroupEmails": "Mute the group's emails",
+    "unmuteGroupEmails": "Get the group's emails again",
+    "groupEmailsMuted": "Done: you won't get this group's emails any more.",
+    "groupEmailsUnmuted": "Done: you'll get this group's emails again.",
     "digestError": "We couldn't change that. Please try again."
   },
   "common": {
@@ -443,6 +447,9 @@
     "done": "You won't get summaries from this group any more.",
     "doneNamed": "You won't get summaries from “{{collection}}” any more.",
     "stillGet": "You'll still hear about your own requests, reservations, questions and replies — only this group's summaries have stopped. You can turn them back on from the collection page whenever you like.",
+    "doneGroup": "You won't get this group's emails about its shared things any more.",
+    "doneGroupNamed": "You won't get the emails of “{{collection}}” about its shared things any more.",
+    "stillGetGroup": "You'll still hear about your own bookings, requests, questions and replies — only this group's emails about everyone else's bookings, and its summaries, have stopped. You can turn them back on from the collection page whenever you like.",
     "error": "This link is invalid or has expired. You can change this from the collection page instead."
   },
   "thingPage": {

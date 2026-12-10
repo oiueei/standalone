@@ -340,6 +340,102 @@ class TestGivingItUp:
         ).exists()
 
 
+class TestSilencingThePool:
+    """Each booking and each cancellation of a shared thing mails the whole pool; the
+    group's own switch (``Collection.digest_muted``, the digest's) stops those emails
+    and only those, and every one of them carries the link that flips it."""
+
+    def test_a_member_who_silenced_the_pool_gets_no_email_of_a_booking_but_keeps_the_notice(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        group["pool"].digest_muted.add(group["lili"])
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            assert _book(group["lele"], group["van"]).status_code == 201
+
+        assert group["lili"].code in _got(Type.ASSET_BOOKED)
+        sent_to = {m.to[0] for m in mail.outbox}
+        assert group["lili"].email not in sent_to
+        assert {group["owner"].email, group["co"].email} <= sent_to
+
+    def test_a_member_who_silenced_the_pool_gets_no_email_of_a_cancellation_but_keeps_the_notice(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        held = _held(group, group["lele"])
+        group["pool"].digest_muted.add(group["lili"])
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            res = _client(group["lele"]).post(CANCEL_URL.format(held.code))
+
+        assert res.status_code == 200, res.data
+        assert group["lili"].code in _got(Type.ASSET_FREED)
+        sent_to = {m.to[0] for m in mail.outbox}
+        assert group["lili"].email not in sent_to
+        assert group["co"].email in sent_to
+
+    def test_every_email_carries_a_one_click_link_to_silence_the_pool_signed_for_its_reader(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        import re
+
+        from core.services.email_service import verify_digest_mute_token
+
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            _book(group["lele"], group["van"])
+
+        for who in ("owner", "co", "lili"):
+            notice = next(m for m in mail.outbox if m.to == [group[who].email])
+            assert "Stop this group's emails about its shared things" in notice.body
+            token = re.search(r"/digest/mute/([\w:.\-]+)", notice.body).group(1)
+            assert verify_digest_mute_token(token) == (group[who].code, group["pool"].code)
+
+    def test_the_link_speaks_the_readers_language(self, group, django_capture_on_commit_callbacks):
+        User.objects.filter(pk=group["lili"].pk).update(language="ca")
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            _book(group["lele"], group["van"])
+
+        notice = next(m for m in mail.outbox if m.to == [group["lili"].email])
+        assert "Deixar de rebre els correus d'aquest grup" in notice.body
+
+    def test_with_everyone_silenced_nothing_is_sent_to_the_group(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        group["pool"].digest_muted.add(group["owner"], group["co"], group["lili"])
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            _book(group["lele"], group["van"])
+
+        assert {m.to[0] for m in mail.outbox} == {group["lele"].email}
+        assert _got(Type.ASSET_BOOKED) == _all_codes(group, "owner", "co", "lili")
+
+    def test_silencing_costs_one_query_however_many_have_silenced_it(
+        self, group, django_capture_on_commit_callbacks
+    ):
+        def booking_queries(start, end):
+            with CaptureQueriesContext(connection) as ctx:
+                with django_capture_on_commit_callbacks(execute=True):
+                    assert _book(group["lele"], group["van"], start, end).status_code == 201
+            return len(ctx)
+
+        booking_queries("2027-01-07T10:00", "2027-01-07T11:00")  # the first of a day costs more
+        group["pool"].digest_muted.add(group["lili"])
+        few = booking_queries("2027-01-08T10:00", "2027-01-08T11:00")
+        for i in range(10):
+            extra = _person(f"MUT{i:03d}", f"Mut{i}")
+            group["pool"].invites.add(extra)
+            group["pool"].digest_muted.add(extra)
+        many = booking_queries("2027-01-09T10:00", "2027-01-09T11:00")
+
+        assert many == few
+
+
 class TestTheGroupsEmailsLeaveOffTheRequest:
     """One send per member, about a second each: a pool of some twenty-five people held
     the response past the router's 30 seconds with the booking already saved."""

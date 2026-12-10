@@ -16,8 +16,11 @@ import { apiFetch } from '../services/api';
  * with an i18n key — translated where it is painted, so it follows a language
  * change — or `null`. A ref, not `busy`, blocks a second press: two in one tick
  * both read the old state.
+ *
+ * In a pool (`pool`) the same switch also silences the group's emails about its
+ * shared things, so the entry and its outcome speak of the group's emails instead.
  */
-export default function useDigestPreference({ code, muted, onChange }) {
+export default function useDigestPreference({ code, muted, onChange, pool = false }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const running = useRef(false);
@@ -37,7 +40,13 @@ export default function useDigestPreference({ code, muted, onChange }) {
         onChange(next);
         setResult({
           type: 'success',
-          key: next ? 'collectionMenu.digestMuted' : 'collectionMenu.digestUnmuted',
+          key: pool
+            ? next
+              ? 'collectionMenu.groupEmailsMuted'
+              : 'collectionMenu.groupEmailsUnmuted'
+            : next
+              ? 'collectionMenu.digestMuted'
+              : 'collectionMenu.digestUnmuted',
         });
       } else {
         setResult({
@@ -51,7 +60,7 @@ export default function useDigestPreference({ code, muted, onChange }) {
       running.current = false;
       setBusy(false);
     }
-  }, [code, muted, onChange]);
+  }, [code, muted, onChange, pool]);
 
-  return { muted, busy, result, toggle };
+  return { muted, busy, result, toggle, pool };
 }

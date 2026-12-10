@@ -118,6 +118,10 @@
     "unmuteDigest": "Volver a recibir los resúmenes",
     "digestMuted": "Hecho: ya no recibirás los resúmenes de este grupo.",
     "digestUnmuted": "Hecho: volverás a recibir los resúmenes de este grupo.",
+    "muteGroupEmails": "Silenciar los correos del grupo",
+    "unmuteGroupEmails": "Volver a recibir los correos del grupo",
+    "groupEmailsMuted": "Hecho: ya no te llegarán los correos de este grupo.",
+    "groupEmailsUnmuted": "Hecho: te volverán a llegar los correos de este grupo.",
     "digestError": "No hemos podido cambiarlo. Inténtalo de nuevo."
   },
   "common": {
@@ -437,6 +441,9 @@
     "done": "Ya no recibirás los resúmenes de este grupo.",
     "doneNamed": "Ya no recibirás los resúmenes de “{{collection}}”.",
     "stillGet": "Seguirás sabiendo de tus solicitudes, reservas, preguntas y respuestas: solo hemos parado los resúmenes de este grupo. Puedes volver a activarlos desde la página de la colección cuando quieras.",
+    "doneGroup": "Ya no recibirás los correos de este grupo sobre sus cosas compartidas.",
+    "doneGroupNamed": "Ya no recibirás los correos de “{{collection}}” sobre sus cosas compartidas.",
+    "stillGetGroup": "Seguirás sabiendo de tus reservas, solicitudes, preguntas y respuestas: solo hemos parado los correos de este grupo sobre las reservas de los demás, y sus resúmenes. Puedes volver a activarlos desde la página de la colección cuando quieras.",
     "error": "Este enlace no es válido o ha caducado. Puedes cambiarlo desde la página de la colección."
   },
   "thingPage": {
