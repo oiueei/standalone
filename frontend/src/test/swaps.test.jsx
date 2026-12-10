@@ -82,6 +82,16 @@ afterEach(() => vi.restoreAllMocks());
 const posted = (pattern) =>
   apiFetch.mock.calls.find(([url, o]) => o?.method === 'POST' && pattern.test(url));
 
+// A move that asks first: its trigger opens a box right under it, and the box's own
+// button is what sends it.
+const openConfirm = (name) => {
+  const trigger = screen.getByRole('button', { name });
+  fireEvent.click(trigger);
+  return document.getElementById(trigger.getAttribute('aria-controls'));
+};
+const confirmMove = (name, confirmName = name) =>
+  fireEvent.click(within(openConfirm(name)).getByRole('button', { name: confirmName }));
+
 function renderSwap(swap, after = (s) => s) {
   apiFetch.mockImplementation((url, opts = {}) => {
     if (opts.method === 'POST') return Promise.resolve(respond(after(swap)));
@@ -124,7 +134,7 @@ describe('the negotiation page', () => {
 
     expect(screen.getByRole('button', { name: en.swap.counter })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: en.swap.reject })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: en.swap.accept }));
+    confirmMove(en.swap.accept, en.swap.acceptConfirm);
 
     expect(await screen.findByText(en.swap.status.AGREED)).toBeInTheDocument();
     expect(posted(/\/accept\/$/)).toBeTruthy();
@@ -150,7 +160,7 @@ describe('the negotiation page', () => {
     expect(screen.getByText("It's Lele's turn.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en.swap.accept })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: en.swap.withdraw }));
+    confirmMove(en.swap.withdraw);
     await waitFor(() => expect(posted(/\/withdraw\/$/)).toBeTruthy());
   });
 
@@ -232,9 +242,87 @@ describe('the negotiation page', () => {
         </Routes>
       </MemoryRouter>
     );
-    fireEvent.click(await screen.findByRole('button', { name: en.swap.accept }));
+    await screen.findByRole('button', { name: en.swap.accept });
+    confirmMove(en.swap.accept, en.swap.acceptConfirm);
 
     expect(await screen.findByText(en.requestErrors.swap_not_your_turn)).toBeInTheDocument();
+  });
+});
+
+describe('the moves that cannot be undone ask first', () => {
+  const OWNER_ANSWERING = { ...SWAP, offered: [brief('HELM01', 'Helmet')] };
+  const ASKER_ANSWERING = {
+    ...SWAP,
+    my_side: 'REQUESTER',
+    turn: 'REQUESTER',
+    offered: [brief('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+  };
+  const anyPost = () => apiFetch.mock.calls.some(([, o]) => o?.method === 'POST');
+
+  test.each([
+    ['accept', en.swap.accept, en.swap.acceptConfirmTitle],
+    ['reject', en.swap.reject, en.swap.rejectConfirmTitle],
+    ['withdraw', en.swap.withdraw, en.swap.withdrawConfirmTitle],
+  ])('one press on %s sends nothing and asks', async (_, name, title) => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap(ASKER_ANSWERING);
+    await screen.findByText(en.swap.onTheTable);
+
+    const trigger = screen.getByRole('button', { name });
+    fireEvent.click(trigger);
+
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(anyPost()).toBe(false);
+  });
+
+  test.each([
+    ['accept', en.swap.accept, en.swap.acceptConfirm, /\/accept\/$/],
+    ['reject', en.swap.reject, en.swap.reject, /\/reject\/$/],
+    ['withdraw', en.swap.withdraw, en.swap.withdraw, /\/withdraw\/$/],
+  ])('confirming %s sends that move, and only it', async (_, name, confirmName, url) => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap(ASKER_ANSWERING, (s) => ({ ...s, status: 'AGREED', my_turn: false }));
+    await screen.findByText(en.swap.onTheTable);
+
+    confirmMove(name, confirmName);
+
+    await waitFor(() => expect(posted(url)).toBeTruthy());
+    expect(apiFetch.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1);
+  });
+
+  test('Cancel closes the box and sends nothing', async () => {
+    renderSwap(OWNER_ANSWERING);
+    await screen.findByText(en.swap.onTheTable);
+
+    const box = openConfirm(en.swap.reject);
+    fireEvent.click(within(box).getByRole('button', { name: en.common.cancel }));
+
+    expect(screen.queryByText(en.swap.rejectConfirmTitle)).toBeNull();
+    expect(anyPost()).toBe(false);
+  });
+
+  test('the owner reads that they give the thing asked for and get what is on the table', async () => {
+    renderSwap({ ...OWNER_ANSWERING, offered: ASKER_ANSWERING.offered });
+    await screen.findByText(en.swap.onTheTable);
+
+    const box = openConfirm(en.swap.accept);
+
+    expect(box).toHaveTextContent(
+      "You give 'Bike' and get 'Helmet', 'Lamp'. The things change hands and it can't be undone."
+    );
+  });
+
+  test('the asker reads that they give what is on the table and get the thing asked for', async () => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap(ASKER_ANSWERING);
+    await screen.findByText(en.swap.onTheTable);
+
+    const box = openConfirm(en.swap.accept);
+
+    expect(box).toHaveTextContent(
+      "You give 'Helmet', 'Lamp' and get 'Bike'. The things change hands and it can't be undone."
+    );
   });
 });
 

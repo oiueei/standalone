@@ -857,7 +857,14 @@
     "nothingToOffer": "Sube algo tuyo para poder proponer cambios.",
     "putBack": "Volver a ponerla en el trueque",
     "putBackLabel": "Está oculta",
-    "putBackBody": "Vuelve a ponerla en el trueque con el botón de abajo, o edítala o bórrala."
+    "putBackBody": "Vuelve a ponerla en el trueque con el botón de abajo, o edítala o bórrala.",
+    "acceptConfirmTitle": "¿Aceptar el trueque?",
+    "acceptConfirmBody": "Das {{gives}} y recibes {{gets}}. Las cosas cambian de manos y no se puede deshacer.",
+    "acceptConfirm": "Aceptar el trueque",
+    "rejectConfirmTitle": "¿Rechazar el trueque?",
+    "rejectConfirmBody": "La negociación se cierra y no se puede reabrir.",
+    "withdrawConfirmTitle": "¿Retirar tu petición?",
+    "withdrawConfirmBody": "La negociación se cierra y no se puede reabrir."
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunas personas ya recibieron una invitación y no se les puede enviar otra por correo. Mándales tú el enlace de invitación.",

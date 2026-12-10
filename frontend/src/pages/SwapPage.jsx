@@ -6,6 +6,7 @@ import { apiFetch, codedErrorMessage } from '../services/api';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
+import InlineConfirm from '../components/InlineConfirm';
 import useTheeeme from '../hooks/useTheeeme';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLocalized } from '../utils/localized';
@@ -90,6 +91,11 @@ export default function SwapPage() {
     const all = [swap.thing, ...swap.offered, ...(swap.requester_things || [])];
     return L(all.find((th) => th.code === codeOf)?.headline || codeOf);
   };
+  // What accepting hands over and brings in, from the reader's side: the thing asked
+  // for is the owner's, what is on the table is the asker's.
+  const quoted = (things) => things.map((th) => `'${L(th.headline)}'`).join(', ');
+  const gives = mine === 'OWNER' ? [swap.thing] : swap.offered;
+  const gets = mine === 'OWNER' ? swap.offered : [swap.thing];
   const firstOffer = open && swap.my_turn && mine === 'OWNER' && swap.offered.length === 0;
   const toggle = (thingCode) =>
     setChosen((current) =>
@@ -180,9 +186,16 @@ export default function SwapPage() {
             )}
             {swap.my_turn && !choosingNow && (
               <>
-                <Button style={btnStyle} disabled={busy} onClick={() => move('accept')}>
-                  {t('swap.accept')}
-                </Button>
+                <InlineConfirm
+                  triggerLabel={t('swap.accept')}
+                  triggerProps={{ style: btnStyle, disabled: busy }}
+                  title={t('swap.acceptConfirmTitle')}
+                  body={t('swap.acceptConfirmBody', { gives: quoted(gives), gets: quoted(gets) })}
+                  confirmLabel={t('swap.acceptConfirm')}
+                  confirmProps={{ style: btnStyle }}
+                  confirming={busy}
+                  onConfirm={() => move('accept')}
+                />
                 <Button
                   variant="secondary"
                   style={btnSecondaryStyle}
@@ -194,24 +207,28 @@ export default function SwapPage() {
               </>
             )}
             {swap.my_turn && !choosing && (
-              <Button
-                variant="secondary"
-                style={btnSecondaryStyle}
-                disabled={busy}
-                onClick={() => move('reject')}
-              >
-                {t('swap.reject')}
-              </Button>
+              <InlineConfirm
+                triggerLabel={t('swap.reject')}
+                triggerProps={{ variant: 'secondary', style: btnSecondaryStyle, disabled: busy }}
+                title={t('swap.rejectConfirmTitle')}
+                body={t('swap.rejectConfirmBody')}
+                confirmLabel={t('swap.reject')}
+                confirmProps={{ variant: 'secondary', style: btnSecondaryStyle }}
+                confirming={busy}
+                onConfirm={() => move('reject')}
+              />
             )}
             {mine === 'REQUESTER' && (
-              <Button
-                variant="secondary"
-                style={btnSecondaryStyle}
-                disabled={busy}
-                onClick={() => move('withdraw')}
-              >
-                {t('swap.withdraw')}
-              </Button>
+              <InlineConfirm
+                triggerLabel={t('swap.withdraw')}
+                triggerProps={{ variant: 'secondary', style: btnSecondaryStyle, disabled: busy }}
+                title={t('swap.withdrawConfirmTitle')}
+                body={t('swap.withdrawConfirmBody')}
+                confirmLabel={t('swap.withdraw')}
+                confirmProps={{ variant: 'secondary', style: btnSecondaryStyle }}
+                confirming={busy}
+                onConfirm={() => move('withdraw')}
+              />
             )}
           </div>
         )}

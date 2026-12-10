@@ -863,7 +863,14 @@
     "nothingToOffer": "Put something of yours in the swap to propose swaps.",
     "putBack": "Put it back in the swap",
     "putBackLabel": "It's hidden",
-    "putBackBody": "Put it back in the swap with the button below, or edit or delete it."
+    "putBackBody": "Put it back in the swap with the button below, or edit or delete it.",
+    "acceptConfirmTitle": "Accept the swap?",
+    "acceptConfirmBody": "You give {{gives}} and get {{gets}}. The things change hands and it can't be undone.",
+    "acceptConfirm": "Accept the swap",
+    "rejectConfirmTitle": "Turn the swap down?",
+    "rejectConfirmBody": "The negotiation closes and can't be reopened.",
+    "withdrawConfirmTitle": "Withdraw your request?",
+    "withdrawConfirmBody": "The negotiation closes and can't be reopened."
   },
   "manageInvites": {
     "alreadyAskedNotice": "Some people have already had an invitation and can't get another by email. Send them the invitation link yourself.",

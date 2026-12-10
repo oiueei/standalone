@@ -857,7 +857,14 @@
     "nothingToOffer": "Puja alguna cosa teva per poder proposar canvis.",
     "putBack": "Tornar-la a posar al bescanvi",
     "putBackLabel": "Està amagada",
-    "putBackBody": "Torna-la a posar al bescanvi amb el botó de sota, o edita-la o esborra-la."
+    "putBackBody": "Torna-la a posar al bescanvi amb el botó de sota, o edita-la o esborra-la.",
+    "acceptConfirmTitle": "Acceptar el bescanvi?",
+    "acceptConfirmBody": "Dones {{gives}} i reps {{gets}}. Les coses canvien de mans i no es pot desfer.",
+    "acceptConfirm": "Acceptar el bescanvi",
+    "rejectConfirmTitle": "Rebutjar el bescanvi?",
+    "rejectConfirmBody": "La negociació es tanca i no es pot reobrir.",
+    "withdrawConfirmTitle": "Retirar la teva petició?",
+    "withdrawConfirmBody": "La negociació es tanca i no es pot reobrir."
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunes persones ja van rebre una invitació i no se'ls en pot enviar una altra per correu. Envia'ls tu l'enllaç d'invitació.",
