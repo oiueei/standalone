@@ -1886,8 +1886,8 @@ class CollectionAssetStatsView(APIView):
     GET /api/v1/collections/{collection_code}/asset-stats/[?month=YYYY-MM]
 
     How a pool's shared things were used and will be, for its members and its team:
-    per thing, each member's use (in the thing's unit) and its occupancy; in total, each
-    member's use in hours (``core.services.asset_stats``). With no ``month``, the month
+    per thing, each member's use (in the thing's unit) and its occupancy
+    (``core.services.asset_stats``). With no ``month``, the month
     before today's and the one after it, in one answer; a ``month`` that is not
     ``YYYY-MM`` is a 400. Beside the months, the pool's title, palette, Koros wave and
     language (``collection_look``), so the page reads and looks like the group's.

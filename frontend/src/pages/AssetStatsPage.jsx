@@ -16,8 +16,8 @@ import { collectionPath, kindOfPrefix } from '../utils/collectionPath';
 /**
  * `/pool/:code/stats`: how a pool's shared things were used last month and are booked
  * for the next, for its members and its team (`GET /collections/{code}/asset-stats/`).
- * Per thing, each member's use in the thing's unit and how full it was; then each
- * member's total in hours. Tables, no charts. A reader the server refuses (not a
+ * Per thing, each member's use in the thing's unit and how full it was; no total across
+ * things, which are in different units. Tables, no charts. A reader the server refuses (not a
  * member, not a pool) is told so, in the app's palette. The page wears the pool's palette
  * and speaks its language, like the group's other pages, and its back arrow names the
  * pool; until the answer lands there is only the spinner, so the app's palette never
@@ -104,10 +104,6 @@ export default function AssetStatsPage() {
                 {table(thing.usage, thing.unit, L(thing.headline))}
               </div>
             ))}
-            <div className="section-mt">
-              <h3>{t('assetStats.total')}</h3>
-              {table(month.total.usage, 'HOUR', t('assetStats.total'))}
-            </div>
             <div className="spacer-l" />
           </section>
         ))

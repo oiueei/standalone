@@ -826,7 +826,6 @@
     "hours_one": "{{count}} h",
     "hours_other": "{{count}} h",
     "occupancy": "Reservada el {{percent}} % del mes",
-    "total": "Todas las cosas en común",
     "nobody": "Nadie la ha reservado este mes.",
     "refused": "Solo lo ven los miembros del grupo."
   },

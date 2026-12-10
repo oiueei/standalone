@@ -121,7 +121,7 @@ class TestHowTimeIsCounted:
 
         assert [row["code"] for row in van["usage"]] == ["TEST02"]
 
-    def test_by_the_day_use_is_in_days_most_first_and_the_total_in_hours(self, pool):
+    def test_by_the_day_use_is_in_days_most_first_and_there_is_no_total(self, pool):
         # Lele (code TEST02) uses most: the order is by use, not by code or name.
         _days(pool["drone"], pool["lili"], date(2027, 1, 4), date(2027, 1, 5))
         _days(pool["drone"], pool["lele"], date(2027, 1, 10), date(2027, 1, 13))
@@ -135,10 +135,8 @@ class TestHowTimeIsCounted:
             ("Test User 2", 3.0),
             ("Lili", 1.0),
         ]
-        assert [(row["name"], row["amount"]) for row in stats["total"]["usage"]] == [
-            ("Test User 2", 72.0),
-            ("Lili", 30.0),
-        ]
+        # Days and hours do not add up: each thing stays in its own unit.
+        assert set(stats) == {"month", "things"}
 
 
 class TestOccupancy:

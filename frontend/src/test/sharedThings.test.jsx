@@ -1141,7 +1141,6 @@ describe('the use of a pool’s shared things', () => {
           },
           { code: 'DRN001', headline: 'Drone', unit: 'DAY', occupancy: 0, usage: [] },
         ],
-        total: { unit: 'HOUR', usage: [{ code: 'LELE01', name: 'Lele', amount: 30 }] },
       },
     ],
   };
@@ -1167,6 +1166,11 @@ describe('the use of a pool’s shared things', () => {
     expect(screen.getAllByText('30 h').length).toBeGreaterThan(0);
     expect(screen.getAllByText(en.common.aMember).length).toBeGreaterThan(0);
     expect(screen.getByText(en.assetStats.nobody)).toBeInTheDocument();
+    // No total across things: they are in different units.
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Van',
+      'Drone',
+    ]);
     expect(
       apiFetch.mock.calls.some(([url]) => url === '/api/v1/collections/POOL01/asset-stats/')
     ).toBe(true);

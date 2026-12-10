@@ -832,7 +832,6 @@
     "hours_one": "{{count}} h",
     "hours_other": "{{count}} h",
     "occupancy": "Booked {{percent}}% of the month",
-    "total": "All the shared things",
     "nobody": "Nobody has booked it this month.",
     "refused": "Only the group's members can see this."
   },
