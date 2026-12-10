@@ -938,6 +938,86 @@ describe('the reader’s swaps in My bookings', () => {
   });
 });
 
+describe('where the swaps sit in My bookings', () => {
+  const BOOKING = {
+    code: 'BKG001',
+    status: 'PENDING',
+    thing_code: 'THG001',
+    thing_headline: 'Cordless drill',
+    thing_type: 'LEND_THING',
+    owner_name: 'Lala',
+    start_date: '2027-02-01',
+    end_date: '2027-02-08',
+    created: '2027-01-01T10:00:00Z',
+  };
+  const CLOSED = { ...SWAP, code: 'SWP003', status: 'AGREED', thing: brief('LAMP01', 'Lamp') };
+  const THEIRS = { ...SWAP, code: 'SWP002', my_turn: false, thing: brief('VASE01', 'Vase') };
+
+  async function renderMyBookings({ swaps, bookings }) {
+    const { default: MyBookingsPage } = await import('../pages/MyBookingsPage');
+    apiFetch.mockImplementation((url) =>
+      Promise.resolve(
+        url === '/api/v1/swaps/' ? respond(swaps) : respond({ results: bookings, next: null })
+      )
+    );
+    const view = render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { name: en.myBookings.pageTitle });
+    return view;
+  }
+  const swapsSection = () => screen.queryByRole('region', { name: en.myBookings.swapsHeading });
+  const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  test('the reader’s turn first, then the other side’s, then the closed ones', async () => {
+    await renderMyBookings({ swaps: [CLOSED, THEIRS, SWAP], bookings: [] });
+
+    const rows = within(swapsSection())
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('a').textContent);
+    expect(rows).toEqual(['Bike', 'Vase', 'Lamp']);
+  });
+
+  test('with one open, the swaps come before the requests', async () => {
+    await renderMyBookings({ swaps: [CLOSED, THEIRS], bookings: [BOOKING] });
+
+    const requests = await screen.findByText('Cordless drill');
+    expect(before(swapsSection(), requests)).toBe(true);
+  });
+
+  test('with none open, they stay after the requests', async () => {
+    await renderMyBookings({ swaps: [CLOSED], bookings: [BOOKING] });
+
+    const requests = await screen.findByText('Cordless drill');
+    expect(before(requests, swapsSection())).toBe(true);
+  });
+
+  test('with neither requests nor swaps, the page says there are none', async () => {
+    await renderMyBookings({ swaps: [], bookings: [] });
+
+    expect(screen.getByText(en.myBookings.noBookings)).toBeInTheDocument();
+    expect(swapsSection()).toBeNull();
+  });
+
+  test('with swaps and no requests, only the swaps: no "no requests yet" above them', async () => {
+    await renderMyBookings({ swaps: [CLOSED], bookings: [] });
+
+    expect(swapsSection()).not.toBeNull();
+    expect(screen.queryByText(en.myBookings.noBookings)).toBeNull();
+    expect(screen.queryByRole('link', { name: en.myBookings.goHome })).toBeNull();
+  });
+
+  test('with requests and no swaps, the requests and no empty state', async () => {
+    await renderMyBookings({ swaps: [], bookings: [BOOKING] });
+
+    expect(await screen.findByText('Cordless drill')).toBeInTheDocument();
+    expect(screen.queryByText(en.myBookings.noBookings)).toBeNull();
+    expect(swapsSection()).toBeNull();
+  });
+});
+
 describe('creating a swap', () => {
   test('has no mode to choose and is created as a community, private', async () => {
     const { default: CreateCollectionPage } = await import('../pages/CreateCollectionPage');
