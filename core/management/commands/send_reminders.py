@@ -36,7 +36,7 @@ from datetime import date, timedelta
 from django.core.management.base import BaseCommand
 from django.db.models import F, Prefetch
 
-from core.models.booking import BookingPeriod
+from core.models.booking import RETURNABLE_TYPES, BookingPeriod
 from core.models.network_point import NetworkPoint
 from core.models.thing import Thing
 from core.services.email_service import (
@@ -46,6 +46,7 @@ from core.services.email_service import (
     send_return_due_email,
     send_return_reminder_email,
 )
+from core.services.swap_service import remind_swaps
 from core.services.team import managers_ready_collections
 
 # The team behind each thing, loaded with the bookings: `Thing.managers()` then
@@ -74,17 +75,18 @@ class Command(BaseCommand):
         tomorrow = date.today() + timedelta(days=1)
         total = 0
 
-        # 1. Booking return reminders (end_date = tomorrow). RESERVE_THING is
-        # excluded: nothing is carried anywhere, so "tomorrow you take it back"
-        # is nonsense for an on-site reservation. A single-day loan (start ==
-        # end, tomorrow) is left to the pickup block below — one reminder per
-        # person about the one day, not two.
+        # 1. Booking return reminders (end_date = tomorrow), for what is carried away
+        # and comes back (RETURNABLE_TYPES): a loan or a rental. A reservation or a
+        # shared thing is used where it is or kept by the group, and an order is a
+        # day, not a loan, so "tomorrow you take it back" would be nonsense for them.
+        # A single-day loan (start == end, tomorrow) is left to the pickup block
+        # below — one reminder per person about the one day, not two.
         return_bookings = (
             BookingPeriod.objects.filter(
                 end_date=tomorrow,
                 status=BookingPeriod.Status.ACCEPTED,
+                thing_type__in=RETURNABLE_TYPES,
             )
-            .exclude(thing_type=Thing.Type.RESERVE_THING)
             .exclude(start_date=F("end_date"))
             .select_related("thing_code__owner", "requester_code")
             .prefetch_related(_TEAM)
@@ -173,6 +175,9 @@ class Command(BaseCommand):
                 for manager in _team_of(booking)
             ]
             total += self._send_each(booking, sends)
+
+        # Swaps that lapse tomorrow: whoever's turn it is, once a turn.
+        total += remind_swaps()
 
         self.stdout.write(self.style.SUCCESS(f"Sent {total} reminder emails"))
 

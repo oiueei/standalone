@@ -122,6 +122,9 @@ export default function CollectionAvailabilityPage() {
     </div>
   );
   const isLibrary = kind === 'LIBRARY';
+  // A studio's orders are judged by each thing's own notice and pause, so it has no closed
+  // dates or lengths here: its page is the request note and the contact-phone switch.
+  const isStudio = kind === 'STUDIO';
   const requestInfoCount = localizedCounter(requestInfo, 512);
   const depositCount = localizedCounter(depositPolicy, 256);
 
@@ -154,6 +157,9 @@ export default function CollectionAvailabilityPage() {
       body.lending_asks_contact = lendingAsksContact;
       body.lending_asks_terms = lendingAsksTerms;
     }
+    if (isStudio) {
+      body.reservation_asks_phone = reservationAsksPhone;
+    }
     if (isShed) {
       body.reservation_horizon_days = reservationHorizonDays;
       body.reservation_max_active_per_member = reservationMaxActivePerMember;
@@ -174,7 +180,7 @@ export default function CollectionAvailabilityPage() {
   if (loading) return <LoadingSpinner />;
   if (refusal) return <CollectionFormRefusal refusal={refusal} base={base} />;
   // A stall has no request page to configure: it is not a page of the app.
-  if (loaded && !isLibrary && !isShed) return <NotFoundPage />;
+  if (loaded && !isLibrary && !isShed && !isStudio) return <NotFoundPage />;
 
   return (
     <PageLayout backTo={base} backLabel={L(headline) || t('common.collection')}>
@@ -199,11 +205,23 @@ export default function CollectionAvailabilityPage() {
             helperText={localizedHelper(requestInfo, 512, t)}
           />
         </div>
-        <ClosedDatesField
-          id="availability-closed-dates"
-          value={closedDates}
-          onChange={setClosedDates}
-        />
+        {!isStudio && (
+          <ClosedDatesField
+            id="availability-closed-dates"
+            value={closedDates}
+            onChange={setClosedDates}
+          />
+        )}
+        {isStudio && (
+          <ToggleButton
+            id="availability-order-asks-phone"
+            variant="inline"
+            label={t('reservation.asksPhoneOrderFull')}
+            checked={reservationAsksPhone}
+            onChange={(val) => setReservationAsksPhone(!val)}
+            theme={toggleTheme}
+          />
+        )}
         {isLibrary && (
           <>
             {/* After the closures and before the lengths, as in the design. */}

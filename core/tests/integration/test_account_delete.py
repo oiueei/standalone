@@ -172,3 +172,92 @@ class TestAccountDeleteConfirmation:
         assert api_client.post(verify_url(rsvp)).status_code == 200
         # The RSVP cascaded away with the user: a replay finds nothing.
         assert api_client.post(verify_url(rsvp)).status_code == 401
+
+
+@pytest.fixture
+def negotiating(db, user, user2):
+    """``user`` asked ``user2`` for a bike in a swap, offering a helmet: OPEN, and a
+    second one between them already AGREED. ``lili`` asks ``user2`` too, a negotiation
+    ``user`` has no part in."""
+    from core.models import SwapRequest
+
+    lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+    group = Collection.objects.create(
+        code="SWAP01", owner=user2, headline="Swap", kind="SWAP", mode="COMMUNITY"
+    )
+    group.invites.add(user, lili)
+
+    def thing(code, owner):
+        made = Thing.objects.create(code=code, type="SWAP_THING", owner=owner, headline=code)
+        group.things.add(made)
+        return made
+
+    bike, vase = thing("BIKE01", user2), thing("VASE01", user2)
+    helmet, lamp = thing("HELM01", user), thing("LAMP01", lili)
+
+    def negotiation(code, asked, requester, offered, status="OPEN"):
+        made = SwapRequest.objects.create(
+            code=code,
+            thing=asked,
+            owner=user2,
+            requester=requester,
+            collection=group,
+            status=status,
+            turn="REQUESTER",
+        )
+        made.offered.set([offered])
+        return made
+
+    return {
+        "open": negotiation("SWP001", bike, user, helmet),
+        "done": negotiation("SWP002", vase, user, helmet, status="AGREED"),
+        "theirs": negotiation("SWP003", bike, lili, lamp),
+        "lili": lili,
+    }
+
+
+@pytest.mark.django_db
+class TestDeletingAnAccountMidSwap:
+    def _delete(self, api_client, user):
+        rsvp = RSVP.objects.create(
+            user_code=user, user_email=user.email, action=RSVP.Action.ACCOUNT_DELETE
+        )
+        assert api_client.post(verify_url(rsvp)).status_code == 200
+
+    def test_the_other_side_of_an_open_one_is_told_it_is_no_longer_there(
+        self, api_client, user, user2, negotiating
+    ):
+        mail.outbox.clear()
+
+        self._delete(api_client, user)
+
+        (notice,) = InAppNotification.objects.filter(user=user2, type="SWAP_CLOSED")
+        assert notice.payload["thing_code"] == "BIKE01"
+        # The negotiation went with the account: no way in to a page that is not there.
+        assert "swap_code" not in notice.payload
+        assert [m.to for m in mail.outbox] == [[user2.email]]
+
+    def test_whoever_leaves_and_people_in_other_negotiations_are_not(
+        self, api_client, user, negotiating
+    ):
+        self._delete(api_client, user)
+
+        told = set(
+            InAppNotification.objects.filter(type="SWAP_CLOSED").values_list("user_id", flat=True)
+        )
+        assert user.code not in told
+        assert negotiating["lili"].code not in told
+
+    def test_an_agreed_one_is_history_and_tells_nobody(self, api_client, user, user2, negotiating):
+        negotiating["open"].delete()
+
+        self._delete(api_client, user)
+
+        assert not InAppNotification.objects.filter(type="SWAP_CLOSED").exists()
+
+    def test_the_others_go_on(self, api_client, user, negotiating):
+        from core.models import SwapRequest
+
+        self._delete(api_client, user)
+
+        assert list(SwapRequest.objects.values_list("code", "status")) == [("SWP003", "OPEN")]

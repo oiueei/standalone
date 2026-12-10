@@ -17,6 +17,8 @@ ASKS_FOR_AN_ACTION = {
     Type.FAQ_QUESTION,
     Type.INVITE_PROPOSED,
     Type.THING_REPORTED,
+    Type.CEDE_REQUESTED,
+    Type.SWAP_YOURS,
 }
 # Types the team's requests-and-reservations group takes (BOOKING_REQUESTED is also
 # there, but it asks for an action first). RESERVATION_CANCELLED only some copies.
@@ -37,6 +39,12 @@ ONLY_INFORM = {
     Type.PROMOTED_CO_OWNER,
     Type.DEMOTED_CO_OWNER,
     Type.THING_HIDDEN,
+    Type.ORDER_CANCELLED,
+    Type.CEDE_ANSWERED,
+    Type.ASSET_BOOKED,
+    Type.ASSET_FREED,
+    Type.SWAP_MOVE,
+    Type.SWAP_CLOSED,
 }
 
 

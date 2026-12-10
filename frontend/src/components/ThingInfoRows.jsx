@@ -9,11 +9,13 @@ import {
   IconLayers,
   IconCheckCircle,
   IconCrossCircle,
+  IconDocument,
 } from 'hds-react';
 import { formatDate } from '../utils/rental';
 import { hasAmount } from '../constants/things';
 import { useFormatMoney } from '../utils/formatMoney';
 import DepositPolicy from './DepositPolicy';
+import { orderNoticeText } from '../utils/orderNotice';
 
 /**
  * The `thing-card-info` rows shared by ThingPage and ThingLinkbox: type, fee,
@@ -82,6 +84,20 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
           <span>{t('availability.' + thing.availability)}</span>
         </div>
       )}
+      {/* A thing made to order: how far ahead, and how many at a time. Where a thing
+          with a calendar says when it is free. */}
+      {thing.type === 'ORDER_THING' && (
+        <>
+          <div className="thing-card-info-row">
+            <IconCalendar aria-hidden="true" />
+            <span>{orderNoticeText(t, thing.order_notice_days)}</span>
+          </div>
+          <div className="thing-card-info-row">
+            <IconLayers aria-hidden="true" />
+            <span>{t('thingPage.orderMax', { count: thing.order_max_quantity || 1 })}</span>
+          </div>
+        </>
+      )}
       {/* How many identical ones a space has, only when there are several. */}
       {thing.units > 1 && (
         <div className="thing-card-info-row">
@@ -125,6 +141,22 @@ export default function ThingInfoRows({ thing, isDateBased, hideType = false, le
           <IconShield aria-hidden="true" />
           <span className="thing-card-info-label">{t('thingPage.conditionLabel')}</span>
           <span>{t('condition.' + thing.condition)}</span>
+        </div>
+      )}
+      {/* The thing's Instructions, a PDF its managers upload: for whoever can see the
+          thing, so only the page that is served the link shows it (the card is not). */}
+      {thing.instructions_doc_url && (
+        <div className="thing-card-info-row">
+          <IconDocument aria-hidden="true" />
+          <span className="thing-card-info-label">{t('thingPage.instructionsLabel')}</span>
+          <a
+            href={thing.instructions_doc_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`${t('thingPage.instructionsLabel')} ${t('thingPage.instructionsLink')}. ${t('common.opensInNewTab')}`}
+          >
+            {t('thingPage.instructionsLink')}
+          </a>
         </div>
       )}
       {children}

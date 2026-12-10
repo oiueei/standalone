@@ -128,6 +128,61 @@ describe('the contact phone a group may ask for when booking', () => {
   });
 });
 
+describe('the note left with a reservation or an order', () => {
+  // The request page offers a note with an order, like the one with a reservation: the
+  // privacy text says who reads it and when it goes, and counts an order among the
+  // requests that reach whoever runs a thing.
+  const SENTENCE = {
+    es: 'La nota que puedes dejar con una reserva o un encargo (para qué es, cómo lo quieres) la ves tú y quien gestiona esa cosa, que también la recibe en el correo de la solicitud y en el calendario que descarga. Se borra con la solicitud cuando borras tu cuenta; las copias que esa persona ya tenga en su correo o en su calendario quedan fuera de OIUEEI.',
+    ca: "La nota que pots deixar amb una reserva o un encàrrec (per a què és, com el vols) la veus tu i qui gestiona aquesta cosa, que també la rep al correu de la sol·licitud i al calendari que descarrega. S'esborra amb la sol·licitud quan esborres el teu compte; les còpies que aquesta persona ja tingui al seu correu o al seu calendari queden fora d'OIUEEI.",
+    en: 'The note you can leave with a reservation or an order (what it is for, how you want it) is seen by you and by whoever runs that thing, who also gets it in the request email and in the calendar they download. It is erased with the request when your account is deleted; the copies that person already has in their email or their calendar are outside OIUEEI.',
+  };
+  const REQUESTS = {
+    es: 'una reserva o un encargo) le llega a quien gestiona esa cosa',
+    ca: 'una reserva o un encàrrec) arriba a qui gestiona aquesta cosa',
+    en: 'a reservation or an order) reaches whoever runs that thing',
+  };
+
+  test.each(CODES)(
+    '%s says who reads it, that it travels in the email and the calendar, and what is erased',
+    (lang) => {
+      expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
+    }
+  );
+
+  test.each(CODES)('%s counts an order among the requests', (lang) => {
+    expect(LANGS[lang]).toContain(REQUESTS[lang]);
+  });
+});
+
+describe('what the members of a group that shares things see', () => {
+  // The calendar of a shared thing names who holds each stretch, the figures say who
+  // used it how much, and asking for a booking reaches its holder: the text says so.
+  const SENTENCE = {
+    es: 'En un grupo que comparte cosas (un coche, un dron), sus miembros ven el nombre de quien tiene cada reserva y su franja, y cuánto las ha usado cada persona cada mes; nunca su email ni su nota. Pedir a alguien que te ceda su reserva le hace llegar tu nombre, la franja y tu nota.',
+    ca: 'En un grup que comparteix coses (un cotxe, un dron), els seus membres veuen el nom de qui té cada reserva i la seva franja, i quant les ha fet servir cada persona cada mes; mai el seu email ni la seva nota. Demanar a algú que et cedeixi la seva reserva li fa arribar el teu nom, la franja i la teva nota.',
+    en: 'In a group that shares things (a car, a drone), its members see the name of whoever holds each booking of them and its stretch, and how much each person used them each month; never their email nor their note. Asking someone to give up their booking tells them your name, the stretch and your note.',
+  };
+
+  test.each(CODES)('%s says it, once', (lang) => {
+    expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
+  });
+});
+
+describe('what a swap does', () => {
+  // Accepting a swap changes who owns each thing, and the thing enters hidden: the
+  // privacy text says so, and who sees a negotiation.
+  const SENTENCE = {
+    es: 'En un trueque, una negociación solo la ven sus dos partes, con sus nombres; aceptarla cambia para siempre de quién es cada cosa, cada una entra oculta para su nuevo dueño hasta que la vuelve a publicar, y el historial de cada cosa guarda el trueque.',
+    ca: "En un bescanvi, una negociació només la veuen les seves dues parts, amb els seus noms; acceptar-la canvia per sempre de qui és cada cosa, cadascuna entra amagada per al seu nou propietari fins que la torna a publicar, i l'historial de cada cosa guarda el bescanvi.",
+    en: 'In a swap, a negotiation is seen only by its two sides, with their names; accepting one changes who owns each thing for good, each enters hidden for its new owner until they put it back, and the history of each thing keeps the swap.',
+  };
+
+  test.each(CODES)('%s says it, once', (lang) => {
+    expect(LANGS[lang].split(SENTENCE[lang])).toHaveLength(2);
+  });
+});
+
 describe('the contact details a library may ask a borrower for', () => {
   // The request page promises they are seen only by those who run the loan and deleted
   // when it comes back; they are also kept encrypted, and the privacy text says so.

@@ -12,6 +12,7 @@ from datetime import datetime
 
 from rest_framework import serializers
 
+from core.models.collection import KIND_PREFIXES
 from core.utils import parse_localized
 
 
@@ -305,9 +306,8 @@ RESERVED_COLLECTION_SLUGS = frozenset(
         "static",
         "mail",
         "root",
-        "stall",
-        "library",
-        "shed",
+        # The first segment of each kind's own address.
+        *KIND_PREFIXES,
         "collections",
         "things",
         "share",

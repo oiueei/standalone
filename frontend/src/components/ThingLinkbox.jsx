@@ -66,6 +66,7 @@ function ThingLinkbox({
     buttonDisabled,
     loginButtonDisabled,
     buttonLabel,
+    disabledReason,
   } = useThingActions(thing, userCode, {
     isPaused,
     canAct,
@@ -159,7 +160,10 @@ function ThingLinkbox({
                 it opens for the group's own people and nobody else, so for any
                 other reader it was only ever a door onto a 403. */}
             {insideGroup && thing.owner_name && thing.owner ? (
-              <Link to={`/${thing.owner}`} className="thing-card-owner-link">
+              <Link
+                to={`/${thing.owner}?collection=${encodeURIComponent(collectionCode || thing.collection_code)}`}
+                className="thing-card-owner-link"
+              >
                 {thing.owner_name}
               </Link>
             ) : (
@@ -334,6 +338,12 @@ function ThingLinkbox({
             >
               {buttonLabel}
             </Button>
+          )}
+          {/* Why the button waits (a swap with nothing of the reader's on offer). */}
+          {showButton && disabledReason && (
+            <p className="text-muted" style={{ margin: 0 }}>
+              {disabledReason}
+            </p>
           )}
           {isCollectionOwner && !canManage && (
             <Button

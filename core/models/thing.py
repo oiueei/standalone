@@ -33,6 +33,24 @@ class Thing(models.Model):
         # PROPRIETARY, reservations-only collection an operator runs. `fee` is
         # optional; a COMMUNITY collection can never hold one.
         RESERVE_THING = "RESERVE_THING", "Reserve Thing"
+        # Made to order, in a studio: whoever orders asks for a number of them for a
+        # day, with a note, and whoever runs the studio accepts or declines. The
+        # thing itself never changes hands nor status (it is a catalogue entry, not
+        # a unit): no ThingTransfer, never TAKEN or INACTIVE through an order, and
+        # two orders on the same day never clash. `fee` is optional information.
+        ORDER_THING = "ORDER_THING", "Order Thing"
+        # A thing a group shares (a pool's): a member books a stretch of it, by whole
+        # days or by date-time (`asset_unit`), auto-confirmed like a reservation when
+        # it is free; one that overlaps another member's booking asks them to give it
+        # up. No transfer, one unit, no opening hours: it is booked at any time.
+        ASSET_THING = "ASSET_THING", "Asset Thing"
+        # A thing in a swap: its owner trades it for things of the asker's
+        # (``SwapRequest``). No price, deposit or units; accepting changes the owner.
+        SWAP_THING = "SWAP_THING", "Swap Thing"
+
+    class AssetUnit(models.TextChoices):
+        DAY = "DAY", "Day"
+        HOUR = "HOUR", "Hour"
 
     class Status(models.TextChoices):
         ACTIVE = "ACTIVE", "Active"
@@ -77,6 +95,11 @@ class Thing(models.Model):
     # backstop; the serializer is the guard.
     description = models.TextField(blank=True, default="")
     thumbnail = models.CharField(max_length=255, blank=True, default="")
+    # An optional PDF ("Instructions") of what is worth knowing to use the thing: how it
+    # works, care, ingredients. Whoever can see the thing sees it, and it travels as a
+    # link in the emails that confirm the thing is theirs. A storage key, like
+    # ``Collection.welcome_doc``; a ``db_default`` for the previous release's dynos.
+    instructions_doc = models.CharField(max_length=255, blank=True, default="", db_default="")
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.ACTIVE)
     fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     # What the owner asks to be left as security on a loan or a rental — and
@@ -141,6 +164,27 @@ class Thing(models.Model):
     # ``open_weekdays_for`` are the one reading of them.
     opening_hours = models.JSONField(null=True, blank=True, default=None)
     open_weekdays = models.JSONField(null=True, blank=True, default=None)
+    # ORDER_THING only (the serializers refuse them on any other verb, and a thing
+    # that stops being one goes back to these defaults): how many days ahead an
+    # order must be placed (0 = for today; the day asked for is at least
+    # ``today + order_notice_days``), and how many may be asked for in one order.
+    # The database defaults are for the previous release's dynos, which insert
+    # without naming the columns.
+    order_notice_days = models.PositiveSmallIntegerField(default=1, db_default=1)
+    order_max_quantity = models.PositiveSmallIntegerField(default=1, db_default=1)
+    # ASSET_THING only (the serializers refuse them on any other verb, and a thing that
+    # stops being one goes back to these defaults): whether it is booked by whole days or
+    # by date-time; the shortest and longest booking, in days (DAY, 1–30, default 1 / 3)
+    # or minutes (HOUR, 30–10080 in steps of 30, default 60 / 1440); how many hours ahead
+    # a booking must start at least (0–168); and how many days ahead it may start at
+    # most (1–365). The database defaults are for the previous release's dynos.
+    asset_unit = models.CharField(
+        max_length=4, choices=AssetUnit.choices, default=AssetUnit.DAY, db_default="DAY"
+    )
+    asset_min = models.PositiveSmallIntegerField(default=1, db_default=1)
+    asset_max = models.PositiveSmallIntegerField(default=3, db_default=3)
+    asset_notice_hours = models.PositiveSmallIntegerField(default=0, db_default=0)
+    asset_horizon_days = models.PositiveSmallIntegerField(default=60, db_default=60)
     deal = models.ManyToManyField(
         "User",
         blank=True,
@@ -374,11 +418,21 @@ class Thing(models.Model):
             blocked = list(BookingPeriod.get_blocked_periods(self.code))
 
         from core.services.booking_service import (
+            compute_asset_availability,
             compute_availability,
             compute_hourly_availability,
             resolve_rental_collection,
             resolve_reservations_collection,
         )
+
+        # A shared thing follows its own rules: notice, horizon, its shortest booking.
+        if self.type == Thing.Type.ASSET_THING:
+            available_today, next_available = compute_asset_availability(self, blocked)
+            self._availability_window_cache = {
+                "available_today": available_today,
+                "next_available": next_available,
+            }
+            return self._availability_window_cache
 
         # A RESERVE thing follows its reservations collection: weekdays are
         # reused as "days open", durations don't apply, and the walk stops at

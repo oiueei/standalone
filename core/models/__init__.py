@@ -13,6 +13,7 @@ from .notification import InAppNotification
 from .proposal import InvitationProposal
 from .report import Report
 from .rsvp import RSVP
+from .swap import SwapRequest
 from .theeeme import Theeeme
 from .thing import Thing
 from .transfer import ThingTransfer
@@ -31,6 +32,7 @@ __all__ = [
     "Braaanding",
     "Language",
     "BookingPeriod",
+    "SwapRequest",
     "ThingTransfer",
     "InAppNotification",
     "Report",

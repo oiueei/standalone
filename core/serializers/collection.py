@@ -11,7 +11,12 @@ from rest_framework import serializers
 
 from core.exceptions import RefusedField
 from core.models import RSVP, Collection, InvitationProposal, Theeeme, Thing
-from core.models.collection import KIND_THING_TYPES, kind_for_thing_type
+from core.models.collection import (
+    KIND_MODES,
+    KIND_PREFIXES,
+    KIND_THING_TYPES,
+    kind_for_thing_type,
+)
 from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.network_point import NetworkPointSerializer
 from core.serializers.theeeme import theeeme_colors
@@ -30,7 +35,9 @@ from core.validators import (
     validate_opening_hours,
 )
 
-NO_MIXED_KINDS = "A collection holds one kind of thing: stall, library or shed."
+NO_MIXED_KINDS = "A collection holds one kind of thing: {} or {}.".format(
+    ", ".join(KIND_PREFIXES[:-1]), KIND_PREFIXES[-1]
+)
 ONLY_PRICES = "A group can take prices or not; it can't take only prices."
 NETWORK_ONLY_LIBRARY = "Only a library can be a network."
 NETWORK_MODE_FIXED = "A network can't become another mode, nor another mode a network."
@@ -57,6 +64,8 @@ class CollectionThingSummarySerializer(ThingComputedFieldsMixin, serializers.Mod
             "availability",
             "available_today",
             "units_free_today",
+            "in_negotiation",
+            "swap_offerable",
             "next_available",
             "paused_from",
             "paused_until",
@@ -476,8 +485,8 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
     reservation_max_active_per_member = serializers.IntegerField(
         min_value=1, max_value=50, required=False
     )
-    # Sheds only: whether the request page asks for an optional contact phone.
-    # A True on any other kind is refused (``_validate_phone_switch``).
+    # Sheds (optional phone) and studios (required phone): whether the request page asks
+    # for a contact phone. A True on any other kind is refused (``_validate_phone_switch``).
     reservation_asks_phone = serializers.BooleanField(required=False)
     # Sheds only: whether each thing may keep its own schedule. Ignored on any other kind.
     things_own_schedule = serializers.BooleanField(required=False)
@@ -600,7 +609,6 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
         # readable by anyone and the members never knew — photos, text and the
         # thing's ``location`` on the open web. An explicit ``visibility`` is
         # respected in either mode.
-        mode = attrs.get("mode", Collection.Mode.PROPRIETARY)
         if not attrs.get("visibility"):
             attrs["visibility"] = Collection.Visibility.PRIVATE
         listed = attrs.get("allowed_thing_types", [])
@@ -610,6 +618,9 @@ class CollectionCreateSerializer(serializers.ModelSerializer):
         # verbs); a list that spans several kinds cannot say.
         kind = attrs.get("kind") or (_kind_of_verbs(listed) if listed else Collection.Kind.STALL)
         attrs["kind"] = kind
+        # With no mode named, the kind's first (``KIND_MODES``): PROPRIETARY for every
+        # kind but a swap, which is only ever COMMUNITY.
+        mode = attrs.setdefault("mode", KIND_MODES[kind][0])
         attrs["allowed_thing_types"] = normalize_allowed_thing_types(kind, mode, listed)
         _validate_phone_switch(kind, attrs.get("reservation_asks_phone", False))
         if kind != Collection.Kind.SHED:
@@ -668,11 +679,12 @@ def _validate_donations(kind, accepts, info):
 
 
 def _validate_phone_switch(kind, asks_phone):
-    """The contact-phone switch means something in a shed only: turning it on anywhere
+    """The contact-phone switch means something in a shed (an optional phone on a
+    reservation) and in a studio (a required one on an order) only: turning it on anywhere
     else would promise a field no request page of that kind will ever show."""
-    if asks_phone and kind != Collection.Kind.SHED:
+    if asks_phone and kind not in (Collection.Kind.SHED, Collection.Kind.STUDIO):
         raise serializers.ValidationError(
-            {"reservation_asks_phone": "Only a shed can ask for a contact phone."}
+            {"reservation_asks_phone": "Only a shed or a studio can ask for a contact phone."}
         )
 
 
@@ -833,22 +845,27 @@ def normalize_allowed_thing_types(kind, mode, allowed_thing_types):
     Always within the kind's own verbs and never empty. PROPRIETARY takes both of
     them (its curators put the things in and set each price); a COMMUNITY stall or
     library takes both, or only the free one when its members may not set a price
-    (an empty list means both, "only the paid one" is refused); a shed takes
-    RESERVE alone and is always PROPRIETARY — an operator runs the premises.
+    (an empty list means both, "only the paid one" is refused); a kind with one
+    verb (a shed: RESERVE) takes it alone. The modes a kind may be run in are
+    ``KIND_MODES``: a shed is always PROPRIETARY — an operator runs the premises.
     """
     verbs = KIND_THING_TYPES[kind]
     listed = list(allowed_thing_types or [])
     invalid = [t for t in listed if t not in verbs]
     if invalid:
         raise serializers.ValidationError(f"These types are not allowed: {invalid}")
-    if mode == Collection.Mode.NETWORK and kind != Collection.Kind.LIBRARY:
-        raise serializers.ValidationError(NETWORK_ONLY_LIBRARY)
-    if kind == Collection.Kind.SHED:
-        if mode == Collection.Mode.COMMUNITY:
+    if mode not in KIND_MODES[kind]:
+        if mode == Collection.Mode.NETWORK:
+            raise serializers.ValidationError(NETWORK_ONLY_LIBRARY)
+        if kind == Collection.Kind.SHED:
             raise serializers.ValidationError(
                 "A reservations collection is run by one operator, so it can't "
                 "be a community collection."
             )
+        raise serializers.ValidationError(
+            f"A {kind.lower()} collection can't be a {mode.lower()} collection."
+        )
+    if len(verbs) == 1:
         return list(verbs)
     if (
         mode in (Collection.Mode.PROPRIETARY, Collection.Mode.NETWORK)
@@ -905,8 +922,8 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
     reservation_max_active_per_member = serializers.IntegerField(
         min_value=1, max_value=50, required=False
     )
-    # Sheds only: whether the request page asks for an optional contact phone.
-    # A True on any other kind is refused (``_validate_phone_switch``).
+    # Sheds (optional phone) and studios (required phone): whether the request page asks
+    # for a contact phone. A True on any other kind is refused (``_validate_phone_switch``).
     reservation_asks_phone = serializers.BooleanField(required=False)
     # Sheds only: whether each thing may keep its own schedule. Ignored on any other kind.
     things_own_schedule = serializers.BooleanField(required=False)

@@ -298,6 +298,52 @@ COLLECTIONS = [
         "rental_weekdays": [0, 1, 2, 3, 4],
         "tags": [TAG_BRICOLAJE, TAG_JARDIN, TAG_COCINA],
     },
+    {
+        # Lala's studio: things made to order. Members ask for a number of a thing for
+        # a day, with a note, and Lala accepts or declines. Always PROPRIETARY.
+        "code": "La1aOb",
+        "theeeme_id": "BUU331",
+        "koro": "basic",
+        "owner_code": "La1aN1",
+        "mode": "PROPRIETARY",
+        "visibility": "PRIVATE",
+        "invites": ["L3L3oo", "l1l13S", "l0l0oh", "1u1ucs"],
+        "is_onboarding": True,
+        "kind": "STUDIO",
+        "allowed_thing_types": ["ORDER_THING"],
+        # Asks whoever orders for a contact phone (required, deleted the day after), so the
+        # field shows on the order page.
+        "reservation_asks_phone": True,
+    },
+    {
+        # Lolo's shared things: a van booked by the hour and a drone by the day. Every
+        # character is a member; a free stretch is theirs at once, and one over someone
+        # else's booking asks them to give it up.
+        "code": "l0l0Po",
+        "theeeme_id": "BUU331",
+        "koro": "basic",
+        "owner_code": "l0l0oh",
+        "mode": "PROPRIETARY",
+        "visibility": "PRIVATE",
+        "invites": ["La1aN1", "L3L3oo", "l1l13S", "1u1ucs"],
+        "is_onboarding": True,
+        "kind": "POOL",
+        "allowed_thing_types": ["ASSET_THING"],
+    },
+    {
+        # Lili's swap: every character puts things in, and swaps are negotiated. Always
+        # COMMUNITY.
+        "code": "l1l1Sw",
+        "theeeme_id": "BUU331",
+        "koro": "basic",
+        "owner_code": "l1l13S",
+        "mode": "COMMUNITY",
+        "visibility": "PRIVATE",
+        "invites": ["La1aN1", "L3L3oo", "l0l0oh", "1u1ucs"],
+        "is_onboarding": True,
+        "kind": "SWAP",
+        "allowed_thing_types": ["SWAP_THING"],
+    },
 ]
 
 THINGS = [
@@ -1086,6 +1132,283 @@ TRANSFERS = [
     ("l1l113", "l1l13S", "La1aN1", date(2026, 4, 25), date(2026, 4, 26)),
     # Laser printer — the tax-return loan.
     ("l1l107", "l1l13S", "L3L3oo", date(2026, 6, 1), date(2026, 6, 8)),
+]
+
+# The things of Lala's studio, made to order: each says how many days ahead it is
+# ordered and how many fit in one order. From the same day (the bread) to three weeks
+# (the jumper), from one per order to two dozen; the mandala has no price.
+ORDER_THINGS = [
+    {
+        "code": "La1aO1",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "18.00",
+        "order_notice_days": 1,
+        "order_max_quantity": 2,
+    },
+    {
+        "code": "La1aO2",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "0.80",
+        "order_notice_days": 1,
+        "order_max_quantity": 24,
+    },
+    {
+        "code": "La1aO3",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "45.00",
+        "order_notice_days": 21,
+        "order_max_quantity": 1,
+    },
+    {
+        "code": "La1aO4",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "order_notice_days": 7,
+        "order_max_quantity": 3,
+    },
+    {
+        "code": "La1aO5",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "3.50",
+        "order_notice_days": 0,
+        "order_max_quantity": 4,
+    },
+]
+THINGS += ORDER_THINGS
+
+# Lolo's shared things: a van by the hour (two hours' notice, up to 60 days ahead, one
+# hour to a day) and a drone by the day (one to three).
+ASSET_THINGS = [
+    {
+        "code": "l0l0A1",
+        "type": "ASSET_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l0l0Po"],
+        "asset_unit": "HOUR",
+        "asset_min": 60,
+        "asset_max": 1440,
+        "asset_notice_hours": 2,
+        "asset_horizon_days": 60,
+    },
+    {
+        "code": "l0l0A2",
+        "type": "ASSET_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l0l0Po"],
+        "asset_unit": "DAY",
+        "asset_min": 1,
+        "asset_max": 3,
+        "asset_horizon_days": 60,
+    },
+]
+THINGS += ASSET_THINGS
+
+# Bookings of Lolo's shared things, last month and next, so the figures have something
+# to say: each on a day of that month (``month`` -1 or +1, ``day``), by the hour (``at``,
+# ``hours``; the van) or by the day (``days``; the drone). One runs across midnight; one
+# was cancelled. ``ASK001`` is Lele asking Lili to give up her night with the van: a
+# request waiting for her answer (``displaces``). Re-seeding moves them all with the
+# calendar. The note is plain text and follows --lang.
+ASSET_BOOKINGS = [
+    {
+        "code": "AST001",
+        "thing_code": "l0l0A1",
+        "requester_code": "L3L3oo",
+        "month": -1,
+        "day": 5,
+        "at": "18:00",
+        "hours": 16,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST002",
+        "thing_code": "l0l0A1",
+        "requester_code": "La1aN1",
+        "month": -1,
+        "day": 12,
+        "at": "09:00",
+        "hours": 4,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST003",
+        "thing_code": "l0l0A1",
+        "requester_code": "1u1ucs",
+        "month": -1,
+        "day": 22,
+        "at": "10:00",
+        "hours": 6,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST004",
+        "thing_code": "l0l0A1",
+        "requester_code": "l1l13S",
+        "month": -1,
+        "day": 15,
+        "at": "10:00",
+        "hours": 2,
+        "status": "CANCELLED",
+    },
+    {
+        "code": "AST005",
+        "thing_code": "l0l0A2",
+        "requester_code": "l1l13S",
+        "month": -1,
+        "day": 8,
+        "days": 2,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST006",
+        "thing_code": "l0l0A2",
+        "requester_code": "L3L3oo",
+        "month": -1,
+        "day": 20,
+        "days": 1,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST007",
+        "thing_code": "l0l0A1",
+        "requester_code": "l1l13S",
+        "month": 1,
+        "day": 6,
+        "at": "18:00",
+        "hours": 16,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST008",
+        "thing_code": "l0l0A2",
+        "requester_code": "La1aN1",
+        "month": 1,
+        "day": 10,
+        "days": 3,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "AST009",
+        "thing_code": "l0l0A1",
+        "requester_code": "1u1ucs",
+        "month": 1,
+        "day": 14,
+        "at": "08:00",
+        "hours": 3,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "ASK001",
+        "thing_code": "l0l0A1",
+        "requester_code": "L3L3oo",
+        "month": 1,
+        "day": 7,
+        "at": "08:00",
+        "hours": 4,
+        "status": "PENDING",
+        "displaces": "AST007",
+    },
+]
+
+# The things in Lili's swap, from four characters. The jacket and the records changed
+# hands in a swap already done: each is its new owner's now, hidden, as a swapped thing
+# enters (``SWAP_REQUESTS`` below).
+SWAP_THINGS = [
+    {"code": "L3L3S1", "type": "SWAP_THING", "owner_code": "L3L3oo", "collections": ["l1l1Sw"]},
+    {"code": "l1l1S1", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
+    {"code": "l1l1S2", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
+    {"code": "l0l0S1", "type": "SWAP_THING", "owner_code": "l0l0oh", "collections": ["l1l1Sw"]},
+    {"code": "1u1uS1", "type": "SWAP_THING", "owner_code": "1u1ucs", "collections": ["l1l1Sw"]},
+    {
+        "code": "La1aS1",
+        "type": "SWAP_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l1l1Sw"],
+        "status": "INACTIVE",
+    },
+    {
+        "code": "l0l0S2",
+        "type": "SWAP_THING",
+        "owner_code": "La1aN1",
+        "collections": ["l1l1Sw"],
+        "status": "INACTIVE",
+    },
+]
+THINGS += SWAP_THINGS
+
+# Negotiations in Lili's swap. SWP001: Lili asks Lele for his bike; Lele proposed her
+# helmet and her lamp, she countered with the helmet alone: two rounds, and Lele's turn.
+# SWP002: Lolo asked Lala for her jacket, she proposed his records and he accepted - the
+# hands changed (``SWAP_TRANSFERS``). Each move is ``(side, move, things, days_ago)``,
+# counted from seed time, so a re-seed keeps the open one inside its week. The note is
+# plain text and follows --lang.
+SWAP_REQUESTS = [
+    {
+        "code": "SWP001",
+        "thing_code": "L3L3S1",
+        "owner_code": "L3L3oo",
+        "requester_code": "l1l13S",
+        "status": "OPEN",
+        "turn": "OWNER",
+        "offered": ["l1l1S1"],
+        "moves": [
+            ("REQUESTER", "ask", [], 3),
+            ("OWNER", "offer", ["l1l1S1", "l1l1S2"], 2),
+            ("REQUESTER", "offer", ["l1l1S1"], 1),
+        ],
+    },
+    {
+        "code": "SWP002",
+        "thing_code": "La1aS1",
+        "owner_code": "La1aN1",
+        "requester_code": "l0l0oh",
+        "status": "AGREED",
+        "turn": "REQUESTER",
+        "offered": ["l0l0S2"],
+        "moves": [
+            ("REQUESTER", "ask", [], 12),
+            ("OWNER", "offer", ["l0l0S2"], 11),
+            ("REQUESTER", "accept", ["l0l0S2"], 10),
+        ],
+    },
+]
+
+# The hands that changed in SWP002, for good (no return date): (thing, from, to, days_ago).
+SWAP_TRANSFERS = [
+    ("La1aS1", "La1aN1", "l0l0oh", 10),
+    ("l0l0S2", "l0l0oh", "La1aN1", 10),
+]
+
+# Orders placed with Lala's studio, one waiting for her answer and one she accepted.
+# The day is counted from seed time (like the pending invitations below), so a re-seed
+# always leaves both ahead and inside each thing's notice; the requester's note is
+# plain text and follows --lang (the per-language files).
+ORDERS = [
+    {
+        "code": "ORD001",
+        "thing_code": "La1aO1",
+        "requester_code": "L3L3oo",
+        "days_ahead": 5,
+        "quantity": 2,
+        "status": "ACCEPTED",
+    },
+    {
+        "code": "ORD002",
+        "thing_code": "La1aO2",
+        "requester_code": "l1l13S",
+        "days_ahead": 9,
+        "quantity": 12,
+        "status": "PENDING",
+    },
 ]
 
 # Reservations for the community workshop. Every past loan reaches this table

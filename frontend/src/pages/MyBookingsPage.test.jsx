@@ -30,6 +30,19 @@ function mockList(results, next = null) {
   });
 }
 
+// The page also reads the reader's swaps (`/api/v1/swaps/`) as it opens. These answer
+// it with none, apart from the queue of answers a test gives for everything else, so
+// the order of the page's own calls is the order of that queue.
+function queued(...responses) {
+  const queue = [...responses];
+  return vi.fn((url) =>
+    url === '/api/v1/swaps/'
+      ? Promise.resolve({ ok: true, status: 200, json: async () => [] })
+      : Promise.resolve(queue.shift())
+  );
+}
+const bookingCalls = () => globalThis.fetch.mock.calls.filter(([url]) => url !== '/api/v1/swaps/');
+
 function renderPage() {
   return render(
     <MemoryRouter>
@@ -315,20 +328,20 @@ describe('MyBookingsPage cancelling', () => {
   });
 
   test('cancelling posts to the booking and moves the row to Cancelled', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
+    globalThis.fetch = queued(
+      {
         ok: true,
         status: 200,
         json: async () => ({ results: [booking()] }),
-      })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({}) });
+      },
+      { ok: true, status: 200, json: async () => ({}) }
+    );
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel this booking request' }));
 
     await screen.findByText('Cancelled');
-    const [url, options] = globalThis.fetch.mock.calls[1];
+    const [url, options] = bookingCalls()[1];
     expect(url).toBe('/api/v1/bookings/BKG001/cancel/');
     expect(options.method).toBe('POST');
     // The row must leave the pending section, not merely relabel in place.
@@ -339,14 +352,14 @@ describe('MyBookingsPage cancelling', () => {
   test('a rejected cancel leaves the request pending and says so', async () => {
     // The dangerous failure is a request that *looks* cancelled but is not: the
     // owner still holds it, and the user stops waiting for an answer.
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
+    globalThis.fetch = queued(
+      {
         ok: true,
         status: 200,
         json: async () => ({ results: [booking()] }),
-      })
-      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({}) });
+      },
+      { ok: false, status: 400, json: async () => ({}) }
+    );
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel this booking request' }));
@@ -443,30 +456,30 @@ describe('MyBookingsPage pagination', () => {
   test('"Load more" appends the next page and keeps the request same-origin', async () => {
     // DRF returns an absolute `next`; sending it verbatim would leave the Vite
     // proxy in dev and drop the auth cookies with it.
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
+    globalThis.fetch = queued(
+      {
         ok: true,
         status: 200,
         json: async () => ({
           results: [booking({ code: 'B1', thing_headline: 'Cordless drill' })],
           next: 'http://testserver/api/v1/my-bookings/?page=2',
         }),
-      })
-      .mockResolvedValueOnce({
+      },
+      {
         ok: true,
         status: 200,
         json: async () => ({
           results: [booking({ code: 'B2', thing_headline: 'Tent' })],
           next: null,
         }),
-      });
+      }
+    );
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
 
     await screen.findByText('Tent');
-    expect(globalThis.fetch.mock.calls[1][0]).toBe('/api/v1/my-bookings/?page=2');
+    expect(bookingCalls()[1][0]).toBe('/api/v1/my-bookings/?page=2');
     // Appended, not replaced.
     expect(screen.getByText('Cordless drill')).toBeInTheDocument();
     // Exhausted: the button must go, or it re-fetches the same page forever.
@@ -479,17 +492,17 @@ describe('MyBookingsPage pagination', () => {
     // Regression: `!res.ok` had no branch. The button re-enabled, nothing
     // appeared and nothing said why — which reads as a broken app rather than
     // a failed request.
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
+    globalThis.fetch = queued(
+      {
         ok: true,
         status: 200,
         json: async () => ({
           results: [booking({ code: 'B1', thing_headline: 'Cordless drill' })],
           next: 'http://testserver/api/v1/my-bookings/?page=2',
         }),
-      })
-      .mockResolvedValueOnce({ ok: false, status: 500, json: async () => ({}) });
+      },
+      { ok: false, status: 500, json: async () => ({}) }
+    );
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
@@ -680,21 +693,21 @@ describe('MyBookingsPage — the verb’s label only where a table mixes verbs',
   });
 
   test('loading more rows of another verb puts the label back on the whole table', async () => {
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({
+    globalThis.fetch = queued(
+      {
         ok: true,
         status: 200,
         json: async () => ({
           results: [rental('B1'), rental('B2')],
           next: 'http://testserver/api/v1/my-bookings/?page=2',
         }),
-      })
-      .mockResolvedValueOnce({
+      },
+      {
         ok: true,
         status: 200,
         json: async () => ({ results: [gift('B3')], next: null }),
-      });
+      }
+    );
     renderPage();
     await screen.findByText('Drill B1');
     expect(screen.queryByText('Rental')).toBeNull();

@@ -13,8 +13,10 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from rest_framework import serializers
 
-from core.models.collection import KIND_THING_TYPES, derive_thing_type
+from core.models.collection import KIND_MODES, KIND_THING_TYPES, Collection, derive_thing_type
+from core.serializers.collection import normalize_allowed_thing_types
 
 ROOT = Path(__file__).resolve().parents[3]
 TABLE = json.loads((ROOT / "frontend" / "src" / "test" / "kindVerbParity.json").read_text())
@@ -22,6 +24,21 @@ TABLE = json.loads((ROOT / "frontend" / "src" / "test" / "kindVerbParity.json").
 
 def test_the_kinds_are_exactly_the_servers():
     assert {kind: tuple(verbs) for kind, verbs in TABLE["kinds"].items()} == KIND_THING_TYPES
+
+
+def test_the_modes_each_kind_may_be_run_in_are_exactly_the_servers():
+    assert {kind: tuple(modes) for kind, modes in TABLE["modes"].items()} == KIND_MODES
+
+
+@pytest.mark.parametrize("kind", list(TABLE["modes"]))
+@pytest.mark.parametrize("mode", Collection.Mode.values)
+def test_a_collection_is_run_only_in_a_mode_its_kind_takes(kind, mode):
+    """The table is what the forms offer; the server must refuse exactly the rest."""
+    if mode in TABLE["modes"][kind]:
+        assert normalize_allowed_thing_types(kind, mode, []) == list(KIND_THING_TYPES[kind])
+    else:
+        with pytest.raises(serializers.ValidationError):
+            normalize_allowed_thing_types(kind, mode, [])
 
 
 @pytest.mark.parametrize("case", TABLE["cases"], ids=lambda c: f"{c['kind']}-{c['fee']}")

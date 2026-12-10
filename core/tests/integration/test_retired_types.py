@@ -1,5 +1,8 @@
 """
-The four-type catalogue is closed: WISH, SWAP and SHARE cannot come back.
+The catalogue is closed to the retired types: WISH and SHARE cannot come back.
+
+(SWAP came back, on purpose, as the verb of a swap collection: it is in
+`Thing.Type` again and these doors take it there.)
 
 Migrations 0121-0123 extirpated the three types from the schema, but they only
 **hid** the rows a real user had already created — nothing rewrote them, and
@@ -23,7 +26,7 @@ import pytest
 
 from core.models import Collection, Thing
 
-RETIRED = ["WISH_THING", "SWAP_THING", "SHARE_THING"]
+RETIRED = ["WISH_THING", "SHARE_THING"]
 
 BULK_URL = "/api/v1/collections/{code}/things/bulk/"
 

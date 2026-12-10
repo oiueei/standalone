@@ -21,6 +21,7 @@ import {
 } from '../utils/localized';
 import hdsLang from '../utils/hdsLang';
 import { allowedVerbsFor, membersPriceFromVerbs } from '../utils/collectionKind';
+import { KIND_MODES } from '../constants/things';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 // A code sample the owner copies: the keys are the language codes the server accepts, so it
@@ -137,10 +138,14 @@ export default function EditCollectionPage() {
   // showing it while the owner tries the alternatives. The server only judges a
   // change; a form that hid the stored answer would submit a wrong one.
   const capabilities = useCapabilities();
-  // A shed is always PROPRIETARY, so it has no mode to change.
-  const isReservations = kind === 'SHED';
-  const MODE_OPTIONS = ALL_MODE_OPTIONS.filter((opt) =>
-    isOfferable(capabilities, 'collection_modes', opt.value, savedMode)
+  // The modes the kind may be changed between (`KIND_MODES`, without the network, which
+  // is fixed at creation): a shed is always PROPRIETARY, so it has no mode to change.
+  const kindModes = (KIND_MODES[kind] || []).filter((m) => m !== 'NETWORK');
+  const choosesMode = kindModes.length > 1;
+  const MODE_OPTIONS = ALL_MODE_OPTIONS.filter(
+    (opt) =>
+      kindModes.includes(opt.value) &&
+      isOfferable(capabilities, 'collection_modes', opt.value, savedMode)
   );
 
   const handleModeChange = (newMode) => {
@@ -269,7 +274,7 @@ export default function EditCollectionPage() {
             {t('editCollection.networkFixed')}
           </p>
         )}
-        {!isReservations && !isNetwork && (
+        {choosesMode && !isNetwork && (
           <CollectionModeField
             idPrefix="edit-collection"
             label={t('editCollection.modeLabel')}

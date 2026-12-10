@@ -4,6 +4,10 @@ BookingPeriod model - unified reservation/booking model for all thing types.
 This model handles all reservation scenarios:
 - GIFT_THING, SELL_THING: Single-use reservations (no dates, thing becomes INACTIVE)
 - LEND_THING, RENT_THING: Date-based bookings (start/end dates, thing stays ACTIVE on return)
+- ORDER_THING: an order for a day (``start_date``, with ``end_date`` the day after so
+  every reader by date sees one day) and a ``quantity``; PENDING → accept/reject like
+  SELL, but the thing never changes status, nothing changes hands, and orders never
+  clash with each other. See ``booking_service.request_order``.
 - RESERVE_THING: Date-based **and auto-confirmed** — created straight to ACCEPTED,
   no owner accept/reject step, no RSVP pair, and no ThingTransfer (the thing is
   used on the owner's premises and never leaves). Its create + cancel flow lives
@@ -13,7 +17,7 @@ This model handles all reservation scenarios:
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.db import models, transaction
@@ -25,7 +29,7 @@ from core.utils import generate_id
 # but its booking is auto-confirmed (see the module docstring) — routing it
 # through here only gets it the strict-overlap conflict check and the live
 # availability window, not the PENDING → accept/reject flow.
-DATE_BASED_TYPES = ["LEND_THING", "RENT_THING", "RESERVE_THING"]
+DATE_BASED_TYPES = ["LEND_THING", "RENT_THING", "RESERVE_THING", "ASSET_THING"]
 
 # Thing types where the thing becomes INACTIVE after acceptance
 SINGLE_USE_TYPES = ["GIFT_THING", "SELL_THING"]
@@ -34,9 +38,71 @@ SINGLE_USE_TYPES = ["GIFT_THING", "SELL_THING"]
 # written on the booking (nothing changes hands).
 ON_SITE_TYPES = ["RESERVE_THING"]
 
+# Things made to order (a studio). Not single-use (the thing stays ACTIVE whatever
+# is ordered) and not date-based in the lending sense (an order blocks nobody's
+# calendar: two orders on the same day do not clash). No ThingTransfer is written.
+ORDER_TYPES = ["ORDER_THING"]
+
+# The types a thing can be paused on: those with a calendar, and an order, whose day
+# can fall in a pause.
+PAUSABLE_TYPES = [*DATE_BASED_TYPES, *ORDER_TYPES]
+
+# Booked by the person who uses it, with nobody to accept: a shed's space and a pool's
+# shared thing. Created ACCEPTED when free, cancelled by whoever booked it or by the
+# team before it starts, and no ThingTransfer is written (nothing changes hands).
+SELF_BOOKED_TYPES = ["RESERVE_THING", "ASSET_THING"]
+
 # Date-based types whose thing is carried away and has to come back: a loan or a
 # rental. The ones a return can be due on (and so reminded about).
-RETURNABLE_TYPES = [t for t in DATE_BASED_TYPES if t not in ON_SITE_TYPES]
+RETURNABLE_TYPES = [t for t in DATE_BASED_TYPES if t not in SELF_BOOKED_TYPES]
+
+
+def _as_date(value):
+    return date.fromisoformat(value) if isinstance(value, str) else value
+
+
+def booking_span(start_date, end_date, start_time=None, end_time=None):
+    """The stretch a booking (or a request that is not a row yet) holds, as two naive
+    ``datetime`` in ``TIME_ZONE``: ``(start, end)``, the end excluded.
+
+    The one rule every reader of a booking's time follows:
+
+    - without hours, ``[start_date 00:00, end_date 00:00)`` — whole days, the end
+      being the day it is free again;
+    - with hours, ``[start_date start_time, (end_date - 1) end_time)``. A shed's
+      hourly reservation stores ``end_date = start_date + 1``, so that is the slot on
+      its own day, as it always was; a booking whose ``end_date - 1`` is a later day
+      runs across midnight (Friday 18:00 to Saturday 10:00).
+
+    Dates may come as ``date`` or as ISO text (what a caller of ``has_overlap`` may
+    hand over), times as ``time``.
+    """
+    start_date, end_date = _as_date(start_date), _as_date(end_date)
+    if start_time is None or end_time is None:
+        return datetime.combine(start_date, time.min), datetime.combine(end_date, time.min)
+    return (
+        datetime.combine(start_date, start_time),
+        datetime.combine(end_date - timedelta(days=1), end_time),
+    )
+
+
+def spans_overlap(a, b):
+    """Whether two ``(start, end)`` stretches share a moment: strict, so two that only
+    touch at an end (one ends at 12:00, the next starts at 12:00) do not."""
+    return a[0] < b[1] and b[0] < a[1]
+
+
+def _day_pieces(start, end):
+    """A stretch cut at each midnight: ``(day, from, until)`` with ``until`` ``None``
+    for "to the end of the day", so a whole day reads ``(day, 00:00, None)``."""
+    pieces = []
+    cursor = start
+    while cursor < end:
+        midnight = datetime.combine(cursor.date() + timedelta(days=1), time.min)
+        stop = min(end, midnight)
+        pieces.append((cursor.date(), cursor.time(), None if stop == midnight else stop.time()))
+        cursor = stop
+    return pieces
 
 
 @dataclass(frozen=True)
@@ -52,6 +118,10 @@ class SaturatedPeriod:
     start_time: time | None = None
     end_time: time | None = None
     status: str = "ACCEPTED"
+
+    def span(self):
+        """``booking_span`` of this stretch."""
+        return booking_span(self.start_date, self.end_date, self.start_time, self.end_time)
 
 
 def saturated_periods(periods, units, *, need=1):
@@ -71,8 +141,8 @@ def saturated_periods(periods, units, *, need=1):
     Whole-day bookings (``start_time`` NULL) count on each day of
     ``[start_date, end_date)``; a day that cannot take ``need`` more is full, and
     consecutive full days come out as one whole-day stretch. An hourly booking
-    (``start_time`` and ``end_time``, always on its ``start_date``) counts only
-    against the others of its day, on top of the whole-day ones covering it: with
+    counts, on each day its stretch (``booking_span``) touches, only against the
+    others of that day, on top of the whole-day ones covering it: with
     ``w`` of those, the day's hourly stretches are swept with a threshold of
     ``units - need + 1 - w``. Touching at an end is not an overlap, as in
     ``has_overlap``, and stretches that run into each other come out as one.
@@ -90,13 +160,15 @@ def saturated_periods(periods, units, *, need=1):
         if not (p.start_date and p.end_date):
             continue
         weight = getattr(p, "quantity", 1)
-        if p.start_time is None or p.end_time is None:
-            day = p.start_date
-            while day < p.end_date:
+        # Each booking's stretch (``booking_span``), cut at midnight: a day it covers
+        # whole counts as a whole day, a piece of a day as an hourly stretch of it.
+        for day, since, until in _day_pieces(
+            *booking_span(p.start_date, p.end_date, p.start_time, p.end_time)
+        ):
+            if since == time.min and until is None:
                 whole[day] += weight
-                day += timedelta(days=1)
-        else:
-            hourly[p.start_date].append((p.start_time, p.end_time, weight))
+            else:
+                hourly[day].append((since, until or time.max, weight))
 
     full_days = []
     out = []
@@ -186,10 +258,11 @@ class BookingPeriod(models.Model):
     # carries a deposit, or the history it is meant to preserve starts with a
     # hole in it.
     deposit_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    # RESERVE_THING only: the requester's optional few lines about what they mean
-    # to do with the space ("Explica'ns breument el teu projecte"). Shown to the
-    # owner in the reservation-notice email and on their bookings page; blank for
-    # every other type, and blank when the requester left it empty.
+    # RESERVE_THING and ORDER_THING: the requester's optional few lines — what they
+    # mean to do with the space ("Explica'ns breument el teu projecte"), or what the
+    # order is for ("sin gluten, para un cumpleaños"). Shown to whoever manages the
+    # thing (the notice or request email, their bookings page) and to the requester;
+    # blank for every other type, and blank when the requester left it empty.
     project_note = models.CharField(max_length=512, blank=True, default="")
     # RESERVE_THING only, and only when the collection asks for it
     # (``Collection.reservation_asks_phone``): an optional phone number for a
@@ -233,6 +306,18 @@ class BookingPeriod(models.Model):
         related_name="booking_requests",
     )
     requester_email = models.CharField(max_length=64)
+    # ASSET_THING only: a request to give up a booking. A PENDING booking of a shared
+    # thing with this set asks whoever holds ``displaces`` (an ACCEPTED booking whose
+    # stretch it overlaps) to give it up; ceding cancels that booking and accepts this
+    # one (``booking_service.cede_booking``). NULL everywhere else, and if the booking
+    # it points at is deleted.
+    displaces = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cede_requests",
+    )
     owner_code = models.ForeignKey(
         "User",
         on_delete=models.CASCADE,
@@ -242,10 +327,11 @@ class BookingPeriod(models.Model):
     )
     start_date = models.DateField(null=True, blank=True)  # For LEND/RENT/SHARE
     end_date = models.DateField(null=True, blank=True)  # For LEND/RENT/SHARE
-    # HOUR-unit RESERVE_THING only. NULL means "whole day" — true of every
-    # booking today (LEND/RENT included) and of a DAY-unit reservation forever.
-    # A HOUR-unit reservation still carries `end_date = start_date + 1` (never
-    # spans midnight); these two narrow that one day to a slot within it.
+    # A booking with hours. NULL means "whole day" — every LEND/RENT and DAY-unit
+    # reservation. With them the booking holds `booking_span`: from `start_date`
+    # `start_time` to `end_date - 1` `end_time`. An HOUR-unit reservation carries
+    # `end_date = start_date + 1`, so that is a slot within its one day; a stretch
+    # whose `end_date - 1` is a later day runs across midnight.
     start_time = models.TimeField(null=True, blank=True)
     end_time = models.TimeField(null=True, blank=True)
     # When whoever manages the thing last pressed "remind them to return it"
@@ -280,6 +366,20 @@ class BookingPeriod(models.Model):
             )
         return f"Booking {self.code} for {self.thing_code_id}"
 
+    def span(self):
+        """The stretch this booking holds (``booking_span``)."""
+        return booking_span(self.start_date, self.end_date, self.start_time, self.end_time)
+
+    def cede_request_lapsed(self, now=None):
+        """Whether a request to give up a booking can no longer be answered: the booking
+        it asks for has gone, no longer holds (not ACCEPTED), or either that booking or
+        the stretch asked for has started — whichever starts first."""
+        held = self.displaces
+        if held is None or held.status != self.Status.ACCEPTED:
+            return True
+        now = now or timezone.localtime().replace(tzinfo=None)
+        return min(held.span()[0], self.span()[0]) <= now
+
     def is_date_based(self):
         """Check if this booking requires dates (LEND/RENT/SHARE)."""
         return self.thing_type in DATE_BASED_TYPES
@@ -289,9 +389,24 @@ class BookingPeriod(models.Model):
         return self.thing_type in SINGLE_USE_TYPES
 
     def is_valid(self):
-        """Check if the booking request is still valid (not expired and PENDING)."""
+        """Check if the booking request is still valid (not expired and PENDING).
+
+        An order also lapses once the day it was asked for is over: it can still be
+        decided on that very day (an order for today is possible with no notice), not
+        on the day after (``expire_old_pending`` says the same). A request to give up a
+        booking lapses when that booking starts, is no longer there or no longer holds
+        (``cede_request_lapsed``)."""
+        if self.displaces_id is not None or self.thing_type == "ASSET_THING":
+            if self.status == self.Status.PENDING and self.cede_request_lapsed():
+                return False
         expiry_hours = getattr(settings, "BOOKING_EXPIRY_HOURS", 72)
         expiry_time = self.created + timedelta(hours=expiry_hours)
+        if (
+            self.thing_type in ORDER_TYPES
+            and self.start_date is not None
+            and self.start_date < timezone.localdate()
+        ):
+            return False
         return timezone.now() < expiry_time and self.status == self.Status.PENDING
 
     def can_be_return_reminded(self, today=None):
@@ -390,15 +505,13 @@ class BookingPeriod(models.Model):
 
         existing.start_date < requested.end_date AND existing.end_date > requested.start_date
 
-        ``start_time``/``end_time`` (keyword-only) narrow a same-day clash to a
-        time-of-day check, for an HOUR-unit RESERVE_THING request: once the date
-        filter above has found bookings sharing that one day, a request for
-        ``[start_time, end_time)`` conflicts with an existing row only if that row
-        is itself a whole-day booking (``start_time`` NULL — every LEND/RENT and
-        every DAY-unit RESERVE booking ever made) or its own time range strictly
-        overlaps, by the identical boundary-touching-is-fine rule as the dates.
-        Passing neither keyword preserves the exact whole-day check above — this
-        is what every existing caller (LEND/RENT, DAY-unit RESERVE) keeps doing.
+        ``start_time``/``end_time`` (keyword-only) make the request a stretch with
+        hours (``booking_span``: from ``start_date start_time`` to ``(end_date - 1)
+        end_time``, which may run across midnight). Once the date filter above has
+        found the bookings sharing a day with it, a row conflicts when its own
+        stretch strictly overlaps the request's (``spans_overlap``: touching at an end
+        is fine). A whole-day row covers every hour of its days. Passing neither
+        keyword is the whole-day check above, unchanged.
 
         ``units`` (keyword-only, RESERVE_THING with several identical units): with
         more than one, "conflict" is "the request overlaps a stretch in which
@@ -420,25 +533,17 @@ class BookingPeriod(models.Model):
         if requester_code is not None:
             queryset = queryset.filter(requester_code=requester_code)
 
+        # Every stretch is inside its own days, so the date filter above keeps every row
+        # that can clash; what is left is comparing stretches (``booking_span``).
+        wanted = booking_span(start_date, end_date, start_time, end_time)
         if units > 1:
-            # Only what shares days with the request can matter (the filter above): the
-            # count at any instant inside the request involves rows covering that
-            # instant, and a full stretch of such rows always touches the request's days,
-            # so only the hours of an hourly request still need comparing.
-            for full in saturated_periods(list(queryset), units, need=quantity):
-                if start_time is None or end_time is None or full.start_time is None:
-                    return True
-                if full.start_time < end_time and full.end_time > start_time:
-                    return True
-            return False
-
+            return any(
+                spans_overlap(full.span(), wanted)
+                for full in saturated_periods(list(queryset), units, need=quantity)
+            )
         if start_time is None or end_time is None:
             return queryset.exists()
-
-        return queryset.filter(
-            models.Q(start_time__isnull=True)
-            | models.Q(start_time__lt=end_time, end_time__gt=start_time)
-        ).exists()
+        return any(spans_overlap(row.span(), wanted) for row in queryset)
 
     @classmethod
     def blocking_filter(cls):
@@ -472,7 +577,8 @@ class BookingPeriod(models.Model):
     @classmethod
     def expire_old_pending(cls):
         """
-        Expire all PENDING bookings that have passed the expiry time.
+        Expire all PENDING bookings that have passed the expiry time, and every
+        PENDING order whose day is over, whichever comes first.
 
         For single-use types (GIFT/SELL), also restores the Thing to ACTIVE —
         the thing was set to TAKEN when the booking was created, and would
@@ -508,15 +614,43 @@ class BookingPeriod(models.Model):
             # A request that lapses is settled, so the "someone asked for this" notice
             # every manager holds has nothing left to ask. Collected first because the
             # `update()` below changes the status the filter reads.
-            expiring = cls.objects.filter(status=cls.Status.PENDING, created__lt=cutoff_time)
+            expiring = cls.objects.filter(status=cls.Status.PENDING).filter(
+                models.Q(created__lt=cutoff_time)
+                | models.Q(thing_type__in=ORDER_TYPES, start_date__lt=timezone.localdate())
+            )
+            # A request to give up a booking also lapses when that booking starts, goes
+            # or stops holding (``cede_request_lapsed``): a handful of rows, judged here.
+            lapsed_cede = [
+                request.code
+                for request in cls.objects.filter(
+                    status=cls.Status.PENDING, thing_type="ASSET_THING"
+                ).select_related("displaces")
+                if request.cede_request_lapsed()
+            ]
+            expiring = expiring | cls.objects.filter(code__in=lapsed_cede)
             expiring_codes = list(expiring.values_list("code", flat=True))
+            cede_codes = list(
+                expiring.filter(thing_type="ASSET_THING").values_list("code", flat=True)
+            )
 
             expired_count = expiring.update(status=cls.Status.EXPIRED, lending_contact="")
 
             if expiring_codes:
                 InAppNotification.objects.filter(
-                    type=InAppNotification.Type.BOOKING_REQUESTED,
+                    type__in=[
+                        InAppNotification.Type.BOOKING_REQUESTED,
+                        InAppNotification.Type.CEDE_REQUESTED,
+                    ],
                     payload__booking_code__in=expiring_codes,
                 ).delete()
+
+        if cede_codes:
+            # Whoever asked hears it lapsed; the booking they asked for stays as it was.
+            from core.services.booking_service import notify_cede_outcome  # noqa: PLC0415
+
+            for request in cls.objects.filter(code__in=cede_codes).select_related(
+                "thing_code", "requester_code", "displaces__requester_code"
+            ):
+                notify_cede_outcome(request, "expired")
 
         return expired_count

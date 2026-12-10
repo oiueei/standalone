@@ -72,6 +72,21 @@ COLLECTIONS = [
         "headline": "DEMO · La Xarxa de Préstec: cada entitat presta el que és seu",
         "description": "Diverses entitats presten des d'un mateix prestatge. Cada una té les seves coses, el seu punt de recollida i el seu horari: mira qui presta què i recull-ho on t'indiquin.",
     },
+    {
+        "code": "La1aOb",
+        "headline": "DEMO · L'obrador de la Lala: fet per encàrrec",
+        "description": "Pastissos, galetes, pa i punt, fets quan els encarregues. Digues quants i per a quin dia, afegeix-hi una nota si vols, i la Lala respon que sí o que no. El pagament s'arregla en persona.",
+    },
+    {
+        "code": "l0l0Po",
+        "headline": "DEMO · La furgoneta i el dron d'en Lolo",
+        "description": "Una furgoneta i un dron que comparteix el grup. Reserva un forat: si és lliure és teu de seguida; si trepitja la reserva d'algú, pots demanar-li que te la cedeixi, i decideix aquella persona.",
+    },
+    {
+        "code": "l1l1Sw",
+        "headline": "DEMO · El bescanvi de la Lili",
+        "description": "Coses per intercanviar, de tots. Puja les teves, demana les dels altres, i proposeu i contraproposeu fins que estigueu d'acord: llavors cadascú s'emporta la de l'altre.",
+    },
 ]
 
 THINGS = [
@@ -452,6 +467,76 @@ THINGS = [
         "headline": "Escala plegable de 3 metres",
         "description": "Una escala d'alumini de tres metres que es plega sobre ella mateixa. Tan lleugera que la porta una sola persona.",
     },
+    {
+        "code": "La1aO1",
+        "headline": "Pastís de formatge al forn",
+        "description": "Pastís de formatge cremós al forn per a vuit, amb base de galeta. Encarrega'l el dia abans; dos com a màxim per encàrrec.",
+    },
+    {
+        "code": "La1aO2",
+        "headline": "Galetes de mantega",
+        "description": "Galetes de mantega cruixents, per unitats. Fins a dues dotzenes per encàrrec.",
+    },
+    {
+        "code": "La1aO3",
+        "headline": "Jersei de punt fet a mà",
+        "description": "Teixit a la teva mida amb la llana que triïs. Porta tres setmanes: encarrega'l amb temps.",
+    },
+    {
+        "code": "La1aO4",
+        "headline": "Mandala pintat",
+        "description": "Un mandala pintat sobre un disc de fusta de 30 cm. Digues-li els colors a la nota.",
+    },
+    {
+        "code": "La1aO5",
+        "headline": "Pa de massa mare",
+        "description": "Un pa de massa mare d'un quilo, fet cada matí: es pot encarregar per al mateix dia.",
+    },
+    {
+        "code": "l0l0A1",
+        "headline": "La furgoneta compartida",
+        "description": "Nou places o un maleter gran. Es reserva per hores, amb almenys dues hores de marge; la clau és a la caixa de l'entrada.",
+    },
+    {
+        "code": "l0l0A2",
+        "headline": "El dron",
+        "description": "Un dron amb càmera i dues bateries. Es reserva per dies, d'un a tres.",
+    },
+    {
+        "code": "L3L3S1",
+        "headline": "Bici plegable",
+        "description": "Una bici plegable, rodes de 20 polzades, bons frens. Cap sota una taula.",
+    },
+    {
+        "code": "l1l1S1",
+        "headline": "Casc de bici",
+        "description": "Un casc, talla M, gairebé sense fer servir.",
+    },
+    {
+        "code": "l1l1S2",
+        "headline": "Làmpada de lectura",
+        "description": "Una làmpada de taula amb llum càlida i braç llarg.",
+    },
+    {
+        "code": "l0l0S1",
+        "headline": "Gerro de vidre",
+        "description": "Un gerro alt de vidre verd, sense escantonar.",
+    },
+    {
+        "code": "1u1uS1",
+        "headline": "Joc de taula",
+        "description": "Un joc de taula cooperatiu de dos a quatre, amb totes les peces.",
+    },
+    {
+        "code": "La1aS1",
+        "headline": "Jaqueta texana",
+        "description": "Una jaqueta texana, talla L, amb butxaca interior.",
+    },
+    {
+        "code": "l0l0S2",
+        "headline": "Discos de jazz",
+        "description": "Cinc discos de jazz dels setanta, a les seves fundes.",
+    },
 ]
 
 FAQS = [
@@ -517,4 +602,23 @@ NETWORK_POINTS = [
         "request_info": "",
         "email_note": "",
     },
+]
+
+# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
+ORDERS = [
+    {
+        "code": "ORD001",
+        "note": "Per a l'aniversari de la meva àvia: un sense sucre per sobre, si us plau.",
+    },
+    {"code": "ORD002", "note": "Per a la parada de la fira de l'escola."},
+]
+
+# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
+ASSET_BOOKINGS = [
+    {"code": "ASK001", "note": "Per a la mudança: només el matí, la torno amb el dipòsit ple."},
+]
+
+# What Lili wrote asking Lele for his bike (plain text, follows --lang).
+SWAP_REQUESTS = [
+    {"code": "SWP001", "note": "La meva està trencada i vaig amb bici a la feina cada dia."},
 ]

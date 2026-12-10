@@ -67,6 +67,21 @@ COLLECTIONS = [
         "headline": "DEMO · The Borrowing Network: each group lends its own",
         "description": "Several groups lend from one shared shelf. Each keeps its own things, its own pickup point and its own hours: look for who lends what, and collect it where they tell you.",
     },
+    {
+        "code": "La1aOb",
+        "headline": "DEMO · Lala's studio: made to order",
+        "description": "Cakes, cookies, bread and knitting, made when you order them. Say how many and for which day, add a note if you like, and Lala answers yes or no. Payment is settled in person.",
+    },
+    {
+        "code": "l0l0Po",
+        "headline": "DEMO · Lolo's shared van and drone",
+        "description": "A van and a drone the group shares. Book a stretch: if it's free it's yours at once; if it overlaps someone's booking, you can ask them to give it to you, and they decide.",
+    },
+    {
+        "code": "l1l1Sw",
+        "headline": "DEMO · Lili's swap",
+        "description": "Things to swap, from all of us. Put yours in, ask for someone else's, and propose and counter until you both agree: then each takes the other's.",
+    },
 ]
 
 THINGS = [
@@ -447,6 +462,76 @@ THINGS = [
         "headline": "Folding ladder, 3 metres",
         "description": "A three-metre aluminium ladder that folds into itself. Light enough for one person to carry.",
     },
+    {
+        "code": "La1aO1",
+        "headline": "Baked cheesecake",
+        "description": "A creamy baked cheesecake for eight, with a biscuit base. Order it the day before; two at most per order.",
+    },
+    {
+        "code": "La1aO2",
+        "headline": "Butter cookies",
+        "description": "Crunchy butter cookies, sold by the piece. Up to two dozen per order.",
+    },
+    {
+        "code": "La1aO3",
+        "headline": "Hand-knitted jumper",
+        "description": "Knitted to your size in the wool you choose. It takes three weeks, so order it well ahead.",
+    },
+    {
+        "code": "La1aO4",
+        "headline": "Painted mandala",
+        "description": "A mandala painted on a wooden disc, 30 cm across. Tell her the colours in the note.",
+    },
+    {
+        "code": "La1aO5",
+        "headline": "Sourdough loaf",
+        "description": "A one-kilo sourdough loaf, baked every morning: it can be ordered for the same day.",
+    },
+    {
+        "code": "l0l0A1",
+        "headline": "The shared van",
+        "description": "Nine seats or a big boot. Booked by the hour, at least two hours ahead; the key is in the box by the door.",
+    },
+    {
+        "code": "l0l0A2",
+        "headline": "The drone",
+        "description": "A camera drone with two batteries. Booked by the day, one to three days.",
+    },
+    {
+        "code": "L3L3S1",
+        "headline": "Folding bike",
+        "description": "A folding bike, 20-inch wheels, good brakes. It fits under a desk.",
+    },
+    {
+        "code": "l1l1S1",
+        "headline": "Bike helmet",
+        "description": "A helmet, size M, barely used.",
+    },
+    {
+        "code": "l1l1S2",
+        "headline": "Reading lamp",
+        "description": "A desk lamp with a warm bulb and a long arm.",
+    },
+    {
+        "code": "l0l0S1",
+        "headline": "Glass vase",
+        "description": "A tall glass vase, green, no chips.",
+    },
+    {
+        "code": "1u1uS1",
+        "headline": "Board game",
+        "description": "A cooperative board game for two to four, all pieces there.",
+    },
+    {
+        "code": "La1aS1",
+        "headline": "Denim jacket",
+        "description": "A denim jacket, size L, with an inside pocket.",
+    },
+    {
+        "code": "l0l0S2",
+        "headline": "Jazz records",
+        "description": "Five jazz records from the seventies, in their sleeves.",
+    },
 ]
 
 FAQS = [
@@ -512,4 +597,20 @@ NETWORK_POINTS = [
         "request_info": "",
         "email_note": "",
     },
+]
+
+# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
+ORDERS = [
+    {"code": "ORD001", "note": "For my grandmother's birthday: one with no sugar on top, please."},
+    {"code": "ORD002", "note": "For the school fair stall."},
+]
+
+# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
+ASSET_BOOKINGS = [
+    {"code": "ASK001", "note": "For the move: only the morning, I'll bring it back full."},
+]
+
+# What Lili wrote asking Lele for his bike (plain text, follows --lang).
+SWAP_REQUESTS = [
+    {"code": "SWP001", "note": "Mine's broken and I cycle to work every day."},
 ]

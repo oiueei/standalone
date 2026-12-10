@@ -12,7 +12,7 @@ import {
   IconCrossCircle,
 } from 'hds-react';
 import ThemedDialog from '../components/ThemedDialog';
-import { DATE_TYPES } from '../constants/things';
+import { DATE_TYPES, SELF_BOOKED_TYPES } from '../constants/things';
 import { apiFetch, codedErrorMessage } from '../services/api';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -244,7 +244,10 @@ export default function OwnerBookingsPage() {
   // The owner may cancel a member's confirmed reservation that hasn't started
   // (they need the space). Same endpoint as the guest's cancel; the backend
   // branches on the thing type and notifies the other party.
-  const handleCancelReservation = async (bookingCode) => {
+  const handleCancelReservation = async (
+    bookingCode,
+    doneKey = 'ownerBookings.reservationCancelled'
+  ) => {
     setActing(bookingCode);
     try {
       const res = await apiFetch(`/api/v1/bookings/${bookingCode}/cancel/`, { method: 'POST' });
@@ -252,7 +255,7 @@ export default function OwnerBookingsPage() {
         setBookings((prev) =>
           prev.map((b) => (b.code === bookingCode ? { ...b, status: 'CANCELLED' } : b))
         );
-        setToast({ type: 'success', message: t('ownerBookings.reservationCancelled') });
+        setToast({ type: 'success', message: t(doneKey) });
       } else {
         setToast({ type: 'error', message: t('ownerBookings.errorActing') });
       }
@@ -347,10 +350,21 @@ export default function OwnerBookingsPage() {
     _returnRemindedAt: b.return_reminded_at,
     _returnedAt: b.returned_at,
     _transfersOwnership: !DATE_TYPES.includes(b.thing_type) && !b.thing_is_endless,
+    // A shed's reservation or a shared thing's booking: nobody decides it. A pending one
+    // is a request to give a booking up, answered by whoever holds that booking.
+    _selfBooked: SELF_BOOKED_TYPES.includes(b.thing_type),
   }));
 
   const isFutureReservation = (row) =>
-    row._type === 'RESERVE_THING' && row._status === 'ACCEPTED' && row._startDate >= todayIso;
+    SELF_BOOKED_TYPES.includes(row._type) &&
+    row._status === 'ACCEPTED' &&
+    row._startDate >= todayIso;
+  // An accepted order may be cancelled by the team too, until its day.
+  const isFutureOrder = (row) =>
+    row._type === 'ORDER_THING' && row._status === 'ACCEPTED' && row._startDate > todayIso;
+  const isConfirmedAhead = (row) => isFutureReservation(row) || isFutureOrder(row);
+  const cancelConfirmedLabel = (row) =>
+    isFutureOrder(row) ? t('ownerBookings.cancelOrder') : t('ownerBookings.cancelReservation');
 
   // What accepting and declining do, once, for the table's icons and the card's
   // buttons alike. Accepting a hand-over asks first (`transferRow`).
@@ -499,7 +513,7 @@ export default function OwnerBookingsPage() {
       // and an empty <th> leaves the column nameless (axe empty-table-header).
       headerName: <span className="sr-only">{t('common.colActions')}</span>,
       transform: (row) =>
-        row._status === 'PENDING' ? (
+        row._status === 'PENDING' && !row._selfBooked ? (
           <div style={{ display: 'flex', gap: 'var(--spacing-xs)', justifyContent: 'flex-end' }}>
             {row._canDecide && (
               <TooltipButton
@@ -518,7 +532,7 @@ export default function OwnerBookingsPage() {
               <IconCrossCircle aria-hidden />
             </TooltipButton>
           </div>
-        ) : isFutureReservation(row) ? (
+        ) : isConfirmedAhead(row) ? (
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <Button
               variant="supplementary"
@@ -528,7 +542,7 @@ export default function OwnerBookingsPage() {
               disabled={acting === row._code}
               style={btnSecondaryStyle}
             >
-              {t('ownerBookings.cancelReservation')}
+              {cancelConfirmedLabel(row)}
             </Button>
           </div>
         ) : row._canMarkReturned || row._canRemindReturn ? (
@@ -558,7 +572,7 @@ export default function OwnerBookingsPage() {
         ) : null,
       // The card's face: the same decisions as buttons that say what they do.
       cardTransform: (row) =>
-        row._status === 'PENDING' ? (
+        row._status === 'PENDING' && !row._selfBooked ? (
           <div className="button-row-wide">
             {row._canDecide && (
               <Button
@@ -578,7 +592,7 @@ export default function OwnerBookingsPage() {
               {t('ownerBookings.rejectTooltip')}
             </Button>
           </div>
-        ) : isFutureReservation(row) ? (
+        ) : isConfirmedAhead(row) ? (
           <div className="button-row-wide">
             <Button
               variant="secondary"
@@ -586,7 +600,7 @@ export default function OwnerBookingsPage() {
               onClick={() => setCancelRow(row)}
               disabled={acting === row._code}
             >
-              {t('ownerBookings.cancelReservation')}
+              {cancelConfirmedLabel(row)}
             </Button>
           </div>
         ) : row._canMarkReturned || row._canRemindReturn ? (
@@ -815,13 +829,23 @@ export default function OwnerBookingsPage() {
           who={t('ownerBookings.requestedBy', {
             name: cancelRow._requesterName || t('common.aMember'),
           })}
-          body={t('ownerBookings.cancelReservationConfirmBody')}
-          confirmLabel={t('ownerBookings.cancelReservation')}
+          title={isFutureOrder(cancelRow) ? t('order.cancelConfirmTitle') : undefined}
+          body={
+            isFutureOrder(cancelRow)
+              ? t('ownerBookings.cancelOrderConfirmBody')
+              : t('ownerBookings.cancelReservationConfirmBody')
+          }
+          confirmLabel={cancelConfirmedLabel(cancelRow)}
           busy={acting === cancelRow._code}
           onConfirm={() => {
             const row = cancelRow;
             setCancelRow(null);
-            handleCancelReservation(row._code);
+            handleCancelReservation(
+              row._code,
+              isFutureOrder(row)
+                ? 'ownerBookings.orderCancelled'
+                : 'ownerBookings.reservationCancelled'
+            );
           }}
           onClose={() => setCancelRow(null)}
           btnStyle={btnStyle}

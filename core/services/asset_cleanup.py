@@ -67,7 +67,7 @@ logger = logging.getLogger(__name__)
 # table: a field missing from one copy of a hand-written list is a live photo
 # deleted, or a dropped one kept forever.
 ASSET_FIELDS = {
-    Thing: ("thumbnail", "gallery"),
+    Thing: ("thumbnail", "gallery", "instructions_doc"),
     # The welcome PDF is an object like any other — no special case left. It
     # needed one under Cloudinary, which filed it under resource_type=image.
     Collection: ("thumbnail", "welcome_doc"),

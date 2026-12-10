@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
+import { MemoryRouter, Routes, Route, Link, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 
 /**
@@ -19,8 +19,10 @@ vi.mock('../services/api', () => ({
 import en from '../i18n/locales/en.json';
 import { apiFetch } from '../services/api';
 import UserPage from '../pages/UserPage';
+import { declaredNow } from '../hooks/useCollectionTheeeme';
 
 const ok = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
+const settleMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 20));
 const refused = (status) => Promise.resolve({ ok: false, status, json: async () => ({}) });
 
 const ME = { code: 'ME0001', name: 'Lala', email: 'lala2@your-domain.test', created: '2026-01-01' };
@@ -220,5 +222,141 @@ describe('UserPage — the photo', () => {
 
     await screen.findByRole('heading', { name: 'Lili' });
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});
+
+describe('UserPage opened from a group', () => {
+  const PALETTE = {
+    color_01: 'metro',
+    color_02: 'gold',
+    color_03: 'tram',
+    color_04: 'black',
+    color_05: 'white',
+    color_06: 'white',
+  };
+  const CONTEXT = {
+    code: 'COL001',
+    kind: 'LIBRARY',
+    headline: '{"en": "Chalmecoses (en)", "es": "Chalmecoses"}',
+    theeeme_colors: PALETTE,
+    koro: 'beat',
+  };
+
+  beforeEach(() => {
+    localStorage.setItem('userCode', 'ME0001');
+  });
+
+  const asked = () => apiFetch.mock.calls.map(([url]) => url);
+
+  test('wears the group’s palette and leads back to the group', async () => {
+    apiFetch.mockImplementation(() => ok({ ...OTHER, context_collection: CONTEXT }));
+
+    renderAt('/OTH001?collection=COL001');
+
+    const back = await screen.findByRole('link', { name: 'Chalmecoses (en)' });
+    expect(back).toHaveAttribute('href', '/library/COL001');
+    expect(screen.queryByRole('link', { name: en.common.home })).toBeNull();
+    expect(asked()).toContain('/api/v1/users/OTH001/?collection=COL001');
+    expect(declaredNow()).toEqual({ colors: PALETTE, koro: 'beat' });
+  });
+
+  test('a group the server does not confirm leaves the app’s palette and Home', async () => {
+    apiFetch.mockImplementation(() => ok({ ...OTHER, context_collection: null }));
+
+    renderAt('/OTH001?collection=COL999');
+
+    expect(await screen.findByRole('link', { name: en.common.home })).toHaveAttribute('href', '/');
+    expect(declaredNow()).toBeNull();
+  });
+
+  test('with no group in the address it asks for none and goes back Home', async () => {
+    apiFetch.mockImplementation(() => ok(OTHER));
+
+    renderAt('/OTH001');
+
+    expect(await screen.findByRole('link', { name: en.common.home })).toHaveAttribute('href', '/');
+    expect(asked()).toContain('/api/v1/users/OTH001/');
+    expect(declaredNow()).toBeNull();
+  });
+});
+
+describe('UserPage when the address changes to another profile', () => {
+  const CONTEXT = {
+    code: 'COL001',
+    kind: 'LIBRARY',
+    headline: '{"en": "Chalmecoses (en)", "es": "Chalmecoses"}',
+    theeeme_colors: {
+      color_01: 'metro',
+      color_02: 'gold',
+      color_03: 'tram',
+      color_04: 'black',
+      color_05: 'white',
+      color_06: 'white',
+    },
+    koro: 'beat',
+  };
+
+  test('from a profile opened in a group to “my account”, nothing of the first one shows while the second loads', async () => {
+    localStorage.setItem('userCode', 'ME0001');
+    let answerMe;
+    apiFetch.mockImplementation((url) =>
+      url === '/api/v1/users/ME0001/'
+        ? new Promise((resolve) => {
+            answerMe = () => resolve({ ok: true, status: 200, json: async () => ME });
+          })
+        : ok({ ...OTHER, context_collection: CONTEXT })
+    );
+    render(
+      <MemoryRouter initialEntries={['/OTH001?collection=COL001']}>
+        <Link to="/me">to my account</Link>
+        <Routes>
+          <Route path="/me" element={<UserPage />} />
+          <Route path="/:userCode" element={<UserPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByRole('link', { name: 'Chalmecoses (en)' });
+    expect(declaredNow()).not.toBeNull();
+
+    fireEvent.click(screen.getByRole('link', { name: 'to my account' }));
+
+    await waitFor(() => expect(answerMe).toBeDefined());
+    expect(screen.queryByRole('link', { name: 'Chalmecoses (en)' })).toBeNull();
+    expect(screen.queryByText('Lili')).toBeNull();
+    expect(declaredNow()).toBeNull();
+
+    answerMe();
+    expect(await screen.findByText('Lala')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Chalmecoses (en)' })).toBeNull();
+  });
+
+  test('the answer of the profile left behind does not come back onto the page', async () => {
+    localStorage.setItem('userCode', 'ME0001');
+    let answerOther;
+    apiFetch.mockImplementation((url) =>
+      url === '/api/v1/users/OTH001/'
+        ? new Promise((resolve) => {
+            answerOther = () => resolve({ ok: true, status: 200, json: async () => OTHER });
+          })
+        : ok(ME)
+    );
+    render(
+      <MemoryRouter initialEntries={['/OTH001']}>
+        <Link to="/me">to my account</Link>
+        <Routes>
+          <Route path="/me" element={<UserPage />} />
+          <Route path="/:userCode" element={<UserPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(answerOther).toBeDefined());
+    fireEvent.click(screen.getByRole('link', { name: 'to my account' }));
+    expect(await screen.findByText('Lala')).toBeInTheDocument();
+
+    answerOther();
+    await settleMicrotasks();
+
+    expect(screen.queryByText('Lili')).toBeNull();
+    expect(screen.getByText('Lala')).toBeInTheDocument();
   });
 });

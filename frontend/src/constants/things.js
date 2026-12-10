@@ -26,7 +26,72 @@ export const amountTimes = (value, count) => {
 
 // Types booked by date. RESERVE is date-based too (pickup date + duration), so
 // its reserve button navigates to RequestThingPage like LEND/RENT.
-export const DATE_TYPES = ['LEND_THING', 'RENT_THING', 'RESERVE_THING'];
+export const DATE_TYPES = ['LEND_THING', 'RENT_THING', 'RESERVE_THING', 'ASSET_THING'];
+
+// What can be paused: a thing with a calendar, and a thing made to order, whose day can
+// fall in a pause (the server's `PAUSABLE_TYPES`).
+export const PAUSABLE_TYPES = [...DATE_TYPES, 'ORDER_THING'];
+
+// Booked by whoever uses it, with nobody to accept: a shed's space and a pool's shared
+// thing (the server's `SELF_BOOKED_TYPES`). Confirmed at once, cancelled by whoever
+// booked it or by the team before it starts.
+export const SELF_BOOKED_TYPES = ['RESERVE_THING', 'ASSET_THING'];
+
+/**
+ * A pool's shared thing, as its form shows its rules: by days or by hours, the shortest
+ * and longest booking in that unit (whole hours on the form, minutes on the server), how
+ * many hours ahead at least and how many days ahead at most. `ASSET_LENGTHS` are the
+ * form's bounds and the defaults a change of unit gives.
+ */
+export const ASSET_LENGTHS = {
+  DAY: { min: 1, max: 30, defaults: [1, 3] },
+  HOUR: { min: 1, max: 168, defaults: [1, 24] },
+};
+export const ASSET_NOTICE_BOUNDS = { min: 0, max: 168, fallback: 0 };
+export const ASSET_HORIZON_BOUNDS = { min: 1, max: 365, fallback: 60 };
+
+/** The server's lengths (days, or minutes by the hour) as the form shows them. */
+export const assetLengthsFromServer = (unit, min, max) =>
+  unit === 'HOUR'
+    ? [Math.max(1, Math.round(min / 60)), Math.max(1, Math.round(max / 60))]
+    : [min, max];
+
+/** A new shared thing's rules on the form: by days, one to three, no notice, 60 days. */
+export const DEFAULT_ASSET = { unit: 'DAY', min: 1, max: 3, notice: 0, horizon: 60 };
+
+/** A shared thing's rules as the API sends them, as the form holds them. */
+export const assetFromServer = (thing) => {
+  const unit = thing.asset_unit || 'DAY';
+  const [min, max] = assetLengthsFromServer(unit, thing.asset_min ?? 1, thing.asset_max ?? 3);
+  return {
+    unit,
+    min,
+    max,
+    notice: thing.asset_notice_hours ?? 0,
+    horizon: thing.asset_horizon_days ?? 60,
+  };
+};
+
+/** What the form sends for a shared thing's rules. */
+export const assetBody = (asset) => {
+  const [min, max] = assetLengthsToServer(asset.unit, asset.min, asset.max);
+  return {
+    asset_unit: asset.unit,
+    asset_min: min,
+    asset_max: max,
+    asset_notice_hours: asset.notice,
+    asset_horizon_days: asset.horizon,
+  };
+};
+
+/** And back: what the form sends (minutes by the hour). */
+export const assetLengthsToServer = (unit, min, max) =>
+  unit === 'HOUR' ? [min * 60, max * 60] : [min, max];
+
+/** A studio's thing: how many days ahead it is ordered (0 to 365) and how many fit in
+ *  one order (1 to 99), the server's `Thing.order_notice_days` / `order_max_quantity`. */
+export const ORDER_NOTICE_BOUNDS = { min: 0, max: 365, fallback: 1 };
+export const ORDER_MAX_BOUNDS = { min: 1, max: 99, fallback: 1 };
 
 // A rental has a condition and a place like a loan does (and its availability, live,
 // from the calendar), so RENT joins LEND here.
@@ -49,6 +114,22 @@ export const KIND_THING_TYPES = {
   STALL: ['GIFT_THING', 'SELL_THING'],
   LIBRARY: ['LEND_THING', 'RENT_THING'],
   SHED: ['RESERVE_THING'],
+  STUDIO: ['ORDER_THING'],
+  POOL: ['ASSET_THING'],
+  SWAP: ['SWAP_THING'],
+};
+
+// How each kind of collection may be run, the browser's copy of the server's
+// `KIND_MODES`: the first one is what it is created as when nobody chooses. A kind
+// with a single mode (a shed: one operator) has nothing to choose, and the create
+// and edit forms show no mode at all.
+export const KIND_MODES = {
+  STALL: ['PROPRIETARY', 'COMMUNITY'],
+  LIBRARY: ['PROPRIETARY', 'COMMUNITY', 'NETWORK'],
+  SHED: ['PROPRIETARY'],
+  STUDIO: ['PROPRIETARY'],
+  POOL: ['PROPRIETARY'],
+  SWAP: ['COMMUNITY'],
 };
 
 /**

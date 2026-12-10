@@ -58,13 +58,13 @@ class TestCommunityWithAllowedTypes:
             {
                 "headline": "Mercadillo",
                 "mode": "COMMUNITY",
-                "allowed_thing_types": ["GIFT_THING", "SWAP_THING"],
+                "allowed_thing_types": ["GIFT_THING", "WISH_THING"],
             },
             format="json",
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST
-        assert "SWAP_THING" in str(response.data)
+        assert "WISH_THING" in str(response.data)
         assert not Collection.objects.filter(headline="Mercadillo").exists()
 
     def test_the_allowlist_gates_the_member_who_adds_not_only_the_owner(

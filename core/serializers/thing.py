@@ -8,7 +8,7 @@ from rest_framework import serializers
 
 from core.exceptions import RefusedField
 from core.models import Collection, NetworkPoint, Thing
-from core.models.booking import DATE_BASED_TYPES, BookingPeriod
+from core.models.booking import DATE_BASED_TYPES, PAUSABLE_TYPES, BookingPeriod
 from core.models.collection import schedule_is_set
 from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.theeeme import theeeme_colors
@@ -54,6 +54,12 @@ def validate_deposit_for_type(thing_type, deposit):
         )
 
 
+def validate_price_for_type(thing_type, fee):
+    """A thing in a swap is traded for things, never for money: a price is refused."""
+    if thing_type == Thing.Type.SWAP_THING and fee is not None and fee > 0:
+        raise serializers.ValidationError({"fee": "A thing in a swap has no price."})
+
+
 UNITS_TYPES = (Thing.Type.RESERVE_THING, Thing.Type.LEND_THING, Thing.Type.RENT_THING)
 
 
@@ -70,6 +76,92 @@ def validate_units_for_type(thing_type, units):
                 )
             }
         )
+
+
+ORDER_FIELDS = ("order_notice_days", "order_max_quantity")
+# What a thing that is not made to order carries, and what one goes back to when it
+# stops being one (``ThingViewSet.perform_update``).
+ORDER_FIELD_DEFAULTS = {"order_notice_days": 1, "order_max_quantity": 1}
+
+
+def validate_order_fields_for_type(thing_type, attrs):
+    """How far ahead an order is placed and how many fit in one mean something for a
+    thing made to order only: on any other verb, naming one is refused, like the
+    units. Judged on the row that results, from every door that writes them."""
+    if thing_type == Thing.Type.ORDER_THING:
+        return
+    named = [field for field in ORDER_FIELDS if attrs.get(field) is not None]
+    if named:
+        raise serializers.ValidationError(
+            {field: "Only a thing made to order has this." for field in named}
+        )
+
+
+ASSET_FIELDS = (
+    "asset_unit",
+    "asset_min",
+    "asset_max",
+    "asset_notice_hours",
+    "asset_horizon_days",
+)
+# What a thing that is not shared carries, and what one goes back to when it stops
+# being one (``ThingViewSet.perform_update``).
+ASSET_FIELD_DEFAULTS = {
+    "asset_unit": "DAY",
+    "asset_min": 1,
+    "asset_max": 3,
+    "asset_notice_hours": 0,
+    "asset_horizon_days": 60,
+}
+# Per unit: the shortest and longest allowed, and the defaults a change of unit gives.
+ASSET_LENGTH_BOUNDS = {"DAY": (1, 30), "HOUR": (30, 10080)}
+ASSET_LENGTH_DEFAULTS = {"DAY": (1, 3), "HOUR": (60, 1440)}
+
+
+def validate_asset_fields_for_type(thing_type, attrs, stored=None):
+    """A shared thing's rules, judged on the row that results; refused on any other verb.
+
+    The shortest and longest booking are in days (DAY, 1–30) or minutes (HOUR, 30–10080,
+    in steps of 30), the shortest no longer than the longest. Changing the unit without
+    naming new lengths puts both back to the new unit's defaults (``attrs`` gets them).
+    """
+    if thing_type != Thing.Type.ASSET_THING:
+        named = [field for field in ASSET_FIELDS if attrs.get(field) is not None]
+        if named:
+            raise serializers.ValidationError(
+                {field: "Only a shared thing has this." for field in named}
+            )
+        return
+    unit = attrs.get("asset_unit", stored.asset_unit if stored else "DAY")
+    unit_changed = "asset_unit" in attrs and unit != (stored.asset_unit if stored else "DAY")
+    if unit_changed:
+        default_min, default_max = ASSET_LENGTH_DEFAULTS[unit]
+        attrs.setdefault("asset_min", default_min)
+        attrs.setdefault("asset_max", default_max)
+    shortest = attrs.get("asset_min", stored.asset_min if stored else 1)
+    longest = attrs.get("asset_max", stored.asset_max if stored else 3)
+    low, high = ASSET_LENGTH_BOUNDS[unit]
+    errors = {}
+    for field, value in (("asset_min", shortest), ("asset_max", longest)):
+        if not low <= value <= high:
+            errors[field] = f"Between {low} and {high}."
+        elif unit == "HOUR" and value % 30:
+            errors[field] = "In steps of 30 minutes."
+    if not errors and shortest > longest:
+        errors["asset_max"] = "The longest can't be shorter than the shortest."
+    if errors:
+        raise serializers.ValidationError(errors)
+
+
+class AssetFields(serializers.Serializer):
+    """The five rules of a shared thing, bounded field by field; the rules between them
+    (by unit) are ``validate_asset_fields_for_type``'s."""
+
+    asset_unit = serializers.ChoiceField(choices=Thing.AssetUnit.choices, required=False)
+    asset_min = serializers.IntegerField(min_value=1, max_value=10080, required=False)
+    asset_max = serializers.IntegerField(min_value=1, max_value=10080, required=False)
+    asset_notice_hours = serializers.IntegerField(min_value=0, max_value=168, required=False)
+    asset_horizon_days = serializers.IntegerField(min_value=1, max_value=365, required=False)
 
 
 SCHEDULE_FIELDS = ("opening_hours", "open_weekdays")
@@ -145,8 +237,8 @@ def validate_pause(thing_type, paused_from, paused_until, *, today=None):
             errors["paused_until"] = f"A pause can last at most {MAX_PAUSE_DAYS} days."
         if paused_until < (today or timezone.localdate()):
             errors["paused_until"] = "The pause cannot end in the past."
-    if thing_type not in DATE_BASED_TYPES:
-        errors["paused_from"] = "Only a loan, a rental or a reservation can be paused."
+    if thing_type not in PAUSABLE_TYPES:
+        errors["paused_from"] = "Only a loan, a rental, a reservation or an order can be paused."
     if errors:
         raise serializers.ValidationError(errors)
 
@@ -218,6 +310,14 @@ class ThingComputedFieldsMixin(serializers.Serializer):
     """
 
     owner_name = serializers.SerializerMethodField()
+    # A thing in a swap that is in an open negotiation (asked for, or on the table).
+    # ``None`` for any other verb. One read of the open negotiations per serialization,
+    # shared on the context, whatever the number of things.
+    in_negotiation = serializers.SerializerMethodField()
+    # A thing in a swap: whether the reader has something of their own on offer in that
+    # swap, without which they cannot ask for it. ``None`` for any other verb. One query
+    # per swap collection per serialization, not per thing.
+    swap_offerable = serializers.SerializerMethodField()
     gallery_urls = serializers.SerializerMethodField()
     pending_booking = serializers.SerializerMethodField()
     bookings = serializers.SerializerMethodField()
@@ -376,6 +476,36 @@ class ThingComputedFieldsMixin(serializers.Serializer):
             return obj.owner.email
         return obj.owner.name
 
+    def get_in_negotiation(self, obj):
+        if obj.type != Thing.Type.SWAP_THING:
+            return None
+        if "_negotiating" not in self.context:
+            from core.services.swap_service import negotiating_thing_codes
+
+            self.context["_negotiating"] = negotiating_thing_codes()
+        return obj.code in self.context["_negotiating"]
+
+    def get_swap_offerable(self, obj):
+        if obj.type != Thing.Type.SWAP_THING:
+            return None
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return False
+        cache = self.context.setdefault("_swap_offerable", {})
+        from core.services.swap_service import _swap_collection, offerable_things
+
+        # On a collection's page the thing's collection is the page's: no query to find it.
+        parent = self.context.get("parent_collection")
+        collection = (
+            parent if parent is not None and parent.kind == "SWAP" else _swap_collection(obj)
+        )
+        if collection is None:
+            return False
+        if collection.code not in cache:
+            cache[collection.code] = offerable_things(collection, user).exists()
+        return cache[collection.code]
+
     def get_gallery_urls(self, obj):
         return [asset_url(public_id) for public_id in (obj.gallery or [])]
 
@@ -489,6 +619,8 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
     """Full thing serializer."""
 
     thumbnail_url = serializers.SerializerMethodField()
+    instructions_doc = serializers.SerializerMethodField()
+    instructions_doc_url = serializers.SerializerMethodField()
     owner = serializers.CharField(source="owner_id")
     faqs = serializers.SerializerMethodField()
     deal = serializers.SlugRelatedField(slug_field="code", many=True, read_only=True)
@@ -540,6 +672,8 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "thumbnail_url",
             "gallery",
             "gallery_urls",
+            "instructions_doc",
+            "instructions_doc_url",
             "tags",
             "collection_tags",
             "status",
@@ -551,6 +685,8 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "condition",
             "available_today",
             "units_free_today",
+            "in_negotiation",
+            "swap_offerable",
             "next_available",
             "paused_from",
             "paused_until",
@@ -594,6 +730,9 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
             "transfer_count",
             "is_endless",
             "units",
+            "order_notice_days",
+            "order_max_quantity",
+            *ASSET_FIELDS,
         ]
         read_only_fields = [
             "code",
@@ -605,6 +744,15 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
 
     def get_thumbnail_url(self, obj):
         return asset_url(obj.thumbnail)
+
+    def get_instructions_doc(self, obj):
+        """The raw key, for the edit form: only for whoever manages the thing."""
+        return obj.instructions_doc if self.get_can_manage(obj) else ""
+
+    def get_instructions_doc_url(self, obj):
+        """The PDF's address, for anyone who can see the thing (this serializer is only
+        reached by them): no membership filter, unlike a group's welcome document."""
+        return doc_asset_url(obj.instructions_doc) if obj.instructions_doc else None
 
     def _viewer_collection_codes(self):
         """Codes of every collection the requesting user owns or belongs to.
@@ -1040,7 +1188,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         return result
 
 
-class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
+class ThingCreateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSerializer):
     """Serializer for creating a thing."""
 
     headline = LocalizedHeadlineField(max_length=64)
@@ -1051,6 +1199,7 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
         allow_blank=True,
     )
     thumbnail = ImageIdField(folder="oiueei/things")
+    instructions_doc = ImageIdField(folder="oiueei/documents", required=False, allow_blank=True)
     location = SafeHeadlineField(max_length=64, required=False, allow_blank=True)
     gallery = serializers.ListField(
         child=ImageIdField(folder="oiueei/things", allow_blank=False),
@@ -1072,6 +1221,8 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
         max_digits=10, decimal_places=2, min_value=0, required=False, allow_null=True
     )
     units = serializers.IntegerField(min_value=1, max_value=20, required=False)
+    order_notice_days = serializers.IntegerField(min_value=0, max_value=365, required=False)
+    order_max_quantity = serializers.IntegerField(min_value=1, max_value=99, required=False)
 
     class Meta:
         model = Thing
@@ -1081,6 +1232,7 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "description",
             "thumbnail",
             "gallery",
+            "instructions_doc",
             "tags",
             "fee",
             "deposit",
@@ -1091,6 +1243,9 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "units",
             "own_opening_hours",
             "own_open_weekdays",
+            "order_notice_days",
+            "order_max_quantity",
+            *ASSET_FIELDS,
         ]
 
     def validate(self, attrs):
@@ -1100,10 +1255,12 @@ class ThingCreateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             validate_deposit_for_type(attrs["type"], attrs.get("deposit"))
             validate_units_for_type(attrs["type"], attrs.get("units"))
             validate_schedule_for_type(attrs["type"], attrs)
+            validate_order_fields_for_type(attrs["type"], attrs)
+            validate_asset_fields_for_type(attrs["type"], attrs)
         return attrs
 
 
-class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
+class ThingUpdateSerializer(AssetFields, OwnScheduleFields, serializers.ModelSerializer):
     """Serializer for updating a thing."""
 
     headline = LocalizedHeadlineField(max_length=64, required=False)
@@ -1114,6 +1271,7 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
         allow_blank=True,
     )
     thumbnail = ImageIdField(folder="oiueei/things")
+    instructions_doc = ImageIdField(folder="oiueei/documents", required=False, allow_blank=True)
     location = SafeHeadlineField(max_length=64, required=False, allow_blank=True)
     gallery = serializers.ListField(
         child=ImageIdField(folder="oiueei/things", allow_blank=False),
@@ -1137,6 +1295,8 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
     units = serializers.IntegerField(min_value=1, max_value=20, required=False)
     paused_from = serializers.DateField(required=False, allow_null=True)
     paused_until = serializers.DateField(required=False, allow_null=True)
+    order_notice_days = serializers.IntegerField(min_value=0, max_value=365, required=False)
+    order_max_quantity = serializers.IntegerField(min_value=1, max_value=99, required=False)
 
     class Meta:
         model = Thing
@@ -1146,6 +1306,7 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "description",
             "thumbnail",
             "gallery",
+            "instructions_doc",
             "tags",
             "status",
             "fee",
@@ -1159,6 +1320,9 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
             "paused_until",
             "own_opening_hours",
             "own_open_weekdays",
+            "order_notice_days",
+            "order_max_quantity",
+            *ASSET_FIELDS,
         ]
         read_only_fields = ["status"]
 
@@ -1186,6 +1350,10 @@ class ThingUpdateSerializer(OwnScheduleFields, serializers.ModelSerializer):
                 attrs.get("type", stored.type if stored else None), attrs["units"]
             )
         validate_schedule_for_type(attrs.get("type", stored.type if stored else None), attrs)
+        validate_order_fields_for_type(attrs.get("type", stored.type if stored else None), attrs)
+        validate_asset_fields_for_type(
+            attrs.get("type", stored.type if stored else None), attrs, stored
+        )
         return attrs
 
     def validate_tags(self, value):

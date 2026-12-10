@@ -148,9 +148,19 @@ export const formatDateTime = (value) => {
 // booking's own `thing_type`; OwnerBookingsList's calendar rows don't carry
 // one, so their card passes it. '' when there are no dates at all (GIFT/SELL).
 export const formatBookingWhen = (booking, thingType = booking?.thing_type) => {
+  // An order is for one day: the notice about it carries `day`, the row its stored
+  // `start_date` (whose `end_date` is only the day after).
+  if (booking?.day) return formatDate(booking.day);
+  if (thingType === 'ORDER_THING' && booking?.start_date) return formatDate(booking.start_date);
   if (!booking?.start_date || !booking?.end_date) return '';
   const date = formatDate(booking.start_date);
   if (booking.start_time && booking.end_time) {
+    // The stretch ends on `end_date - 1` (the server's `booking_span`): a shed's slot is
+    // on its own day; a shared thing's booking may end on a later one.
+    const lastDay = formatDate(addDays(booking.end_date.slice(0, 10), -1));
+    if (lastDay !== date) {
+      return `${date} ${booking.start_time.slice(0, 5)} — ${lastDay} ${booking.end_time.slice(0, 5)}`;
+    }
     return `${date}, ${booking.start_time.slice(0, 5)}–${booking.end_time.slice(0, 5)}`;
   }
   if (thingType === 'RESERVE_THING') {
@@ -170,6 +180,8 @@ export const formatBookingWhen = (booking, thingType = booking?.thing_type) => {
 // duration` the server stores as `end_date`, which is the day the space is
 // free again. A loan or rental: pickup — return, as sent. '' for no dates.
 export const formatRequestedWhen = (body) => {
+  // An order: the day it is for.
+  if (body?.day) return isoToDisplay(body.day);
   if (!body?.start_date) return '';
   const start = isoToDisplay(body.start_date);
   if (body.start_time && body.end_time) return `${start}, ${body.start_time}–${body.end_time}`;

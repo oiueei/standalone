@@ -82,6 +82,19 @@ def clean_lending_contact(raw):
     return cleaned
 
 
+def require_contact_phone(phone):
+    """A request to a studio that asks for a contact phone must carry one: an empty one is
+    refused coded ``phone_required``, on the field."""
+    if not phone:
+        raise serializers.ValidationError(
+            {
+                "contact_phone": [
+                    ErrorDetail("Leave a contact phone to place the order.", code="phone_required")
+                ]
+            }
+        )
+
+
 def require_accepted_terms(raw):
     """A request to a library that asks borrowers to accept its terms must say it did:
     ``accepts_terms`` is exactly ``true``. Anything else (missing, ``false``, the string
@@ -242,6 +255,44 @@ class BookingPeriodCalendarSerializer(serializers.ModelSerializer):
         ]
 
 
+class BookingPeriodMemberCalendarSerializer(serializers.Serializer):
+    """A shared thing's calendar as its group's members read it: each stretch with the
+    bare name of whoever holds it (never an email, a phone or a note), which is what
+    lets a group see who has the car. The pause comes as a stretch with no name."""
+
+    start_date = serializers.DateField()
+    end_date = serializers.DateField()
+    start_time = serializers.TimeField(allow_null=True)
+    end_time = serializers.TimeField(allow_null=True)
+    status = serializers.CharField()
+    requester_name = serializers.SerializerMethodField()
+    # A pending request to give up a booking shows as such: the code of the booking it
+    # asks for (``None`` for a booking that holds, and for the pause).
+    displaces = serializers.SerializerMethodField()
+    # The thing's pause, served as one more stretch: no booking of anybody's.
+    pause = serializers.SerializerMethodField()
+    # Whether the stretch is the reader's own (a booking or a request of theirs): the
+    # request page says "you already have this" rather than "ask yourself to give it up".
+    mine = serializers.SerializerMethodField()
+
+    def get_mine(self, obj):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            return False
+        return getattr(obj, "requester_code_id", None) == user.code
+
+    def get_displaces(self, obj):
+        return getattr(obj, "displaces_id", None)
+
+    def get_pause(self, obj):
+        return not isinstance(obj, BookingPeriod)
+
+    def get_requester_name(self, obj):
+        requester = getattr(obj, "requester_code", None)
+        return requester.name if requester is not None else None
+
+
 class BookingPeriodOwnerCalendarSerializer(serializers.ModelSerializer):
     """Calendar view serializer for owner (includes requester info)."""
 
@@ -350,6 +401,45 @@ class ReservationRequestSerializer(serializers.Serializer):
         return attrs
 
 
+class AssetRequestSerializer(serializers.Serializer):
+    """ASSET_THING request: the stretch ``[start, end)`` and an optional note. ``start``
+    and ``end`` are ISO dates for a thing booked by days (``end`` the day it is free
+    again) or ISO date-times for one booked by hours, read in the deployment's time
+    zone; which one is the thing's (``asset_unit``), so both are accepted here and the
+    service judges the rest against the thing, with coded refusals."""
+
+    start = serializers.DateTimeField(input_formats=["iso-8601", "%Y-%m-%d"])
+    end = serializers.DateTimeField(input_formats=["iso-8601", "%Y-%m-%d"])
+    note = SafeTextField(max_length=512, required=False, allow_blank=True)
+
+    def to_naive(self, value):
+        """A parsed date-time as the naive local one the booking is stored in."""
+        if timezone.is_aware(value):
+            value = timezone.localtime(value)
+        return value.replace(tzinfo=None)
+
+
+class OrderRequestSerializer(serializers.Serializer):
+    """ORDER_THING request: the day it is for, how many, and an optional note. The
+    rules that depend on the thing (how far ahead, how many at most, the pause) are
+    judged by ``booking_service.request_order`` under the thing's lock, with coded
+    refusals; this only reads the shape."""
+
+    day = serializers.DateField()
+    quantity = serializers.IntegerField(required=False, default=1)
+    note = SafeTextField(max_length=512, required=False, allow_blank=True)
+    # Read for its shape only; whether the studio asks for it (and then wants it) is the
+    # view's call, like the reservation's. A number sent to a studio that does not ask is
+    # dropped, not refused.
+    contact_phone = serializers.CharField(required=False, allow_blank=True, trim_whitespace=True)
+
+    def validate_contact_phone(self, value):
+        value = value.strip()
+        if not value:
+            return ""
+        return _check_phone(value)
+
+
 class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
     """Serializer for user's own booking requests."""
 
@@ -361,6 +451,12 @@ class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
     collection_kind = serializers.SerializerMethodField()
     owner_code = serializers.CharField(source="owner_code_id")
     owner_name = serializers.SerializerMethodField()
+    # A shared thing's booking that someone asks the reader to give up: the request
+    # waiting on them (its code, who asks by name, the stretch and the note), or ``None``.
+    cede_request = serializers.SerializerMethodField()
+    # The reader's own request to give up somebody's booking: whose (bare name) and the
+    # stretch of it, or ``None``.
+    displaces = serializers.SerializerMethodField()
 
     class Meta:
         model = BookingPeriod
@@ -381,7 +477,43 @@ class MyBookingSerializer(_BookingCollectionMixin, serializers.ModelSerializer):
             "status",
             "quantity",
             "project_note",
+            "cede_request",
+            "displaces",
         ]
+
+    def get_cede_request(self, obj):
+        pending = getattr(obj, "pending_cede_requests", None)
+        if pending is None:
+            pending = list(
+                obj.cede_requests.filter(status=BookingPeriod.Status.PENDING).select_related(
+                    "requester_code"
+                )
+            )
+        if not pending:
+            return None
+        request = pending[0]
+        return {
+            "code": request.code,
+            "requester_name": request.requester_code.name,
+            "start_date": request.start_date,
+            "end_date": request.end_date,
+            "start_time": request.start_time,
+            "end_time": request.end_time,
+            "note": request.project_note,
+        }
+
+    def get_displaces(self, obj):
+        held = obj.displaces
+        if held is None:
+            return None
+        return {
+            "code": held.code,
+            "holder_name": held.requester_code.name,
+            "start_date": held.start_date,
+            "end_date": held.end_date,
+            "start_time": held.start_time,
+            "end_time": held.end_time,
+        }
 
     def get_owner_name(self, obj):
         # Bare name only — never the email fallback (display_name): this is shown

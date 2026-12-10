@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from core.models import Collection, User
 from core.serializers import UserPublicSerializer, UserSerializer, UserUpdateSerializer
+from core.serializers.theeeme import theeeme_colors
 from core.views._helpers import refusal_body
 
 
@@ -42,6 +43,24 @@ def can_view_user(viewer_user_code, target_user_code):
         .filter(_inside(target_user_code))
         .exists()
     )
+
+
+def _context_collection(code, shared):
+    """The group a profile was opened from (``?collection=<code>``), so the page paints
+    with its palette and leads back to it: its code, kind, headline, palette and koro,
+    but only when it is one of the groups both people are in (``shared``). Any other
+    code gives ``None``, the same as no code, so the answer never tells whether a
+    group the two do not share exists. One query, and only for a shared code."""
+    if not code or code not in {c["code"] for c in shared}:
+        return None
+    collection = Collection.objects.select_related("theeeme").get(code=code)
+    return {
+        "code": collection.code,
+        "kind": collection.kind,
+        "headline": collection.headline,
+        "theeeme_colors": theeeme_colors(collection.theeeme),
+        "koro": collection.koro or "",
+    }
 
 
 class UserDetailView(APIView):
@@ -86,6 +105,9 @@ class UserDetailView(APIView):
             .order_by("code")
         )
         data["shared_collections"] = shared
+        data["context_collection"] = _context_collection(
+            request.query_params.get("collection"), shared
+        )
 
         return Response(data)
 

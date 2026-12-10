@@ -15,6 +15,8 @@ TEXTS = {
     # ("from the 13th to the 13th" was a loan for a single day, 2026-10-02).
     "when_range": "from {start} to {end}",
     "when_day": "on {start}",
+    "when_order_day": "for {day}",
+    "order_day_label": "Day",
     "dates_label": "Dates",
     # What a person is called when they never set a name, wherever the reader is
     # someone who is not entitled to their address. `User.display_name` falls
@@ -33,6 +35,9 @@ TEXTS = {
     "action_noun_LEND_THING": "loan",
     "action_noun_RENT_THING": "rental",
     "action_noun_RESERVE_THING": "reservation",
+    "action_noun_ORDER_THING": "order",
+    "action_noun_ASSET_THING": "booking",
+    "action_noun_SWAP_THING": "swap",
     # Magic link
     "magic_subject": "Hello, welcome to OIUEEI!",
     "magic_subject_collection": "Hello, welcome to '{collection}' - OIUEEI!",
@@ -59,6 +64,12 @@ TEXTS = {
     "kind_what_STALL": "Things to sell or give away: whoever takes one keeps it.",
     "kind_what_LIBRARY": "Things to lend or rent out: people take them home and bring them back.",
     "kind_what_SHED": "Machines and spaces used where they are, booked by the day or by the hour.",
+    "kind_what_STUDIO": "Things made to order: whoever orders picks how many and for which day.",
+    "kind_what_POOL": (
+        "Things a group shares, like a car or a drone: they are booked, and if need be "
+        "someone is asked to give up their booking."
+    ),
+    "kind_what_SWAP": "Things to swap: each person puts theirs in and swaps are proposed.",
     # Collection invite
     "invite_subject": "You have an invitation to '{collection}' - OIUEEI!",
     "invite_plain": (
@@ -188,6 +199,22 @@ TEXTS = {
         "Confirm request: {accept} | Decline request: {reject}"
     ),
     "booking_request_intro": "{requester} has sent a {action} request:",
+    # Order request (to whoever runs the studio): its own sentence, not "a {action} request".
+    "order_request_subject": "You have a pending order",
+    "order_request_plain_dated": (
+        "{requester} has placed an order for '{thing}' {when}. "
+        "Confirm request: {accept} | Decline request: {reject}"
+    ),
+    "order_request_plain": (
+        "{requester} has placed an order for '{thing}'. "
+        "Confirm request: {accept} | Decline request: {reject}"
+    ),
+    "order_request_intro": "{requester} has placed an order:",
+    # The requester left a phone (a studio that asks for one): only that, never the number.
+    "order_request_phone": (
+        "They left a contact phone number: you'll find it in Requests to me until the day "
+        "after the order."
+    ),
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.
@@ -319,6 +346,9 @@ TEXTS = {
         "If you've already returned it, you can ignore this email."
     ),
     "return_overdue_new_date": "Please bring it back by {date} at the latest.",
+    "instructions_cta": "Open the instructions",
+    "instructions_plain": "Instructions: {url}",
+    "instructions_for": "Instructions for '{thing}':",
     "view_thing_cta": "View the thing",
     "demo_note": "This group is a demo: its things and its people are examples.",
     # Reservations (RESERVE_THING) — auto-confirmed, so "confirmed", not "requested"
@@ -347,6 +377,97 @@ TEXTS = {
         "{other} has cancelled their reservation of '{thing}' ({when})."
     ),
     "reservation_cancelled_to_owner_intro": "{other} has cancelled their reservation of:",
+    "order_cancelled_subject": "Order cancelled: '{thing}'",
+    "order_cancelled_to_requester_plain": "{other} has cancelled your order of '{thing}' {when}.",
+    "order_cancelled_to_requester_intro": "{other} has cancelled your order:",
+    "order_cancelled_to_team_plain": "{other} has cancelled an order of '{thing}' {when}.",
+    "order_cancelled_to_team_intro": "{other} has cancelled an order:",
+    # A request to give up a booking of a shared thing, and how it ends.
+    "cede_request_subject": "{requester} asks you to give up your booking of '{thing}'",
+    "cede_request_intro": (
+        "{requester} would like to book '{thing}' at a time that overlaps your booking:"
+    ),
+    "cede_request_asked_label": "They ask for",
+    "cede_request_yours_label": "Your booking",
+    "cede_request_voluntary": (
+        "Giving it up is up to you: if you don't answer, the booking stays yours. "
+        "If you give it up, your whole booking is cancelled, not shortened."
+    ),
+    "cede_request_plain": (
+        "{requester} would like to book '{thing}' {when}, which overlaps your booking "
+        "({yours}). Giving it up is up to you: if you don't answer, it stays yours; if you "
+        "give it up, your whole booking is cancelled. Give it up: {cede} | Keep it: {keep}"
+    ),
+    "cede_cta": "Give it up",
+    "keep_cta": "Keep it",
+    "cede_ceded_subject": "'{thing}' is yours",
+    "cede_ceded_intro": "{holder} has given you their booking. It's yours:",
+    "cede_ceded_plain": "{holder} has given you their booking: '{thing}' is yours {when}.",
+    "cede_kept_subject": "{holder} is keeping their booking of '{thing}'",
+    "cede_kept_intro": (
+        "{holder} is keeping their booking. Have a look at the calendar for another free stretch."
+    ),
+    "cede_kept_plain": (
+        "{holder} is keeping their booking of '{thing}' {when}. Have a look at the "
+        "calendar for another free stretch: {url}"
+    ),
+    "cede_expired_subject": "Your request for '{thing}' has lapsed",
+    "cede_expired_intro": (
+        "{holder}'s booking stays theirs: there was no answer in time, or it has started."
+    ),
+    "cede_expired_plain": (
+        "Your request to {holder} for '{thing}' {when} has lapsed: there was no answer in "
+        "time, or their booking has started. It stays theirs."
+    ),
+    "cede_done_holder_subject": "You gave up your booking of '{thing}'",
+    "cede_done_holder_intro": "You gave your booking to {requester}:",
+    "cede_done_holder_plain": "You gave your booking of '{thing}' {when} to {requester}.",
+    "asset_booked_subject": "{who} booked '{thing}'",
+    "asset_booked_plain": "{who} booked '{thing}' {when}.",
+    "asset_booked_intro": "{who} has booked:",
+    "asset_freed_subject": "Free again: '{thing}'",
+    "asset_freed_plain": (
+        "{who} cancelled a booking of '{thing}' ({when}): that stretch is free again."
+    ),
+    "asset_freed_intro": "{who} has cancelled a booking, and that stretch is free again:",
+    # Swaps
+    "swap_move_ask_subject": "{other} would like your '{thing}'",
+    "swap_move_ask_intro": "{other} would like to swap your '{thing}' for something of theirs.",
+    "swap_move_offer_subject": "New proposal for '{thing}'",
+    "swap_move_offer_intro": "{other} proposes, for '{thing}':",
+    "swap_move_accept_subject": "Done! The swap for '{thing}' is agreed",
+    "swap_move_accept_owner_intro": "Done! You give '{thing}' to {other} and get:",
+    "swap_move_accept_requester_intro": "Done! You get '{thing}' from {other} and give:",
+    "swap_move_reject_subject": "{other} turned down the swap for '{thing}'",
+    "swap_move_reject_intro": "{other} turned down the swap for '{thing}'.",
+    "swap_move_withdraw_subject": "{other} withdrew their request for '{thing}'",
+    "swap_move_withdraw_intro": "{other} withdrew their request for '{thing}'.",
+    "swap_move_expire_subject": "The swap for '{thing}' has lapsed",
+    "swap_move_expire_intro": (
+        "Nobody moved in the swap for '{thing}' with {other} for 7 days, so it has lapsed."
+    ),
+    "swap_move_remind_subject": "It's your turn in the swap for '{thing}'",
+    "swap_move_remind_intro": (
+        "It's your turn in the swap for '{thing}' with {other}: it lapses tomorrow if nobody moves."
+    ),
+    "swap_turn_line": "It's your turn: accept, counter or turn it down.",
+    "swap_meet_line": "Agree with {other} where and when to meet.",
+    "swap_cta": "See the swap",
+    "swap_closed_subject": "The swap for '{thing}' is closed",
+    "swap_closed_intro": (
+        "One of the things in your swap for '{thing}' is no longer there to swap, so the "
+        "swap is closed."
+    ),
+    "swap_yours_subject": "'{thing}' is yours now",
+    "swap_yours_intro": (
+        "'{thing}' is yours now. It's hidden for the moment: put it back in the swap, or "
+        "edit or delete it."
+    ),
+    "swap_yours_plain": (
+        "'{thing}' is yours now, hidden for the moment. Put it back in the swap: {put_back} "
+        "| See it: {url}"
+    ),
+    "swap_put_back_cta": "Put it back in the swap",
     "reservation_cancel_confirmation_subject_self": "Your reservation of '{thing}' is cancelled",
     "reservation_cancel_confirmation_subject_other": "You cancelled a reservation of '{thing}'",
     "reservation_cancel_confirmation_intro_self": "Your reservation is cancelled:",

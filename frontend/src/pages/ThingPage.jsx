@@ -13,6 +13,7 @@ import InlineConfirm from '../components/InlineConfirm';
 import ThingTags from '../components/ThingTags';
 import ThingInfoRows from '../components/ThingInfoRows';
 import NetworkPointLine from '../components/NetworkPointLine';
+import AssetCalendar from '../components/AssetCalendar';
 import OwnerBookingsList from '../components/OwnerBookingsList';
 import ThingReportFooter from '../components/ThingReportFooter';
 import ThingFaqSection from '../components/ThingFaqSection';
@@ -110,6 +111,7 @@ export default function ThingPage() {
     buttonDisabled,
     loginButtonDisabled,
     buttonLabel,
+    disabledReason,
   } = useThingActions(thing, userCode, {
     canAct: isAuthenticated,
     loginToAct,
@@ -344,12 +346,26 @@ export default function ThingPage() {
               Only that reader gets the generic stand-in: an empty name for a
               signed-in one means the owner never set one, and they are not
               "a member" in the anonymous sense — they are simply unnamed. */}
-          {thing.owner_name
-            ? ` — ${thing.owner_name}`
-            : !isAuthenticated && ` — ${t('common.aMember')}`}
+          {/* A link only for someone inside the group (`menu`), by the card's rule
+              (`ThingLinkbox`, `insideGroup`): the profile is a 403 to anyone else. */}
+          {menu && thing.owner_name && thing.owner ? (
+            <>
+              {' — '}
+              <Link
+                to={`/${thing.owner}?collection=${encodeURIComponent(code)}`}
+                className="thing-card-owner-link"
+              >
+                {thing.owner_name}
+              </Link>
+            </>
+          ) : thing.owner_name ? (
+            ` — ${thing.owner_name}`
+          ) : (
+            !isAuthenticated && ` — ${t('common.aMember')}`
+          )}
         </p>
 
-        <h1 className="page-title">{headline}</h1>
+        <h1>{headline}</h1>
 
         {thing.description && <MarkdownText text={L(thing.description)} />}
 
@@ -362,6 +378,9 @@ export default function ThingPage() {
           // filter above the grid already says who lends.
           lead={<NetworkPointLine point={thing.network_point} />}
         />
+
+        {/* A shared thing: its members see who holds each coming stretch. */}
+        {thing.type === 'ASSET_THING' && isAuthenticated && <AssetCalendar thing={thing} />}
 
         {/* Owner bookings list */}
         <OwnerBookingsList
@@ -405,6 +424,13 @@ export default function ThingPage() {
           </div>
         )}
 
+        {/* A thing of a swap, hidden — as one that just changed hands enters: put it
+            back with the button below, or edit or delete it. */}
+        {canManage && thing.status === 'INACTIVE' && thing.type === 'SWAP_THING' && (
+          <Notification type="info" size="small" label={t('swap.putBackLabel')}>
+            {t('swap.putBackBody')}
+          </Notification>
+        )}
         {canManage && thing.status === 'INACTIVE' && (
           <div className="button-row">
             <Button
@@ -454,6 +480,11 @@ export default function ThingPage() {
           >
             {buttonLabel}
           </Button>
+        )}
+        {showButton && disabledReason && (
+          <p className="text-muted" style={{ margin: 0 }}>
+            {disabledReason}
+          </p>
         )}
 
         {isCollectionOwner && !canManage && (

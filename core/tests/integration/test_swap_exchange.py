@@ -1,0 +1,230 @@
+"""SWAP — accepting a swap changes the hands.
+
+The thing asked for goes to the asker and the things offered to its owner, each with a
+transfer for good, each hidden for its new owner, who is asked whether to put it back.
+Every other open negotiation over any of them closes, and its other side is told. A
+thing that is no longer there to swap closes its negotiations instead.
+"""
+
+import pytest
+from django.core import mail
+from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from core.models import RSVP, Collection, SwapRequest, Thing, ThingTransfer, User
+from core.models.notification import InAppNotification
+
+pytestmark = pytest.mark.django_db
+
+
+def _client(user):
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
+    return client
+
+
+@pytest.fixture
+def swap(user, user2):
+    lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+    lolo = User.objects.create(code="LOLO01", email="lolo@your-domain.test", name="Lolo")
+    collection = Collection.objects.create(
+        code="SWAP01",
+        owner=user,
+        headline="Swap",
+        kind=Collection.Kind.SWAP,
+        mode=Collection.Mode.COMMUNITY,
+        allowed_thing_types=["SWAP_THING"],
+    )
+    collection.invites.add(user2, lili, lolo)
+
+    def thing(code, owner, headline):
+        made = Thing.objects.create(code=code, type="SWAP_THING", owner=owner, headline=headline)
+        collection.things.add(made)
+        return made
+
+    thing("BIKE01", user2, "Bike")
+    thing("HELM01", lili, "Helmet")
+    thing("LAMP01", lili, "Lamp")
+    thing("VASE01", lolo, "Vase")
+    return {"owner": user2, "asker": lili, "lolo": lolo, "collection": collection}
+
+
+def _negotiate(swap, offered=("HELM01", "LAMP01")):
+    """Lili asks for Lele's bike; Lele proposes ``offered``; it is Lili's turn."""
+    code = _client(swap["asker"]).post("/api/v1/things/BIKE01/swap/", format="json").data["code"]
+    _client(swap["owner"]).post(
+        f"/api/v1/swaps/{code}/offer/", {"things": list(offered)}, format="json"
+    )
+    return code
+
+
+def _accept(swap, code):
+    return _client(swap["asker"]).post(f"/api/v1/swaps/{code}/accept/")
+
+
+class TestTheHandsChange:
+    def test_each_thing_goes_to_the_other_side_for_good_and_hidden(self, swap):
+        code = _negotiate(swap)
+
+        response = _accept(swap, code)
+
+        assert response.data["status"] == "AGREED"
+        owners = dict(Thing.objects.values_list("code", "owner_id"))
+        assert (owners["BIKE01"], owners["HELM01"], owners["LAMP01"]) == (
+            "LILI01",
+            "TEST02",
+            "TEST02",
+        )
+        assert set(
+            Thing.objects.filter(code__in=["BIKE01", "HELM01", "LAMP01"]).values_list(
+                "status", flat=True
+            )
+        ) == {"INACTIVE"}
+        moves = set(
+            ThingTransfer.objects.values_list(
+                "thing_id", "from_user_id", "to_user_id", "returned_date"
+            )
+        )
+        assert moves == {
+            ("BIKE01", "TEST02", "LILI01", None),
+            ("HELM01", "LILI01", "TEST02", None),
+            ("LAMP01", "LILI01", "TEST02", None),
+        }
+        assert Thing.objects.get(code="VASE01").owner_id == "LOLO01"
+
+    def test_each_new_owner_is_asked_whether_to_put_it_back(self, swap):
+        code = _negotiate(swap)
+        mail.outbox.clear()
+
+        _accept(swap, code)
+
+        yours = InAppNotification.objects.filter(type="SWAP_YOURS")
+        assert sorted(yours.values_list("user_id", "payload__thing_code")) == [
+            ("LILI01", "BIKE01"),
+            ("TEST02", "HELM01"),
+            ("TEST02", "LAMP01"),
+        ]
+        to_lili = [
+            m for m in mail.outbox if m.to == [swap["asker"].email] and "is yours now" in m.subject
+        ]
+        assert len(to_lili) == 1 and "'Bike' is yours now" in to_lili[0].body
+        assert RSVP.objects.filter(action="SWAP_REPUBLISH", user_code="LILI01").count() == 1
+
+    def test_every_other_open_negotiation_over_these_things_closes_and_its_other_side_hears(
+        self, swap
+    ):
+        lolo_wants_bike = (
+            _client(swap["lolo"]).post("/api/v1/things/BIKE01/swap/", format="json").data["code"]
+        )
+        lili_wants_vase = (
+            _client(swap["asker"]).post("/api/v1/things/VASE01/swap/", format="json").data["code"]
+        )
+        _client(swap["lolo"]).post(
+            f"/api/v1/swaps/{lili_wants_vase}/offer/", {"things": ["HELM01"]}, format="json"
+        )
+        code = _negotiate(swap)
+
+        _accept(swap, code)
+
+        statuses = dict(SwapRequest.objects.values_list("code", "status"))
+        assert statuses[lolo_wants_bike] == statuses[lili_wants_vase] == "CLOSED"
+        told = sorted(
+            InAppNotification.objects.filter(type="SWAP_CLOSED").values_list(
+                "user_id", "payload__swap_code"
+            )
+        )
+        # Lolo is the other side of both; Lili and Lele were in the swap that closed them.
+        assert told == sorted([("LOLO01", lolo_wants_bike), ("LOLO01", lili_wants_vase)])
+
+    def test_a_thing_hidden_in_the_meantime_closes_it_and_nothing_moves(self, swap):
+        code = _negotiate(swap)
+        Thing.objects.filter(code="LAMP01").update(status="INACTIVE")
+
+        response = _accept(swap, code)
+
+        assert response.status_code == 200
+        assert response.data["status"] == "CLOSED"
+        assert Thing.objects.get(code="BIKE01").owner_id == "TEST02"
+        assert not ThingTransfer.objects.exists()
+        told = set(
+            InAppNotification.objects.filter(type="SWAP_CLOSED").values_list("user_id", flat=True)
+        )
+        assert told == {"TEST02", "LILI01"}
+
+    def test_nor_if_one_changed_owner(self, swap):
+        code = _negotiate(swap)
+        Thing.objects.filter(code="HELM01").update(owner=swap["lolo"])
+
+        assert _accept(swap, code).data["status"] == "CLOSED"
+        assert Thing.objects.get(code="BIKE01").owner_id == "TEST02"
+
+
+class TestPuttingItBack:
+    def test_one_press_puts_it_back_in_the_swap(self, swap):
+        _accept(swap, _negotiate(swap))
+
+        response = _client(swap["asker"]).post("/api/v1/things/BIKE01/put-back/")
+
+        assert response.status_code == 200, response.data
+        assert Thing.objects.get(code="BIKE01").status == "ACTIVE"
+        assert not InAppNotification.objects.filter(type="SWAP_YOURS", user="LILI01").exists()
+
+    def test_only_by_its_owner(self, swap):
+        _accept(swap, _negotiate(swap))
+
+        response = _client(swap["owner"]).post("/api/v1/things/BIKE01/put-back/")
+
+        assert response.status_code == 403
+        assert Thing.objects.get(code="BIKE01").status == "INACTIVE"
+
+    def test_the_emails_link_puts_it_back_on_a_post_and_not_on_a_get(self, swap):
+        _accept(swap, _negotiate(swap))
+        token = RSVP.objects.get(action="SWAP_REPUBLISH", user_code="LILI01").token
+
+        preview = APIClient().get(f"/api/v1/auth/verify/{token}/")
+        assert preview.data["requires_confirmation"] is True
+        assert Thing.objects.get(code="BIKE01").status == "INACTIVE"
+
+        APIClient().post(f"/api/v1/auth/verify/{token}/")
+        assert Thing.objects.get(code="BIKE01").status == "ACTIVE"
+
+
+class TestAThingThatIsNoLongerThere:
+    def test_hiding_it_closes_its_negotiations_and_tells_the_other_side(self, swap):
+        code = _negotiate(swap)
+
+        _client(swap["owner"]).post("/api/v1/things/BIKE01/hide/")
+
+        assert SwapRequest.objects.get(code=code).status == "CLOSED"
+        told = list(
+            InAppNotification.objects.filter(type="SWAP_CLOSED").values_list("user_id", flat=True)
+        )
+        assert told == ["LILI01"]
+
+    def test_hiding_one_on_the_table_does_too(self, swap):
+        code = _negotiate(swap)
+
+        _client(swap["asker"]).post("/api/v1/things/LAMP01/hide/")
+
+        assert SwapRequest.objects.get(code=code).status == "CLOSED"
+        assert list(
+            InAppNotification.objects.filter(type="SWAP_CLOSED").values_list("user_id", flat=True)
+        ) == ["TEST02"]
+
+    def test_deleting_it_tells_the_other_side(self, swap):
+        _negotiate(swap)
+        mail.outbox.clear()
+
+        _client(swap["owner"]).delete("/api/v1/things/BIKE01/")
+
+        assert InAppNotification.objects.filter(type="SWAP_CLOSED", user="LILI01").exists()
+        assert any("is closed" in m.subject for m in mail.outbox if m.to == [swap["asker"].email])
+
+
+def test_reactivating_it_from_its_page_also_puts_it_back(swap):
+    _accept(swap, _negotiate(swap))
+
+    response = _client(swap["asker"]).post("/api/v1/things/BIKE01/activate/")
+
+    assert response.status_code == 200, response.data
+    assert not InAppNotification.objects.filter(type="SWAP_YOURS", user="LILI01").exists()

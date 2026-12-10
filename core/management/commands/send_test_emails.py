@@ -203,6 +203,53 @@ class World:
         )
         self.rooms.things.add(self.reserve)
 
+        # A studio: things made to order, asked for by the number and for a day.
+        self.studio = Collection.objects.create(
+            owner=self.owner,
+            kind=Collection.Kind.STUDIO,
+            headline="Obrador de Lala",
+            language=lang,
+            allowed_thing_types=[Thing.Type.ORDER_THING],
+        )
+        self.studio.invites.add(self.me, self.member)
+        self.order_thing = self._thing(
+            Thing.Type.ORDER_THING,
+            "Tarta de queso",
+            home=self.studio,
+            fee="18.00",
+            order_notice_days=2,
+            order_max_quantity=4,
+        )
+
+        # A swap: every member puts things in, and swaps are negotiated.
+        self.swap = Collection.objects.create(
+            owner=self.owner,
+            kind=Collection.Kind.SWAP,
+            mode=Collection.Mode.COMMUNITY,
+            headline="Trueque del patio",
+            language=lang,
+            allowed_thing_types=[Thing.Type.SWAP_THING],
+        )
+        self.swap.invites.add(self.me, self.member)
+
+        # A pool: things a group shares, booked by its members.
+        self.pool = Collection.objects.create(
+            owner=self.owner,
+            kind=Collection.Kind.POOL,
+            headline="El coche del barrio",
+            language=lang,
+            allowed_thing_types=[Thing.Type.ASSET_THING],
+        )
+        self.pool.invites.add(self.me, self.member)
+        self.car = self._thing(
+            Thing.Type.ASSET_THING,
+            "Furgoneta compartida",
+            home=self.pool,
+            asset_unit=Thing.AssetUnit.HOUR,
+            asset_min=60,
+            asset_max=1440,
+        )
+
     def _thing(self, kind, headline, home=None, **extra):
         thing = Thing.objects.create(type=kind, owner=self.owner, headline=headline, **extra)
         (home or self.collection).things.add(thing)
@@ -212,6 +259,52 @@ class World:
         """A link on the deployment's own address with a sample token: it looks
         right and does nothing."""
         return f"{es._frontend_base_url()}/{path}/SAMPLE"
+
+    def car_bookings(self):
+        """A booking of the shared van, Friday 18:00 to Saturday 10:00 (yours), and Lele's
+        request for Saturday 08:00 to 12:00, which overlaps it and asks you to give it up."""
+        friday = self.start
+        held = BookingPeriod.objects.create(
+            thing_code=self.car,
+            thing_type=self.car.type,
+            requester_code=self.me,
+            requester_email=self.me.email,
+            owner_code=self.owner,
+            start_date=friday,
+            end_date=friday + timedelta(days=2),
+            start_time=dtime(18, 0),
+            end_time=dtime(10, 0),
+            status=BookingPeriod.Status.ACCEPTED,
+        )
+        asked = BookingPeriod.objects.create(
+            thing_code=self.car,
+            thing_type=self.car.type,
+            requester_code=self.member,
+            requester_email=self.member.email,
+            owner_code=self.owner,
+            start_date=friday + timedelta(days=1),
+            end_date=friday + timedelta(days=2),
+            start_time=dtime(8, 0),
+            end_time=dtime(12, 0),
+            project_note="Es para una mudanza, solo la mañana.",
+            displaces=held,
+        )
+        return held, asked
+
+    def order(self, requester, *, accepted=False):
+        """An order of three cheesecakes for the sample start day, with a note."""
+        return BookingPeriod.objects.create(
+            thing_code=self.order_thing,
+            thing_type=self.order_thing.type,
+            requester_code=requester,
+            requester_email=requester.email,
+            owner_code=self.owner,
+            start_date=self.start,
+            end_date=self.start + timedelta(days=1),
+            quantity=3,
+            project_note="Sin azúcar en una de ellas, por favor.",
+            status=BookingPeriod.Status.ACCEPTED if accepted else BookingPeriod.Status.PENDING,
+        )
 
     def booking(self, thing, requester, *, dated=True, times=False, accepted=False, owner=None):
         kwargs = {}
@@ -387,8 +480,142 @@ def _(w):
     )
 
 
+@sample("order_request", "send_booking_request_email")
+def _(w):
+    es.send_booking_request_email(
+        w.member, w.order_thing, w.order(w.member), w.to, w.link("rsvp"), w.link("rsvp")
+    )
+
+
+@sample("order_sent", "send_booking_confirmation_email")
+def _(w):
+    es.send_booking_confirmation_email(w.me, w.order_thing, w.order(w.me), collection=w.studio)
+
+
+@sample("order_confirmed", "send_booking_decision_email")
+def _(w):
+    es.send_booking_decision_email(
+        w.order(w.me, accepted=True), w.order_thing, accepted=True, collection=w.studio
+    )
+
+
+def _sample_swap(w):
+    """Lele asks for your folding bike in the swap; you offer his helmet and his lamp."""
+    from core.models import SwapRequest
+
+    bike = w._thing(Thing.Type.SWAP_THING, "Bicicleta plegable", home=w.swap)
+    helmet = Thing.objects.create(type="SWAP_THING", owner=w.member, headline="Casco")
+    lamp = Thing.objects.create(type="SWAP_THING", owner=w.member, headline="Lámpara")
+    w.swap.things.add(helmet, lamp)
+    swap = SwapRequest.objects.create(
+        thing=bike, owner=w.owner, requester=w.member, collection=w.swap
+    )
+    swap.offered.set([helmet, lamp])
+    return swap
+
+
+@sample("swap_asked", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(w.to, _sample_swap(w), "ask", reader_side="OWNER", other_name="Lele")
+
+
+@sample("swap_offer", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(
+        w.to, _sample_swap(w), "offer", reader_side="REQUESTER", other_name="Lala"
+    )
+
+
+@sample("swap_agreed", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(w.to, _sample_swap(w), "accept", reader_side="OWNER", other_name="Lele")
+
+
+@sample("swap_reminder", "send_swap_move_email")
+def _(w):
+    es.send_swap_move_email(w.to, _sample_swap(w), "remind", reader_side="OWNER", other_name="Lele")
+
+
+@sample("swap_closed", "send_swap_closed_email")
+def _(w):
+    es.send_swap_closed_email(w.to, "Bicicleta plegable", w.swap)
+
+
+@sample("swap_yours", "send_swap_yours_email")
+def _(w):
+    bike = w._thing(Thing.Type.SWAP_THING, "Bicicleta plegable", home=w.swap)
+    es.send_swap_yours_email(w.to, bike, w.swap, w.link("rsvp"))
+
+
+@sample("cede_request", "send_cede_request_email")
+def _(w):
+    held, asked = w.car_bookings()
+    es.send_cede_request_email(w.to, w.member, w.car, asked, held, w.link("rsvp"), w.link("rsvp"))
+
+
+@sample("cede_outcome_ceded", "send_cede_outcome_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "ceded")
+
+
+@sample("cede_outcome_kept", "send_cede_outcome_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "kept")
+
+
+@sample("cede_outcome_expired", "send_cede_outcome_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "expired")
+
+
+@sample("cede_done_to_holder", "send_cede_done_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_done_email(w.to, "Tú", "Lele", w.car, asked)
+
+
+@sample("asset_booked_to_the_group", "send_asset_group_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_asset_group_email([w.to], True, "Lele", w.car, asked, w.car.collections.first())
+
+
+@sample("asset_freed_to_the_group", "send_asset_group_email")
+def _(w):
+    held, _ = w.car_bookings()
+    es.send_asset_group_email([w.to], False, "Lele", w.car, held, w.car.collections.first())
+
+
+@sample("order_cancelled_by_the_team", "send_order_cancelled_email")
+def _(w):
+    es.send_order_cancelled_email(
+        w.to, "Lala", w.order_thing, w.order(w.me, accepted=True), to_requester=True
+    )
+
+
+@sample("order_cancelled_by_the_requester", "send_order_cancelled_email")
+def _(w):
+    es.send_order_cancelled_email(
+        w.to, "Lele", w.order_thing, w.order(w.member, accepted=True), to_requester=False
+    )
+
+
 @sample("booking_confirmed", "send_booking_decision_email")
 def _(w):
+    es.send_booking_decision_email(
+        w.booking(w.lend, w.me, accepted=True), w.lend, accepted=True, collection=w.library
+    )
+
+
+@sample("booking_confirmed_with_instructions", "send_booking_decision_email")
+def _(w):
+    # The thing carries an Instructions PDF: the confirmation adds a button to it. The
+    # run is rolled back, so the sample key is never kept.
+    w.lend.instructions_doc = "oiueei/documents/sample-instructions"
+    w.lend.save(update_fields=["instructions_doc"])
     es.send_booking_decision_email(
         w.booking(w.lend, w.me, accepted=True), w.lend, accepted=True, collection=w.library
     )

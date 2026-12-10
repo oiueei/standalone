@@ -2,7 +2,16 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
-import { DETAIL_TYPES, clampUnits, deriveThingType, kindHasUnits } from '../constants/things';
+import {
+  DETAIL_TYPES,
+  DEFAULT_ASSET,
+  ORDER_MAX_BOUNDS,
+  assetBody,
+  ORDER_NOTICE_BOUNDS,
+  clampUnits,
+  deriveThingType,
+  kindHasUnits,
+} from '../constants/things';
 import { membersPriceFromVerbs } from '../utils/collectionKind';
 import { ownScheduleBody } from '../utils/rental';
 import { apiFetch, extractApiError } from '../services/api';
@@ -44,12 +53,18 @@ export default function AddThingPage() {
   const [condition, setCondition] = useState('');
   const [isEndless, setIsEndless] = useState(false);
   const [units, setUnits] = useState(1);
+  const [orderNoticeDays, setOrderNoticeDays] = useState(ORDER_NOTICE_BOUNDS.fallback);
+  const [orderMaxQuantity, setOrderMaxQuantity] = useState(ORDER_MAX_BOUNDS.fallback);
+  // A pool's shared thing: its rules, lengths in the unit the form shows.
+  const [asset, setAssetState] = useState(DEFAULT_ASSET);
+  const setAsset = (changes) => setAssetState((current) => ({ ...current, ...changes }));
   // A shed that lets each thing keep its own schedule asks for it here, in its unit.
   const [scheduleUnit, setScheduleUnit] = useState(null);
   const [ownOpeningHours, setOwnOpeningHours] = useState({});
   const [ownOpenWeekdays, setOwnOpenWeekdays] = useState([]);
   const [ownHoursValid, setOwnHoursValid] = useState(true);
   const [gallery, setGallery] = useState([]);
+  const [instructions, setInstructions] = useState('');
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
@@ -159,6 +174,7 @@ export default function AddThingPage() {
       if (!isNetwork && location.trim()) body.location = location.trim();
       if (condition) body.condition = condition;
     }
+    if (instructions) body.instructions_doc = instructions;
     if (gallery.length > 0) {
       body.gallery = gallery.map((g) => g.publicId);
     }
@@ -170,6 +186,12 @@ export default function AddThingPage() {
     }
     // Only a shed's space and a library's thing have several identical ones.
     if (kindHasUnits(kind)) body.units = clampUnits(units);
+    // A studio's thing: how far ahead it is ordered, and how many at a time.
+    if (kind === 'STUDIO') {
+      body.order_notice_days = orderNoticeDays;
+      body.order_max_quantity = orderMaxQuantity;
+    }
+    if (kind === 'POOL') Object.assign(body, assetBody(asset));
     Object.assign(body, ownScheduleBody(scheduleUnit, ownOpeningHours, ownOpenWeekdays));
     try {
       const res = await apiFetch('/api/v1/things/', {
@@ -218,6 +240,12 @@ export default function AddThingPage() {
           setIsEndless={setIsEndless}
           units={units}
           setUnits={setUnits}
+          orderNoticeDays={orderNoticeDays}
+          setOrderNoticeDays={setOrderNoticeDays}
+          orderMaxQuantity={orderMaxQuantity}
+          setOrderMaxQuantity={setOrderMaxQuantity}
+          asset={asset}
+          setAsset={setAsset}
           headline={headline}
           setHeadline={setHeadline}
           description={description}
@@ -241,6 +269,7 @@ export default function AddThingPage() {
           setThumbnail={setThumbnail}
           gallery={gallery}
           setGallery={setGallery}
+          setInstructions={setInstructions}
           scheduleUnit={scheduleUnit}
           ownOpeningHours={ownOpeningHours}
           setOwnOpeningHours={setOwnOpeningHours}

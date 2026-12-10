@@ -29,9 +29,14 @@ from core.serializers import (
     ThingUpdateSerializer,
 )
 from core.serializers.thing import (
+    ASSET_FIELD_DEFAULTS,
+    ORDER_FIELD_DEFAULTS,
     UNITS_TYPES,
     optimise_thing_queryset,
+    validate_asset_fields_for_type,
     validate_deposit_for_type,
+    validate_order_fields_for_type,
+    validate_price_for_type,
     validate_schedule_for_type,
     validate_units_for_type,
 )
@@ -42,6 +47,8 @@ from core.services.creator_policy import (
 )
 from core.services.email_service import send_thing_hidden_by_founder_email
 from core.services.membership_service import delete_thing
+from core.services.swap_service import SwapError, close_negotiations_of
+from core.services.swap_service import put_back as swap_put_back
 from core.utils import Refusal, parse_localized
 from core.views._helpers import refusal_body, type_validity_error, verb_from_price, viewer_code
 
@@ -179,8 +186,11 @@ class ThingViewSet(ModelViewSet):
         else:
             thing_type = serializer.validated_data.get("type", Thing.Type.GIFT_THING)
         validate_deposit_for_type(thing_type, serializer.validated_data.get("deposit"))
+        validate_price_for_type(thing_type, serializer.validated_data.get("fee"))
         validate_units_for_type(thing_type, serializer.validated_data.get("units"))
         validate_schedule_for_type(thing_type, serializer.validated_data)
+        validate_order_fields_for_type(thing_type, serializer.validated_data)
+        validate_asset_fields_for_type(thing_type, serializer.validated_data)
 
         # Whether this deployment offers the verb at all. The one exception is a
         # member contributing an owner-allow-listed type to a COMMUNITY group
@@ -271,10 +281,20 @@ class ThingViewSet(ModelViewSet):
                 raise ValidationError({"type": mismatch})
             validated["type"] = derived
         new_type = validated.get("type", thing.type)
+        validate_price_for_type(new_type, validated.get("fee", thing.fee))
         if new_type not in UNITS_TYPES:
             # A thing that is neither a reservation nor a loan or a rental has one
             # unit, whatever it had before.
             validated["units"] = 1
+        if new_type != Thing.Type.ORDER_THING:
+            # Naming the order rules on anything but a thing made to order is refused;
+            # a thing that stops being one goes back to the defaults.
+            validate_order_fields_for_type(new_type, validated)
+            validated.update(ORDER_FIELD_DEFAULTS)
+        if new_type != Thing.Type.ASSET_THING:
+            # Likewise a shared thing's rules.
+            validate_asset_fields_for_type(new_type, validated)
+            validated.update(ASSET_FIELD_DEFAULTS)
         if new_type != Thing.Type.RESERVE_THING:
             # Naming a schedule on anything but a space is refused; a thing that stops
             # being one keeps none.
@@ -357,6 +377,20 @@ class ThingViewSet(ModelViewSet):
         thing.status = Thing.Status.ACTIVE
         thing.save(update_fields=["status"])
         thing.deal.clear()
+        # A thing that came by a swap and is back in it asks nothing more.
+        if thing.type == Thing.Type.SWAP_THING:
+            swap_put_back(thing, thing.owner)
+        return Response(ThingSerializer(thing, context=self.get_serializer_context()).data)
+
+    @action(detail=True, methods=["post"], url_path="put-back")
+    def put_back(self, request, code=None):
+        """POST /things/{code}/put-back/ — a thing that came by a swap goes back in it,
+        ACTIVE, by its owner (``swap_service.put_back``)."""
+        thing = get_object_or_404(Thing, code=code)
+        try:
+            swap_put_back(thing, request.user)
+        except SwapError as exc:
+            return Response(exc.as_body(), status=exc.status_code)
         return Response(ThingSerializer(thing, context=self.get_serializer_context()).data)
 
     @action(detail=True, methods=["post"], url_path="hide")
@@ -375,6 +409,8 @@ class ThingViewSet(ModelViewSet):
         is_rescue = not thing.can_manage(request.user.code) and thing.can_rescue(request.user.code)
         thing.status = Thing.Status.INACTIVE
         thing.save(update_fields=["status"])
+        # A thing hidden is no longer there to swap: its negotiations close.
+        close_negotiations_of([thing.code], actor=request.user)
         if is_rescue:
             self._tell_owner_of_rescue(thing, request.user)
         return Response(ThingSerializer(thing, context=self.get_serializer_context()).data)
@@ -478,6 +514,7 @@ class ThingBulkCreateView(APIView):
             serializer.validated_data["type"] = thing_type
             try:
                 validate_deposit_for_type(thing_type, serializer.validated_data.get("deposit"))
+                validate_price_for_type(thing_type, serializer.validated_data.get("fee"))
             except ValidationError as exc:
                 errors.append({"row": index, "errors": exc.detail})
                 continue

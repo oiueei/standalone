@@ -47,10 +47,17 @@ from django.utils.html import escape
 from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
+from core.models.booking import ORDER_TYPES
 from core.models.braaanding import braaanding
 from core.services.email_texts import T, viral_lines
 from core.services.palette_contrast import AA_NORMAL, WHITE, contrast_ratio
-from core.utils import format_money, parse_localized, redact_email, resolve_localized
+from core.utils import (
+    doc_asset_url,
+    format_money,
+    parse_localized,
+    redact_email,
+    resolve_localized,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -856,6 +863,47 @@ def link_style():
     return email_style()["link_style"]
 
 
+def _instructions_url(thing):
+    """The link to a thing's Instructions PDF, or ``None`` when it has none. A link,
+    never an attachment, like the welcome document."""
+    return doc_asset_url(thing.instructions_doc) if thing.instructions_doc else None
+
+
+def _action_blocks(thing_url, T, thing=None):
+    """The listing button every confirmation ends with, and, when the thing carries
+    Instructions, a secondary button to open them next to it. Only the emails that
+    say the thing is the reader's now use it (never a request, refusal, cancellation
+    or reminder). Returns ``(blocks, plain_line)``; the line is ``""`` with none."""
+    doc = _instructions_url(thing) if thing is not None else None
+    if not doc:
+        return [_cta(thing_url, T("view_thing_cta"), T("cta_fallback"))], ""
+    return (
+        [
+            _ctas(
+                (thing_url, T("view_thing_cta")),
+                (doc, T("instructions_cta")),
+                T("ctas_fallback"),
+            )
+        ],
+        T("instructions_plain").format(url=doc),
+    )
+
+
+def _instructions_only(things, T, L):
+    """For an email with no listing button (a booking given up, a swap agreed): one
+    button per thing that has Instructions, headed by the thing's title when there
+    are several. Returns ``(blocks, plain_lines)``, both empty with none."""
+    docs = [(t, _instructions_url(t)) for t in things if t.instructions_doc]
+    blocks, lines = [], []
+    for thing, doc in docs:
+        if len(docs) > 1:
+            blocks.append(_para(T("instructions_for").format(thing=L(thing.headline))))
+            lines.append(T("instructions_for").format(thing=L(thing.headline)))
+        blocks.append(_cta(doc, T("instructions_cta"), T("cta_fallback")))
+        lines.append(T("instructions_plain").format(url=doc))
+    return blocks, lines
+
+
 def _ctas(primary, secondary, fallback):
     """Two actions as buttons — a primary and a secondary — with both URLs
     spelled out under them.
@@ -1128,9 +1176,17 @@ def _fmt_dates(start, end):
     return start if start == end else f"{start} - {end}"
 
 
+def _is_order(booking):
+    """Whether a booking is an order (ORDER_THING): it is for one day, not a range."""
+    return getattr(booking, "thing_type", None) in ORDER_TYPES
+
+
 def _when_phrase(booking, T):
     """The dates of a booking as a phrase inside a sentence, in the reader's
-    language: "from the 5th to the 8th", or "on the 5th" for a single day."""
+    language: "from the 5th to the 8th", or "on the 5th" for a single day — and,
+    for an order, the day it is for ("for the 14th")."""
+    if _is_order(booking):
+        return T("when_order_day").format(day=_fmt_date(booking.start_date))
     return _phrase_for(T, _fmt_date(booking.start_date), _fmt_date(booking.end_date))
 
 
@@ -1160,15 +1216,18 @@ def _fmt_when(booking):
     a member as the end of their booking: a one-day reservation on the 5th read
     "from the 5th to the 6th". An HOUR-unit reservation renders the date once,
     on the start, then both HH:MM times — "05/10/2026 10:00" to "13:00" — since
-    same-day start and end make a second date redundant.
+    same-day start and end make a second date redundant. A stretch with hours that
+    runs across midnight (``BookingPeriod.span``) carries its end's date too:
+    "04/12/2026 18:00" to "05/12/2026 10:00".
     """
     if booking.start_time is None:
         last_day = booking.end_date - timedelta(days=1)
         return _fmt_date(booking.start_date), _fmt_date(last_day)
-    return (
-        f"{_fmt_date(booking.start_date)} {booking.start_time.strftime('%H:%M')}",
-        booking.end_time.strftime("%H:%M"),
-    )
+    start_at, end_at = booking.span()
+    end = end_at.strftime("%H:%M")
+    if end_at.date() != start_at.date():
+        end = f"{_fmt_date(end_at.date())} {end}"
+    return f"{_fmt_date(start_at.date())} {start_at.strftime('%H:%M')}", end
 
 
 def _with_demo_note(collection, T, blocks, plain):
@@ -1235,7 +1294,10 @@ def _loan_email_note(thing, collection):
 
 
 def _booking_detail_blocks(booking, lang=None):
-    """Date/quantity detail blocks shared by the three booking emails."""
+    """Date/quantity detail blocks shared by the three booking emails. An order shows
+    the one day it is for (its stored ``end_date`` is only the day after)."""
+    if _is_order(booking) and booking.start_date:
+        return [_field(T("order_day_label", lang), _fmt_date(booking.start_date))]
     if booking.start_date and booking.end_date:
         dates = _fmt_dates(_fmt_date(booking.start_date), _fmt_date(booking.end_date))
         return [_field(T("dates_label", lang), dates)]
@@ -1756,9 +1818,13 @@ def send_booking_request_email(requester, thing, booking, manager_email, accept_
     action = _action_noun(thing, lang)
     headline = _counted(L(thing.headline), booking.quantity, lang)
     header = headline  # the thing being requested is this email's parent
+    # An order says so in its own words ("has placed an order"): the generic
+    # sentence is built around "a {action} request".
+    is_order = _is_order(booking)
+    prefix = "order_request" if is_order else "booking_request"
 
     if booking.start_date and booking.end_date:
-        plain = T("booking_request_plain_dated").format(
+        plain = T(f"{prefix}_plain_dated").format(
             requester=requester_name,
             action=action,
             thing=headline,
@@ -1779,13 +1845,24 @@ def send_booking_request_email(requester, thing, booking, manager_email, accept_
     # the plain text; "Reply" reaches them through the Reply-To below.
     contact_plain, contact_blocks = _requester_contact(T, requester)
     plain += "\n\n" + contact_plain
+    # What the order is for, when they said: the reservation notice's "Their note".
+    note_blocks = []
+    if is_order and booking.project_note:
+        plain += "\n\n" + T("reservation_note_label") + ": " + booking.project_note
+        note_blocks = [_field(T("reservation_note_label"), booking.project_note)]
+    if is_order and booking.contact_phone:
+        # Only that there is one: the number lives in the app until the day after the
+        # order and is then deleted; an email copy would outlive that.
+        plain += "\n\n" + T("order_request_phone")
+        note_blocks.append(_para(T("order_request_phone")))
 
-    subject = T("booking_request_subject").format(action=action)
+    subject = T(f"{prefix}_subject").format(action=action)
     html = _render_email(
         [
-            _para(T("booking_request_intro").format(requester=requester_name, action=action)),
+            _para(T(f"{prefix}_intro").format(requester=requester_name, action=action)),
             *contact_blocks,
             *_booking_detail_blocks(booking, lang),
+            *note_blocks,
             # Confirming is the primary button, cancelling the secondary one, and
             # both links follow as text — the same two-answer shape as the
             # collection invitation.
@@ -1861,10 +1938,13 @@ def send_booking_decision_email(booking, thing, accepted=True, collection=None, 
     # a refused hold is unscannable in an inbox, and reads as a teaser rather
     # than as news (DESIGN §2 direct, §6 no curiosity gaps).
     subject = T("decision_subject_confirmed") if accepted else T("decision_subject_cancelled")
+    action_blocks, instructions_line = _action_blocks(thing_url, T, thing if accepted else None)
+    if instructions_line:
+        plain += "\n\n" + instructions_line
     html_blocks = [
         _para(T("decision_intro").format(action=action, decision=decision_word)),
         *_booking_detail_blocks(booking, lang),
-        _cta(thing_url, T("view_thing_cta"), T("cta_fallback")),
+        *action_blocks,
     ]
     # The owner's note rides an ACCEPTED decision only — that is the moment
     # the hold becomes real and the note's "how to collect / where we are"
@@ -1906,17 +1986,20 @@ def _send_network_decision_email(
     subject = T("decision_subject_confirmed") if accepted else T("decision_subject_cancelled")
     detail_blocks = _booking_detail_blocks(booking, lang)
     point_blocks, point_lines = _point_details(point, lang) if accepted else ([], [])
+    action_blocks, instructions_line = _action_blocks(thing_url, T, thing if accepted else None)
     html_blocks = [
         _para(intro),
         *detail_blocks,
         *point_blocks,
-        _cta(thing_url, T("view_thing_cta"), T("cta_fallback")),
+        *action_blocks,
     ]
     plain_lines = [intro, f"'{headline}'"]
     if booking.start_date and booking.end_date:
         dates = _fmt_dates(_fmt_date(booking.start_date), _fmt_date(booking.end_date))
         plain_lines.append(f"{T('dates_label')}: {dates}")
     plain = "\n".join([*plain_lines, *point_lines, "", thing_url])
+    if instructions_line:
+        plain += "\n" + instructions_line
     if accepted:
         note_plain, note_blocks = _note_blocks(L(_loan_email_note(thing, network)))
         if note_plain:
@@ -1988,10 +2071,17 @@ def send_booking_confirmation_email(requester, thing, booking, collection=None, 
     header = headline  # the thing this confirms is this email's parent
 
     if booking.start_date and booking.end_date:
+        # The sentence already reads "request for '{thing}'", so an order's day is said
+        # as a plain day here ("on 11/12/2026"), not "for 11/12/2026" a second time.
+        if _is_order(booking):
+            day = _fmt_date(booking.start_date)
+            when = _phrase_for(T, day, day)
+        else:
+            when = _when_phrase(booking, T)
         plain = T("confirmation_plain_dated").format(
             action=action,
             thing=headline,
-            when=_when_phrase(booking, T),
+            when=when,
             outro=f"{outro} {contact_shared}",
             url=thing_url,
         )
@@ -2605,7 +2695,10 @@ def send_reservation_confirmed_email(requester, thing, booking, collection=None)
     contact_shared = T("contact_shared_reservation")
     plain += "\n\n" + contact_shared
     blocks.append(_para(contact_shared))
-    blocks.append(_cta(thing_url, T("view_thing_cta"), T("cta_fallback")))
+    action_blocks, instructions_line = _action_blocks(thing_url, T, thing)
+    blocks.extend(action_blocks)
+    if instructions_line:
+        plain += "\n" + instructions_line
     # The owner's note for whoever books here — after the listing link, before
     # the legal footer (which _render_email appends itself). Same collection
     # fallback the header line above uses, so the note always belongs to the
@@ -2723,6 +2816,287 @@ def send_reservation_cancelled_email(
         lang=lang,
         header=header,
     )
+
+
+def send_order_cancelled_email(recipient_email, other_name, thing, booking, *, to_requester):
+    """Tell one person on the other side of an accepted order that it is off
+    (``booking_service.cancel_order``): whoever ordered, when the team cancelled
+    ("{other} has cancelled your order"), or a manager of the thing ("{other} has
+    cancelled an order"). The thing, how many and the day; no button, nothing is
+    left to do about it."""
+    user, lang = _recipient(recipient_email)
+    T, L = _texts(lang), _local(lang)
+    other = _member_name(other_name, lang)
+    headline = _counted(L(thing.headline), booking.quantity, lang)
+    side = "to_requester" if to_requester else "to_team"
+    subject = T("order_cancelled_subject").format(thing=headline)
+    plain = T(f"order_cancelled_{side}_plain").format(
+        other=other, thing=headline, when=_when_phrase(booking, T)
+    )
+    html = _render_email(
+        [
+            _para(T(f"order_cancelled_{side}_intro").format(other=other)),
+            *_booking_detail_blocks(booking, lang),
+        ],
+        lang=lang,
+        header=headline,
+    )
+    _send(
+        recipient_email,
+        subject,
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
+def send_swap_move_email(recipient_email, swap, move, *, reader_side, other_name):
+    """One email per move of a swap, to whoever it concerns now (``swap_service.notify``):
+    what is on the table (the things' titles) and a button to the negotiation.
+
+    ``move`` is ``ask`` (to the owner), ``offer`` (to the side whose turn it is now),
+    ``accept`` (to both: done, and what each one receives), ``reject`` / ``withdraw``
+    (to the other side), ``expire`` (to both) or ``remind`` (to whose turn it is, the
+    day before it lapses). ``reader_side`` is ``OWNER`` or ``REQUESTER``."""
+    user, lang = _recipient(recipient_email, swap.collection)
+    T, L = _texts(lang), _local(lang)
+    thing = L(swap.thing.headline)
+    other = _member_name(other_name, lang)
+    offered = [L(t.headline) for t in swap.offered_in_order()]
+    url = f"{_frontend_base_url()}/swaps/{swap.code}"
+    key = move
+    if move == "accept":
+        key = "accept_owner" if reader_side == "OWNER" else "accept_requester"
+    intro = T(f"swap_move_{key}_intro").format(other=other, thing=thing)
+    blocks = [_para(intro)]
+    lines = [intro]
+    if offered and move in ("offer", "accept", "remind"):
+        blocks.append(_list(offered))
+        lines += [f"  - {h}" for h in offered]
+    if move == "accept":
+        blocks.append(_para(T("swap_meet_line").format(other=other)))
+        lines.append(T("swap_meet_line").format(other=other))
+    if move in ("ask", "offer"):
+        blocks.append(_para(T("swap_turn_line")))
+        lines.append(T("swap_turn_line"))
+    if move == "accept":
+        # What each side receives: the owner the offered things, the requester the asked one.
+        received = swap.offered_in_order() if reader_side == "OWNER" else [swap.thing]
+        extra_blocks, extra_lines = _instructions_only(received, T, L)
+        blocks.extend(extra_blocks)
+        lines += extra_lines
+    blocks.append(_cta(url, T("swap_cta"), T("cta_fallback")))
+    html = _render_email(blocks, lang=lang, header=thing)
+    _send(
+        recipient_email,
+        T(f"swap_move_{move}_subject").format(other=other, thing=thing),
+        "\n".join([*lines, "", url]),
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=thing,
+    )
+
+
+def send_swap_closed_email(recipient_email, thing_headline, collection):
+    """A swap is closed because one of its things is no longer there to swap (hidden,
+    deleted, or gone in another swap). Named by headline; nobody is blamed."""
+    user, lang = _recipient(recipient_email, collection)
+    T, L = _texts(lang), _local(lang)
+    thing, group = L(thing_headline), L(collection.headline)
+    intro = T("swap_closed_intro").format(thing=thing)
+    html = _render_email([_para(intro)], lang=lang, header=group)
+    _send(
+        recipient_email,
+        T("swap_closed_subject").format(thing=thing),
+        intro,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=group,
+    )
+
+
+def send_swap_yours_email(owner_email, thing, collection, put_back_link):
+    """A thing that changed hands in a swap is the reader's now, hidden: one click puts
+    it back in the swap (the link only acts on a POST: its page asks), and the other
+    leads to the thing, to edit or delete it."""
+    user, lang = _recipient(owner_email, collection)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    thing_url = _thing_url(thing, reader=user, collection=collection)
+    intro = T("swap_yours_intro").format(thing=headline)
+    plain = T("swap_yours_plain").format(thing=headline, put_back=put_back_link, url=thing_url)
+    html = _render_email(
+        [
+            _para(intro),
+            _ctas(
+                (put_back_link, T("swap_put_back_cta")),
+                (thing_url, T("view_thing_cta")),
+                T("ctas_fallback"),
+            ),
+        ],
+        lang=lang,
+        header=headline,
+    )
+    _send(
+        owner_email,
+        T("swap_yours_subject").format(thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
+def send_cede_request_email(holder_email, requester, thing, request, held, cede_link, keep_link):
+    """Ask the holder of a booking of a shared thing to give it up (``ASSET_THING``).
+
+    Says who asks, for which stretch and with what note, which booking of theirs it
+    overlaps, and — plainly — that giving it up is up to them: with no answer the
+    booking stays theirs, and giving it up cancels their whole booking, not a part of
+    it. Two one-click links, their own (``ASSET_CEDE`` / ``ASSET_KEEP``), which only act
+    on a POST: the page they open asks again."""
+    user, lang = _recipient(holder_email)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    requester_name = _member_name(requester.name, lang)
+    asked_start, asked_end = _fmt_when(request)
+    yours_start, yours_end = _fmt_when(held)
+    plain = T("cede_request_plain").format(
+        requester=requester_name,
+        thing=headline,
+        when=_phrase_for(T, asked_start, asked_end),
+        yours=_fmt_dates(yours_start, yours_end),
+        cede=cede_link,
+        keep=keep_link,
+    )
+    blocks = [
+        _para(T("cede_request_intro").format(requester=requester_name, thing=headline)),
+        _field(T("cede_request_asked_label"), _fmt_dates(asked_start, asked_end)),
+        _field(T("cede_request_yours_label"), _fmt_dates(yours_start, yours_end)),
+    ]
+    if request.project_note:
+        plain += "\n\n" + T("reservation_note_label") + ": " + request.project_note
+        blocks.append(_field(T("reservation_note_label"), request.project_note))
+    blocks += [
+        _para(T("cede_request_voluntary")),
+        _ctas((cede_link, T("cede_cta")), (keep_link, T("keep_cta")), T("ctas_fallback")),
+    ]
+    html = _render_email(blocks, lang=lang, header=headline)
+    _send(
+        holder_email,
+        T("cede_request_subject").format(requester=requester_name, thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
+def send_cede_outcome_email(requester_email, holder_name, thing, request, outcome):
+    """Tell whoever asked for a booking how it ended: ``ceded`` (the stretch is theirs),
+    ``kept`` (kindly, with the way to the thing's calendar) or ``expired`` (no answer in
+    time, or the booking started: it stays the holder's)."""
+    user, lang = _recipient(requester_email)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    holder = _member_name(holder_name, lang)
+    start, end = _fmt_when(request)
+    when = _phrase_for(T, start, end)
+    url = _thing_url(thing, reader=user)
+    plain = T(f"cede_{outcome}_plain").format(holder=holder, thing=headline, when=when, url=url)
+    blocks = [
+        _para(T(f"cede_{outcome}_intro").format(holder=holder)),
+        _field(T("dates_label"), _fmt_dates(start, end)),
+    ]
+    if outcome == "kept":
+        blocks.append(_cta(url, T("view_thing_cta"), T("cta_fallback")))
+    elif outcome == "ceded":
+        extra_blocks, extra_lines = _instructions_only([thing], T, L)
+        blocks.extend(extra_blocks)
+        plain = "\n".join([plain, *extra_lines])
+    html = _render_email(blocks, lang=lang, header=headline)
+    _send(
+        requester_email,
+        T(f"cede_{outcome}_subject").format(holder=holder, thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
+def send_cede_done_email(recipient_email, holder_name, requester_name, thing, request):
+    """A booking was given up: the holder's own confirmation. The rest of the group
+    hears of it as a new booking of the one who asked (``send_asset_group_email``)."""
+    user, lang = _recipient(recipient_email)
+    T, L = _texts(lang), _local(lang)
+    headline = L(thing.headline)
+    holder = _member_name(holder_name, lang)
+    requester = _member_name(requester_name, lang, inline=True)
+    start, end = _fmt_when(request)
+    plain = T("cede_done_holder_plain").format(
+        holder=holder, requester=requester, thing=headline, when=_phrase_for(T, start, end)
+    )
+    html = _render_email(
+        [
+            _para(T("cede_done_holder_intro").format(holder=holder, requester=requester)),
+            _field(T("dates_label"), _fmt_dates(start, end)),
+        ],
+        lang=lang,
+        header=headline,
+    )
+    _send(
+        recipient_email,
+        T("cede_done_holder_subject").format(holder=holder, thing=headline),
+        plain,
+        html,
+        CATEGORY_ACTIVITY,
+        user=user,
+        lang=lang,
+        header=headline,
+    )
+
+
+def send_asset_group_email(emails, booked, actor_name, thing, booking, collection):
+    """Tell a shared thing's group that someone booked a stretch (``booked``) or cancelled
+    one: the thing, who, when, and a button to the thing. One send for the whole group,
+    each reader in their own language and bar those who turned activity emails off.
+
+    Never the booking's note or a contact detail: those are for the team that runs it."""
+    thing_url = _thing_url(thing, collection=collection)
+    start, end = _fmt_when(booking)
+
+    def compose(lang):
+        T, L = _texts(lang), _local(lang)
+        headline = L(thing.headline)
+        who = _member_name(actor_name, lang)
+        key = "asset_booked" if booked else "asset_freed"
+        plain = T(f"{key}_plain").format(who=who, thing=headline, when=_phrase_for(T, start, end))
+        blocks = [
+            _para(T(f"{key}_intro").format(who=who)),
+            _field(T("dates_label"), _fmt_dates(start, end)),
+            _cta(thing_url, T("view_thing_cta"), T("cta_fallback")),
+        ]
+        return (
+            T(f"{key}_subject").format(who=who, thing=headline),
+            plain + "\n\n" + thing_url,
+            _render_email(blocks, lang=lang, header=headline),
+        )
+
+    _send_per_language(emails, CATEGORY_ACTIVITY, compose, collection=collection)
 
 
 def send_reservation_cancel_confirmation_email(

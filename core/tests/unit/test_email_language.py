@@ -77,6 +77,7 @@ class TestEmailLanguage:
             headline = "Taladro"
             code = "THG123"
             type = "SELL_THING"
+            instructions_doc = ""
             collections = FakeCollections()
 
         email_service.send_booking_decision_email(FakeBooking(), FakeThing(), accepted=True)

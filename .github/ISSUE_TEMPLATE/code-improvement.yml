@@ -1,0 +1,40 @@
+name: Code improvement
+description: "Something that works but could be done better: faster, safer, clearer, simpler."
+labels: ["improvement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe it in words here; to show it working, link a fork with the change on a branch of its own. What happens to an improvement is in [`CONTRIBUTING.md`](https://github.com/oiueei/standalone/blob/main/CONTRIBUTING.md#what-happens-to-an-improvement); if you want the change taken in as you wrote it, that is signed with [`CLA.md`](https://github.com/oiueei/standalone/blob/main/CLA.md).
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The file and line.
+    validations:
+      required: true
+  - type: textarea
+    id: sees
+    attributes:
+      label: What you see
+      description: "What the code does now, in words. Please paste no code here: show it in your fork."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would be better
+    validations:
+      required: true
+  - type: input
+    id: fork
+    attributes:
+      label: Link to a fork (optional)
+      description: A branch showing the change working.
+  - type: checkboxes
+    id: understood
+    attributes:
+      label: Before you send
+      options:
+        - label: I have read and understood what I am sending.
+          required: true

@@ -23,7 +23,7 @@ the text fields, and add the code to SUPPORTED_LANGS below.
 """
 
 import json
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from importlib import import_module
 from types import SimpleNamespace
 
@@ -32,7 +32,16 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from core.models import FAQ, RSVP, BookingPeriod, Collection, NetworkPoint, Thing, User
+from core.models import (
+    FAQ,
+    RSVP,
+    BookingPeriod,
+    Collection,
+    NetworkPoint,
+    SwapRequest,
+    Thing,
+    User,
+)
 from core.models.transfer import ThingTransfer
 from core.services import storage
 
@@ -90,6 +99,9 @@ _MERGE_KEYS = {
     "THINGS": "code",
     "FAQS": "thing_code",
     "NETWORK_POINTS": "code",
+    "ORDERS": "code",
+    "ASSET_BOOKINGS": "code",
+    "SWAP_REQUESTS": "code",
 }
 
 
@@ -175,6 +187,9 @@ class Command(BaseCommand):
         self._seed_things(data.THINGS)
         self._seed_faqs(data.FAQS)
         self._seed_bookings(common.BOOKINGS)
+        self._seed_orders(data.ORDERS)
+        self._seed_asset_bookings(data.ASSET_BOOKINGS)
+        self._seed_swaps(data.SWAP_REQUESTS, common.SWAP_TRANSFERS)
         self._seed_transfers(common.TRANSFERS)
         self._seed_transfers(common.COMMUNITY_TRANSFERS)
 
@@ -184,7 +199,8 @@ class Command(BaseCommand):
                 f"{len(data.THINGS)} things, {len(data.NETWORK_POINTS)} pickup points, "
                 f"{len(data.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
-                f"{len(common.BOOKINGS)} bookings, "
+                f"{len(common.BOOKINGS)} bookings, {len(data.ORDERS)} orders, "
+                f"{len(data.ASSET_BOOKINGS)} shared bookings, {len(data.SWAP_REQUESTS)} swaps, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
         )
@@ -260,6 +276,7 @@ class Command(BaseCommand):
                 # collection that says nothing keeps the free date range.
                 "rental_durations": data.get("rental_durations", []),
                 "rental_weekdays": data.get("rental_weekdays", []),
+                "reservation_asks_phone": data.get("reservation_asks_phone", False),
                 "reservation_max_days": data.get("reservation_max_days", 1),
                 "reservation_horizon_days": data.get("reservation_horizon_days", 90),
                 "closed_dates": data.get("closed_dates", []),
@@ -337,7 +354,7 @@ class Command(BaseCommand):
                 "owner": owner,
                 "headline": data["headline"],
                 "description": data.get("description", ""),
-                "status": "ACTIVE",
+                "status": data.get("status", "ACTIVE"),
                 "fee": data.get("fee", None),
                 "deposit": data.get("deposit", None),
                 "condition": data.get("condition", ""),
@@ -348,6 +365,15 @@ class Command(BaseCommand):
                 "tags": data.get("tags", []),
                 "is_endless": data.get("is_endless", False),
                 "units": data.get("units", 1),
+                # A studio's thing: how far ahead it is ordered and how many at a time.
+                "order_notice_days": data.get("order_notice_days", 1),
+                "order_max_quantity": data.get("order_max_quantity", 1),
+                # A pool's shared thing: its rules (the model's defaults elsewhere).
+                "asset_unit": data.get("asset_unit", "DAY"),
+                "asset_min": data.get("asset_min", 1),
+                "asset_max": data.get("asset_max", 3),
+                "asset_notice_hours": data.get("asset_notice_hours", 0),
+                "asset_horizon_days": data.get("asset_horizon_days", 60),
             }
             thing, _ = Thing.objects.update_or_create(code=data["code"], defaults=defaults)
             for col_code in data.get("collections", []):
@@ -384,6 +410,127 @@ class Command(BaseCommand):
                     "end_date": end,
                     "status": status,
                 },
+            )
+
+    def _seed_orders(self, orders):
+        """Orders placed with the demo studio, each for a day counted from seed time so
+        a re-seed always leaves them ahead (a pending order lapses once its day is over).
+        One day long, as every order is stored (``request_order``); the thing never
+        changes status and no transfer is written."""
+        today = timezone.localdate()
+        for data in orders:
+            requester = User.objects.get(code=data["requester_code"])
+            thing = Thing.objects.get(code=data["thing_code"])
+            day = today + timedelta(days=data["days_ahead"])
+            BookingPeriod.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing_code": thing,
+                    "thing_type": thing.type,
+                    "owner_code": thing.owner,
+                    "requester_code": requester,
+                    "requester_email": requester.email,
+                    "start_date": day,
+                    "end_date": day + timedelta(days=1),
+                    "quantity": data["quantity"],
+                    "project_note": data["note"],
+                    "status": data["status"],
+                    # A pending order lapses after the expiry hours: a re-seed restarts
+                    # its clock, as it does an invitation's.
+                    "created": timezone.now(),
+                },
+            )
+
+    def _seed_asset_bookings(self, bookings):
+        """Bookings of the demo's shared things, on days of last month and next (so the
+        figures say something and a re-seed moves them with the calendar), and one
+        request to give a booking up. Stored as ``request_asset_booking`` stores them:
+        whole days, or ``end_date`` the day after the one the stretch ends on."""
+        first = timezone.localdate().replace(day=1)
+        months = {
+            -1: (first - timedelta(days=1)).replace(day=1),
+            1: (first + timedelta(days=32)).replace(day=1),
+        }
+        for data in bookings:  # ``displaces`` points back, so the order matters
+            thing = Thing.objects.get(code=data["thing_code"])
+            requester = User.objects.get(code=data["requester_code"])
+            day = months[data["month"]].replace(day=data["day"])
+            if "hours" in data:
+                hour, minute = (int(part) for part in data["at"].split(":"))
+                start = datetime.combine(day, time(hour, minute))
+                end = start + timedelta(hours=data["hours"])
+                stretch = {
+                    "start_date": start.date(),
+                    "start_time": start.time(),
+                    "end_date": end.date() + timedelta(days=1),
+                    "end_time": end.time(),
+                }
+            else:
+                stretch = {
+                    "start_date": day,
+                    "end_date": day + timedelta(days=data["days"]),
+                    "start_time": None,
+                    "end_time": None,
+                }
+            displaces = data.get("displaces")
+            BookingPeriod.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing_code": thing,
+                    "thing_type": thing.type,
+                    "owner_code": thing.owner,
+                    "requester_code": requester,
+                    "requester_email": requester.email,
+                    "status": data["status"],
+                    "project_note": data.get("note", ""),
+                    "displaces": BookingPeriod.objects.get(code=displaces) if displaces else None,
+                    # A waiting request lapses after the expiry hours: a re-seed restarts it.
+                    "created": timezone.now(),
+                    **stretch,
+                },
+            )
+
+    def _seed_swaps(self, swaps, transfers):
+        """Negotiations in the demo swap, their moves dated from seed time (so the open
+        one stays inside its week), and the hands a done one changed, for good."""
+        now = timezone.now()
+        collection = Collection.objects.get(code="l1l1Sw")
+        for data in swaps:
+            history = [
+                {
+                    "by": side,
+                    "move": move,
+                    "things": list(things),
+                    "at": (now - timedelta(days=days_ago)).isoformat(),
+                }
+                for side, move, things, days_ago in data["moves"]
+            ]
+            last = now - timedelta(days=data["moves"][-1][3])
+            swap, _ = SwapRequest.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing": Thing.objects.get(code=data["thing_code"]),
+                    "owner": User.objects.get(code=data["owner_code"]),
+                    "requester": User.objects.get(code=data["requester_code"]),
+                    "collection": collection,
+                    "status": data["status"],
+                    "turn": data["turn"],
+                    "note": data.get("note", ""),
+                    "history": history,
+                    "created": now - timedelta(days=data["moves"][0][3]),
+                    "moved_at": last,
+                    "reminded_at": None,
+                    "closed_at": None if data["status"] == "OPEN" else last,
+                },
+            )
+            swap.offered.set(Thing.objects.filter(code__in=data["offered"]))
+        today = timezone.localdate()
+        for thing_code, from_code, to_code, days_ago in transfers:
+            ThingTransfer.objects.get_or_create(
+                thing=Thing.objects.get(code=thing_code),
+                from_user=User.objects.get(code=from_code),
+                to_user=User.objects.get(code=to_code),
+                defaults={"lent_date": today - timedelta(days=days_ago), "returned_date": None},
             )
 
     def _seed_transfers(self, transfers):

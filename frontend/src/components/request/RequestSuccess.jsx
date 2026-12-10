@@ -10,6 +10,8 @@ import ButtonLink from '../ButtonLink';
 /** What the request page says once the request has gone, and the way back. */
 export default function RequestSuccess({
   isReservation,
+  // What a request to give up a booking says instead: it was sent, nothing is booked yet.
+  message,
   headline,
   bookedWhen,
   joinedGroup,
@@ -40,7 +42,7 @@ export default function RequestSuccess({
         label={isReservation ? t('reservation.successLabel') : t('request.successLabel')}
         type="success"
       >
-        {isReservation ? t('reservation.successMessage') : t('request.successMessage')}
+        {message || (isReservation ? t('reservation.successMessage') : t('request.successMessage'))}
         {/* What and when, said back: a reservation confirms on the spot,
             with no owner step to catch a wrong day or hour. */}
         {bookedWhen && (

@@ -65,7 +65,10 @@ describe('the contributing member on a COMMUNITY card', () => {
   test('is a link to their profile for someone inside the group', () => {
     const { container } = renderCard({ insideGroup: true });
 
-    expect(screen.getByRole('link', { name: 'Lolo' })).toHaveAttribute('href', '/MEMB02');
+    expect(screen.getByRole('link', { name: 'Lolo' })).toHaveAttribute(
+      'href',
+      '/MEMB02?collection=COL001'
+    );
     expect(container.querySelector('.thing-card-owner-link')).not.toBeNull();
   });
 

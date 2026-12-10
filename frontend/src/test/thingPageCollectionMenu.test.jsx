@@ -78,7 +78,13 @@ const json = (data, status = 200) => ({
  * The endpoints the page touches. `menu` is the thing's `collection_menu`; `me` is
  * `GET /auth/me/`; `answers` overrides a URL's response (a value, or a function).
  */
-function setApi({ menu = CURATOR_MENU, receives = false, answers = {}, lateReads = 0 } = {}) {
+function setApi({
+  menu = CURATOR_MENU,
+  receives = false,
+  answers = {},
+  lateReads = 0,
+  thing = {},
+} = {}) {
   // `lateReads` is how long the page's own side reads (questions, journey,
   // calendar) take to answer, in ms: they start once the thing has loaded, so
   // their answers land after a test that only waited for the thing.
@@ -92,7 +98,7 @@ function setApi({ menu = CURATOR_MENU, receives = false, answers = {}, lateReads
     if (/\/things\/[^/]+\/(faq|transfers|calendar)\//.test(url))
       return Promise.resolve(later(json({ results: [], transfers: [], total_transfers: 0 })));
     if (/^\/api\/v1\/things\/THG001\//.test(url))
-      return Promise.resolve(json({ ...THING, collection_menu: menu }));
+      return Promise.resolve(json({ ...THING, ...thing, collection_menu: menu }));
     if (url === '/api/v1/collections/COL001/calendar-export/') {
       return Promise.resolve({
         ok: true,
@@ -458,5 +464,49 @@ describe('the thing page — what the menu does from here', () => {
     fireEvent.click(within(panel()).getByRole('link', { name: 'Leave the group' }));
 
     expect(await screen.findByTestId('leave-page')).toHaveTextContent('Tool library');
+  });
+});
+
+describe('the thing page — who brought it', () => {
+  const ownerLink = () => screen.queryByRole('link', { name: 'Owner One' });
+
+  test('someone inside the group follows the name to that person’s profile', async () => {
+    localStorage.setItem('userCode', 'GUEST1');
+    setApi({ menu: MEMBER_MENU });
+    renderThing();
+
+    await screen.findByRole('heading', { name: 'Blue armchair' });
+    expect(ownerLink()).toHaveAttribute('href', '/OWNER1?collection=COL001');
+  });
+
+  test('outside the group the name is only text: the profile would be a 403', async () => {
+    localStorage.setItem('userCode', 'GUEST1');
+    setApi({ menu: null });
+    renderThing();
+
+    await screen.findByRole('heading', { name: 'Blue armchair' });
+    expect(screen.getByText(/— Owner One/)).toBeInTheDocument();
+    expect(ownerLink()).toBeNull();
+  });
+
+  test('without the collection in the address there is no group to be inside', async () => {
+    localStorage.setItem('userCode', 'GUEST1');
+    setApi({ menu: MEMBER_MENU });
+    renderThing('/things/THG001');
+
+    await screen.findByRole('heading', { name: 'Blue armchair' });
+    expect(screen.getByText(/— Owner One/)).toBeInTheDocument();
+    expect(ownerLink()).toBeNull();
+  });
+
+  test('a reader with no account is told a member brought it, and gets no link', async () => {
+    localStorage.removeItem('userCode');
+    // The API withholds the name from them.
+    setApi({ menu: null, thing: { owner_name: '' } });
+    renderThing();
+
+    await screen.findByRole('heading', { name: 'Blue armchair' });
+    expect(screen.getByText(new RegExp(`— ${en.common.aMember}`))).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: en.common.aMember })).toBeNull();
   });
 });

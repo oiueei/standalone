@@ -53,6 +53,30 @@ class InAppNotification(models.Model):
         # trace of their own call. It carries no question, and it is not good
         # or bad news for its readers — a trail, so it renders as info.
         BOOKING_DECIDED = "BOOKING_DECIDED"
+        # An accepted order (ORDER_THING) was cancelled before its day, by whoever
+        # ordered or by whoever runs the studio: a notice to the side that did not
+        # cancel (the requester, or every manager bar the one who cancelled).
+        ORDER_CANCELLED = "ORDER_CANCELLED"
+        # Someone asks the holder of a booking of a shared thing to give it up: a
+        # question, to the holder alone. Its answer (ceded, kept, or lapsed) goes back
+        # to whoever asked as CEDE_ANSWERED (``payload.outcome``).
+        CEDE_REQUESTED = "CEDE_REQUESTED"
+        CEDE_ANSWERED = "CEDE_ANSWERED"
+        # A shared thing was booked, or a booking of it cancelled, and the stretch is
+        # the whole group's business: one notice to everyone with a seat in the pool bar
+        # whoever made the change (the team gets this one instead of the team's own).
+        # Informative: neither asks anything of its reader nor belongs to the team's
+        # requests and reservations, which a plain member cannot open.
+        ASSET_BOOKED = "ASSET_BOOKED"
+        ASSET_FREED = "ASSET_FREED"
+        # A swap. A move puts the turn on the reader, or ends it (agreed, rejected,
+        # withdrawn, expired): SWAP_MOVE, ``payload.move``. One of its things is no longer
+        # there to swap: SWAP_CLOSED, to each side that did not cause it. A thing that
+        # changed hands is now the reader's, hidden: SWAP_YOURS, which offers to put it
+        # back in the swap.
+        SWAP_MOVE = "SWAP_MOVE"
+        SWAP_CLOSED = "SWAP_CLOSED"
+        SWAP_YOURS = "SWAP_YOURS"
         # Someone joined a group the reader runs (`_join_collection`, every door):
         # one per sign-up, to the founder and each co-curator, never to the one
         # joining. Joining is neither blocked nor approved; the team is told.
@@ -76,7 +100,14 @@ class InAppNotification(models.Model):
     # only informs. A new type has to land in one of the two (a test holds it),
     # so "does this ask, or only tell?" is decided when the type is made.
     ACTION_NOTICE_TYPES = frozenset(
-        {"BOOKING_REQUESTED", "FAQ_QUESTION", "INVITE_PROPOSED", "THING_REPORTED"}
+        {
+            "BOOKING_REQUESTED",
+            "FAQ_QUESTION",
+            "INVITE_PROPOSED",
+            "THING_REPORTED",
+            "CEDE_REQUESTED",
+            "SWAP_YOURS",
+        }
     )
 
     @classmethod

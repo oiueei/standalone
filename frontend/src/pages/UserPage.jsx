@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { learnCollectionNames } from '../utils/collectionNames';
-import { useParams, Link } from 'react-router';
+import { useParams, useSearchParams, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Koros, Notification } from 'hds-react';
 import BackLink from '../components/BackLink';
@@ -18,6 +18,7 @@ import AccountMenu from '../components/AccountMenu';
 import ButtonLink from '../components/ButtonLink';
 import ResponsiveTable from '../components/ResponsiveTable';
 import useTheeeme from '../hooks/useTheeeme';
+import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import { collectionPath } from '../utils/collectionPath';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
@@ -38,13 +39,17 @@ function groupRows(running, memberships) {
   return [...once.filter((c) => c._runs), ...once.filter((c) => !c._runs)];
 }
 
+// What a loaded profile is keyed by: the person and the group it was opened from.
+const loadKey = (code, fromCollection) => `${code}|${fromCollection || ''}`;
+
 export default function UserPage() {
   const { userCode: paramCode } = useParams();
   const { t, i18n } = useTranslation();
   // A group's headline may carry one text per language.
   const L = useLocalized();
-  const [user, setUser] = useState(null);
-  const [error, setError] = useState('');
+  // What was loaded, and for which address (`key`, below): `user` and `error` are only
+  // read while they belong to the profile the address names now (see `loaded.key`).
+  const [loaded, setLoaded] = useState({ key: null, user: null, error: '' });
   // Every group the account is in, so the profile shows them all: the ones it
   // runs, owner or co-curator (`/collections/`, the list Home calls "My
   // collections"), and the ones it is only a member of (`/invited-collections/`).
@@ -59,9 +64,26 @@ export default function UserPage() {
   const userCode = paramCode || localStorage.getItem('userCode');
   const isOwnProfile = !paramCode || paramCode === localStorage.getItem('userCode');
 
+  // Someone else's profile opened from a group (`?collection=<code>`, from a thing's
+  // card or page): the server answers with that group in `context_collection` only
+  // when both people are in it, and the page then wears its palette and leads back
+  // to it. Without it, a profile is an app page: the app's palette, whoever's it is.
+  const [searchParams] = useSearchParams();
+  const fromCollection = isOwnProfile ? null : searchParams.get('collection');
+  // `/me` and `/:userCode` are one component, which React keeps when the address changes
+  // between them. What was loaded for another address is therefore not shown: the page
+  // goes through its loading state instead of painting the last profile (with its
+  // group's palette and way back) until the new answer arrives.
+  const key = loadKey(userCode, fromCollection);
+  const user = loaded.key === key ? loaded.user : null;
+  const error = loaded.key === key ? loaded.error : '';
+  const context = user?.context_collection || null;
+  useCollectionTheeeme(context?.theeeme_colors, context?.koro);
+
   // This page builds its own hero (not PageLayout), so it derives the theeeme
   // styles itself — via the shared hook, so the keyboard-focus pins ride along.
-  // A profile is an app page: the app's palette, whoever's it is.
+  // The hero is not drawn before the profile answers (the loading state below), so
+  // the app's palette never shows for an instant before the group's.
   const { tc, koro: koroType, btnStyle, btnSecondaryStyle, tableTheme } = useTheeeme();
   useDocumentTitle(t('titles.user', { name: user?.name || t('common.profile') }));
 
@@ -72,40 +94,52 @@ export default function UserPage() {
 
   useEffect(() => {
     if (loadedFromMe.current && loadedFromMe.current === userCode) return;
+    // The answer of a profile left behind, if it is still on its way, is dropped.
+    let live = true;
+    const show = (code, patch) =>
+      live && setLoaded({ key: loadKey(code, fromCollection), user: null, error: '', ...patch });
     if (!userCode) {
       // If no userCode yet, fetch /me to get it
       apiFetch('/api/v1/auth/me/')
         .then((res) => (res.ok ? res.json() : Promise.reject()))
         .then((data) => {
+          if (!live) return;
           if (data.code) {
             loadedFromMe.current = data.code;
             localStorage.setItem('userCode', data.code);
           }
-          setUser(data);
+          // the stored code is what the next render's key will be made of
+          show(data.code || userCode, { user: data });
         })
-        .catch(() => setError(errorKey('userPage.errorLoading')));
-      return;
+        .catch(() => show(userCode, { error: errorKey('userPage.errorLoading') }));
+      return () => {
+        live = false;
+      };
     }
 
     const fetchUser = async () => {
       try {
-        const res = await apiFetch(`/api/v1/users/${userCode}/`);
+        const query = fromCollection ? `?collection=${encodeURIComponent(fromCollection)}` : '';
+        const res = await apiFetch(`/api/v1/users/${userCode}/${query}`);
         if (res.ok) {
           const data = await res.json();
-          setUser(data);
+          show(userCode, { user: data });
         } else if (res.status === 403) {
-          setError(errorKey('userPage.noPermission'));
+          show(userCode, { error: errorKey('userPage.noPermission') });
         } else if (res.status === 404) {
-          setError(errorKey('userPage.notFound'));
+          show(userCode, { error: errorKey('userPage.notFound') });
         } else {
-          setError(errorKey('userPage.errorLoading'));
+          show(userCode, { error: errorKey('userPage.errorLoading') });
         }
       } catch {
-        setError(errorKey('common.connectionError'));
+        show(userCode, { error: errorKey('common.connectionError') });
       }
     };
     fetchUser();
-  }, [userCode, isOwnProfile, t]);
+    return () => {
+      live = false;
+    };
+  }, [userCode, isOwnProfile, fromCollection, t]);
 
   useEffect(() => {
     if (!isOwnProfile) return undefined;
@@ -152,7 +186,11 @@ export default function UserPage() {
       <span className="hero-corners">
         <AccountMenu />
       </span>
-      <BackLink to="/" label={t('common.home')} />
+      {context ? (
+        <BackLink to={collectionPath(context.code, context.kind)} label={L(context.headline)} />
+      ) : (
+        <BackLink to="/" label={t('common.home')} />
+      )}
       {user.headline && (
         <p
           style={{

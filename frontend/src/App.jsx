@@ -47,6 +47,8 @@ const CollectionAppearancePage = lazy(() => import('./pages/CollectionAppearance
 const CollectionNotificationsPage = lazy(() => import('./pages/CollectionNotificationsPage'));
 const CollectionAvailabilityPage = lazy(() => import('./pages/CollectionAvailabilityPage'));
 const GoogleCalendarPage = lazy(() => import('./pages/GoogleCalendarPage'));
+const AssetStatsPage = lazy(() => import('./pages/AssetStatsPage'));
+const SwapPage = lazy(() => import('./pages/SwapPage'));
 const EditCollectionPage = lazy(() => import('./pages/EditCollectionPage'));
 const EditProfilePage = lazy(() => import('./pages/EditProfilePage'));
 const DeleteAccountPage = lazy(() => import('./pages/DeleteAccountPage'));
@@ -150,6 +152,7 @@ const protectedCollectionRoutes = (prefix) =>
     ['settings/notifications', <CollectionNotificationsPage />],
     ['settings/availability', <CollectionAvailabilityPage />],
     ['google-calendar', <GoogleCalendarPage />],
+    ['stats', <AssetStatsPage />],
     ['delete', <DeleteCollectionPage />],
     ['invites', <ManageInvitesPage />],
     ['leave', <LeaveCollectionPage />],
@@ -318,6 +321,7 @@ function App() {
               <Route path="/things/:thingCode/delete" element={<DeleteThingPage />} />
               <Route path="/my-bookings" element={<MyBookingsPage />} />
               <Route path="/owner-bookings" element={<OwnerBookingsPage />} />
+              <Route path="/swaps/:code" element={<SwapPage />} />
               <Route path="/:userCode" element={<UserPage />} />
             </Route>
 

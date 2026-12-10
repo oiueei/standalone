@@ -6,6 +6,13 @@ import {
   DATE_TYPES,
   DETAIL_TYPES,
   KIND_THING_TYPES,
+  DEFAULT_ASSET,
+  ORDER_MAX_BOUNDS,
+  assetBody,
+  assetFromServer,
+  ORDER_NOTICE_BOUNDS,
+  PAUSABLE_TYPES,
+  SELF_BOOKED_TYPES,
   clampUnits,
   deriveThingType,
   kindHasUnits,
@@ -59,6 +66,11 @@ export default function EditThingPage() {
   const [condition, setCondition] = useState('');
   const [isEndless, setIsEndless] = useState(false);
   const [units, setUnits] = useState(1);
+  const [orderNoticeDays, setOrderNoticeDays] = useState(ORDER_NOTICE_BOUNDS.fallback);
+  const [orderMaxQuantity, setOrderMaxQuantity] = useState(ORDER_MAX_BOUNDS.fallback);
+  // A pool's shared thing: its rules, lengths in the unit the form shows.
+  const [asset, setAssetState] = useState(DEFAULT_ASSET);
+  const setAsset = (changes) => setAssetState((current) => ({ ...current, ...changes }));
   const [scheduleUnit, setScheduleUnit] = useState(null);
   const [ownOpeningHours, setOwnOpeningHours] = useState({});
   const [ownOpenWeekdays, setOwnOpenWeekdays] = useState([]);
@@ -72,6 +84,8 @@ export default function EditThingPage() {
   const [pauseErrors, setPauseErrors] = useState({});
   const [bookings, setBookings] = useState([]);
   const [gallery, setGallery] = useState([]);
+  const [instructions, setInstructions] = useState('');
+  const [instructionsUrl, setInstructionsUrl] = useState('');
   const [tags, setTags] = useState([]);
   const [collectionTags, setCollectionTags] = useState([]);
   const [errors, setErrors] = useState({});
@@ -101,6 +115,8 @@ export default function EditThingPage() {
           setDescription(data.description || '');
           setThumbnail(data.thumbnail || '');
           setThumbnailUrl(data.thumbnail_url || '');
+          setInstructions(data.instructions_doc || '');
+          setInstructionsUrl(data.instructions_doc_url || '');
           setFee(data.fee != null ? data.fee : '');
           setDeposit(data.deposit != null ? data.deposit : '');
           setAvailability(data.availability || '');
@@ -114,6 +130,9 @@ export default function EditThingPage() {
           if (data.collection_tags) setCollectionTags(data.collection_tags);
           if (data.is_endless) setIsEndless(true);
           setUnits(data.units || 1);
+          setOrderNoticeDays(data.order_notice_days ?? ORDER_NOTICE_BOUNDS.fallback);
+          setOrderMaxQuantity(data.order_max_quantity ?? ORDER_MAX_BOUNDS.fallback);
+          if (data.type === 'ASSET_THING') setAssetState(assetFromServer(data));
           // Its shed lets each thing keep its own schedule: the box shows what it has.
           setScheduleUnit(
             data.type === 'RESERVE_THING' && data.collection_things_own_schedule
@@ -167,8 +186,9 @@ export default function EditThingPage() {
   const kind = isStray
     ? kindOfThingType(savedType)
     : thingCollectionKind || kindOfThingType(savedType) || 'STALL';
-  // Only a thing with a calendar (a loan, a rental, a reservation space) can be paused.
-  const hasCalendar = DATE_TYPES.includes(savedType);
+  // Only a thing with a calendar (a loan, a rental, a reservation space) or one made to
+  // order can be paused.
+  const hasCalendar = PAUSABLE_TYPES.includes(savedType);
   // The verb the price makes now (a stray's does not follow it).
   const type = isStray ? savedType : deriveThingType(kind, fee);
   // A community stall or library whose members may not set a price lists only its free
@@ -229,12 +249,19 @@ export default function EditThingPage() {
       body.condition = condition || '';
     }
     body.gallery = gallery.map((g) => g.publicId);
+    body.instructions_doc = instructions;
     body.tags = tags;
     if (kind === 'STALL') {
       body.is_endless = isEndless;
     }
     // Only a shed's space and a library's thing have several identical ones.
     if (kindHasUnits(kind)) body.units = clampUnits(units);
+    // A studio's thing: how far ahead it is ordered, and how many at a time.
+    if (kind === 'STUDIO') {
+      body.order_notice_days = orderNoticeDays;
+      body.order_max_quantity = orderMaxQuantity;
+    }
+    if (kind === 'POOL') Object.assign(body, assetBody(asset));
     Object.assign(body, ownScheduleBody(scheduleUnit, ownOpeningHours, ownOpenWeekdays));
     // Only a thing with a calendar can be paused. Off sends both days empty: that is
     // what takes a pause off.
@@ -297,6 +324,12 @@ export default function EditThingPage() {
           setIsEndless={setIsEndless}
           units={units}
           setUnits={setUnits}
+          orderNoticeDays={orderNoticeDays}
+          setOrderNoticeDays={setOrderNoticeDays}
+          orderMaxQuantity={orderMaxQuantity}
+          setOrderMaxQuantity={setOrderMaxQuantity}
+          asset={asset}
+          setAsset={setAsset}
           headline={headline}
           setHeadline={setHeadline}
           description={description}
@@ -323,6 +356,8 @@ export default function EditThingPage() {
           thumbnailUrl={thumbnailUrl}
           gallery={gallery}
           setGallery={setGallery}
+          instructionsUrl={instructionsUrl}
+          setInstructions={setInstructions}
           scheduleUnit={scheduleUnit}
           ownOpeningHours={ownOpeningHours}
           setOwnOpeningHours={setOwnOpeningHours}
@@ -341,7 +376,7 @@ export default function EditThingPage() {
             setUntil={setPauseUntil}
             errors={pauseErrors}
             bookings={bookings}
-            isReservation={savedType === 'RESERVE_THING'}
+            isReservation={SELF_BOOKED_TYPES.includes(savedType)}
           />
         )}
       </div>

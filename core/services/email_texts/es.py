@@ -13,6 +13,8 @@ TEXTS = {
     # ("from the 13th to the 13th" was a loan for a single day, 2026-10-02).
     "when_range": "del {start} al {end}",
     "when_day": "el {start}",
+    "when_order_day": "para el {day}",
+    "order_day_label": "Día",
     "dates_label": "Fechas",
     # Cómo se nombra a alguien que nunca puso nombre, allí donde quien lee no
     # tiene derecho a su dirección. Ver "a_member" en en.py y `_member_name`.
@@ -28,6 +30,9 @@ TEXTS = {
     "action_noun_LEND_THING": "préstamo",
     "action_noun_RENT_THING": "alquiler",
     "action_noun_RESERVE_THING": "reserva",
+    "action_noun_ORDER_THING": "encargo",
+    "action_noun_ASSET_THING": "reserva",
+    "action_noun_SWAP_THING": "trueque",
     # Magic link
     "magic_subject": "¡Hola, te damos la bienvenida a OIUEEI!",
     "magic_subject_collection": "¡Hola, te damos la bienvenida a '{collection}' - OIUEEI!",
@@ -56,6 +61,12 @@ TEXTS = {
     "kind_what_SHED": (
         "Máquinas y espacios que se usan donde están, con reserva por días o por horas."
     ),
+    "kind_what_STUDIO": "Cosas hechas por encargo: quien encarga elige cuántas y para qué día.",
+    "kind_what_POOL": (
+        "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta "
+        "se pide que alguien ceda su reserva."
+    ),
+    "kind_what_SWAP": "Cosas para intercambiar: cada cual sube las suyas y se proponen cambios.",
     # Collection invite
     "invite_subject": "¡Tienes una invitación a '{collection}' - OIUEEI!",
     "invite_plain": (
@@ -182,6 +193,21 @@ TEXTS = {
         "Confirmar la solicitud: {accept} | Rechazar la solicitud: {reject}"
     ),
     "booking_request_intro": "{requester} te ha enviado una solicitud de {action}:",
+    "order_request_subject": "Tienes un encargo pendiente",
+    "order_request_plain_dated": (
+        "{requester} te ha hecho un encargo de '{thing}' {when}. "
+        "Confirmar la solicitud: {accept} | Rechazar la solicitud: {reject}"
+    ),
+    "order_request_plain": (
+        "{requester} te ha hecho un encargo de '{thing}'. "
+        "Confirmar la solicitud: {accept} | Rechazar la solicitud: {reject}"
+    ),
+    "order_request_intro": "{requester} te ha hecho un encargo:",
+    # Ha dejado un teléfono (un obrador que lo pide): solo eso, nunca el número.
+    "order_request_phone": (
+        "Ha dejado un teléfono de contacto: lo tienes en «Solicitudes para mí» hasta el día "
+        "después del encargo."
+    ),
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.
@@ -318,6 +344,9 @@ TEXTS = {
         "Si ya has hecho la devolución, puedes ignorar este correo."
     ),
     "return_overdue_new_date": "Por favor, devuélvelo como tarde el {date}.",
+    "instructions_cta": "Abrir las instrucciones",
+    "instructions_plain": "Instrucciones: {url}",
+    "instructions_for": "Instrucciones de '{thing}':",
     "view_thing_cta": "Ver la publicación",
     "demo_note": "Este grupo es de demostración: sus cosas y sus personas son de ejemplo.",
     # Reservas de espacio (RESERVE_THING) — confirmación automática, sin decisión
@@ -346,6 +375,95 @@ TEXTS = {
         "{other} ha cancelado su reserva de '{thing}' ({when})."
     ),
     "reservation_cancelled_to_owner_intro": "{other} ha cancelado su reserva de:",
+    "order_cancelled_subject": "Encargo cancelado: '{thing}'",
+    "order_cancelled_to_requester_plain": "{other} ha cancelado tu encargo de '{thing}' {when}.",
+    "order_cancelled_to_requester_intro": "{other} ha cancelado tu encargo:",
+    "order_cancelled_to_team_plain": "{other} ha cancelado un encargo de '{thing}' {when}.",
+    "order_cancelled_to_team_intro": "{other} ha cancelado un encargo:",
+    # Una petición de ceder una reserva de una cosa en común, y cómo acaba.
+    "cede_request_subject": "{requester} te pide que le cedas tu reserva de '{thing}'",
+    "cede_request_intro": (
+        "{requester} quiere reservar '{thing}' en un hueco que pisa tu reserva:"
+    ),
+    "cede_request_asked_label": "Lo que pide",
+    "cede_request_yours_label": "Tu reserva",
+    "cede_request_voluntary": (
+        "Ceder es voluntario: si no contestas, la reserva sigue siendo tuya. "
+        "Si la cedes, se cancela tu reserva entera, no se recorta."
+    ),
+    "cede_request_plain": (
+        "{requester} quiere reservar '{thing}' {when}, que pisa tu reserva ({yours}). "
+        "Ceder es voluntario: si no contestas, sigue siendo tuya; si la cedes, se cancela "
+        "tu reserva entera. Cederla: {cede} | Quedármela: {keep}"
+    ),
+    "cede_cta": "Ceder mi reserva",
+    "keep_cta": "Quedármela",
+    "cede_ceded_subject": "'{thing}' es tuya",
+    "cede_ceded_intro": "{holder} te ha cedido su reserva. Es tuya:",
+    "cede_ceded_plain": "{holder} te ha cedido su reserva: '{thing}' es tuya {when}.",
+    "cede_kept_subject": "{holder} se queda su reserva de '{thing}'",
+    "cede_kept_intro": "{holder} se queda su reserva. Mira en el calendario otro hueco libre.",
+    "cede_kept_plain": (
+        "{holder} se queda su reserva de '{thing}' {when}. Mira en el calendario otro "
+        "hueco libre: {url}"
+    ),
+    "cede_expired_subject": "Tu petición de '{thing}' ha caducado",
+    "cede_expired_intro": (
+        "La reserva de {holder} sigue siendo suya: no hubo respuesta a tiempo, o ya ha empezado."
+    ),
+    "cede_expired_plain": (
+        "Tu petición a {holder} de '{thing}' {when} ha caducado: no hubo respuesta a "
+        "tiempo, o su reserva ya ha empezado. Sigue siendo suya."
+    ),
+    "cede_done_holder_subject": "Has cedido tu reserva de '{thing}'",
+    "cede_done_holder_intro": "Has cedido tu reserva a {requester}:",
+    "cede_done_holder_plain": "Has cedido tu reserva de '{thing}' {when} a {requester}.",
+    "asset_booked_subject": "{who} ha reservado '{thing}'",
+    "asset_booked_plain": "{who} ha reservado '{thing}' {when}.",
+    "asset_booked_intro": "{who} ha reservado:",
+    "asset_freed_subject": "Vuelve a estar libre: '{thing}'",
+    "asset_freed_plain": (
+        "{who} ha cancelado una reserva de '{thing}' ({when}): ese hueco vuelve a estar libre."
+    ),
+    "asset_freed_intro": "{who} ha cancelado una reserva y ese hueco vuelve a estar libre:",
+    # Trueques
+    "swap_move_ask_subject": "{other} quiere tu '{thing}'",
+    "swap_move_ask_intro": "{other} quiere intercambiar tu '{thing}' por algo suyo.",
+    "swap_move_offer_subject": "Nueva propuesta por '{thing}'",
+    "swap_move_offer_intro": "{other} propone, por '{thing}':",
+    "swap_move_accept_subject": "¡Hecho! El trueque de '{thing}' está acordado",
+    "swap_move_accept_owner_intro": "¡Hecho! Das '{thing}' a {other} y recibes:",
+    "swap_move_accept_requester_intro": "¡Hecho! Recibes '{thing}' de {other} y das:",
+    "swap_move_reject_subject": "{other} ha rechazado el trueque de '{thing}'",
+    "swap_move_reject_intro": "{other} ha rechazado el trueque de '{thing}'.",
+    "swap_move_withdraw_subject": "{other} ha retirado su petición de '{thing}'",
+    "swap_move_withdraw_intro": "{other} ha retirado su petición de '{thing}'.",
+    "swap_move_expire_subject": "El trueque de '{thing}' ha caducado",
+    "swap_move_expire_intro": (
+        "Nadie ha movido ficha en el trueque de '{thing}' con {other} en 7 días, así que "
+        "ha caducado."
+    ),
+    "swap_move_remind_subject": "Te toca en el trueque de '{thing}'",
+    "swap_move_remind_intro": (
+        "Te toca en el trueque de '{thing}' con {other}: caduca mañana si nadie mueve ficha."
+    ),
+    "swap_turn_line": "Te toca: acepta, contrapropón o recházalo.",
+    "swap_meet_line": "Quedad con {other} en dónde y cuándo veros.",
+    "swap_cta": "Ver el trueque",
+    "swap_closed_subject": "El trueque de '{thing}' se ha cerrado",
+    "swap_closed_intro": (
+        "Una de las cosas de tu trueque de '{thing}' ya no está para intercambiar, así que "
+        "el trueque se ha cerrado."
+    ),
+    "swap_yours_subject": "'{thing}' ya es tuya",
+    "swap_yours_intro": (
+        "'{thing}' ya es tuya. De momento está oculta: vuelve a ponerla en el trueque, o "
+        "edítala o bórrala."
+    ),
+    "swap_yours_plain": (
+        "'{thing}' ya es tuya, de momento oculta. Ponerla en el trueque: {put_back} | Verla: {url}"
+    ),
+    "swap_put_back_cta": "Volver a ponerla en el trueque",
     "reservation_cancel_confirmation_subject_self": "Tu reserva de '{thing}' está cancelada",
     "reservation_cancel_confirmation_subject_other": "Has cancelado una reserva de '{thing}'",
     "reservation_cancel_confirmation_intro_self": "Tu reserva está cancelada:",

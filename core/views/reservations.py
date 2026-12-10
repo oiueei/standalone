@@ -24,14 +24,19 @@ from rest_framework.views import APIView
 from core.models import Collection, Thing
 from core.models.booking import DATE_BASED_TYPES, RETURNABLE_TYPES
 from core.serializers.booking import (
+    AssetRequestSerializer,
+    OrderRequestSerializer,
     ReservationRequestSerializer,
     ThingRequestWithDatesSerializer,
     clean_lending_contact,
     require_accepted_terms,
+    require_contact_phone,
 )
 from core.services.booking_service import (
     BookingRequestError,
+    request_asset_booking,
     request_date_based_booking,
+    request_order,
     request_reservation,
     request_standard_booking,
     resolve_rental_collection,
@@ -56,6 +61,7 @@ class ThingRequestView(APIView):
 
     All thing types now use BookingPeriod:
     - LEND/RENT: requires start_date and end_date
+    - ORDER: requires day, takes quantity and note
     - GIFT/SELL: no extra fields required
     """
 
@@ -79,8 +85,9 @@ class ThingRequestView(APIView):
         if denied:
             return denied
 
-        # Owner cannot request their own thing
-        if thing.is_owner(request.user.code):
+        # Owner cannot request their own thing — except a shared thing (ASSET_THING),
+        # which a group's team uses like anyone else: the van belongs to everyone.
+        if thing.type != Thing.Type.ASSET_THING and thing.is_owner(request.user.code):
             return Response(
                 refusal_body("Cannot request your own thing", code="cannot_request_own_thing"),
                 status=status.HTTP_400_BAD_REQUEST,
@@ -133,7 +140,16 @@ class ThingRequestView(APIView):
         # deep-links to and shows up on — a thing can live in several.
         collection_code = body_dict(request).get("collection_code")
 
+        # A thing in a swap is negotiated, not requested (`POST /things/{code}/swap/`).
+        if thing.type == Thing.Type.SWAP_THING:
+            return Response(
+                refusal_body("A swap is asked for as a swap.", code="swap_not_requestable"),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
+            if thing.type == Thing.Type.ORDER_THING:
+                return self._request_order(request, thing, collection_code)
             if thing.type not in RETURNABLE_TYPES and _asks_for_several(request):
                 # Only a loan or a rental can hold several units: a reservation takes
                 # one space and a gift or a sale one thing.
@@ -142,6 +158,8 @@ class ThingRequestView(APIView):
                 )
             if thing.type == Thing.Type.RESERVE_THING:
                 return self._request_reservation(request, thing, owner_email, collection_code)
+            if thing.type == Thing.Type.ASSET_THING:
+                return self._request_asset(request, thing, collection_code)
             if thing.type in DATE_BASED_TYPES:
                 return self._request_date_based(request, thing, collection_code)
             else:
@@ -152,6 +170,67 @@ class ThingRequestView(APIView):
                 )
         except BookingRequestError as exc:
             return Response(exc.as_body(), status=exc.status_code)
+
+    def _request_asset(self, request, thing, collection_code):
+        """ASSET_THING — read the stretch and the note, then delegate: the service judges
+        them against the thing's rules and the bookings already there."""
+        serializer = AssetRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        start = serializer.to_naive(serializer.validated_data["start"])
+        end = serializer.to_naive(serializer.validated_data["end"])
+        booking = request_asset_booking(
+            thing,
+            request.user,
+            start,
+            end,
+            serializer.validated_data.get("note", ""),
+            collection_code,
+        )
+        start_at, end_at = booking.span()
+        return Response(
+            {
+                "message": "Booking confirmed",
+                "booking_code": booking.code,
+                "status": booking.status,
+                "start": start_at.isoformat(),
+                "end": end_at.isoformat(),
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    def _request_order(self, request, thing, collection_code):
+        """ORDER_THING — read the day, the quantity and the note, then delegate: the
+        service judges them against the thing and decides nothing (the order waits
+        for whoever runs the studio)."""
+        serializer = OrderRequestSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        # A studio that asks for a phone wants one on every order, or no order. One that
+        # does not ask ignores whatever came, without an error, and keeps none.
+        asking = resolve_request_collection(thing, collection_code, request.user)
+        contact_phone = ""
+        if asking is not None and asking.reservation_asks_phone:
+            contact_phone = serializer.validated_data.get("contact_phone", "")
+            require_contact_phone(contact_phone)
+        booking = request_order(
+            thing,
+            request.user,
+            serializer.validated_data["day"],
+            serializer.validated_data["quantity"],
+            serializer.validated_data.get("note", ""),
+            collection_code,
+            contact_phone=contact_phone,
+        )
+        return Response(
+            {
+                "message": "Order sent",
+                "booking_code": booking.code,
+                "day": str(booking.start_date),
+                "quantity": booking.quantity,
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
     def _request_reservation(self, request, thing, owner_email, collection_code):
         """RESERVE_THING — validate the request's shape, then delegate.

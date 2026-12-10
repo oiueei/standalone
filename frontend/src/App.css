@@ -59,18 +59,69 @@ body {
   padding: var(--page-margin);
 }
 
-.page-title {
+/* Headings: one scale for every page and section title, the "Heading scales" table of
+   the design kit. HDS tokens, one step below HDS's own scale on purpose (h1 takes the
+   sizes HDS gives an h2, and so on): Small under breakpoint-xl, Default from it.
+
+     level  Small (< 1248px)        Default (>= 1248px)
+     h1     heading-l  (32)         heading-xl (48)
+     h2     heading-m  (24)         heading-l  (32)
+     h3     heading-s  (20)         heading-m  (24)
+
+   Line height and tracking go with the size, not the level: 48 → 1 and -1px, 32 → 1.2
+   and -0.4px, 24 → 1.2 and -0.2px, 20 → 1.5 and 0. Element selectors, so a component
+   that sizes its own heading (a card's title, a Markdown heading, the login pitch) wins
+   with a single class. h4–h6 have no rule: no page writes one; only an owner's Markdown
+   does, and `.markdown-text` sizes those. The swap page's `legend` titles a block, so it
+   takes the h2 rule. */
+h1,
+h2,
+h3,
+.swap-page legend {
+  font-weight: 700;
+}
+
+h1 {
   font-size: var(--fontsize-heading-l);
-  font-weight: 600;
-  line-height: var(--lineheight-m);
+  line-height: 1.2;
   letter-spacing: -0.4px;
 }
 
+h2,
+.swap-page legend {
+  font-size: var(--fontsize-heading-m);
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+}
+
+h3 {
+  font-size: var(--fontsize-heading-s);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+@media (min-width: 1248px) {
+  h1 {
+    font-size: var(--fontsize-heading-xl);
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  h2,
+  .swap-page legend {
+    font-size: var(--fontsize-heading-l);
+    line-height: 1.2;
+    letter-spacing: -0.4px;
+  }
+
+  h3 {
+    font-size: var(--fontsize-heading-m);
+    line-height: 1.2;
+    letter-spacing: -0.2px;
+  }
+}
+
 .page-title-xl {
-  font-size: var(--fontsize-heading-xl-mobile);
-  font-weight: 400;
-  line-height: var(--lineheight-s);
-  letter-spacing: -0.8px;
   padding-top: var(--spacing-l);
 }
 
@@ -148,29 +199,9 @@ body {
   margin: calc(28px - var(--hero-band)) 0 28px;
 }
 
+/* The hero's <h1>: its size is the h1 rule's; only the colour is the hero's. */
 .form-hero-title {
-  font-size: var(--fontsize-heading-xl-mobile);
-  font-weight: 700;
-  line-height: var(--lineheight-s);
-  letter-spacing: -0.8px;
   color: var(--hero-text-color, var(--color-black-90));
-}
-
-@media (min-width: 768px) {
-  .form-hero-title {
-    font-size: var(--fontsize-heading-xl);
-    letter-spacing: -1px;
-  }
-}
-
-/* The request page's title is the size of the thing page's (`.page-title`), at
-   every width. Two classes outrank the `.form-hero-title` rule in the 768px query
-   above, so no media query repeats it. */
-.form-hero--request .form-hero-title {
-  font-size: var(--fontsize-heading-l);
-  font-weight: 600;
-  line-height: var(--lineheight-m);
-  letter-spacing: -0.4px;
 }
 
 .form-hero-text {
@@ -1399,6 +1430,116 @@ body :focus-visible {
   }
 }
 
+/* A column of buttons, each the width of the column at every size, 16 apart: the moves
+   of one turn of a swap (primary first, then the secondary ones). `.button-row-wide`
+   only stacks below 768px and is used by many pages, so this is its own class. */
+.button-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-s);
+}
+
+.button-stack > button,
+.button-stack > a,
+.button-stack > a button {
+  width: 100%;
+}
+
+/* The swap page (`/swaps/:code`): one column at the page margin, 32 above and below
+   (the page container already gives one margin), 16 between blocks. Every block after
+   the first adds 16 on top, and 8 between its heading and its lines. */
+.swap-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-s);
+  padding-block: calc(var(--spacing-l) - var(--page-margin));
+}
+
+.swap-page p,
+.swap-page h2,
+.swap-page ul,
+.swap-page ol {
+  margin: 0;
+}
+
+.swap-page p {
+  font-size: var(--fontsize-body-m);
+  line-height: 24px;
+}
+
+.swap-between {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3-xs);
+}
+
+.swap-between a {
+  font-size: var(--fontsize-body-s);
+  line-height: 24px;
+}
+
+.swap-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2-xs);
+  padding-top: var(--spacing-s);
+}
+
+.swap-page legend {
+  padding: 0;
+}
+
+/* The choice stays a `<fieldset>` for the group of checkboxes, without its box. A
+   fieldset draws its top padding under the legend, so the 16 above it are a margin. */
+.swap-choose {
+  min-inline-size: 0;
+  margin: var(--spacing-s) 0 0;
+  border: 0;
+  padding: 0;
+}
+
+/* The buttons of a turn: 16 between them (`.swap-block` alone would give 8). */
+.swap-block.button-stack {
+  gap: var(--spacing-s);
+}
+
+.swap-choose legend {
+  margin-bottom: var(--spacing-2-xs);
+}
+
+.swap-list,
+.swap-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2-xs);
+}
+
+/* HDS's Checkbox already carries 8 above itself after the first one. */
+.swap-choose-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.swap-list {
+  list-style: disc inside;
+  padding: 0;
+}
+
+.swap-list li {
+  font-size: var(--fontsize-body-m);
+  line-height: 24px;
+}
+
+.swap-history {
+  list-style: none;
+  padding: 0;
+}
+
+.swap-history li {
+  font-size: var(--fontsize-body-m);
+  line-height: 24px;
+}
+
 .back-link {
   display: inline-block;
   color: inherit;
@@ -1969,12 +2110,15 @@ figure[class*='Highlight-module_highlight'] {
   line-height: 28px;
 }
 
+/* An owner's headings keep their own measure: the page scale's tracking (on h2 and h3)
+   does not reach them. */
 .markdown-text h2,
 .markdown-text h3,
 .markdown-text h4,
 .markdown-text h5 {
   font-weight: 700;
   line-height: 1.3;
+  letter-spacing: normal;
   margin: var(--spacing-s) 0 var(--spacing-2-xs);
 }
 
@@ -2538,18 +2682,16 @@ caption:has(.sr-only:only-child) {
 }
 
 /* The kind of the collection being edited, said once under the title: a fact about
-   it, not a control — it never changes. */
+   it, not a control — it never changes. 8px above it, so a bold 48px title with a
+   line height of 1 does not sit on it. */
 .collection-kind {
-  margin: 0 0 var(--spacing-s);
+  margin: var(--spacing-2-xs) 0 var(--spacing-s);
   color: var(--color-black-60);
   font-size: var(--fontsize-body-m);
 }
 
-/* A heading that opens a group of fields in the collection forms ("Visibility"), at the size
-   of the legend of the mode group above it. */
+/* A heading that opens a group of fields in the collection forms ("Visibility"); its size
+   is the h2 rule's. */
 .form-section-heading {
   margin: 0;
-  font-size: var(--fontsize-heading-m);
-  line-height: var(--lineheight-m);
-  font-weight: 700;
 }

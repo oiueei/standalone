@@ -70,6 +70,21 @@ COLLECTIONS = [
         "headline": "DEMO · La Red de Préstamo: cada entidad presta lo suyo",
         "description": "Varias entidades prestan desde una misma estantería. Cada una guarda sus cosas, su punto de recogida y su horario: busca quién presta qué y recógelo donde te indiquen.",
     },
+    {
+        "code": "La1aOb",
+        "headline": "DEMO · El obrador de Lala: hecho por encargo",
+        "description": "Tartas, galletas, pan y punto, hechos cuando los encargas. Di cuántos y para qué día, añade una nota si quieres, y Lala responde que sí o que no. El pago se arregla en persona.",
+    },
+    {
+        "code": "l0l0Po",
+        "headline": "DEMO · La furgoneta y el dron de Lolo",
+        "description": "Una furgoneta y un dron que comparte el grupo. Reserva un hueco: si está libre es tuyo al momento; si pisa la reserva de alguien, puedes pedirle que te la ceda, y decide esa persona.",
+    },
+    {
+        "code": "l1l1Sw",
+        "headline": "DEMO · El trueque de Lili",
+        "description": "Cosas para intercambiar, de todos. Sube las tuyas, pide las de otros, y proponed y contraproponed hasta que estéis de acuerdo: entonces cada cual se lleva la del otro.",
+    },
 ]
 
 THINGS = [
@@ -450,6 +465,76 @@ THINGS = [
         "headline": "Escalera plegable de 3 metros",
         "description": "Una escalera de aluminio de tres metros que se pliega sobre sí misma. Tan ligera que la puede llevar una sola persona.",
     },
+    {
+        "code": "La1aO1",
+        "headline": "Tarta de queso al horno",
+        "description": "Tarta de queso cremosa al horno para ocho, con base de galleta. Encárgala el día antes; dos como mucho por encargo.",
+    },
+    {
+        "code": "La1aO2",
+        "headline": "Galletas de mantequilla",
+        "description": "Galletas de mantequilla crujientes, por unidades. Hasta dos docenas por encargo.",
+    },
+    {
+        "code": "La1aO3",
+        "headline": "Jersey de punto a mano",
+        "description": "Tejido a tu medida con la lana que elijas. Lleva tres semanas: encárgalo con tiempo.",
+    },
+    {
+        "code": "La1aO4",
+        "headline": "Mandala pintado",
+        "description": "Un mandala pintado sobre un disco de madera de 30 cm. Dile los colores en la nota.",
+    },
+    {
+        "code": "La1aO5",
+        "headline": "Pan de masa madre",
+        "description": "Una hogaza de masa madre de un kilo, horneada cada mañana: se puede encargar para el mismo día.",
+    },
+    {
+        "code": "l0l0A1",
+        "headline": "La furgoneta compartida",
+        "description": "Nueve plazas o un maletero grande. Se reserva por horas, con al menos dos horas de margen; la llave está en la caja de la entrada.",
+    },
+    {
+        "code": "l0l0A2",
+        "headline": "El dron",
+        "description": "Un dron con cámara y dos baterías. Se reserva por días, de uno a tres.",
+    },
+    {
+        "code": "L3L3S1",
+        "headline": "Bici plegable",
+        "description": "Una bici plegable, ruedas de 20 pulgadas, buenos frenos. Cabe bajo una mesa.",
+    },
+    {
+        "code": "l1l1S1",
+        "headline": "Casco de bici",
+        "description": "Un casco, talla M, casi sin usar.",
+    },
+    {
+        "code": "l1l1S2",
+        "headline": "Lámpara de lectura",
+        "description": "Una lámpara de mesa con luz cálida y brazo largo.",
+    },
+    {
+        "code": "l0l0S1",
+        "headline": "Jarrón de cristal",
+        "description": "Un jarrón alto de cristal verde, sin desconchones.",
+    },
+    {
+        "code": "1u1uS1",
+        "headline": "Juego de mesa",
+        "description": "Un juego de mesa cooperativo de dos a cuatro, con todas las piezas.",
+    },
+    {
+        "code": "La1aS1",
+        "headline": "Chaqueta vaquera",
+        "description": "Una chaqueta vaquera, talla L, con bolsillo interior.",
+    },
+    {
+        "code": "l0l0S2",
+        "headline": "Discos de jazz",
+        "description": "Cinco discos de jazz de los setenta, en sus fundas.",
+    },
 ]
 
 FAQS = [
@@ -515,4 +600,26 @@ NETWORK_POINTS = [
         "request_info": "",
         "email_note": "",
     },
+]
+
+# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
+ORDERS = [
+    {
+        "code": "ORD001",
+        "note": "Para el cumpleaños de mi abuela: una sin azúcar por encima, por favor.",
+    },
+    {"code": "ORD002", "note": "Para la parada de la feria del cole."},
+]
+
+# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
+ASSET_BOOKINGS = [
+    {
+        "code": "ASK001",
+        "note": "Para la mudanza: solo la mañana, la devuelvo con el depósito lleno.",
+    },
+]
+
+# What Lili wrote asking Lele for his bike (plain text, follows --lang).
+SWAP_REQUESTS = [
+    {"code": "SWP001", "note": "La mía está rota y voy en bici al trabajo cada día."},
 ]

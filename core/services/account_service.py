@@ -19,6 +19,10 @@ What `user.delete()` cascades away (CASCADE):
   own FAQs, transfers and bookings with it.
 - Their bookings (both sides), RSVPs, in-app notifications and daily-activity
   rows.
+- Their swap negotiations (`SwapRequest.owner` / `requester`, both sides). Before
+  the delete, every OPEN one is CLOSED and its other side told — notice and email,
+  as when a thing is no longer there to swap (`swap_service.close_negotiations_with`);
+  whoever leaves is not.
 
 What survives, anonymised (SET_NULL):
 - FAQ questions they asked on *other people's* things (`FAQ.questioner`) — the
@@ -51,7 +55,10 @@ def delete_account(user):
 
     Returns the (now dangling) user code, for the caller's logging.
     """
+    from core.services.swap_service import close_negotiations_with
+
     user_code = user.code
+    close_negotiations_with(user)
     with transaction.atomic(), deleting_as(user):
         user.delete()
     security_logger.info(f"Account {user_code} deleted (user-requested erasure)")

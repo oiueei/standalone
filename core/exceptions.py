@@ -23,6 +23,7 @@ CODED_VALIDATION_REFUSALS = frozenset(
         "terms_required",
         "terms_need_welcome_doc",
         "schedule_only_in_sheds",
+        "phone_required",
     }
 )
 

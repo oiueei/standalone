@@ -84,6 +84,18 @@ export default function VerifyPage() {
             } else if (commit.ok && done.action === 'BOOKING_REJECT') {
               setTitle(t('verify.rejected'));
               setSuccess(t('verify.holdRejected'));
+            } else if (commit.ok && done.action === 'ASSET_CEDE') {
+              // A shared booking given up — or, when it had started or gone by
+              // then, a request that lapsed instead.
+              const lapsed = done.outcome === 'expired';
+              setTitle(t(lapsed ? 'verify.cedeLapsedTitle' : 'verify.cededTitle'));
+              setSuccess(t(lapsed ? 'verify.cedeLapsed' : 'verify.ceded'));
+            } else if (commit.ok && done.action === 'SWAP_REPUBLISH') {
+              setTitle(t('verify.putBackTitle'));
+              setSuccess(t('verify.putBack', { thing: done.thing_headline }));
+            } else if (commit.ok && done.action === 'ASSET_KEEP') {
+              setTitle(t('verify.keptTitle'));
+              setSuccess(t('verify.kept'));
             } else if (commit.ok && done.action === 'PROPOSAL_APPROVE') {
               // The owner chose which of the two links to open, so the click is
               // the decision — same as a booking. The scanner guard still holds:

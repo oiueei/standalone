@@ -40,6 +40,9 @@ Invariants, each pinned by a test in ``core/tests/unit/test_export_service.py``:
 - **Owner text stays raw.** A localized ``headline`` (``{"es": …, "ca": …}``)
   exports as the map the owner wrote, never resolved to one language: the file
   is for machines, and resolving would silently drop two thirds of it.
+- **A negotiation is its two sides'.** In the app only they see a swap's
+  negotiation, so it goes in each side's account copy and never in a group's; what
+  changed hands stays in the group's copy as the history of its things.
 - **No tombstones.** Deleted is deleted; the file is a photo of what exists.
 
 Photos and the welcome PDF travel as URLs, not bytes: it keeps the
@@ -61,6 +64,7 @@ from core.models import (
     Collection,
     Event,
     InvitationProposal,
+    SwapRequest,
     Thing,
     ThingTransfer,
 )
@@ -389,6 +393,7 @@ def _thing_columns(thing):
         "is_endless": thing.is_endless,
         "thumbnail_url": asset_url(thing.thumbnail),
         "gallery_urls": [asset_url(image_id) for image_id in thing.gallery],
+        "instructions_url": doc_asset_url(thing.instructions_doc),
     }
 
 
@@ -426,6 +431,33 @@ def _faq_columns(faq):
         "is_visible": faq.is_visible,
         "thing": {"code": faq.thing_id, "headline": faq.thing.headline},
     }
+
+
+def _swap_columns(swap):
+    """A negotiation as both its sides see it in the app: the thing asked for, the offer
+    on the table, whose turn and the moves. People by code and name only
+    (``_person``). Only in the two sides' own copies."""
+    return {
+        "code": swap.code,
+        "collection_code": swap.collection_id,
+        "thing": {"code": swap.thing_id, "headline": swap.thing.headline},
+        "status": swap.status,
+        "turn": swap.turn,
+        "offered": [
+            {"code": thing.code, "headline": thing.headline}
+            for thing in sorted(swap.offered.all(), key=lambda t: t.code)
+        ],
+        "history": swap.history,
+        "created": _iso(swap.created),
+        "moved_at": _iso(swap.moved_at),
+        "closed_at": _iso(swap.closed_at),
+    }
+
+
+def _swaps_query():
+    return SwapRequest.objects.select_related("thing", "owner", "requester").prefetch_related(
+        "offered"
+    )
 
 
 def _transfer_columns(transfer):
@@ -711,6 +743,20 @@ def _transfers(user):
     return sorted(rows, key=lambda row: row["lent_date"])
 
 
+def _swaps(user):
+    """Every negotiation they are a side of: what they see of it in the app, and the
+    other side by code and name."""
+    swaps = _swaps_query().filter(Q(owner=user) | Q(requester=user)).order_by("created")
+    rows = []
+    for swap in swaps:
+        mine = swap.side_of(user.code)
+        other = swap.requester if mine == SwapRequest.Turn.OWNER else swap.owner
+        rows.append(
+            {**_swap_columns(swap), "note": swap.note, "my_side": mine, "other": _person(other)}
+        )
+    return rows
+
+
 def _notifications(user):
     """Their inbox, payloads included: those carry the same public names the
     bandeja already renders."""
@@ -807,6 +853,7 @@ def build_account_export(user):
         "faqs": _faqs(user),
         "proposals_made": _proposals_made(user),
         "transfers": _transfers(user),
+        "swaps": _swaps(user),
         "notifications": _notifications(user),
         "reports_filed": _reports_filed(user),
         "activity": _activity(user),

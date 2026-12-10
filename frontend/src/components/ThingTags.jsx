@@ -33,6 +33,8 @@ export default function ThingTags({ thing, isOwner, showType = true }) {
       {isOwner && thing.status === 'INACTIVE' && (
         <Tag theme={TAG_THEMES.inactive}>{t('thingTags.inactive')}</Tag>
       )}
+      {/* A thing in a swap that is being negotiated: asked for, or on the table. */}
+      {thing.in_negotiation && <Tag theme={TAG_THEMES.pending}>{t('thingTags.inNegotiation')}</Tag>}
       {isOwner && thing.pending_questions > 0 && (
         <Tag theme={TAG_THEMES.pending}>{t('thingTags.pendingQuestions')}</Tag>
       )}

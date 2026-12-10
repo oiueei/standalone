@@ -1,4 +1,7 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { apiFetch, codedErrorMessage } from '../services/api';
 import { DATE_TYPES } from '../constants/things';
 import useThingBooking from './useThingBooking';
 
@@ -62,6 +65,8 @@ export default function useThingActions(
   } = {}
 ) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [startingSwap, setStartingSwap] = useState(false);
 
   const isOwner = thing?.owner === userCode;
   // The backend field; `isOwner` is the floor for a payload that predates it.
@@ -71,7 +76,8 @@ export default function useThingActions(
   // (date-based picks dates) or POSTs directly. `bookingKeepsStatus`
   // drives whether accepting a hold keeps the thing circulating — endless GIFT/SELL
   // keep their status but reserve via a direct POST, so the two must stay separate.
-  const needsPage = isDateBased;
+  // An order is placed on that page too: how many, which day and a note.
+  const needsPage = isDateBased || thing?.type === 'ORDER_THING';
   const bookingKeepsStatus = needsPage || !!thing?.is_endless;
   // Accepting hands the thing over for good: a GIFT or SELL that isn't endless.
   // `accept_booking` flips it INACTIVE, adds the requester to `deal` and writes a
@@ -105,8 +111,12 @@ export default function useThingActions(
   // `canAct` covers a member; `loginToAct` shows the buttons to an anonymous
   // visitor on a public collection (each click routes to the join page).
   // Hidden from anyone who manages the thing — staff answer requests, they
-  // don't make them.
-  const showButton = (canAct || loginToAct) && !canManage && thing?.status !== 'INACTIVE';
+  // don't make them — except on a shared thing (ASSET_THING), which the team
+  // reserves like anyone else, next to its management buttons.
+  const showButton =
+    (canAct || loginToAct) &&
+    (!canManage || thing?.type === 'ASSET_THING') &&
+    thing?.status !== 'INACTIVE';
   // The current viewer holds the pending booking (locally requested, or returned
   // by the serializer). Only they see "waiting"; everyone else sees the reason
   // the disabled button can't be used — so the cause travels with the control.
@@ -120,8 +130,19 @@ export default function useThingActions(
   // only lead to a calendar of grey. Strictly `false`: a thing with no calendar
   // carries `available_today: null`.
   const noFreeDaySoon = thing?.available_today === false && thing?.next_available == null;
+  // A thing in a swap is asked for by starting a negotiation, which needs something of
+  // the reader's own on offer in that swap: without one the button says why it waits.
+  const isSwap = thing?.type === 'SWAP_THING';
+  const swapBlocked = isSwap && thing?.swap_offerable === false;
+  const disabledReason = swapBlocked ? t('swap.nothingToOffer') : '';
   const buttonDisabled =
-    isPaused || thing?.status === 'TAKEN' || noFreeDaySoon || submitting || requested;
+    isPaused ||
+    thing?.status === 'TAKEN' ||
+    noFreeDaySoon ||
+    submitting ||
+    requested ||
+    swapBlocked ||
+    startingSwap;
   // Anonymous (loginToAct) buttons only gate on pause/TAKEN/no free day — the click
   // routes to the join page, so submitting/requested don't apply.
   const loginButtonDisabled = isPaused || thing?.status === 'TAKEN' || noFreeDaySoon;
@@ -137,8 +158,31 @@ export default function useThingActions(
             ? t('thingCard.notAvailable')
             : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') });
 
+  // Ask for it: the negotiation is opened and its page takes over.
+  const startSwap = async () => {
+    setStartingSwap(true);
+    try {
+      const res = await apiFetch(`/api/v1/things/${thing.code}/swap/`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.code) {
+        navigate(`/swaps/${data.code}`);
+      } else {
+        setToast({ type: 'error', message: codedErrorMessage(data) || t('request.errorSending') });
+      }
+    } catch {
+      setToast({ type: 'error', message: t('common.connectionError') });
+    } finally {
+      setStartingSwap(false);
+    }
+  };
+
   return {
     ...booking,
+    ...(isSwap ? { handleRequest: startSwap } : {}),
+    disabledReason,
     isOwner,
     canManage,
     isCollectionOwner,

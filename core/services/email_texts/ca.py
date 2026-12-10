@@ -13,6 +13,8 @@ TEXTS = {
     # ("from the 13th to the 13th" was a loan for a single day, 2026-10-02).
     "when_range": "del {start} al {end}",
     "when_day": "el {start}",
+    "when_order_day": "per al {day}",
+    "order_day_label": "Dia",
     "dates_label": "Dates",
     # Com s'anomena algú que mai no ha posat nom, allà on qui llegeix no té dret
     # a la seva adreça. Vegeu "a_member" a en.py i `_member_name`.
@@ -33,6 +35,9 @@ TEXTS = {
     "action_noun_LEND_THING": "de préstec",
     "action_noun_RENT_THING": "de lloguer",
     "action_noun_RESERVE_THING": "de reserva",
+    "action_noun_ORDER_THING": "d'encàrrec",
+    "action_noun_ASSET_THING": "de reserva",
+    "action_noun_SWAP_THING": "de bescanvi",
     # Magic link
     "magic_subject": "Hola, et donem la benvinguda a OIUEEI!",
     "magic_subject_collection": "Hola, et donem la benvinguda a '{collection}' - OIUEEI!",
@@ -61,6 +66,12 @@ TEXTS = {
     "kind_what_SHED": (
         "Màquines i espais que es fan servir on són, amb reserva per dies o per hores."
     ),
+    "kind_what_STUDIO": "Coses fetes per encàrrec: qui encarrega tria quantes i per a quin dia.",
+    "kind_what_POOL": (
+        "Coses que un grup comparteix, com un cotxe o un dron: es reserven, i si cal es "
+        "demana que algú cedeixi la seva reserva."
+    ),
+    "kind_what_SWAP": "Coses per intercanviar: cadascú hi puja les seves i es proposen canvis.",
     # Collection invite
     "invite_subject": "Tens una invitació a '{collection}' - OIUEEI!",
     "invite_plain": (
@@ -192,6 +203,21 @@ TEXTS = {
         "Confirmar la sol·licitud: {accept} | Rebutjar la sol·licitud: {reject}"
     ),
     "booking_request_intro": "{requester} t'ha enviat una sol·licitud {action}:",
+    "order_request_subject": "Tens un encàrrec pendent",
+    "order_request_plain_dated": (
+        "{requester} t'ha fet un encàrrec de '{thing}' {when}. "
+        "Confirmar la sol·licitud: {accept} | Rebutjar la sol·licitud: {reject}"
+    ),
+    "order_request_plain": (
+        "{requester} t'ha fet un encàrrec de '{thing}'. "
+        "Confirmar la sol·licitud: {accept} | Rebutjar la sol·licitud: {reject}"
+    ),
+    "order_request_intro": "{requester} t'ha fet un encàrrec:",
+    # Ha deixat un telèfon (un obrador que el demana): només això, mai el número.
+    "order_request_phone": (
+        "Ha deixat un telèfon de contacte: el tens a «Sol·licituds per a mi» fins l'endemà "
+        "de l'encàrrec."
+    ),
     # The requester's address travels with the request to whoever manages the thing:
     # shared by the request email and the reservation notice. There is no
     # sentence saying that "Reply" reaches them.
@@ -331,6 +357,9 @@ TEXTS = {
         "Si ja has fet la devolució, pots ignorar aquest correu."
     ),
     "return_overdue_new_date": "Si us plau, torna-ho com a molt tard el {date}.",
+    "instructions_cta": "Obrir les instruccions",
+    "instructions_plain": "Instruccions: {url}",
+    "instructions_for": "Instruccions de '{thing}':",
     "view_thing_cta": "Veure la publicació",
     "demo_note": "Aquest grup és de demostració: les seves coses i persones són d'exemple.",
     # Reserves d'espai (RESERVE_THING) — confirmació automàtica, sense decisió
@@ -359,6 +388,101 @@ TEXTS = {
         "{other} ha cancel·lat la seva reserva de '{thing}' ({when})."
     ),
     "reservation_cancelled_to_owner_intro": "{other} ha cancel·lat la seva reserva de:",
+    "order_cancelled_subject": "Encàrrec cancel·lat: '{thing}'",
+    "order_cancelled_to_requester_plain": (
+        "{other} ha cancel·lat el teu encàrrec de '{thing}' {when}."
+    ),
+    "order_cancelled_to_requester_intro": "{other} ha cancel·lat el teu encàrrec:",
+    "order_cancelled_to_team_plain": "{other} ha cancel·lat un encàrrec de '{thing}' {when}.",
+    "order_cancelled_to_team_intro": "{other} ha cancel·lat un encàrrec:",
+    # Una petició de cedir una reserva d'una cosa en comú, i com acaba.
+    "cede_request_subject": "{requester} et demana que li cedeixis la teva reserva de '{thing}'",
+    "cede_request_intro": (
+        "{requester} vol reservar '{thing}' en un forat que trepitja la teva reserva:"
+    ),
+    "cede_request_asked_label": "El que demana",
+    "cede_request_yours_label": "La teva reserva",
+    "cede_request_voluntary": (
+        "Cedir és voluntari: si no contestes, la reserva continua sent teva. "
+        "Si la cedeixes, es cancel·la la teva reserva sencera, no s'escurça."
+    ),
+    "cede_request_plain": (
+        "{requester} vol reservar '{thing}' {when}, que trepitja la teva reserva ({yours}). "
+        "Cedir és voluntari: si no contestes, continua sent teva; si la cedeixes, es "
+        "cancel·la la teva reserva sencera. Cedir-la: {cede} | Quedar-me-la: {keep}"
+    ),
+    "cede_cta": "Cedir la meva reserva",
+    "keep_cta": "Quedar-me-la",
+    "cede_ceded_subject": "'{thing}' és teva",
+    "cede_ceded_intro": "{holder} t'ha cedit la seva reserva. És teva:",
+    "cede_ceded_plain": "{holder} t'ha cedit la seva reserva: '{thing}' és teva {when}.",
+    "cede_kept_subject": "{holder} es queda la seva reserva de '{thing}'",
+    "cede_kept_intro": (
+        "{holder} es queda la seva reserva. Mira al calendari un altre forat lliure."
+    ),
+    "cede_kept_plain": (
+        "{holder} es queda la seva reserva de '{thing}' {when}. Mira al calendari un altre "
+        "forat lliure: {url}"
+    ),
+    "cede_expired_subject": "La teva petició de '{thing}' ha caducat",
+    "cede_expired_intro": (
+        "La reserva de {holder} continua sent seva: no hi va haver resposta a temps, o ja "
+        "ha començat."
+    ),
+    "cede_expired_plain": (
+        "La teva petició a {holder} de '{thing}' {when} ha caducat: no hi va haver "
+        "resposta a temps, o la seva reserva ja ha començat. Continua sent seva."
+    ),
+    "cede_done_holder_subject": "Has cedit la teva reserva de '{thing}'",
+    "cede_done_holder_intro": "Has cedit la teva reserva a {requester}:",
+    "cede_done_holder_plain": "Has cedit la teva reserva de '{thing}' {when} a {requester}.",
+    "asset_booked_subject": "{who} ha reservat '{thing}'",
+    "asset_booked_plain": "{who} ha reservat '{thing}' {when}.",
+    "asset_booked_intro": "{who} ha reservat:",
+    "asset_freed_subject": "Torna a estar lliure: '{thing}'",
+    "asset_freed_plain": (
+        "{who} ha cancel·lat una reserva de '{thing}' ({when}): aquest forat torna a estar lliure."
+    ),
+    "asset_freed_intro": "{who} ha cancel·lat una reserva i aquest forat torna a estar lliure:",
+    # Bescanvis
+    "swap_move_ask_subject": "{other} vol la teva '{thing}'",
+    "swap_move_ask_intro": "{other} vol intercanviar la teva '{thing}' per alguna cosa seva.",
+    "swap_move_offer_subject": "Nova proposta per '{thing}'",
+    "swap_move_offer_intro": "{other} proposa, per '{thing}':",
+    "swap_move_accept_subject": "Fet! El bescanvi de '{thing}' està acordat",
+    "swap_move_accept_owner_intro": "Fet! Dones '{thing}' a {other} i reps:",
+    "swap_move_accept_requester_intro": "Fet! Reps '{thing}' de {other} i dones:",
+    "swap_move_reject_subject": "{other} ha rebutjat el bescanvi de '{thing}'",
+    "swap_move_reject_intro": "{other} ha rebutjat el bescanvi de '{thing}'.",
+    "swap_move_withdraw_subject": "{other} ha retirat la seva petició de '{thing}'",
+    "swap_move_withdraw_intro": "{other} ha retirat la seva petició de '{thing}'.",
+    "swap_move_expire_subject": "El bescanvi de '{thing}' ha caducat",
+    "swap_move_expire_intro": (
+        "Ningú no ha mogut fitxa en el bescanvi de '{thing}' amb {other} en 7 dies, així "
+        "que ha caducat."
+    ),
+    "swap_move_remind_subject": "Et toca en el bescanvi de '{thing}'",
+    "swap_move_remind_intro": (
+        "Et toca en el bescanvi de '{thing}' amb {other}: caduca demà si ningú no mou fitxa."
+    ),
+    "swap_turn_line": "Et toca: accepta, contraproposa o rebutja'l.",
+    "swap_meet_line": "Queda amb {other} on i quan veure-us.",
+    "swap_cta": "Veure el bescanvi",
+    "swap_closed_subject": "El bescanvi de '{thing}' s'ha tancat",
+    "swap_closed_intro": (
+        "Una de les coses del teu bescanvi de '{thing}' ja no hi és per intercanviar, així "
+        "que el bescanvi s'ha tancat."
+    ),
+    "swap_yours_subject": "'{thing}' ja és teva",
+    "swap_yours_intro": (
+        "'{thing}' ja és teva. De moment està amagada: torna-la a posar al bescanvi, o "
+        "edita-la o esborra-la."
+    ),
+    "swap_yours_plain": (
+        "'{thing}' ja és teva, de moment amagada. Posar-la al bescanvi: {put_back} "
+        "| Veure-la: {url}"
+    ),
+    "swap_put_back_cta": "Tornar-la a posar al bescanvi",
     "reservation_cancel_confirmation_subject_self": "La teva reserva de '{thing}' està cancel·lada",
     "reservation_cancel_confirmation_subject_other": "Has cancel·lat una reserva de '{thing}'",
     "reservation_cancel_confirmation_intro_self": "La teva reserva està cancel·lada:",

@@ -467,14 +467,15 @@ def test_every_sample_thing_lives_in_a_collection_of_its_own_kind():
     """The sample data obeys what the product enforces: a collection holds one kind of
     thing, so a loan is in the library and a gift in the stall."""
     from core.management.commands.send_test_emails import World
-    from core.models.collection import kind_for_thing_type
+    from core.models.collection import KIND_THING_TYPES, kind_for_thing_type
 
     world = World(TO, "es")
 
     for collection in Collection.objects.all():
         for thing in collection.things.all():
             assert kind_for_thing_type(thing.type) == collection.kind, thing.headline
-    assert {c.kind for c in Collection.objects.all()} == {"STALL", "LIBRARY", "SHED"}
+    # Every kind has a sample collection, so every kind's emails can be looked at.
+    assert {c.kind for c in Collection.objects.all()} == set(KIND_THING_TYPES)
     assert world.lend.collections.get() == world.library
 
 

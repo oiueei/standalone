@@ -1,3 +1,5 @@
+import { KIND_THING_TYPES } from '../constants/things';
+
 /**
  * Where a collection lives in the app: `/{kind}/{code}` — `/stall/AbC123`,
  * `/library/AbC123`, `/shed/AbC123`. The kind is fixed when a collection is
@@ -10,11 +12,11 @@
  * moves a client-side visit there — so a link made without a kind (an answer from
  * an older server, a test fixture) is wrong only by a redirect, never dead.
  */
-export const COLLECTION_KINDS = ['STALL', 'LIBRARY', 'SHED'];
+export const COLLECTION_KINDS = Object.keys(KIND_THING_TYPES);
 
 // The prefixes a collection's pages are mounted under: one per kind, and the old
 // one. `App.jsx` builds its route tree once from this list.
-export const COLLECTION_PREFIXES = ['stall', 'library', 'shed', 'collections'];
+export const COLLECTION_PREFIXES = [...COLLECTION_KINDS.map((k) => k.toLowerCase()), 'collections'];
 
 const LEGACY_PREFIX = 'collections';
 
