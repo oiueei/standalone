@@ -10,9 +10,10 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { NewCollectionNotice } from '../deployment';
 
 /**
- * `/new` — what kind of collection is this? Three cards, one destination each:
- * a stall (to sell or give away), a library (to lend or rent out) or a shed (to
- * book by the day or by the hour). The kind is fixed for good when the
+ * `/new` — what kind of collection is this? Six cards, one destination each, in the
+ * order of `COLLECTION_KINDS`: a stall (to sell or give away), a library (to lend or
+ * rent out), a shed (to book by the day or by the hour), a studio (to order), a pool
+ * (to share and book) and a swap (to trade). The kind is fixed for good when the
  * collection is created, so it is chosen here, before the form, and the form
  * lives at `/{kind}/new`; the hero says so (`kinds.chooseIntro`), and each card says
  * what separates its kind from the others (a library's things go home with whoever
