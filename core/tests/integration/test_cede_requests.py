@@ -115,7 +115,7 @@ class TestAsking:
         van["thing"].refresh_from_db()
         assert BookingPeriod.objects.get(code="HELD01").status == "ACCEPTED"
 
-    def test_one_waiting_request_per_booking(self, van):
+    def test_the_stretch_already_asked_for_cannot_be_asked_for_again(self, van):
         _ask(van)
         other = User.objects.create(code="LOLO01", email="lolo@your-domain.test", name="Lolo")
         van["thing"].collections.first().invites.add(other)
@@ -128,6 +128,29 @@ class TestAsking:
 
         assert response.status_code == 409
         assert response.data["code"] == "asset_cede_pending"
+
+    def test_one_waiting_request_per_booking_even_for_another_part_of_it(self, van):
+        _ask(van)
+        other = User.objects.create(code="LOLO01", email="lolo@your-domain.test", name="Lolo")
+        van["thing"].collections.first().invites.add(other)
+        rows_before = BookingPeriod.objects.count()
+        mail.outbox.clear()
+
+        # Friday evening is Lili's too, but nowhere near the Saturday morning asked for.
+        response = _client(other).post(
+            REQUEST_URL.format(van["thing"].code),
+            {"start": "2027-01-08T20:00", "end": "2027-01-08T22:00"},
+            format="json",
+        )
+
+        assert response.status_code == 409
+        assert response.data["code"] == "asset_cede_pending"
+        assert BookingPeriod.objects.count() == rows_before
+        assert mail.outbox == []
+        assert (
+            InAppNotification.objects.filter(type=InAppNotification.Type.CEDE_REQUESTED).count()
+            == 1
+        )
 
 
 class TestAnswering:
