@@ -1156,6 +1156,52 @@ describe('the members’ calendar of a shared thing', () => {
       'Paused · 20/01/2027',
     ]);
   });
+
+  test('lists the stretches by when they start, and a member with no name as a member', async () => {
+    // As the server serves them (`BookingPeriodMemberCalendarSerializer`): out of order,
+    // a nameless member's name an empty string, the pause with none.
+    const row = (fields) => ({
+      start_time: null,
+      end_time: null,
+      status: 'ACCEPTED',
+      requester_name: 'Lili',
+      displaces: null,
+      pause: false,
+      mine: false,
+      ...fields,
+    });
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond([
+          row({
+            start_date: '2027-01-20',
+            end_date: '2027-01-22',
+            requester_name: null,
+            pause: true,
+          }),
+          row({ start_date: '2027-01-12', end_date: '2027-01-13', requester_name: '' }),
+          row({
+            start_date: '2027-01-07',
+            end_date: '2027-01-08',
+            start_time: '09:00:00',
+            end_time: '11:00:00',
+          }),
+        ])
+      )
+    );
+    render(<AssetCalendar thing={VAN} />);
+
+    const list = await screen.findByRole('list');
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual([
+      'Lili · 07/01/2027 09:00 → 07/01/2027 11:00',
+      `${en.common.aMember} · 12/01/2027`,
+      'Paused · 20/01/2027 — 21/01/2027',
+    ]);
+  });
 });
 
 describe('a stretch, as the server reads it', () => {
