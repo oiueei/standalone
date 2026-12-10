@@ -15,6 +15,7 @@ vi.mock('../services/api', () => ({
 import { apiFetch } from '../services/api';
 import HomePage from './HomePage';
 import { settle } from '../test/settle';
+import en from '../i18n/locales/en.json';
 
 const USER = { code: 'USR001', name: 'Lulu', email: 'lulu1@your-domain.test', koro: 'basic' };
 const GROUP = {
@@ -122,11 +123,8 @@ describe('HomePage — which section leads', () => {
     mockDashboard({ mine: [], invited: [] });
     renderHome();
 
-    expect(
-      await screen.findByText(
-        'A collection is where you share your things with your people: a stall to give away or sell, a library to lend or rent out, or a shed to book. You decide whether only the people you invite can see it, or anyone with the link.'
-      )
-    ).toBeInTheDocument();
+    const explainer = await screen.findByText(en.userPage.collectionExplainer);
+    expect(explainer).toHaveTextContent(/anyone with the link/);
   });
 
   test('someone who runs a collection keeps it first', async () => {
@@ -266,12 +264,8 @@ describe('HomePage — one create button, in one place', () => {
     // Nothing at all, not "no active ones": that is what only-inactive accounts read.
     expect(screen.getByText("You don't have a collection yet.")).toBeInTheDocument();
     expect(screen.queryByText('You have no active collections yet.')).toBeNull();
-    // The explainer names the three kinds.
-    expect(
-      screen.getByText(
-        /a stall to give away or sell, a library to lend or rent out, or a shed to book/
-      )
-    ).toBeInTheDocument();
+    // The explainer says what can be done with a collection, verb by verb.
+    expect(screen.getByText(en.userPage.collectionExplainer)).toBeInTheDocument();
   });
 
   test('with an active collection the button is in the hero and nowhere else', async () => {

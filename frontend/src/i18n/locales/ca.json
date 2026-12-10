@@ -222,7 +222,7 @@
     "tryAnotherEmail": "Prova amb un altre correu",
     "magicLinkSent": "Si aquest correu està registrat, l'enllaç màgic ja és en camí — revisa la safata d'entrada i, per si de cas, la carpeta de correu brossa.",
     "errorSendingLink": "Error en enviar l'enllaç.",
-    "pitch": "Comparteix el que tens amb la gent que t'envolta: una paradeta per regalar o vendre, una biblioteca de les coses per prestar o llogar, un taller per reservar per dies o per hores. Després, convida la teva gent a demanar el que necessiti.",
+    "pitch": "Comparteix el que tens amb la gent que t'envolta: per regalar, vendre, prestar, llogar, reservar, encarregar, compartir o intercanviar. Després, convida la teva gent a demanar el que necessiti.",
     "nextNotice": "Entra i et portem directament a la pàgina que anaves a obrir.",
     "licence": "El codi d'OIUEEI és obert, sota la llicència EUPL-1.2, un copyleft fort. El projecte viu a <1>GitHub</1>: idees, propostes i col·laboració, allà.",
     "noBanner": "No veuràs cap bàner de galetes: no hi ha res a consentir. Ni publicitat, ni analítica, ni codi de tercers executant-se al teu navegador — i no cal que et refiïs de la meva paraula, <1>ho pots comprovar</1>.",
@@ -975,7 +975,7 @@
     "noCollections": "Encara no tens col·leccions actives.",
     "noCollectionsYet": "Encara no tens cap col·lecció.",
     "createFirst": "Crea la teva primera col·lecció",
-    "collectionExplainer": "Una col·lecció és on comparteixes les teves coses amb la teva gent: una paradeta per regalar o vendre, una biblioteca per deixar o llogar, o un taller per reservar. Tu decideixes si la veu només qui convides o qualsevol persona amb l'enllaç.",
+    "collectionExplainer": "Una col·lecció és on comparteixes les teves coses amb la teva gent: per regalar, vendre, prestar, llogar, reservar, encarregar, compartir o intercanviar. Tu decideixes si la veu només qui convides o qualsevol persona amb l'enllaç.",
     "learnHow": "Mira com funciona",
     "noShared": "Encara ningú ha compartit una col·lecció amb tu.",
     "noPermission": "No tens permís per veure aquest perfil.",
@@ -1593,7 +1593,7 @@
     "SHED": {
       "short": "Taller",
       "long": "Taller de màquines",
-      "what": "Màquines i espais que es fan servir on són, amb reserva per dies o per hores.",
+      "what": "Màquines i espais que algú gestiona i que es fan servir allà mateix, amb reserva per dies o per hores.",
       "withArticle": "un taller de màquines",
       "create": "Crear taller"
     },
@@ -1607,7 +1607,7 @@
     "POOL": {
       "short": "Coses en comú",
       "long": "Coses en comú",
-      "what": "Coses que un grup comparteix, com un cotxe o un dron: es reserven, i si cal es demana que algú cedeixi la seva reserva.",
+      "what": "Coses de tot el grup, com un cotxe o un dron: qui les reserva se les emporta, i si coincideix amb una altra reserva, demana que l'hi cedeixin.",
       "withArticle": "unes coses en comú",
       "create": "Crear coses en comú"
     },

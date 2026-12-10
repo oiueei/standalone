@@ -228,7 +228,7 @@
     "tryAnotherEmail": "Try another email",
     "magicLinkSent": "If this email is registered, your magic link is on its way — check your inbox, and your spam folder just in case.",
     "errorSendingLink": "Error sending link.",
-    "pitch": "Share what you have with the people around you: a stall to give away or sell, a library of things to lend or rent out, a shed to book by the day or by the hour. Then invite your people to ask for what they need.",
+    "pitch": "Share what you have with the people around you: to give away, sell, lend, rent out, book, order, share or swap. Then invite your people to ask for what they need.",
     "nextNotice": "Sign in and we'll take you straight to the page you were opening.",
     "licence": "OIUEEI's code is open source under the EUPL-1.2, a strong copyleft licence. The project lives on <1>GitHub</1>: ideas, issues and collaboration are welcome there.",
     "noBanner": "You won't see a cookie banner: there is nothing to consent to. No advertising, no analytics, no third-party code running in your browser — and you don't have to take my word for it, <1>you can check</1>.",
@@ -981,7 +981,7 @@
     "noCollections": "You have no active collections yet.",
     "noCollectionsYet": "You don't have a collection yet.",
     "createFirst": "Create your first collection",
-    "collectionExplainer": "A collection is where you share your things with your people: a stall to give away or sell, a library to lend or rent out, or a shed to book. You decide whether only the people you invite can see it, or anyone with the link.",
+    "collectionExplainer": "A collection is where you share your things with your people: to give away, sell, lend, rent out, book, order, share or swap. You decide whether only the people you invite can see it, or anyone with the link.",
     "learnHow": "See how it works",
     "noShared": "No one has shared a collection with you yet.",
     "noPermission": "You do not have permission to view this profile.",
@@ -1593,7 +1593,7 @@
     "SHED": {
       "short": "Shed",
       "long": "Shed",
-      "what": "Machines and spaces used where they are, booked by the day or by the hour.",
+      "what": "Machines and spaces someone runs, used right where they are, booked by the day or by the hour.",
       "withArticle": "a shed",
       "create": "Create shed"
     },
@@ -1607,7 +1607,7 @@
     "POOL": {
       "short": "Shared things",
       "long": "Shared things",
-      "what": "Things a group shares, like a car or a drone: they are booked, and if need be someone is asked to give up their booking.",
+      "what": "Things the whole group shares, like a car or a drone: whoever books one takes it, and if it clashes with another booking, they ask for it to be given up.",
       "withArticle": "a set of shared things",
       "create": "Create shared things"
     },

@@ -222,7 +222,7 @@
     "tryAnotherEmail": "Probar con otro email",
     "magicLinkSent": "Si este correo está registrado, tu enlace mágico está en camino — revisa tu bandeja de entrada y, por si acaso, la carpeta de spam.",
     "errorSendingLink": "Error al enviar el enlace.",
-    "pitch": "Comparte lo que tienes con la gente que te rodea: un rastrillo para regalar o vender, una biblioteca de las cosas para prestar o alquilar, un taller para reservar por días o por horas. Después, invita a tu gente a pedir lo que necesite.",
+    "pitch": "Comparte lo que tienes con la gente que te rodea: para regalar, vender, prestar, alquilar, reservar, encargar, compartir o intercambiar. Después, invita a tu gente a pedir lo que necesite.",
     "nextNotice": "Entra y te llevamos directo a la página que ibas a abrir.",
     "licence": "El código de OIUEEI es abierto, bajo la licencia EUPL-1.2, un copyleft fuerte. El proyecto vive en <1>GitHub</1>: ideas, propuestas y colaboración, allí.",
     "noBanner": "No verás un banner de cookies: no hay nada que consentir. Ni publicidad, ni analítica, ni código de terceros ejecutándose en tu navegador — y no hace falta que te fíes de mi palabra, <1>puedes comprobarlo</1>.",
@@ -975,7 +975,7 @@
     "noCollections": "Todavía no tienes colecciones activas.",
     "noCollectionsYet": "Todavía no tienes ninguna colección.",
     "createFirst": "Crea tu primera colección",
-    "collectionExplainer": "Una colección es donde compartes tus cosas con tu gente: un rastrillo para regalar o vender, una biblioteca para prestar o alquilar, o un taller para reservar. Tú decides si la ve solo quien invitas o cualquiera con el enlace.",
+    "collectionExplainer": "Una colección es donde compartes tus cosas con tu gente: para regalar, vender, prestar, alquilar, reservar, encargar, compartir o intercambiar. Tú decides si la ve solo quien invitas o cualquiera con el enlace.",
     "learnHow": "Ver cómo funciona",
     "noShared": "Todavía nadie ha compartido una colección contigo.",
     "noPermission": "No tienes permiso para ver este perfil.",
@@ -1593,7 +1593,7 @@
     "SHED": {
       "short": "Taller",
       "long": "Taller de máquinas",
-      "what": "Máquinas y espacios que se usan donde están, con reserva por días o por horas.",
+      "what": "Máquinas y espacios que alguien gestiona y que se usan allí mismo, con reserva por días o por horas.",
       "withArticle": "un taller de máquinas",
       "create": "Crear taller"
     },
@@ -1607,7 +1607,7 @@
     "POOL": {
       "short": "Cosas en común",
       "long": "Cosas en común",
-      "what": "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta se pide que alguien ceda su reserva.",
+      "what": "Cosas de todo el grupo, como un coche o un dron: quien las reserva se las lleva, y si coincide con otra reserva, pide que se la cedan.",
       "withArticle": "unas cosas en común",
       "create": "Crear cosas en común"
     },
