@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
@@ -304,6 +304,80 @@ describe('booking a shared thing', () => {
       start: '2027-01-08T18:00',
       end: '2027-01-09T10:00',
     });
+  });
+
+  describe('by hours, a Book press with a part of the stretch missing', () => {
+    const pressBook = async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+      await settle(apiFetch);
+    };
+    const fieldOf = (container, part) =>
+      ({
+        startTime: () => container.querySelector('#asset-start-time'),
+        // The day's error is the one its input is described by.
+        endDate: () => {
+          const ids = container.querySelector('#asset-end-date').getAttribute('aria-describedby');
+          return ids
+            .split(' ')
+            .map((id) => document.getElementById(id))
+            .find((el) => el?.textContent === en.request.endRequired);
+        },
+        endTime: () => container.querySelector('#asset-end-time'),
+      })[part]();
+    const fill = {
+      startTime: () => pickOption(en.request.assetStartTimeLabel, '18:00'),
+      endDate: (container) => typeDate(container, 'asset-end-date', '09/01/2027'),
+      endTime: () => pickOption(en.request.assetEndTimeLabel, '10:00'),
+    };
+
+    test.each([
+      ['the start time', 'startTime', en.request.assetTimeRequired],
+      ['the end day', 'endDate', en.request.endRequired],
+      ['the end time', 'endTime', en.request.assetTimeRequired],
+    ])(
+      'without %s says so in its field, sends nothing, and sends once it is there',
+      async (_name, missing, error) => {
+        const { container } = renderRequest(VAN);
+        await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+        await settle(apiFetch);
+        typeDate(container, 'asset-start-date', '08/01/2027');
+        for (const [part, choose] of Object.entries(fill)) {
+          if (part !== missing) await choose(container);
+        }
+        await settle(apiFetch);
+
+        await pressBook();
+
+        // Said once on the page, inside the field left empty (HDS's Select also reads it
+        // out through its own live region, which is not on screen).
+        await screen.findAllByText(error);
+        const shown = screen.getAllByText(error).filter((el) => !el.closest('[aria-live]'));
+        expect(shown).toHaveLength(1);
+        const field = fieldOf(container, missing);
+        expect(field === shown[0] || field.contains(shown[0])).toBe(true);
+        expect(sent('POST', /\/request\/$/)).toBeUndefined();
+        vi.useRealTimers();
+        // HDS's Select, once the page repaints with the errors, leaves the time already
+        // chosen pointing `aria-activedescendant` at an option of its closed list. axe is
+        // clean before the press; that one rule is HDS's, not this form's.
+        let found;
+        await act(async () => {
+          found = await axe(container, { rules: { 'aria-valid-attr-value': { enabled: false } } });
+        });
+        expect(found).toHaveNoViolations();
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+
+        await fill[missing](container);
+        expect(screen.queryByText(error)).toBeNull();
+        await pressBook();
+        await screen.findByText(en.request.successLabel);
+        expect(sent('POST', /\/request\/$/)).toMatchObject({
+          start: '2027-01-08T18:00',
+          end: '2027-01-09T10:00',
+        });
+      }
+    );
   });
 
   test('a stretch over one booking says whose, and asks them to give it up', async () => {
