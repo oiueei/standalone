@@ -7,6 +7,8 @@ Every refusal is coded (``swap_service.SwapError``).
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django_ratelimit.decorators import ratelimit
 from rest_framework import serializers, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -37,6 +39,7 @@ class ThingSwapView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @method_decorator(ratelimit(key="user", rate="24/h", method="POST", block=True))
     def post(self, request, thing_code):
         thing, denied = get_viewable_thing(thing_code, request.user.code, "Not authorized")
         if denied:
@@ -90,6 +93,7 @@ class SwapMoveView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @method_decorator(ratelimit(key="user", rate="48/h", method="POST", block=True))
     def post(self, request, swap_code, move):
         swap = _own_swap(request, swap_code)
         try:

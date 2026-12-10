@@ -358,3 +358,49 @@ class TestWhetherTheReaderCanAsk:
 
     def test_a_thing_outside_a_swap_has_no_such_state(self, user, thing):
         assert _client(user).get(f"/api/v1/things/{thing.code}/").data["swap_offerable"] is None
+
+
+_RATE_LIMITED = {
+    "RATELIMIT_ENABLE": True,
+    "CACHES": {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "swap-rate-limit",
+        }
+    },
+}
+
+
+@pytest.fixture
+def rate_limited(settings):
+    from django.core.cache import caches
+
+    for name, value in _RATE_LIMITED.items():
+        setattr(settings, name, value)
+    caches["default"].clear()
+    yield
+    caches["default"].clear()
+
+
+class TestHowOftenOnePersonMayAct:
+    """Each request to swap and each move mails the other side: an hourly cap per
+    person, counted whatever the answer, as for a request to borrow."""
+
+    def test_the_twenty_fifth_request_to_swap_in_an_hour_is_refused(self, swap, rate_limited):
+        client = _client(swap["asker"])
+
+        answers = [client.post("/api/v1/things/BIKE01/swap/", {}, format="json") for _ in range(25)]
+
+        assert 429 not in [r.status_code for r in answers[:24]]
+        assert answers[24].status_code == 429
+
+    def test_the_forty_ninth_move_in_an_hour_is_refused(self, swap, rate_limited):
+        code = _ask(swap)["code"]
+        client = _client(swap["asker"])
+
+        answers = [
+            client.post(f"/api/v1/swaps/{code}/reject/", {}, format="json") for _ in range(49)
+        ]
+
+        assert 429 not in [r.status_code for r in answers[:48]]
+        assert answers[48].status_code == 429
