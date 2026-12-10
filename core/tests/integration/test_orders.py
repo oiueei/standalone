@@ -517,6 +517,12 @@ class TestTheOrderRulesBelongToOrders:
 
 
 class TestWhatOthersSeeOfOrders:
+    def test_a_card_in_the_studio_carries_the_things_notice_and_maximum(self, studio):
+        data = _client(studio["member"]).get(f"/api/v1/collections/{studio['collection'].code}/")
+
+        (card,) = data.data["things"]
+        assert (card["order_notice_days"], card["order_max_quantity"]) == (2, 4)
+
     def test_the_calendar_of_a_thing_made_to_order_shows_only_its_pause(self, studio):
         pause = _today() + timedelta(days=20)
         studio["cake"].paused_from = pause

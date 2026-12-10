@@ -512,6 +512,18 @@ class TestTheRulesBelongToSharedThings:
 
 
 class TestWhatTheGroupSees:
+    def test_a_card_in_the_pool_carries_the_things_own_rules(self, pool):
+        data = _client(pool["member"]).get(f"/api/v1/collections/{pool['collection'].code}/").data
+
+        card = next(t for t in data["things"] if t["code"] == "VAN001")
+        assert {k: card[k] for k in card if k.startswith("asset_")} == {
+            "asset_unit": "HOUR",
+            "asset_min": 60,
+            "asset_max": 1440,
+            "asset_notice_hours": 2,
+            "asset_horizon_days": 60,
+        }
+
     def test_a_member_sees_who_holds_each_stretch_by_name_and_nothing_else(self, pool):
         _held(pool["van"], pool["lili"], datetime(2027, 1, 8, 18), datetime(2027, 1, 9, 10))
 
