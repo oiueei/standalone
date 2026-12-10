@@ -19,6 +19,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models import BookingPeriod, Collection, Thing, User
 from core.models.notification import InAppNotification
 from core.models.transfer import ThingTransfer
+from core.services.booking_service import BookingRequestError, cancel_order
 from core.services.calendar_export_service import build_calendar_export
 from core.services.google_calendar_service import _desired_events
 
@@ -199,9 +200,11 @@ class TestPlacingAnOrder:
         studio["cake"].paused_until = day
         studio["cake"].save()
 
+        before = _order(_client(studio["lili"]), studio["cake"], day - timedelta(days=1))
         response = _order(_client(studio["member"]), studio["cake"], day)
         after = _order(_client(studio["member"]), studio["cake"], day + timedelta(days=1))
 
+        assert before.status_code == 201, before.data
         assert response.status_code == 409
         assert response.data["code"] == "thing_paused"
         assert after.status_code == 201, after.data
@@ -214,6 +217,17 @@ class TestPlacingAnOrder:
 
         assert second.status_code == 409
         assert second.data["code"] == "already_requested"
+
+    def test_a_pending_order_of_another_thing_stops_nothing(self, studio):
+        bread = Thing.objects.create(
+            code="BRED01", type=Thing.Type.ORDER_THING, owner=studio["owner"], headline="Pan"
+        )
+        studio["collection"].things.add(bread)
+        _booking(bread, studio["member"], _today() + timedelta(days=5), status="PENDING")
+
+        response = _order(_client(studio["member"]), studio["cake"], _today() + timedelta(days=5))
+
+        assert response.status_code == 201, response.data
 
     def test_another_order_once_the_first_is_decided(self, studio):
         _booking(studio["cake"], studio["member"], _today() + timedelta(days=5))
@@ -372,6 +386,7 @@ class TestCancellingAnAcceptedOrder:
         assert notice.payload["cancelled_by_team"] is False
         assert notice.payload["other_name"] == studio["member"].name
         assert notice.payload["quantity"] == 2
+        assert notice.payload["collection_code"] == "STUD01"
         (email,) = mail.outbox
         assert email.to == [studio["owner"].email]
         assert "has cancelled an order of '2 × Tarta de queso'" in email.body
@@ -385,9 +400,10 @@ class TestCancellingAnAcceptedOrder:
         notice = InAppNotification.objects.get(type=InAppNotification.Type.ORDER_CANCELLED)
         assert notice.user_id == studio["member"].code
         assert notice.payload["cancelled_by_team"] is True
+        assert "quantity" not in notice.payload
         (email,) = mail.outbox
         assert email.to == [studio["member"].email]
-        assert "has cancelled your order" in email.body
+        assert f"{studio['owner'].name} has cancelled your order" in email.body
 
     def test_a_co_curator_who_cancels_tells_the_requester_and_the_rest_of_the_team(self, studio):
         studio["collection"].co_owners.add(studio["lili"])
@@ -401,6 +417,29 @@ class TestCancellingAnAcceptedOrder:
             ).values_list("user_id", flat=True)
         )
         assert told == {studio["member"].code, studio["owner"].code}
+
+    def test_the_requester_who_cancels_tells_every_manager(self, studio):
+        studio["collection"].co_owners.add(studio["lili"])
+        booking = _booking(studio["cake"], studio["member"], _today() + timedelta(days=3))
+
+        _client(studio["member"]).post(CANCEL_URL.format(booking.code))
+
+        told = set(
+            InAppNotification.objects.filter(
+                type=InAppNotification.Type.ORDER_CANCELLED
+            ).values_list("user_id", flat=True)
+        )
+        assert told == {studio["owner"].code, studio["lili"].code}
+
+    def test_one_cancelled_meanwhile_is_no_longer_active(self, studio):
+        booking = _booking(studio["cake"], studio["member"], _today() + timedelta(days=3))
+        BookingPeriod.objects.filter(code=booking.code).update(status="CANCELLED")
+
+        with pytest.raises(BookingRequestError) as refused:
+            cancel_order(booking, studio["owner"])
+
+        assert (refused.value.status_code, refused.value.code) == (400, "order_inactive")
+        assert not InAppNotification.objects.filter(type="ORDER_CANCELLED").exists()
 
     @pytest.mark.parametrize("days_from_today", [0, -1])
     def test_not_on_its_day_nor_after(self, studio, days_from_today):

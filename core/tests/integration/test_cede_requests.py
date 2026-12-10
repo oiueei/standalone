@@ -19,6 +19,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models import RSVP, BookingPeriod, Collection, Thing, User
 from core.models.notification import InAppNotification
+from core.services.booking_service import BookingRequestError, keep_booking
 
 pytestmark = pytest.mark.django_db
 
@@ -190,6 +191,27 @@ class TestAnswering:
         assert email.to == [van["asker"].email]
         assert "another free stretch" in email.body
 
+    def test_giving_it_up_tells_the_holder_who_has_it_now(self, van):
+        request = _ask(van)
+        mail.outbox.clear()
+
+        _client(van["holder"]).post(f"/api/v1/bookings/{request.code}/cede/")
+
+        (to_holder,) = [m for m in mail.outbox if m.to == [van["holder"].email]]
+        assert van["asker"].name in to_holder.body
+
+    def test_one_kept_meanwhile_is_not_kept_again(self, van):
+        request = _ask(van)
+        stale = BookingPeriod.objects.select_related("displaces").get(code=request.code)
+        _client(van["holder"]).post(f"/api/v1/bookings/{request.code}/keep/")
+        mail.outbox.clear()
+
+        with pytest.raises(BookingRequestError) as refused:
+            keep_booking(stale, van["holder"])
+
+        assert (refused.value.status_code, refused.value.code) == (400, "cede_not_pending")
+        assert not mail.outbox
+
     def test_only_the_holder_answers(self, van):
         request = _ask(van)
 
@@ -281,6 +303,19 @@ class TestWithNoAnswer:
         assert email.to == [van["asker"].email]
         assert InAppNotification.objects.get(type="CEDE_ANSWERED").payload["outcome"] == "expired"
         assert not InAppNotification.objects.filter(type="CEDE_REQUESTED").exists()
+
+    def test_one_whose_booking_is_gone_lapses_and_names_no_holder(self, van, settings, frozen):
+        settings.BOOKING_EXPIRY_HOURS = 24
+        request = _ask(van)
+        BookingPeriod.objects.filter(code="HELD01").delete()
+        frozen.move_to("2027-01-07 12:30:00+00:00")
+
+        BookingPeriod.expire_old_pending()
+
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.EXPIRED
+        answered = InAppNotification.objects.get(type="CEDE_ANSWERED")
+        assert (answered.payload["outcome"], answered.payload["holder_name"]) == ("expired", "")
 
     def test_or_when_the_booking_it_asks_for_starts_whichever_is_first(self, van, frozen):
         request = _ask(van)
