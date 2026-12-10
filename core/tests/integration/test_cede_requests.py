@@ -482,11 +482,12 @@ class TestWhenTheBookingAskedForIsCancelled:
         assert request.status == BookingPeriod.Status.ACCEPTED
         assert request.displaces_id == "HELD01"
         assert _answer_to(van) == "freed"
-        # Lele is in the group too: the group's "free again" and their own answer.
-        to_asker = {m.subject: m for m in mail.outbox if m.to == [van["asker"].email]}
-        assert set(to_asker) == {"Free again: 'Van'", "'Van' is yours"}
-        to_asker = to_asker["'Van' is yours"]
-        assert "Lili's booking was cancelled, so 'Van' is yours" in to_asker.body
+        # Lele is in the group too, but the stretch is theirs: their own answer, never
+        # the group's "free again".
+        to_asker = [m for m in mail.outbox if m.to == [van["asker"].email]]
+        assert [m.subject for m in to_asker] == ["'Van' is yours"]
+        assert "Lili's booking was cancelled, so 'Van' is yours" in to_asker[0].body
+        assert not InAppNotification.objects.filter(user=van["asker"], type="ASSET_FREED").exists()
         # The holder asked nothing any more and gets only their cancellation's
         # confirmation, not a "you gave it up" one.
         assert not InAppNotification.objects.filter(type="CEDE_REQUESTED").exists()
@@ -558,6 +559,8 @@ class TestWhenTheBookingAskedForIsCancelled:
         request.refresh_from_db()
         assert request.status == BookingPeriod.Status.EXPIRED
         assert _answer_to(van) == "expired"
+        # The booking is free again and the request lapsed: whoever asked hears both.
+        assert InAppNotification.objects.filter(user=van["asker"], type="ASSET_FREED").exists()
 
 
 class TestARequestThatCanNoLongerBeAnsweredHoldsNothing:

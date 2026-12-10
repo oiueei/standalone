@@ -1434,7 +1434,7 @@ def cancel_reservation(booking, by_user):
         )
 
     is_asset = booking.thing_type == Thing.Type.ASSET_THING
-    answered = []  # (request code, outcome) of the requests to give it up
+    answered = []  # (request code, outcome, asker) of the requests to give it up
     with transaction.atomic():
         if is_asset:
             locked_thing = Thing.objects.select_for_update().get(code=thing.code)
@@ -1448,8 +1448,10 @@ def cancel_reservation(booking, by_user):
         if is_asset:
             answered = _answer_requests_for_cancelled(locked_thing, locked)
 
-    _notify_reservation_cancelled(booking, thing, by_user)
-    for code, outcome in answered:
+    # Whoever the stretch went to hears it is theirs, not that it is free again.
+    freed_askers = tuple(asker for _, outcome, asker in answered if outcome == "freed")
+    _notify_reservation_cancelled(booking, thing, by_user, freed_askers=freed_askers)
+    for code, outcome, _ in answered:
         request = BookingPeriod.objects.select_related(
             "thing_code", "requester_code", "displaces__requester_code"
         ).get(code=code)
@@ -1473,15 +1475,15 @@ def _answer_requests_for_cancelled(thing, held):
     for request in waiting:
         if request.span()[0] <= now or _stretch_taken(thing, request, held):
             request.expire()
-            answered.append((request.code, "expired"))
+            answered.append((request.code, "expired", request.requester_code_id))
         else:
             request.status = BookingPeriod.Status.ACCEPTED
             request.save(update_fields=["status"])
-            answered.append((request.code, "freed"))
+            answered.append((request.code, "freed", request.requester_code_id))
     return answered
 
 
-def _notify_reservation_cancelled(booking, thing, by_user):
+def _notify_reservation_cancelled(booking, thing, by_user, freed_askers=()):
     """Tell the member (unless they cancelled) and every curator (bar whoever
     cancelled) that the slot is free again. `other_name` is always the person
     who actually cancelled, so the copy — "{other} cancelled a reservation of
@@ -1490,7 +1492,11 @@ def _notify_reservation_cancelled(booking, thing, by_user):
     Whoever cancelled gets their own confirmation too — an email and, since
     2026-09-29, an in-app record of their own: the reservation's whole story
     lives in the inbox, and theirs stopped at the confirmation, with no trace
-    that they were the one who ended it."""
+    that they were the one who ended it.
+
+    ``freed_askers``: on a shared thing, whoever asked to have this booking given up and
+    now has the stretch (``"freed"``). They get their own "it's yours" instead of the
+    group's "free again", which would be untrue for them."""
     from core.services.email_service import (
         send_reservation_cancel_confirmation_email,
         send_reservation_cancelled_email,
@@ -1539,7 +1545,7 @@ def _notify_reservation_cancelled(booking, thing, by_user):
             booking,
             by_user,
             InAppNotification.Type.ASSET_FREED,
-            skip=(requester_id,),
+            skip=(requester_id, *freed_askers),
         )
 
     # The one recipient the loop above never reaches, by construction — a
