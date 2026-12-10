@@ -15,7 +15,6 @@ import {
   displayToIso,
   formatDate,
   formatRequestedWhen,
-  toISODate as toLocalIso,
   reservationMaxDays,
 } from '../utils/rental';
 import { apiFetch, apiErrorMessage, codedErrorMessage } from '../services/api';
@@ -44,13 +43,8 @@ import LendingContactFields from '../components/request/LendingContactFields';
 import LendingTermsCheckbox from '../components/request/LendingTermsCheckbox';
 import OrderFields from '../components/request/OrderFields';
 import AssetFields from '../components/request/AssetFields';
-import {
-  formatStretch,
-  requestedStretch,
-  stretchHours,
-  stretchMeets,
-  bookingSpan as bookingSpanOf,
-} from '../utils/assetStretch';
+import AssetOverlapNotice from '../components/request/AssetOverlapNotice';
+import useAssetRequest from '../hooks/useAssetRequest';
 
 export default function RequestThingPage() {
   const { code, thingCode } = useParams();
@@ -69,9 +63,6 @@ export default function RequestThingPage() {
   const isReservation = thing?.type === 'RESERVE_THING';
   // A studio's thing: a number of them, for a day, with a note; the studio decides.
   const isOrder = thing?.type === 'ORDER_THING';
-  // A pool's shared thing: a stretch by days or by date-time, free or asking someone to
-  // give theirs up.
-  const isAsset = thing?.type === 'ASSET_THING';
   useCollectionLanguage(thing?.collection_language, [thing?.headline, thing?.description]);
   useCollectionTheeeme(thing?.collection_theeeme_colors, thing?.collection_koro);
   useDocumentTitle(
@@ -92,14 +83,6 @@ export default function RequestThingPage() {
   // stays as the defence at the moment of sending.
   const [quantity, setQuantity] = useState(1);
   const [projectNote, setProjectNote] = useState('');
-  const [assetValues, setAssetValues] = useState({
-    startDate: '',
-    days: null,
-    startTime: '',
-    endDate: '',
-    endTime: '',
-  });
-  const changeAsset = (changes) => setAssetValues((current) => ({ ...current, ...changes }));
   // What the success notice says when the request went to whoever holds the stretch.
   const [successMessage, setSuccessMessage] = useState('');
   // The optional contact phone: only on a reservation whose collection asks for it.
@@ -108,6 +91,10 @@ export default function RequestThingPage() {
   const [attempted, setAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [blockedPeriods, setBlockedPeriods] = useState([]);
+  // A pool's shared thing: a stretch by days or by date-time, free or asking whoever
+  // holds it to give theirs up.
+  const asset = useAssetRequest(thing, blockedPeriods);
+  const { isAsset } = asset;
   const [toast, setToast] = useState(null);
   const [success, setSuccess] = useState(false);
   // What was actually booked, restated in the success notice — read off the
@@ -219,23 +206,6 @@ export default function RequestThingPage() {
     !isAsset &&
     rentalDurations.length > 0;
 
-  // The stretch asked for on a shared thing, and what it meets on its calendar: one
-  // other member's booking makes it a request that they give it up.
-  const assetStretch = isAsset
-    ? requestedStretch(thing.asset_unit, {
-        startIso: displayToIso(assetValues.startDate),
-        days: assetValues.days ?? thing.asset_min,
-        startTime: assetValues.startTime,
-        endIso: displayToIso(assetValues.endDate),
-        endTime: assetValues.endTime,
-      })
-    : null;
-  const assetMeets = assetStretch ? stretchMeets(assetStretch, blockedPeriods) : null;
-  // What the stretch meets decides what the page says: the reader's own booking or a
-  // waiting request comes first, and neither can be asked for (the server refuses both).
-  const assetBlocked = !!assetMeets && (assetMeets.own || assetMeets.asked);
-  const assetHolder = !assetBlocked && assetMeets?.held.length === 1 ? assetMeets.held[0] : null;
-
   // RESERVE: the renter picks a pickup date + a length of 1..reservation_max_days.
   // The Select is omitted (length fixed to 1) when the collection caps it at 1.
   const reservationMax = reservationMaxDays(thing);
@@ -328,12 +298,8 @@ export default function RequestThingPage() {
     const isDateBased = thing && DATE_TYPES.includes(thing.type);
     let body = null;
     if (isAsset) {
-      if (!assetStretch) return null;
-      const iso = (d) =>
-        thing.asset_unit === 'HOUR'
-          ? `${toLocalIso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-          : toLocalIso(d);
-      body = { start: iso(assetStretch[0]), end: iso(assetStretch[1]), note: projectNote.trim() };
+      body = asset.body(projectNote);
+      if (!body) return null;
     } else if (isOrder) {
       const dayIso = displayToIso(startDate);
       if (!dayIso) return null;
@@ -388,10 +354,7 @@ export default function RequestThingPage() {
 
   // What was asked for, said back on success: a shared thing's stretch in words, or
   // what the body of any other request carries.
-  const whenOf = (body) =>
-    isAsset && assetStretch
-      ? formatStretch(assetStretch, thing.asset_unit === 'HOUR')
-      : formatRequestedWhen(body);
+  const whenOf = (body) => asset.when ?? formatRequestedWhen(body);
 
   // Shared by the first attempt's non-403 branches and the retry after an
   // auto-join below — a business-rule failure reads the same either way.
@@ -527,9 +490,9 @@ export default function RequestThingPage() {
       });
       if (res.ok) {
         setBookedWhen(whenOf(body));
-        if (assetHolder) {
+        if (asset.holder) {
           setSuccessMessage(
-            t('request.assetCedeSent', { name: assetHolder.requester_name || t('common.aMember') })
+            t('request.assetCedeSent', { name: asset.holder.requester_name || t('common.aMember') })
           );
         }
         setSuccess(true);
@@ -785,31 +748,16 @@ export default function RequestThingPage() {
           {isAsset && (
             <AssetFields
               thing={thing}
-              values={{ ...assetValues, days: assetValues.days ?? thing.asset_min }}
-              onChange={changeAsset}
+              values={asset.values}
+              onChange={asset.change}
               attempted={attempted}
-              durationHours={assetStretch ? stretchHours(assetStretch) : 0}
+              durationHours={asset.durationHours}
               note={projectNote}
               onNote={setProjectNote}
             />
           )}
-          {isAsset && assetMeets && (assetBlocked || assetMeets.held.length > 0) && (
-            <Notification
-              type={assetHolder ? 'info' : 'alert'}
-              size="small"
-              label={t('request.assetOverlapLabel')}
-            >
-              {assetMeets.own
-                ? t('requestErrors.asset_own_overlap')
-                : assetMeets.asked
-                  ? t('requestErrors.asset_cede_pending')
-                  : assetHolder
-                    ? t('request.assetOverlapsOne', {
-                        name: assetHolder.requester_name || t('common.aMember'),
-                        when: formatStretch(bookingSpanOf(assetHolder), !!assetHolder.start_time),
-                      })
-                    : t('requestErrors.asset_overlaps_many')}
-            </Notification>
+          {isAsset && (
+            <AssetOverlapNotice meets={asset.meets} blocked={asset.blocked} holder={asset.holder} />
           )}
           {isDateBased && !isConstrainedRental && !isReservation && !isAsset && (
             <FreeRentalFields
@@ -872,13 +820,13 @@ export default function RequestThingPage() {
             )}
             <Button
               fullWidth
-              disabled={submitting || assetBlocked}
+              disabled={submitting || asset.blocked}
               onClick={handleSubmit}
               style={btnStyle}
             >
               {submitting
                 ? t('common.sending')
-                : assetHolder
+                : asset.holder
                   ? t('request.assetAskCede')
                   : t(`thingCard.action.${thing?.type}`, { defaultValue: t('thingCard.hold') })}
             </Button>

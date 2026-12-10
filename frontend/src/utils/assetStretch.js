@@ -60,7 +60,8 @@ export function stretchMeets(stretch, rows) {
   return { held, own, asked, paused };
 }
 
-const hhmm = (d) =>
+/** A local `Date`'s clock time, `HH:MM`. */
+export const hhmm = (d) =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /** A stretch in words: '08/01/2027 18:00 → 09/01/2027 10:00', or the days alone. */
