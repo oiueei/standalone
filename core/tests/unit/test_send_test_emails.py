@@ -32,13 +32,19 @@ def _run(*args):
     return list(mail.outbox)
 
 
+# `send_*` functions of `email_service` that build no email of their own.
+NOT_AN_EMAIL = {"send_in_background"}  # runs another sender off the request
+
+
 def _send_functions():
     """Every public `send_*` builder in `email_service`, read from the source."""
     tree = ast.parse(inspect.getsource(email_service))
     return {
         node.name
         for node in tree.body
-        if isinstance(node, ast.FunctionDef) and node.name.startswith("send_")
+        if isinstance(node, ast.FunctionDef)
+        and node.name.startswith("send_")
+        and node.name not in NOT_AN_EMAIL
     }
 
 

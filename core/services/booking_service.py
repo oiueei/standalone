@@ -1345,11 +1345,12 @@ def _tell_the_pool(thing, booking, actor, kind, skip=()):
     the codes in ``skip`` (whoever already has a notice of their own about it).
 
     One pass for the group: the in-app records in a single insert, the emails in one
-    send after the transaction commits, composed once per language. The notice names the
-    thing and the stretch and links to the thing — never the booking's note or any contact
-    detail, which are for the team.
+    send after the transaction commits, composed once per language and sent off the
+    request (``send_in_background``): one send per member would otherwise hold it. The
+    notice names the thing and the stretch and links to the thing — never the booking's
+    note or any contact detail, which are for the team.
     """
-    from core.services.email_service import send_asset_group_email
+    from core.services.email_service import send_asset_group_email, send_in_background
 
     members, pool = pool_group(thing)
     left_out = {actor.code, *skip}
@@ -1377,7 +1378,9 @@ def _tell_the_pool(thing, booking, actor, kind, skip=()):
     if emails:
         booked = kind == InAppNotification.Type.ASSET_BOOKED
         transaction.on_commit(
-            lambda: send_asset_group_email(emails, booked, actor.name, thing, booking, pool)
+            lambda: send_in_background(
+                send_asset_group_email, emails, booked, actor.name, thing, booking, pool
+            )
         )
 
 

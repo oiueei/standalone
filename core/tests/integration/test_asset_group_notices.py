@@ -338,3 +338,78 @@ class TestGivingItUp:
         assert not InAppNotification.objects.filter(
             type__in=[Type.ASSET_BOOKED, Type.ASSET_FREED]
         ).exists()
+
+
+class _HeldThread:
+    """A ``threading.Thread`` that is kept, not started: the test runs its target."""
+
+    made = []
+
+    def __init__(self, target, daemon=False):
+        self.target, self.daemon = target, daemon
+        _HeldThread.made.append(self)
+
+    def start(self):
+        pass
+
+
+@pytest.fixture
+def held_threads(monkeypatch, settings):
+    from core.services import email_service
+
+    settings.EMAIL_SEND_ASYNC = True
+    _HeldThread.made = []
+    monkeypatch.setattr(email_service.threading, "Thread", _HeldThread)
+    return _HeldThread.made
+
+
+class TestTheGroupsEmailsLeaveOffTheRequest:
+    """One send per member, about a second each: a pool of some twenty-five people held
+    the response past the router's 30 seconds with the booking already saved."""
+
+    def test_in_production_the_response_does_not_wait_for_them(
+        self, group, held_threads, django_capture_on_commit_callbacks
+    ):
+        mail.outbox.clear()
+        others = {u.email for u in (group["owner"], group["co"], group["lili"])}
+
+        with django_capture_on_commit_callbacks(execute=True):
+            res = _book(group["lele"], group["van"])
+
+        assert res.status_code == 201, res.data
+        assert not others & {m.to[0] for m in mail.outbox}
+        (thread,) = held_threads
+        assert thread.daemon is True
+
+        thread.target()
+
+        assert others <= {m.to[0] for m in mail.outbox}
+
+    def test_elsewhere_they_leave_at_once(self, group, django_capture_on_commit_callbacks):
+        mail.outbox.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            _book(group["lele"], group["van"])
+
+        assert group["lili"].email in {m.to[0] for m in mail.outbox}
+
+
+def test_the_thread_closes_its_database_connection_even_when_the_send_fails(
+    monkeypatch, held_threads
+):
+    from unittest import mock
+
+    from core.services import email_service
+
+    closed = mock.Mock()
+    monkeypatch.setattr(email_service, "connection", closed)
+
+    def broken():
+        raise RuntimeError("SMTP down")
+
+    email_service.send_in_background(broken)
+    (thread,) = held_threads
+    with pytest.raises(RuntimeError):
+        thread.target()
+
+    closed.close.assert_called_once_with()

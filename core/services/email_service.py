@@ -34,6 +34,7 @@ import logging
 import random
 import re
 import smtplib
+import threading
 from datetime import date, datetime, timedelta
 from email.mime.image import MIMEImage
 from html import unescape as html_unescape
@@ -42,6 +43,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.core.mail import BadHeaderError, EmailMultiAlternatives
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
+from django.db import connection
 from django.template.loader import render_to_string
 from django.utils.html import escape
 from django.utils.module_loading import import_string
@@ -3070,6 +3072,25 @@ def send_cede_done_email(recipient_email, holder_name, requester_name, thing, re
         lang=lang,
         header=headline,
     )
+
+
+def send_in_background(fn, *args, **kwargs):
+    """Run ``fn(*args, **kwargs)`` off the request: with ``EMAIL_SEND_ASYNC``
+    (production) on a daemon thread, so a send to many people never holds the response
+    past the router's 30-second window (H12), and the thread's own database connection
+    is closed when it ends, whatever happened; without it (tests, development), at once,
+    so what was sent can be read straight after."""
+    if not getattr(settings, "EMAIL_SEND_ASYNC", False):
+        fn(*args, **kwargs)
+        return
+
+    def _run():
+        try:
+            fn(*args, **kwargs)
+        finally:
+            connection.close()
+
+    threading.Thread(target=_run, daemon=True).start()
 
 
 def send_asset_group_email(emails, booked, actor_name, thing, booking, collection):
