@@ -350,6 +350,59 @@ describe('the moves that cannot be undone ask first', () => {
   });
 });
 
+describe('the negotiation page, when the server does not go along', () => {
+  const renderWith = (impl) => {
+    apiFetch.mockImplementation(impl);
+    return render(
+      <MemoryRouter initialEntries={['/swaps/SWP001']}>
+        <Routes>
+          <Route path="/swaps/:code" element={<SwapPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+  const ANSWERING = { ...SWAP, offered: [brief('HELM01', 'Helmet')] };
+
+  test('a swap that does not exist, or is not the reader’s, says so', async () => {
+    renderWith(() => Promise.resolve(respond({ detail: 'Not found.' }, false, 404)));
+
+    expect(await screen.findByText(en.swap.notFound)).toBeInTheDocument();
+    expect(screen.queryByText(en.swap.onTheTable)).toBeNull();
+  });
+
+  test('a move with no connection says so, and the moves stay to try again', async () => {
+    renderWith((url, opts = {}) =>
+      opts.method === 'POST'
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(respond(ANSWERING))
+    );
+    await screen.findByText(en.swap.onTheTable);
+
+    confirmMove(en.swap.accept, en.swap.acceptConfirm);
+
+    expect(await screen.findByText(en.common.connectionError)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.swap.accept })).toBeEnabled();
+  });
+
+  test('a refusal with no words of its own says that something went wrong', async () => {
+    renderWith((url, opts = {}) =>
+      Promise.resolve(
+        opts.method === 'POST'
+          ? respond({ detail: 'Server error' }, false, 500)
+          : respond(ANSWERING)
+      )
+    );
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(screen.queryByText(en.common.error)).toBeNull();
+    confirmMove(en.swap.reject);
+
+    // The toast's label and its message are both the generic word.
+    await waitFor(() => expect(screen.getAllByText(en.common.error)).toHaveLength(2));
+    expect(screen.getByText(en.swap.onTheTable)).toBeInTheDocument();
+  });
+});
+
 describe('the negotiation page, turn by turn', () => {
   // The buttons of a turn are one block: the node they share holds no other control.
   const block = (...names) => {
@@ -536,7 +589,7 @@ describe('asking for a thing in a swap', () => {
     return <p data-testid="where">{useLocation().pathname}</p>;
   }
 
-  async function renderHook(over) {
+  async function renderHook(over, options = {}) {
     const { renderHook: hook } = await import('@testing-library/react');
     const { default: useThingActions } = await import('../hooks/useThingActions');
     const wrapper = ({ children }) => (
@@ -545,7 +598,7 @@ describe('asking for a thing in a swap', () => {
         <Where />
       </MemoryRouter>
     );
-    return hook(() => useThingActions({ ...thing, ...over }, 'LILI01'), { wrapper });
+    return hook(() => useThingActions({ ...thing, ...over }, 'LILI01', options), { wrapper });
   }
 
   test('with nothing of one’s own on offer the button waits and says why', async () => {
@@ -566,6 +619,44 @@ describe('asking for a thing in a swap', () => {
 
     expect(posted(/\/things\/BIKE01\/swap\/$/)).toBeTruthy();
     expect(screen.getByTestId('where')).toHaveTextContent('/swaps/SWP009');
+  });
+
+  test('a refused start is said in the reader’s language, and nobody moves', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond(
+          { error: 'You are already negotiating this thing.', code: 'swap_already_open' },
+          false,
+          400
+        )
+      )
+    );
+    const { act } = await import('@testing-library/react');
+    const setToast = vi.fn();
+    const view = await renderHook({}, { setToast });
+
+    await act(() => view.result.current.handleRequest());
+
+    expect(setToast).toHaveBeenLastCalledWith({
+      type: 'error',
+      message: en.requestErrors.swap_already_open,
+    });
+    expect(screen.getByTestId('where')).toHaveTextContent('/swap/SWAP01');
+  });
+
+  test('a start with no connection says so, and nobody moves', async () => {
+    apiFetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { act } = await import('@testing-library/react');
+    const setToast = vi.fn();
+    const view = await renderHook({}, { setToast });
+
+    await act(() => view.result.current.handleRequest());
+
+    expect(setToast).toHaveBeenLastCalledWith({
+      type: 'error',
+      message: en.common.connectionError,
+    });
+    expect(screen.getByTestId('where')).toHaveTextContent('/swap/SWAP01');
   });
 
   test('a thing being negotiated says so', () => {
