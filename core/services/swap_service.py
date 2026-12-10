@@ -237,17 +237,20 @@ def _settle(locked, side, move, status):
     return locked
 
 
-def negotiating_thing_codes():
+def negotiating_thing_codes(collection=None):
     """The codes of every thing in an OPEN negotiation — asked for, or on the table. Two
-    queries, whatever the number of things being read."""
+    queries, whatever the number of things being read. With a ``collection``, only that
+    swap's negotiations are read (a collection's page needs no other); without one,
+    every open negotiation of the instance."""
     open_swaps = SwapRequest.objects.filter(status=SwapRequest.Status.OPEN)
-    asked = set(open_swaps.values_list("thing_id", flat=True))
-    offered = set(
-        SwapRequest.offered.through.objects.filter(
-            swaprequest__status=SwapRequest.Status.OPEN
-        ).values_list("thing_id", flat=True)
+    offered = SwapRequest.offered.through.objects.filter(
+        swaprequest__status=SwapRequest.Status.OPEN
     )
-    return asked | offered
+    if collection is not None:
+        open_swaps = open_swaps.filter(collection=collection)
+        offered = offered.filter(swaprequest__collection=collection)
+    asked = set(open_swaps.values_list("thing_id", flat=True))
+    return asked | set(offered.values_list("thing_id", flat=True))
 
 
 def _still_swappable(swap, asked, given):

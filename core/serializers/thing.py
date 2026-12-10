@@ -479,11 +479,16 @@ class ThingComputedFieldsMixin(serializers.Serializer):
     def get_in_negotiation(self, obj):
         if obj.type != Thing.Type.SWAP_THING:
             return None
-        if "_negotiating" not in self.context:
+        # On a collection's page only its own negotiations are read, once per collection;
+        # anywhere else, the instance's, once.
+        parent = self.context.get("parent_collection")
+        key = parent.code if parent is not None else None
+        negotiating = self.context.setdefault("_negotiating", {})
+        if key not in negotiating:
             from core.services.swap_service import negotiating_thing_codes
 
-            self.context["_negotiating"] = negotiating_thing_codes()
-        return obj.code in self.context["_negotiating"]
+            negotiating[key] = negotiating_thing_codes(parent)
+        return obj.code in negotiating[key]
 
     def get_swap_offerable(self, obj):
         if obj.type != Thing.Type.SWAP_THING:

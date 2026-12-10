@@ -311,6 +311,58 @@ class TestInNegotiation:
         assert {t["code"]: t["in_negotiation"] for t in page.data["things"]}["BIKE01"] is True
 
 
+def _another_swap_with_an_open_negotiation(swap):
+    """A second swap, with a thing of its own asked for in an open negotiation."""
+    other = Collection.objects.create(
+        code="SWAP02",
+        owner=swap["founder"],
+        headline="Another swap",
+        kind=Collection.Kind.SWAP,
+        mode=Collection.Mode.COMMUNITY,
+        allowed_thing_types=["SWAP_THING"],
+    )
+    other.invites.add(swap["owner"], swap["asker"])
+    elsewhere = Thing.objects.create(
+        code="ELSE01", type="SWAP_THING", owner=swap["owner"], headline="Elsewhere"
+    )
+    other.things.add(elsewhere)
+    SwapRequest.objects.create(
+        thing=elsewhere, owner=swap["owner"], requester=swap["asker"], collection=other
+    )
+    return other
+
+
+class TestOnACollectionsPageOnlyItsOwnNegotiationsAreRead:
+    def test_the_codes_read_for_a_collection_are_its_own(self, swap):
+        from core.services.swap_service import negotiating_thing_codes
+
+        _ask(swap)
+        _another_swap_with_an_open_negotiation(swap)
+
+        assert negotiating_thing_codes(swap["collection"]) == {"BIKE01"}
+        assert negotiating_thing_codes() == {"BIKE01", "ELSE01"}
+
+    def test_the_page_asks_only_for_its_own_collections(self, swap):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        _ask(swap)
+        _another_swap_with_an_open_negotiation(swap)
+        client = _client(swap["asker"])
+
+        with CaptureQueriesContext(connection) as page:
+            response = client.get("/api/v1/collections/SWAP01/")
+
+        reads = [
+            q["sql"]
+            for q in page.captured_queries
+            if '"swap_requests"."status"' in q["sql"] and "OPEN" in q["sql"]
+        ]
+        assert reads, "the page read no negotiations at all"
+        assert all("SWAP01" in sql for sql in reads), reads
+        assert {t["code"]: t["in_negotiation"] for t in response.data["things"]}["BIKE01"] is True
+
+
 class TestTheSwapCollection:
     def test_with_no_mode_named_it_is_a_community(self, authenticated_client):
         response = authenticated_client.post(

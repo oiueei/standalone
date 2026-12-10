@@ -52,7 +52,7 @@ In a collection the **server puts `Thing.type`**: `derive_thing_type(kind, fee)`
 
 ### `in_negotiation` / `swap_offerable`: a thing in a swap
 
-On `ThingSerializer` and the collection's thing summary, `None` for any other verb. `in_negotiation` is whether the thing is asked for or on the table in an OPEN negotiation (`negotiating_thing_codes`, two queries per serialization, cached on the context). `swap_offerable` is whether the reader has an ACTIVE thing of their own in that swap, without which they cannot ask for it (one query per swap collection per serialization; on a collection's page the page's collection, no query to find it). A swap thing's price is refused (`validate_price_for_type`). `core/serializers/swap.py`: `SwapSerializer` (list) and `SwapDetailSerializer` (one, with `note`, `history`, `requester_things`).
+On `ThingSerializer` and the collection's thing summary, `None` for any other verb. `in_negotiation` is whether the thing is asked for or on the table in an OPEN negotiation (`negotiating_thing_codes`, two queries per serialization, cached on the context; on a collection's page, `parent_collection`, only that collection's negotiations are read and the cache is kept per collection). `swap_offerable` is whether the reader has an ACTIVE thing of their own in that swap, without which they cannot ask for it (one query per swap collection per serialization; on a collection's page the page's collection, no query to find it). A swap thing's price is refused (`validate_price_for_type`). `core/serializers/swap.py`: `SwapSerializer` (list) and `SwapDetailSerializer` (one, with `note`, `history`, `requester_things`).
 
 ### `asset_*`: a pool's shared thing
 
