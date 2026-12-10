@@ -276,6 +276,35 @@ class TestWithNoAnswer:
         request.refresh_from_db()
         assert request.status == BookingPeriod.Status.PENDING
 
+    def test_one_answered_while_the_run_was_on_is_left_answered_and_not_told(
+        self, van, frozen, monkeypatch
+    ):
+        """The run reads the requests that lapsed, then expires them; the holder answers
+        one in between. It keeps its answer and whoever asked hears no "lapsed"."""
+        from django.db.models.query import QuerySet
+
+        request = _ask(van)
+        frozen.move_to("2027-01-08 18:00:00+00:00")
+        mail.outbox.clear()
+        original = QuerySet.update
+        answered = []
+
+        def answer_first(queryset, **fields):
+            if fields.get("status") == BookingPeriod.Status.EXPIRED and not answered:
+                answered.append(True)
+                original(BookingPeriod.objects.filter(code=request.code), status="ACCEPTED")
+            return original(queryset, **fields)
+
+        monkeypatch.setattr(QuerySet, "update", answer_first)
+
+        BookingPeriod.expire_old_pending()
+
+        assert answered
+        request.refresh_from_db()
+        assert request.status == BookingPeriod.Status.ACCEPTED
+        assert not InAppNotification.objects.filter(type="CEDE_ANSWERED").exists()
+        assert not [m for m in mail.outbox if m.to == [van["asker"].email]]
+
 
 class TestWithdrawing:
     def test_whoever_asked_withdraws_it_while_it_waits(self, van):

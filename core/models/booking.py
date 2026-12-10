@@ -627,7 +627,10 @@ class BookingPeriod(models.Model):
                 ).select_related("displaces")
                 if request.cede_request_lapsed()
             ]
-            expiring = expiring | cls.objects.filter(code__in=lapsed_cede)
+            # Still PENDING: one accepted since the list was read keeps its answer.
+            expiring = expiring | cls.objects.filter(
+                status=cls.Status.PENDING, code__in=lapsed_cede
+            )
             expiring_codes = list(expiring.values_list("code", flat=True))
             cede_codes = list(
                 expiring.filter(thing_type="ASSET_THING").values_list("code", flat=True)
@@ -648,9 +651,11 @@ class BookingPeriod(models.Model):
             # Whoever asked hears it lapsed; the booking they asked for stays as it was.
             from core.services.booking_service import notify_cede_outcome  # noqa: PLC0415
 
-            for request in cls.objects.filter(code__in=cede_codes).select_related(
-                "thing_code", "requester_code", "displaces__requester_code"
-            ):
+            # Only the rows this run expired: one answered in the meantime is not told
+            # it lapsed.
+            for request in cls.objects.filter(
+                code__in=cede_codes, status=cls.Status.EXPIRED
+            ).select_related("thing_code", "requester_code", "displaces__requester_code"):
                 notify_cede_outcome(request, "expired")
 
         return expired_count
