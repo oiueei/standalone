@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from core.models import SwapRequest
+from core.serializers.thing import collection_look
 from core.services.swap_service import offerable_things
 from core.utils import asset_url
 
@@ -77,13 +78,18 @@ class SwapSerializer(serializers.ModelSerializer):
 
 
 class SwapDetailSerializer(SwapSerializer):
-    """One negotiation, for its two sides: also the history of moves, and the asker's
-    things that can be put on the table."""
+    """One negotiation, for its two sides: also the history of moves, the asker's
+    things that can be put on the table, and the swap's title, palette, Koros wave and
+    language (``collection_look``, as a thing's page gets them), so the page reads and
+    looks like the group's."""
 
     requester_things = serializers.SerializerMethodField()
 
     class Meta(SwapSerializer.Meta):
         fields = [*SwapSerializer.Meta.fields, "history", "requester_things"]
+
+    def to_representation(self, obj):
+        return {**super().to_representation(obj), **collection_look(obj.collection)}
 
     def get_requester_things(self, obj):
         return [thing_brief(t) for t in offerable_things(obj.collection, obj.requester)]

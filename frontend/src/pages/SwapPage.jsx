@@ -8,6 +8,8 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
 import InlineConfirm from '../components/InlineConfirm';
 import useTheeeme from '../hooks/useTheeeme';
+import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
+import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLocalized } from '../utils/localized';
 import { formatDate } from '../utils/rental';
@@ -24,7 +26,8 @@ const MAX_OFFERED = 3;
  * from then on whoever has the turn accepts or counters (choosing again); the owner,
  * in their turn, can also turn it down, and whoever asked can withdraw at any time
  * (their way out, so they are not offered a second button that does the same). Below, the history of moves. When it is
- * not the reader's turn the page says whose it is.
+ * not the reader's turn the page says whose it is. It wears the swap's palette and
+ * speaks its language, like the group's other pages, and its back arrow names the swap.
  */
 export default function SwapPage() {
   const { code } = useParams();
@@ -38,6 +41,8 @@ export default function SwapPage() {
   const [chosen, setChosen] = useState([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
+  useCollectionLanguage(swap?.collection_language, [swap?.collection_headline]);
+  useCollectionTheeeme(swap?.collection_theeeme_colors, swap?.collection_koro);
 
   useEffect(() => {
     let live = true;
@@ -164,7 +169,7 @@ export default function SwapPage() {
     <PageLayout
       title={t('swap.title')}
       backTo={collectionPath(swap.collection_code, swap.collection_kind)}
-      backLabel={t('common.collection')}
+      backLabel={L(swap.collection_headline) || t('common.collection')}
     >
       <div className="swap-page">
         <div className="swap-between">

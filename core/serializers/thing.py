@@ -32,6 +32,26 @@ from core.validators import (
 DEPOSIT_TYPES = (Thing.Type.LEND_THING, Thing.Type.RENT_THING)
 
 
+def collection_look(collection):
+    """How a page of ``collection`` reads and looks: its title, its palette, its Koros
+    wave and its language, as the ``collection_*`` fields a page fetching something
+    other than the collection itself is sent (a thing, a swap, a pool's stats). With no
+    collection: no title, no palette (the app's own), no wave and no language."""
+    if collection is None:
+        return {
+            "collection_headline": None,
+            "collection_theeeme_colors": None,
+            "collection_koro": "",
+            "collection_language": "",
+        }
+    return {
+        "collection_headline": collection.headline,
+        "collection_theeeme_colors": theeeme_colors(collection.theeeme),
+        "collection_koro": collection.koro or "",
+        "collection_language": collection.language or "",
+    }
+
+
 def validate_deposit_for_type(thing_type, deposit):
     """Reject a deposit on a type with nothing to give back.
 
@@ -867,8 +887,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         return list(first.allowed_thing_types or []) if first else []
 
     def get_collection_headline(self, obj):
-        first = self._viewable_collection(obj)
-        return first.headline if first else None
+        return collection_look(self._viewable_collection(obj))["collection_headline"]
 
     def get_collection_owner(self, obj):
         first = self._viewable_collection(obj)
@@ -983,8 +1002,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         viewable collection, so the hook's own falsy check needs no special
         case for "collection unknown" vs. "collection has no language set" —
         both mean "don't override"."""
-        first = self._viewable_collection(obj)
-        return (first.language if first else "") or ""
+        return collection_look(self._viewable_collection(obj))["collection_language"]
 
     def get_collection_theeeme_colors(self, obj):
         """The palette of the collection this viewer reads the thing through, so a
@@ -992,13 +1010,11 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         `DeleteThingPage`) paints with its group's colours without loading the
         collection. Resolved like `collection_language`; `None` when there is no
         viewable collection, and the page then paints with the app's own palette."""
-        first = self._viewable_collection(obj)
-        return theeeme_colors(first.theeeme) if first else None
+        return collection_look(self._viewable_collection(obj))["collection_theeeme_colors"]
 
     def get_collection_koro(self, obj):
         """The Koros wave of that same collection; `""` when there is none."""
-        first = self._viewable_collection(obj)
-        return (first.koro if first else "") or ""
+        return collection_look(self._viewable_collection(obj))["collection_koro"]
 
     def _viewer_muted_collection_codes(self):
         """Codes of the collections whose digest this viewer has silenced — one

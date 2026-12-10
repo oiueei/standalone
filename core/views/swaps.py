@@ -20,7 +20,7 @@ from core.services import swap_service
 from core.views._helpers import get_viewable_thing
 
 _SWAPS = SwapRequest.objects.select_related(
-    "thing", "owner", "requester", "collection"
+    "thing", "owner", "requester", "collection", "collection__theeeme"
 ).prefetch_related("offered")
 
 

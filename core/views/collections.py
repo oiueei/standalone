@@ -51,7 +51,7 @@ from core.serializers.network_point import (
     NetworkPointWriteSerializer,
 )
 from core.serializers.theeeme import theeeme_colors
-from core.serializers.thing import optimise_thing_queryset
+from core.serializers.thing import collection_look, optimise_thing_queryset
 from core.services.asset_stats import default_months, month_stats
 from core.services.collection_slugs import normalize_slug, resolve_slug, slug_refusal
 from core.services.creator_policy import (
@@ -1889,7 +1889,8 @@ class CollectionAssetStatsView(APIView):
     per thing, each member's use (in the thing's unit) and its occupancy; in total, each
     member's use in hours (``core.services.asset_stats``). With no ``month``, the month
     before today's and the one after it, in one answer; a ``month`` that is not
-    ``YYYY-MM`` is a 400.
+    ``YYYY-MM`` is a 400. Beside the months, the pool's title, palette, Koros wave and
+    language (``collection_look``), so the page reads and looks like the group's.
 
     Membership is asked first: anyone outside the group gets the very 404 a code that
     names nothing gets, so the endpoint never tells a private pool, or a private group
@@ -1923,6 +1924,9 @@ class CollectionAssetStatsView(APIView):
         else:
             months = default_months(timezone.localdate())
         return Response(
-            {"months": [month_stats(collection, y, m) for y, m in months]},
+            {
+                "months": [month_stats(collection, y, m) for y, m in months],
+                **collection_look(collection),
+            },
             status=status.HTTP_200_OK,
         )

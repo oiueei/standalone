@@ -246,3 +246,84 @@ class TestTheExports:
         assert not {"theeeme", "koro"} & set(payload["profile"])
         for owned in payload["collections_owned"]:
             assert not {"theeeme", "koro"} & set(owned)
+
+
+@pytest.mark.django_db
+class TestASwapAndAPoolsStatsCarryTheirGroupsLook:
+    """The negotiation page and a pool's stats page fetch neither a thing nor the
+    collection, so their answers carry the four `collection_*` fields a thing's does."""
+
+    def _dressed(self, collection):
+        collection.theeeme_id = "JMPA01"
+        collection.koro = "wave"
+        collection.language = "ca"
+        collection.save()
+        return collection
+
+    def test_a_negotiation_carries_its_swaps_title_palette_wave_and_language(self, user, user2):
+        from rest_framework.test import APIClient
+
+        from core.models import User
+
+        lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+        group = self._dressed(
+            Collection.objects.create(
+                code="SWAP01",
+                owner=user,
+                headline='{"en": "Swap corner", "ca": "Racó"}',
+                kind=Collection.Kind.SWAP,
+                mode=Collection.Mode.COMMUNITY,
+                allowed_thing_types=["SWAP_THING"],
+            )
+        )
+        group.invites.add(user2, lili)
+        bike = Thing.objects.create(code="BIKE01", type="SWAP_THING", owner=user2, headline="B")
+        helmet = Thing.objects.create(code="HELM01", type="SWAP_THING", owner=lili, headline="H")
+        group.things.add(bike, helmet)
+        client = APIClient()
+        client.force_authenticate(lili)
+
+        data = client.post("/api/v1/things/BIKE01/swap/", format="json").data
+
+        assert data["collection_headline"] == '{"en": "Swap corner", "ca": "Racó"}'
+        assert data["collection_theeeme_colors"] == JMPA
+        assert (data["collection_koro"], data["collection_language"]) == ("wave", "ca")
+
+    def test_a_pools_stats_carry_its_title_palette_wave_and_language(self, user):
+        from rest_framework.test import APIClient
+
+        pool = self._dressed(
+            Collection.objects.create(
+                code="POOL01",
+                owner=user,
+                headline="Pool",
+                kind=Collection.Kind.POOL,
+                allowed_thing_types=["ASSET_THING"],
+            )
+        )
+        client = APIClient()
+        client.force_authenticate(user)
+
+        data = client.get(f"/api/v1/collections/{pool.code}/asset-stats/").data
+
+        assert data["collection_headline"] == "Pool"
+        assert data["collection_theeeme_colors"] == JMPA
+        assert (data["collection_koro"], data["collection_language"]) == ("wave", "ca")
+        assert "months" in data
+
+    def test_a_group_with_no_language_of_its_own_sends_it_empty_not_null(self, user):
+        from rest_framework.test import APIClient
+
+        pool = Collection.objects.create(
+            code="POOL02",
+            owner=user,
+            headline="Pool",
+            kind=Collection.Kind.POOL,
+            allowed_thing_types=["ASSET_THING"],
+        )
+        client = APIClient()
+        client.force_authenticate(user)
+
+        data = client.get(f"/api/v1/collections/{pool.code}/asset-stats/").data
+
+        assert (data["collection_koro"], data["collection_language"]) == ("basic", "")
