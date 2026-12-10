@@ -164,13 +164,21 @@ class TestWhoAsksAndWhat:
 
         assert [m["month"] for m in response.data["months"]] == ["2026-12", "2027-02"]
 
-    def test_somebody_outside_the_group_is_refused(self, pool):
+    def test_somebody_outside_the_group_cannot_tell_a_pool_from_nothing(self, pool, user2):
+        """A code that names nothing, a pool they are not in and a private group of
+        another kind answer the same bytes, so the endpoint is no way to learn which
+        codes are groups, or which are pools."""
         outsider = User.objects.create(code="OUTS01", email="lulu@your-domain.test", name="Lulu")
+        Collection.objects.create(code="STAL01", owner=user2, headline="Stall")
+        client = _client(outsider)
 
-        response = _client(outsider).get("/api/v1/collections/POOL01/asset-stats/")
+        answers = [
+            client.get(f"/api/v1/collections/{code}/asset-stats/")
+            for code in ("NOPE01", "POOL01", "STAL01")
+        ]
 
-        assert response.status_code == 403
-        assert response.data["code"] == "not_a_member"
+        assert {r.status_code for r in answers} == {404}
+        assert answers[0].content == answers[1].content == answers[2].content
 
     def test_a_group_that_is_not_a_pool_has_none(self, user, collection):
         response = _client(user).get(f"/api/v1/collections/{collection.code}/asset-stats/")

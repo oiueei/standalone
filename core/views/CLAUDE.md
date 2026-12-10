@@ -1006,7 +1006,7 @@ The holder of a shared thing's booking answers a request to give it up: `cede` (
 | | |
 |---|---|
 | **Endpoint** | `GET /api/v1/collections/{collection_code}/asset-stats/[?month=YYYY-MM]` |
-| **Permission** | `IsAuthenticated` + a curator or a member of the collection (403 `not_a_member`); 404 when it is not a pool |
+| **Permission** | `IsAuthenticated` + a curator or a member of the collection. **Membership is asked first**: anyone else gets the same 404 (`Http404`, byte for byte) as a code that names nothing, so the endpoint tells neither a private pool nor a private group of another kind from a code that does not exist; only someone inside then gets a 404 of its own when it is not a pool. `AssetStatsPage` treats any refusal as a failure, so no code is read |
 
 `{"months": [{"month", "things": [{"code", "headline", "unit", "occupancy", "usage": [{"code", "name", "amount"}]}], "total": {"unit": "HOUR", "usage": [...]}}]}` (`core.services.asset_stats`): per shared thing, each member's use in the thing's unit (days or hours), most first, and its occupancy in % of the month; each member's total in hours. Only ACCEPTED bookings count; one across the turn of a month counts its part in each. With no `month`, the month before today's and the one after it; a `month` not written `YYYY-MM` is a 400 `month_invalid`.
 

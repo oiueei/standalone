@@ -1889,21 +1889,25 @@ class CollectionAssetStatsView(APIView):
     per thing, each member's use (in the thing's unit) and its occupancy; in total, each
     member's use in hours (``core.services.asset_stats``). With no ``month``, the month
     before today's and the one after it, in one answer; a ``month`` that is not
-    ``YYYY-MM`` is a 400. Anyone else gets a 403; a collection that is not a pool, 404.
+    ``YYYY-MM`` is a 400.
+
+    Membership is asked first: anyone outside the group gets the very 404 a code that
+    names nothing gets, so the endpoint never tells a private pool, or a private group
+    of another kind, from a code that does not exist. Only someone inside then hears
+    that the collection is not a pool (a 404 of its own: they know it exists).
     """
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request, collection_code):
-        collection = get_object_or_404(Collection, code=collection_code)
+        collection = Collection.objects.filter(code=collection_code).first()
+        user_code = request.user.code
+        if collection is None or not (
+            collection.is_curator(user_code) or collection.is_invited(user_code)
+        ):
+            raise Http404
         if collection.kind != Collection.Kind.POOL:
             return Response({"error": "Not a pool"}, status=status.HTTP_404_NOT_FOUND)
-        user_code = request.user.code
-        if not (collection.is_curator(user_code) or collection.is_invited(user_code)):
-            return Response(
-                refusal_body("Only the group's members see this.", code="not_a_member"),
-                status=status.HTTP_403_FORBIDDEN,
-            )
         asked = request.query_params.get("month")
         if asked:
             try:
