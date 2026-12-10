@@ -71,8 +71,9 @@ Two paths, and you know which from the start:
 2. **The change is taken in as it is.** If a change in your fork is wanted just
    as you wrote it, you are asked first to sign the [Contributor License
    Agreement](CLA.md) for it: a comment on the issue, from your own GitHub
-   account, with the sentence in [§7](CLA.md#7-how-to-sign) naming a commit of
-   your fork. The maintainer replies, and nothing comes in before that reply;
+   account, with the sentence in [§7](CLA.md#7-how-to-sign) naming the changes
+   by a link that compares your fork's branch with the commit it started from.
+   The maintainer replies, and nothing comes in before that reply;
    the commits are then brought across with you as their author, with no pull
    request. If you would rather not sign, path 1 stays open for a small change.
 
