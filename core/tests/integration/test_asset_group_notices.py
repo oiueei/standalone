@@ -340,29 +340,6 @@ class TestGivingItUp:
         ).exists()
 
 
-class _HeldThread:
-    """A ``threading.Thread`` that is kept, not started: the test runs its target."""
-
-    made = []
-
-    def __init__(self, target, daemon=False):
-        self.target, self.daemon = target, daemon
-        _HeldThread.made.append(self)
-
-    def start(self):
-        pass
-
-
-@pytest.fixture
-def held_threads(monkeypatch, settings):
-    from core.services import email_service
-
-    settings.EMAIL_SEND_ASYNC = True
-    _HeldThread.made = []
-    monkeypatch.setattr(email_service.threading, "Thread", _HeldThread)
-    return _HeldThread.made
-
-
 class TestTheGroupsEmailsLeaveOffTheRequest:
     """One send per member, about a second each: a pool of some twenty-five people held
     the response past the router's 30 seconds with the booking already saved."""
@@ -394,15 +371,8 @@ class TestTheGroupsEmailsLeaveOffTheRequest:
         assert group["lili"].email in {m.to[0] for m in mail.outbox}
 
 
-def test_the_thread_closes_its_database_connection_even_when_the_send_fails(
-    monkeypatch, held_threads
-):
-    from unittest import mock
-
+def test_the_thread_closes_its_database_connection_even_when_the_send_fails(held_threads):
     from core.services import email_service
-
-    closed = mock.Mock()
-    monkeypatch.setattr(email_service, "connection", closed)
 
     def broken():
         raise RuntimeError("SMTP down")
@@ -412,4 +382,4 @@ def test_the_thread_closes_its_database_connection_even_when_the_send_fails(
     with pytest.raises(RuntimeError):
         thread.target()
 
-    closed.close.assert_called_once_with()
+    email_service.connection.close.assert_called_once_with()

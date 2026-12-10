@@ -2,12 +2,9 @@
 Integration tests for collection broadcast endpoint.
 """
 
-from unittest.mock import patch
-
 import pytest
 from django.core import mail
 from django.db import connection
-from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -203,30 +200,28 @@ class TestCollectionBroadcast:
         )
         assert resp.status_code == 404
 
-    def test_broadcast_sends_off_the_request_thread_in_production(self, broadcast_setup):
-        """With EMAIL_SEND_ASYNC on, the send is dispatched to a daemon thread so a
-        large group can't stall the response past Heroku's 30s window (H12) — yet
-        every invitee still gets the email."""
+    def test_broadcast_sends_off_the_request_thread_in_production(
+        self, broadcast_setup, held_threads
+    ):
+        """With EMAIL_SEND_ASYNC on, the response does not wait for the send: it is
+        handed to a daemon thread so a large group can't stall the response past
+        Heroku's 30s window (H12), and every invitee gets the email once it runs."""
+        mail.outbox.clear()
 
-        class _InlineThread:
-            """Run the target synchronously so the test stays deterministic."""
+        resp = broadcast_setup["owner_client"].post(
+            URL.format(broadcast_setup["collection"].code),
+            {"message": "Async hello"},
+            format="json",
+        )
 
-            def __init__(self, target=None, daemon=None, **kwargs):
-                self._target = target
-                self.daemon = daemon
-
-            def start(self):
-                self._target()
-
-        with override_settings(EMAIL_SEND_ASYNC=True):
-            with patch("core.services.email_service.threading.Thread", _InlineThread):
-                resp = broadcast_setup["owner_client"].post(
-                    URL.format(broadcast_setup["collection"].code),
-                    {"message": "Async hello"},
-                    format="json",
-                )
         assert resp.status_code == 200
         assert resp.data["recipients"] == 2
+        assert mail.outbox == []
+        (thread,) = held_threads
+        assert thread.daemon is True
+
+        thread.target()
+
         assert len(mail.outbox) == 2
 
     def test_broadcast_user_lookups_are_bulked_not_per_recipient(self):

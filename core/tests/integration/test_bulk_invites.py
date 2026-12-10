@@ -10,23 +10,10 @@ per actually-invited address.
 from unittest.mock import patch
 
 from django.core import mail
-from django.test import override_settings
 
 from core.models import RSVP, User
 
 URL = "/api/v1/collections/{code}/invite/bulk/"
-
-
-class _SyncThread:
-    """Stand-in for threading.Thread that runs its target immediately, so the
-    EMAIL_SEND_ASYNC=True path can be tested deterministically without a real
-    background thread."""
-
-    def __init__(self, target=None, args=(), kwargs=None, daemon=None):
-        self._target, self._args, self._kwargs = target, args, kwargs or {}
-
-    def start(self):
-        self._target(*self._args, **self._kwargs)
 
 
 class TestBulkInvite:
@@ -124,20 +111,24 @@ class TestBulkInvite:
         )
         assert res.status_code == 400
 
-    @override_settings(EMAIL_SEND_ASYNC=True)
     def test_sends_emails_on_daemon_thread_when_email_send_async(
-        self, authenticated_client, collection
+        self, authenticated_client, collection, held_threads
     ):
-        """_send_bulk_invites's EMAIL_SEND_ASYNC=True branch (production) was
-        never exercised — tests always ran with it off."""
+        """In production (EMAIL_SEND_ASYNC) the invitations leave on a daemon thread,
+        after the response: none has gone when it answers, all have once it runs."""
         mail.outbox.clear()
-        with patch("core.services.email_service.threading.Thread", _SyncThread):
-            res = authenticated_client.post(
-                URL.format(code=collection.code),
-                {"invites": [{"email": "lala@your-domain.test"}]},
-                format="json",
-            )
+        res = authenticated_client.post(
+            URL.format(code=collection.code),
+            {"invites": [{"email": "lala@your-domain.test"}]},
+            format="json",
+        )
         assert res.status_code == 200
         assert res.data["invited"] == 1
+        assert mail.outbox == []
+        (thread,) = held_threads
+        assert thread.daemon is True
+
+        thread.target()
+
         assert len(mail.outbox) == 1
         assert mail.outbox[0].to == ["lala@your-domain.test"]
