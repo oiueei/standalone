@@ -4,7 +4,6 @@ Collection views for OIUEEI.
 
 import csv
 import logging
-import threading
 from datetime import timedelta
 
 from django.conf import settings
@@ -70,6 +69,7 @@ from core.services.email_service import (
     send_collection_invite_email,
     send_collection_revoke_email,
     send_email_note_test_email,
+    send_in_background,
 )
 from core.services.export_service import collection_stats_rows
 from core.services.google_calendar_service import google_calendar_enabled
@@ -1105,9 +1105,10 @@ class CollectionDigestPrefView(APIView):
 def _send_bulk_invites(inviter_name, headline, recipients, collection=None):
     """Send the collection-invite emails for a bulk invite without blocking.
 
-    In production (``EMAIL_SEND_ASYNC``) the whole loop runs on a daemon thread so
-    a large batch doesn't stall the response; elsewhere it sends synchronously to
-    keep tests deterministic. Each send is best-effort and swallows its errors.
+    In production (``EMAIL_SEND_ASYNC``) the whole loop runs off the request
+    (``send_in_background``) so a large batch doesn't stall the response; elsewhere
+    it sends synchronously to keep tests deterministic. Each send is best-effort and
+    swallows its errors.
     """
     if not recipients:
         return
@@ -1127,10 +1128,7 @@ def _send_bulk_invites(inviter_name, headline, recipients, collection=None):
                     "Bulk invite email failed for %s", redact_email(email), exc_info=True
                 )
 
-    if getattr(settings, "EMAIL_SEND_ASYNC", False):
-        threading.Thread(target=_run, daemon=True).start()
-    else:
-        _run()
+    send_in_background(_run)
 
 
 def _send_broadcast(
@@ -1140,9 +1138,10 @@ def _send_broadcast(
 
     ``send_broadcast_email`` loops over every invitee with a sequential SMTP call
     (10s timeout each), so a large group could exhaust the Heroku 30s request
-    window (H12). In production (``EMAIL_SEND_ASYNC``) run it on a daemon thread so
-    the owner's response returns immediately; elsewhere send synchronously to keep
-    tests deterministic. It already swallows per-recipient send errors.
+    window (H12). In production (``EMAIL_SEND_ASYNC``) it runs off the request
+    (``send_in_background``) so the owner's response returns immediately; elsewhere
+    it sends synchronously to keep tests deterministic. It already swallows
+    per-recipient send errors.
     """
 
     def _run():
@@ -1156,10 +1155,7 @@ def _send_broadcast(
             collection=collection,
         )
 
-    if getattr(settings, "EMAIL_SEND_ASYNC", False):
-        threading.Thread(target=_run, daemon=True).start()
-    else:
-        _run()
+    send_in_background(_run)
 
 
 class CollectionBulkInviteView(APIView):

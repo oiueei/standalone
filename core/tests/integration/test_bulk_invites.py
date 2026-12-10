@@ -131,7 +131,7 @@ class TestBulkInvite:
         """_send_bulk_invites's EMAIL_SEND_ASYNC=True branch (production) was
         never exercised — tests always ran with it off."""
         mail.outbox.clear()
-        with patch("core.views.collections.threading.Thread", _SyncThread):
+        with patch("core.services.email_service.threading.Thread", _SyncThread):
             res = authenticated_client.post(
                 URL.format(code=collection.code),
                 {"invites": [{"email": "lala@your-domain.test"}]},

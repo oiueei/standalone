@@ -219,7 +219,7 @@ class TestCollectionBroadcast:
                 self._target()
 
         with override_settings(EMAIL_SEND_ASYNC=True):
-            with patch("core.views.collections.threading.Thread", _InlineThread):
+            with patch("core.services.email_service.threading.Thread", _InlineThread):
                 resp = broadcast_setup["owner_client"].post(
                     URL.format(broadcast_setup["collection"].code),
                     {"message": "Async hello"},
