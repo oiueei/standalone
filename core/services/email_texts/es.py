@@ -48,9 +48,9 @@ TEXTS = {
     # The one-line "what is this" under the OIUEEI parent title, for the one
     # email a reader may open with no idea what OIUEEI is.
     "generic_parent_pitch": (
-        "Comparte lo que tienes con la gente que te rodea: un rastrillo para regalar o vender, "
-        "una biblioteca de las cosas para prestar o alquilar, un taller para reservar por días "
-        "o por horas. Después, invita a tu gente a pedir lo que necesite."
+        "Comparte lo que tienes con la gente que te rodea: para regalar, vender, prestar, "
+        "alquilar, reservar, encargar, compartir o intercambiar. Después, invita a tu gente a "
+        "pedir lo que necesite."
     ),
     # What a kind of collection is, one sentence each. The same words as
     # `kinds.<K>.what` in the frontend's locale files (the kind chooser): a shared
@@ -59,12 +59,13 @@ TEXTS = {
     "kind_what_STALL": "Cosas para vender o regalar: quien se la lleva, se la queda.",
     "kind_what_LIBRARY": "Cosas para prestar o alquilar: se las llevan a casa y las devuelven.",
     "kind_what_SHED": (
-        "Máquinas y espacios que se usan donde están, con reserva por días o por horas."
+        "Máquinas y espacios que alguien gestiona y que se usan allí mismo, con reserva por "
+        "días o por horas."
     ),
     "kind_what_STUDIO": "Cosas hechas por encargo: quien encarga elige cuántas y para qué día.",
     "kind_what_POOL": (
-        "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta "
-        "se pide que alguien ceda su reserva."
+        "Cosas de todo el grupo, como un coche o un dron: quien las reserva se las lleva, y si "
+        "coincide con otra reserva, pide que se la cedan."
     ),
     "kind_what_SWAP": "Cosas para intercambiar: cada cual sube las suyas y se proponen cambios.",
     # Collection invite
