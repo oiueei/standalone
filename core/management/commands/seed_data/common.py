@@ -153,6 +153,10 @@ USERS = [
     },
 ]
 
+# The demo groups a visitor can look at without an account are PUBLIC: every one except
+# the co-op's pool (l0l0Po) and the swap (l1l1Sw), which stay among their members. None
+# is ever listed for search engines: a demo never counts as listed (``is_onboarding``).
+#
 # Each demo group has a palette of its own (no two share one) and a wave that differs
 # from the groups beside it in this list. Fixed, not drawn at random: a random one would
 # change on every re-seed, and what changes on every re-seed cannot be checked.
@@ -162,7 +166,7 @@ COLLECTIONS = [
         "theeeme_id": "K3SS44",
         "koro": "basic",
         "owner_code": "La1aN1",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["L3L3oo"],
         "is_onboarding": True,
         "kind": "STALL",
@@ -217,7 +221,7 @@ COLLECTIONS = [
         "koro": "calm",
         "owner_code": "1u1ucs",
         "mode": "COMMUNITY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "L3L3oo", "l1l13S", "l0l0oh"],
         # Lala is promoted alongside Lulu — the demo's one visible co-curator, so
         # the feature is reachable without seeding a whole second scenario for it.
@@ -250,7 +254,7 @@ COLLECTIONS = [
         "koro": "pulse",
         "owner_code": "L3L3oo",
         "mode": "COMMUNITY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "l1l13S", "l0l0oh", "1u1ucs"],
         "is_onboarding": True,
         "kind": "STALL",
@@ -271,7 +275,7 @@ COLLECTIONS = [
         "koro": "vibration",
         "owner_code": "1u1ucs",
         "mode": "PROPRIETARY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "L3L3oo", "l1l13S", "l0l0oh"],
         "is_onboarding": True,
         "kind": "SHED",
@@ -298,7 +302,7 @@ COLLECTIONS = [
         "koro": "beat",
         "owner_code": "1u1ucs",
         "mode": "NETWORK",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "l1l13S", "L3L3oo", "l0l0oh"],
         "co_owners": ["L3L3oo", "l0l0oh"],
         "is_onboarding": True,

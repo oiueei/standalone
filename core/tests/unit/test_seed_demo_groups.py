@@ -58,3 +58,30 @@ def test_the_seeded_groups_keep_their_palette_when_seeded_again():
         )
     }
     assert seeded == expected
+
+
+# The demo groups a visitor can look at without an account; the co-op's pool and the swap
+# stay among their members.
+PUBLIC_DEMOS = {"La1aC1", "l0l0C1", "l1l1C1", "1u1uC1", "L3L3C1", "1u1uRe", "N3t0C1", "La1aOb"}
+PRIVATE_DEMOS = {"l0l0Po", "l1l1Sw"}
+
+
+@pytest.mark.django_db
+class TestTheDemosAVisitorCanSee:
+    def test_every_demo_but_the_pool_and_the_swap_can_be_seen_without_an_account(self):
+        call_command("seed_demo", lang="es", verbosity=0)
+        demos = Collection.objects.filter(is_onboarding=True)
+
+        assert {c.code for c in demos if c.can_view(None)} == PUBLIC_DEMOS
+        assert {c.code for c in demos if not c.can_view(None)} == PRIVATE_DEMOS
+
+    def test_none_counts_as_listed_even_if_its_team_turns_listing_on(self):
+        call_command("seed_demo", lang="es", verbosity=0)
+        demos = Collection.objects.filter(code__in=PUBLIC_DEMOS | PRIVATE_DEMOS)
+        assert demos.count() == len(PUBLIC_DEMOS | PRIVATE_DEMOS)
+        assert not demos.filter(search_listed=True).exists()
+
+        demos.update(search_listed=True)
+
+        assert not [c.code for c in demos.all() if c.is_search_listed()]
+        assert not demos.filter(Collection.search_listed_filter()).exists()
