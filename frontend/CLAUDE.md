@@ -65,7 +65,7 @@ The table says what each route is; the page's own section (under "Pages") has th
 
 Every page sets the tab's title through `useDocumentTitle(title)` (`src/hooks/useDocumentTitle.js`: it assigns `document.title` when the text changes and does nothing for an empty one). Dynamic pages (CollectionPage, ThingPage, UserPage, …) update it when data loads. Format: `{Page context} — OIUEEI` — `test/i18nParity.test.js` checks every `titles.*` string in the three locales ends with it.
 
-For the previews chat apps build from a shared link (they run no JavaScript), the server fills the `<head>` of a public collection, a thing and a share link — and gives every other page the site's own card — before serving `index.html` (`core/services/link_preview.py`); React then sets the title as usual once it loads.
+For the previews chat apps build from a shared link (they run no JavaScript), the server fills the `<head>` of a public collection, a thing and a share link — and gives every other page the site's own card — before serving `index.html` (`core/services/link_preview.py`), and puts a little text of that card inside `#root` for crawlers that run no JavaScript; React then sets the title as usual once it loads, and `createRoot` (`main.jsx`, a client render, never `hydrateRoot`) replaces that text — `test/mainReplacesServerText.test.jsx` pins it with no hydration warning.
 
 ---
 

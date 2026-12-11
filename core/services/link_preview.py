@@ -55,6 +55,7 @@ _LIST_MARK = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+", re.MULTILINE)
 _EMPHASIS = re.compile(r"\*\*|__|\*|(?<!\w)_|_(?!\w)")
 _TABLE_RULE = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|?)+\s*$", re.MULTILINE)
 _TITLE = re.compile(r"<title>.*?</title>", re.IGNORECASE | re.DOTALL)
+_ROOT = '<div id="root"></div>'
 _HTML_OPEN = re.compile(r"<html\b[^>]*>", re.IGNORECASE)
 _LANG_ATTR = re.compile(r"\slang=(?:\"[^\"]*\"|'[^']*'|[^\s>]*)", re.IGNORECASE)
 
@@ -192,7 +193,11 @@ def preview_for_route(route):
     collection = Collection.objects.filter(share_token=key, status=Collection.Status.ACTIVE).first()
     if collection is None:
         return None
-    return _collection_preview(collection, with_image=False)
+    card = _collection_preview(collection, with_image=False)
+    # The page's own text names the group and says nothing more: the join page
+    # behind the link is where the rest is read.
+    card["body_text"] = ""
+    return card
 
 
 def _named_preview(kind, slug, extra):
@@ -215,7 +220,8 @@ def _named_preview(kind, slug, extra):
 def inject_preview(html, preview, url):
     """``html`` with the title and the Open Graph tags of ``preview`` filled in, and
     ``<html lang>`` set to the language the card speaks (``preview["lang"]``; the
-    browser's ``detect-lang.js`` still corrects it for a person's own language).
+    browser's ``detect-lang.js`` still corrects it for a person's own language),
+    and an empty ``<div id="root"></div>`` filled with the card's text (``_body``).
 
     Every value is escaped: they are an owner's words inside HTML attributes. An
     ``index.html`` without ``<title>`` or ``</head>`` comes back as it was.
@@ -244,7 +250,29 @@ def inject_preview(html, preview, url):
     html = _TITLE.sub(lambda _: f"<title>{page_title}</title>", html, count=1)
     if preview.get("lang"):
         html = _set_lang(html, preview["lang"])
+    html = html.replace(_ROOT, f'<div id="root">{_body(preview)}</div>', 1)
     return html.replace("</head>", "".join(tags) + "</head>", 1)
+
+
+def _body(preview):
+    """The text inside ``#root`` for a reader that runs no JavaScript (a search
+    engine's or an AI's crawler). React replaces it when it mounts.
+
+    The site's card says what OIUEEI is and links the sign-in and legal pages — the
+    same bytes on every page that carries it; any other card, its name and its
+    description (a share link's, its name only). Every value is escaped.
+    """
+    if preview.get("site"):
+        return (
+            f"<main><h1>{SITE_NAME}</h1>"
+            f"<p>{escape(T('site_tagline'))}</p>"
+            f"<p>{escape(T('generic_parent_pitch'))}</p>"
+            f'<p><a href="/login">{escape(T("site_link_login"))}</a> · '
+            f'<a href="/legal">{escape(T("site_link_legal"))}</a></p></main>'
+        )
+    text = preview.get("body_text", preview["description"])
+    paragraph = f"<p>{escape(text)}</p>" if text else ""
+    return f"<main><h1>{escape(preview['title'])}</h1>{paragraph}</main>"
 
 
 def _set_lang(html, lang):

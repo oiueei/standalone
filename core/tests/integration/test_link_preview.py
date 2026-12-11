@@ -15,7 +15,10 @@ from core.models import Collection, Thing, User
 from core.services.email_texts import T
 from core.services.link_preview import inject_preview, plain_description
 
-HEAD = "<!doctype html><html><head><title>OIUEEI</title></head><body></body></html>"
+HEAD = (
+    "<!doctype html><html><head><title>OIUEEI</title></head>"
+    '<body><div id="root"></div></body></html>'
+)
 TOKEN = "tok_preview_group_0123"
 MEDIA = "https://media.your-domain.test"
 
@@ -51,6 +54,13 @@ def _thing(owner, collection, code="THG001", **fields):
 
 def _body(path):
     return Client().get(path).content.decode()
+
+
+def _root(path):
+    """What `#root` holds before React mounts: the text a crawler with no JavaScript reads."""
+    body = _body(path)
+    start = body.index('<div id="root">') + len('<div id="root">')
+    return body[start : body.index("</div>", start)]
 
 
 def _neutral():
@@ -257,6 +267,60 @@ class TestTheLanguageOfThePage:
 
         assert out.startswith('<html lang="ca" class="x"><head>')
         assert out.count("lang=") == 1
+
+
+class TestTextForAReaderWithNoJavaScript:
+    """A crawler that runs no JavaScript reads `#root`, empty in the built page: the
+    card's own words go in it, escaped, and React replaces them when it mounts."""
+
+    @override_settings(EMAIL_LANGUAGE="es")
+    def test_the_sites_card_says_what_oiueei_is_and_links_sign_in_and_legal(self, built, db):
+        root = _root("/login")
+
+        assert root == (
+            "<main><h1>OIUEEI</h1>"
+            f"<p>{escape(T('site_tagline', 'es'))}</p>"
+            f"<p>{escape(T('generic_parent_pitch', 'es'))}</p>"
+            f'<p><a href="/login">{escape(T("site_link_login", "es"))}</a> · '
+            f'<a href="/legal">{escape(T("site_link_legal", "es"))}</a></p></main>'
+        )
+
+    def test_a_group_gives_its_name_and_description(self, built, owner):
+        _collection(owner, description="Things **we** share")
+
+        assert _root("/stall/PUB001") == "<main><h1>The street</h1><p>Things we share</p></main>"
+
+    def test_a_thing_gives_its_name_and_description(self, built, owner):
+        _thing(owner, _collection(owner), description="A good one")
+
+        assert _root("/things/THG001") == "<main><h1>Drill</h1><p>A good one</p></main>"
+
+    def test_a_share_link_gives_the_groups_name_and_nothing_more(self, built, owner):
+        _collection(owner, visibility=Collection.Visibility.PRIVATE, share_token=TOKEN)
+
+        assert _root(f"/share/{TOKEN}") == "<main><h1>The street</h1></main>"
+
+    def test_an_owners_markup_is_text_in_the_page(self, built, owner):
+        _collection(owner, headline="<b>Bold</b> & co", description="<img src=x onerror=1>")
+
+        root = _root("/stall/PUB001")
+
+        assert "<b>" not in root and "<img" not in root
+        assert "<h1>&lt;b&gt;Bold&lt;/b&gt; &amp; co</h1>" in root
+
+    def test_a_private_group_and_a_code_that_names_nothing_carry_the_same_text(self, built, owner):
+        _collection(owner, visibility=Collection.Visibility.PRIVATE)
+
+        assert _root("/stall/PUB001") == _root("/stall/NOPE00") == _root("/me")
+        assert "The street" not in _root("/stall/PUB001")
+
+    def test_a_page_without_an_empty_root_keeps_its_body(self):
+        html = '<html><head><title>x</title></head><body><div id="app"></div></body></html>'
+        preview = {"title": "T", "description": "d", "image": None}
+
+        out = inject_preview(html, preview, "http://x/")
+
+        assert out.endswith('<body><div id="app"></div></body></html>')
 
 
 class TestWhatAStrangerCannotSee:
