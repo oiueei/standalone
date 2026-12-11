@@ -74,8 +74,8 @@ COLLECTIONS = [
     },
     {
         "code": "l0l0Po",
-        "headline": "DEMO · Lolo's shared van and drone",
-        "description": "A van and a drone the group shares. Book a stretch: if it's free it's yours at once; if it overlaps someone's booking, you can ask them to give it to you, and they decide.",
+        "headline": "DEMO · The co-op's van and drone",
+        "description": "At the co-op we have a van and a drone for everyone. If we get organised, we'll put them to good use: book your slot and, if it overlaps someone else's, ask them to give it up for you.",
     },
     {
         "code": "l1l1Sw",

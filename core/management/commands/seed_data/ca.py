@@ -79,8 +79,8 @@ COLLECTIONS = [
     },
     {
         "code": "l0l0Po",
-        "headline": "DEMO · La furgoneta i el dron d'en Lolo",
-        "description": "Una furgoneta i un dron que comparteix el grup. Reserva un forat: si és lliure és teu de seguida; si trepitja la reserva d'algú, pots demanar-li que te la cedeixi, i decideix aquella persona.",
+        "headline": "DEMO · La furgoneta i el dron de la coopi",
+        "description": "A la coopi tenim una furgoneta i un dron per a totes. Si ens organitzem bé, en farem bon ús: reserva el teu forat i, si trepitja el d'algú, demana-li que te'l cedeixi.",
     },
     {
         "code": "l1l1Sw",

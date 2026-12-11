@@ -77,8 +77,8 @@ COLLECTIONS = [
     },
     {
         "code": "l0l0Po",
-        "headline": "DEMO · La furgoneta y el dron de Lolo",
-        "description": "Una furgoneta y un dron que comparte el grupo. Reserva un hueco: si está libre es tuyo al momento; si pisa la reserva de alguien, puedes pedirle que te la ceda, y decide esa persona.",
+        "headline": "DEMO · La furgoneta y el dron de la coopi",
+        "description": "En la coopi tenemos una furgoneta y un dron para todas. Si nos organizamos bien, les daremos buen uso: reserva tu hueco y, si pisa el de alguien, pídele que te lo ceda.",
     },
     {
         "code": "l1l1Sw",

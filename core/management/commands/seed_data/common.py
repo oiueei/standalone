@@ -326,9 +326,9 @@ COLLECTIONS = [
         "reservation_asks_phone": True,
     },
     {
-        # Lolo's shared things: a van booked by the hour and a drone by the day. Every
-        # character is a member; a free stretch is theirs at once, and one over someone
-        # else's booking asks them to give it up.
+        # The co-op's shared things, which Lolo runs: a van booked by the hour and a drone
+        # by the day. Every character is a member; a free stretch is theirs at once, and
+        # one over someone else's booking asks them to give it up.
         "code": "l0l0Po",
         "theeeme_id": "S0M0UU",
         "koro": "pulse",
@@ -339,6 +339,7 @@ COLLECTIONS = [
         "is_onboarding": True,
         "kind": "POOL",
         "allowed_thing_types": ["ASSET_THING"],
+        "thumbnail": "l0l0Po",
     },
     {
         # Lili's swap: every character puts things in, and swaps are negotiated. Always
