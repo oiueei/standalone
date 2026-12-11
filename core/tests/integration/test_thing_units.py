@@ -856,10 +856,10 @@ class TestWhatIsServedFreeIsWhatIsAccepted:
                 assert accepted is expected, (seed, start, days)
 
 
-def test_the_demo_has_one_space_with_three_units_and_the_rest_with_one():
+def test_every_demo_thing_is_one_of_a_kind():
+    # Lulu's space holds one of each room and machine: no demo thing has several units.
     from django.core.management import call_command
 
     call_command("seed_demo", lang="en", verbosity=0)
 
-    assert Thing.objects.get(code="1u1uRa").units == 3
-    assert set(Thing.objects.exclude(code="1u1uRa").values_list("units", flat=True)) == {1}
+    assert set(Thing.objects.values_list("units", flat=True)) == {1}

@@ -62,8 +62,8 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uRe",
-        "headline": "DEMO · El taller de Lulu — reserva un sitio",
-        "description": "Reserva un banco o el rincón de reuniones para usarlo aquí, en el taller. Es tuyo por un día (o hasta tres), nada sale de la sala y la reserva se confirma al momento. Abierto de lunes a viernes.",
+        "headline": "DEMO · El espacio de Lulu: salas y máquinas por horas",
+        "description": "Reserva por horas la sala de reuniones, el aula o una de las máquinas: la impresora láser, el escáner 3D o la cortadora láser de madera. Todo se usa aquí, nada sale del espacio, y la reserva se confirma al momento. Abierto de lunes a viernes, mañana y tarde; la cortadora tiene su propio horario.",
     },
     {
         "code": "N3t0C1",
@@ -421,14 +421,29 @@ THINGS = [
         "description": "Nevera portátil con tapa verde y asa gris, ideal para llevar tus bebidas y alimentos frescos a la playa o de picnic. Su diseño es práctico y fácil de transportar.",
     },
     {
-        "code": "1u1uRa",
-        "headline": "El banco de trabajo grande",
-        "description": "El banco de roble macizo, con el tornillo de banco y la buena luz. Resérvalo para un día de trabajo de verdad — pequeña cuota de mantenimiento para hojas y cola. Se queda en el taller.",
+        "code": "1u1uR1",
+        "headline": "La sala de reuniones",
+        "description": "Mesa para ocho, pantalla y pizarra. Para reuniones de una a cuatro horas; déjala como la encontraste, por favor.",
     },
     {
-        "code": "1u1uRb",
-        "headline": "El rincón de reuniones",
-        "description": "Mesa, seis sillas y una pantalla para una reunión pequeña o una clase. Reservarlo es gratis, hasta tres días. Déjalo como lo encontraste, por favor.",
+        "code": "1u1uR2",
+        "headline": "El aula",
+        "description": "Veinte sillas de pala, proyector y altavoces. Para talleres, clases y charlas.",
+    },
+    {
+        "code": "1u1uR3",
+        "headline": "La impresora láser",
+        "description": "Impresora láser en blanco y negro, A4 y A3. El papel lo ponemos nosotras; la pequeña cuota es para el tóner.",
+    },
+    {
+        "code": "1u1uR4",
+        "headline": "El escáner 3D",
+        "description": "Escáner de mano con su portátil y el programa ya instalado. Piezas de hasta medio metro; la primera vez te enseñamos a usarlo.",
+    },
+    {
+        "code": "1u1uR5",
+        "headline": "La cortadora láser de madera",
+        "description": "Corta y graba contrachapado de hasta 6 mm, en planchas de 60 × 40 cm. Solo martes y jueves de 10 a 13 h, cuando hay alguien del equipo en el taller.",
     },
     {
         "code": "N3t001",

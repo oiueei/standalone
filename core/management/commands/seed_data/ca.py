@@ -64,8 +64,8 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uRe",
-        "headline": "DEMO · El taller de la Lulu — reserva un lloc",
-        "description": "Reserva un banc o el racó de reunions per usar-lo aquí, al taller. És teu per un dia (o fins a tres), res no surt de la sala i la reserva es confirma a l'instant. Obert de dilluns a divendres.",
+        "headline": "DEMO · L'espai de la Lulu: sales i màquines per hores",
+        "description": "Reserva per hores la sala de reunions, l'aula o una de les màquines: la impressora làser, l'escàner 3D o la talladora làser de fusta. Tot es fa servir aquí, res no surt de l'espai, i la reserva es confirma a l'instant. Obert de dilluns a divendres, matí i tarda; la talladora té el seu propi horari.",
     },
     {
         "code": "N3t0C1",
@@ -423,14 +423,29 @@ THINGS = [
         "description": "Nevera portàtil amb tapa verda i nansa grisa, ideal per portar begudes i aliments frescos a la platja o de pícnic. El disseny és pràctic i fàcil de transportar.",
     },
     {
-        "code": "1u1uRa",
-        "headline": "El banc de treball gran",
-        "description": "El banc de roure massís, amb el cargol de banc i la bona llum. Reserva'l per a un dia de feina de debò — petita quota de manteniment per a fulles i cola. Es queda al taller.",
+        "code": "1u1uR1",
+        "headline": "La sala de reunions",
+        "description": "Taula per a vuit, pantalla i pissarra. Per a reunions d'una a quatre hores; deixa-la com la vas trobar, si us plau.",
     },
     {
-        "code": "1u1uRb",
-        "headline": "El racó de reunions",
-        "description": "Taula, sis cadires i una pantalla per a una reunió petita o una classe. Reservar-lo és gratis, fins a tres dies. Deixa'l com el vas trobar, si us plau.",
+        "code": "1u1uR2",
+        "headline": "L'aula",
+        "description": "Vint cadires de pala, projector i altaveus. Per a tallers, classes i xerrades.",
+    },
+    {
+        "code": "1u1uR3",
+        "headline": "La impressora làser",
+        "description": "Impressora làser en blanc i negre, A4 i A3. El paper el posem nosaltres; la petita quota és per al tòner.",
+    },
+    {
+        "code": "1u1uR4",
+        "headline": "L'escàner 3D",
+        "description": "Escàner de mà amb el seu portàtil i el programa ja instal·lat. Peces de fins a mig metre; la primera vegada t'ensenyem a fer-lo servir.",
+    },
+    {
+        "code": "1u1uR5",
+        "headline": "La talladora làser de fusta",
+        "description": "Talla i grava contraxapat de fins a 6 mm, en planxes de 60 × 40 cm. Només dimarts i dijous de 10 a 13 h, quan hi ha algú de l'equip al taller.",
     },
     {
         "code": "N3t001",

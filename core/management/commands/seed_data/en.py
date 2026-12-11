@@ -59,8 +59,8 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uRe",
-        "headline": "DEMO · Lulu's workshop — book a spot",
-        "description": "Reserve a bench or the meeting corner to use here in the workshop. It's yours for the day (or up to three), nothing leaves the room, and the booking is confirmed straight away. Open Monday to Friday.",
+        "headline": "DEMO · Lulu's space: rooms and machines by the hour",
+        "description": "Book the meeting room, the classroom or one of the machines by the hour: the laser printer, the 3D scanner or the wood laser cutter. Everything is used here, nothing leaves the space, and the booking is confirmed straight away. Open Monday to Friday, mornings and afternoons; the cutter keeps its own hours.",
     },
     {
         "code": "N3t0C1",
@@ -418,14 +418,29 @@ THINGS = [
         "description": "A cool box with a green lid and grey handle, ideal for taking drinks and food to the beach or on a picnic. Practical and easy to carry.",
     },
     {
-        "code": "1u1uRa",
-        "headline": "The big workbench",
-        "description": "The solid oak bench with the vice and the good light. Reserve it for a day of real work — small upkeep fee towards blades and glue. It stays in the workshop.",
+        "code": "1u1uR1",
+        "headline": "The meeting room",
+        "description": "A table for eight, a screen and a whiteboard. For meetings of one to four hours; please leave it as you found it.",
     },
     {
-        "code": "1u1uRb",
-        "headline": "The meeting corner",
-        "description": "Table, six chairs and a screen for a small meeting or a class. Free to book, up to three days. Please leave it as you found it.",
+        "code": "1u1uR2",
+        "headline": "The classroom",
+        "description": "Twenty desk chairs, a projector and speakers. For workshops, classes and talks.",
+    },
+    {
+        "code": "1u1uR3",
+        "headline": "The laser printer",
+        "description": "A black-and-white laser printer, A4 and A3. We supply the paper; the small fee goes towards toner.",
+    },
+    {
+        "code": "1u1uR4",
+        "headline": "The 3D scanner",
+        "description": "A handheld scanner with its laptop and the software already installed. Objects up to half a metre; the first time, we show you how to use it.",
+    },
+    {
+        "code": "1u1uR5",
+        "headline": "The wood laser cutter",
+        "description": "Cuts and engraves plywood up to 6 mm, in 60 × 40 cm sheets. Tuesdays and Thursdays from 10 am to 1 pm only, when someone from the team is in the workshop.",
     },
     {
         "code": "N3t001",

@@ -261,10 +261,11 @@ COLLECTIONS = [
         "thumbnail": "L3L3C1",
     },
     {
-        # The demo's one reservations collection: Lulu runs a workshop space, and
-        # members book a bench or the meeting corner to *use on site* — nothing is
-        # carried away. RESERVE forces PROPRIETARY, holds only RESERVE things, and
-        # reuses rental_weekdays as "days the space is open". Bookings auto-confirm.
+        # The demo's one reservations collection: Lulu runs a space with two rooms and
+        # three machines, booked by the hour to use on site — nothing is carried away.
+        # A shed is always PROPRIETARY and its bookings confirm themselves. Open on
+        # weekdays, mornings and afternoons; the laser cutter keeps shorter hours of its
+        # own (``things_own_schedule``, and the thing's ``opening_hours`` below).
         "code": "1u1uRe",
         "theeeme_id": "SP4740",
         "koro": "vibration",
@@ -275,10 +276,16 @@ COLLECTIONS = [
         "is_onboarding": True,
         "kind": "SHED",
         "allowed_thing_types": ["RESERVE_THING"],
-        "reservation_max_days": 3,
+        "reservation_unit": "HOUR",
+        "opening_hours": {
+            day: [["09:00", "14:00"], ["16:00", "20:00"]] for day in ("0", "1", "2", "3", "4")
+        },
+        # One hour at least and four at most, offered on the hour.
+        "reservation_min_minutes": 60,
+        "reservation_max_minutes": 240,
         "reservation_horizon_days": 30,
-        "rental_weekdays": [0, 1, 2, 3, 4],
-        "thumbnail": "1u1uC1",
+        "things_own_schedule": True,
+        "thumbnail": "1u1uRe",
     },
     {
         # The demo's one network: Lulu founds it and, with Lele and Lolo, runs it. Each
@@ -1004,27 +1011,48 @@ THINGS = [
         "location": "08038",
         "tags": [TAG_HOGAR],
     },
-    # RESERVE things — Lulu's workshop space. Owned by Lulu (PROPRIETARY), used
-    # on site, never carried away: no deposit, and the meeting corner is free
-    # while the good workbench carries a small upkeep fee.
+    # RESERVE things — Lulu's space. Owned by Lulu (PROPRIETARY), used on site, never
+    # carried away: no deposit; the rooms are free and the machines carry a small fee
+    # towards their upkeep. The laser cutter opens only when someone from the team is in.
     {
-        "code": "1u1uRa",
+        "code": "1u1uR1",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
-        "thumbnail": "1u1uC1",
-        "fee": "3.00",
-        # Three identical workbenches, so up to three can be booked at once.
-        "units": 3,
-        "location": "Taller de Lulu, banc gran",
+        "location": "Espai de la Lulu, sala de reunions",
     },
     {
-        "code": "1u1uRb",
+        "code": "1u1uR2",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
-        "thumbnail": "1u1uC1",
-        "location": "Taller de Lulu, racó de reunions",
+        "location": "Espai de la Lulu, aula",
+    },
+    {
+        "code": "1u1uR3",
+        "type": "RESERVE_THING",
+        "owner_code": "1u1ucs",
+        "collections": ["1u1uRe"],
+        "fee": "1.00",
+        "location": "Espai de la Lulu, taller",
+    },
+    {
+        "code": "1u1uR4",
+        "type": "RESERVE_THING",
+        "owner_code": "1u1ucs",
+        "collections": ["1u1uRe"],
+        "fee": "3.00",
+        "location": "Espai de la Lulu, taller",
+    },
+    {
+        "code": "1u1uR5",
+        "type": "RESERVE_THING",
+        "owner_code": "1u1ucs",
+        "collections": ["1u1uRe"],
+        "fee": "5.00",
+        "location": "Espai de la Lulu, taller",
+        # Its own hours replace the space's: Tuesdays and Thursdays, 10 to 13.
+        "opening_hours": {"1": [["10:00", "13:00"]], "3": [["10:00", "13:00"]]},
     },
     {
         "code": "N3t001",
@@ -1479,6 +1507,85 @@ COMMUNITY_TRANSFERS = [
     ("1u1u01", "l1l13S", "l0l0oh", date(2026, 7, 21), date(2026, 7, 23), "BK0013"),
     ("1u1u14", "La1aN1", "l0l0oh", date(2026, 8, 25), None, "BK0014"),
     ("1u1u13", "l0l0oh", "La1aN1", date(2026, 8, 21), None, "BK0015"),
+]
+
+# Bookings of Lulu's space, by the hour, so its calendar has something to show. Each
+# falls on the ``nth`` day (0 = the first) after the seed day whose weekday is
+# ``weekday`` (0=Mon), from ``at`` for ``minutes``: inside that thing's opening hours, on
+# the hour and within the space's one to four hours. Re-seeding moves them with the
+# calendar, so they always lie ahead. A shed's booking confirms itself: all ACCEPTED.
+RESERVATIONS = [
+    {
+        "code": "RSV001",
+        "thing_code": "1u1uR1",
+        "requester_code": "La1aN1",
+        "weekday": 0,
+        "nth": 0,
+        "at": "10:00",
+        "minutes": 120,
+    },
+    {
+        "code": "RSV002",
+        "thing_code": "1u1uR2",
+        "requester_code": "L3L3oo",
+        "weekday": 2,
+        "nth": 0,
+        "at": "17:00",
+        "minutes": 180,
+    },
+    {
+        "code": "RSV003",
+        "thing_code": "1u1uR3",
+        "requester_code": "l1l13S",
+        "weekday": 1,
+        "nth": 0,
+        "at": "09:00",
+        "minutes": 60,
+    },
+    {
+        "code": "RSV004",
+        "thing_code": "1u1uR4",
+        "requester_code": "l0l0oh",
+        "weekday": 3,
+        "nth": 0,
+        "at": "16:00",
+        "minutes": 240,
+    },
+    {
+        "code": "RSV005",
+        "thing_code": "1u1uR5",
+        "requester_code": "La1aN1",
+        "weekday": 1,
+        "nth": 0,
+        "at": "10:00",
+        "minutes": 180,
+    },
+    {
+        "code": "RSV006",
+        "thing_code": "1u1uR5",
+        "requester_code": "l0l0oh",
+        "weekday": 3,
+        "nth": 1,
+        "at": "11:00",
+        "minutes": 120,
+    },
+    {
+        "code": "RSV007",
+        "thing_code": "1u1uR1",
+        "requester_code": "l1l13S",
+        "weekday": 4,
+        "nth": 1,
+        "at": "12:00",
+        "minutes": 120,
+    },
+]
+
+# Things the demo no longer has. A re-seed deletes them (only if a demo character still
+# owns them), so a database seeded before keeps no stray copy.
+RETIRED_THINGS = [
+    # Lulu's two workshop benches, before the space went by the hour.
+    "1u1uRa",
+    "1u1uRb",
 ]
 
 # Invitations still waiting on the guest — the state `Collection.invites` cannot

@@ -184,8 +184,10 @@ class Command(BaseCommand):
         self._seed_points(data.NETWORK_POINTS)
         self._seed_invitations(common.PENDING_INVITATIONS)
         self._seed_things(data.THINGS)
+        self._retire_things(common.RETIRED_THINGS)
         self._seed_faqs(data.FAQS)
         self._seed_bookings(common.BOOKINGS)
+        self._seed_reservations(common.RESERVATIONS)
         self._seed_orders(data.ORDERS)
         self._seed_asset_bookings(data.ASSET_BOOKINGS)
         self._seed_swaps(common.SWAP_REQUESTS, common.SWAP_TRANSFERS)
@@ -198,7 +200,8 @@ class Command(BaseCommand):
                 f"{len(data.THINGS)} things, {len(data.NETWORK_POINTS)} pickup points, "
                 f"{len(data.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
-                f"{len(common.BOOKINGS)} bookings, {len(data.ORDERS)} orders, "
+                f"{len(common.BOOKINGS)} bookings, "
+                f"{len(common.RESERVATIONS)} reservations, {len(data.ORDERS)} orders, "
                 f"{len(data.ASSET_BOOKINGS)} shared bookings, {len(common.SWAP_REQUESTS)} swaps, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
@@ -278,6 +281,14 @@ class Command(BaseCommand):
                 "reservation_asks_phone": data.get("reservation_asks_phone", False),
                 "reservation_max_days": data.get("reservation_max_days", 1),
                 "reservation_horizon_days": data.get("reservation_horizon_days", 90),
+                # A shed by the hour: its hours, its shortest and longest booking, and
+                # whether a machine may keep hours of its own (the model's defaults
+                # everywhere else).
+                "reservation_unit": data.get("reservation_unit", "DAY"),
+                "opening_hours": data.get("opening_hours", {}),
+                "reservation_min_minutes": data.get("reservation_min_minutes", 60),
+                "reservation_max_minutes": data.get("reservation_max_minutes", 180),
+                "things_own_schedule": data.get("things_own_schedule", False),
                 "closed_dates": data.get("closed_dates", []),
             }
             col, _ = Collection.objects.update_or_create(code=data["code"], defaults=defaults)
@@ -364,6 +375,8 @@ class Command(BaseCommand):
                 "tags": data.get("tags", []),
                 "is_endless": data.get("is_endless", False),
                 "units": data.get("units", 1),
+                # A shed's machine with hours of its own (None: the shed's).
+                "opening_hours": data.get("opening_hours"),
                 # A studio's thing: how far ahead it is ordered and how many at a time.
                 "order_notice_days": data.get("order_notice_days", 1),
                 "order_max_quantity": data.get("order_max_quantity", 1),
@@ -377,6 +390,17 @@ class Command(BaseCommand):
             thing, _ = Thing.objects.update_or_create(code=data["code"], defaults=defaults)
             for col_code in data.get("collections", []):
                 Collection.objects.get(code=col_code).things.add(thing)
+
+    def _retire_things(self, codes):
+        """Delete the things the demo no longer has, if a demo character still owns them.
+
+        Their bookings go with them. Nothing stored is touched: the cleanup on delete is
+        suspended, as in ``--reset``, and no deletion event is written for a demo."""
+        from core.services import asset_cleanup
+        from core.services.deletion_events import deletion_events_suppressed
+
+        with asset_cleanup.suspended(), deletion_events_suppressed():
+            Thing.objects.filter(code__in=codes, owner_id__in=DEMO_USER_CODES).delete()
 
     def _seed_faqs(self, faqs):
         for data in faqs:
@@ -408,6 +432,35 @@ class Command(BaseCommand):
                     "start_date": start,
                     "end_date": end,
                     "status": status,
+                },
+            )
+
+    def _seed_reservations(self, reservations):
+        """Bookings of the demo shed, by the hour, on days counted from seed time so a
+        re-seed always leaves them ahead. Stored as ``request_reservation`` stores an
+        hourly one: confirmed, one day long (``end_date`` the day after) with the hours."""
+        today = timezone.localdate()
+        for data in reservations:
+            thing = Thing.objects.get(code=data["thing_code"])
+            requester = User.objects.get(code=data["requester_code"])
+            ahead = (data["weekday"] - today.weekday() - 1) % 7 + 1 + 7 * data["nth"]
+            day = today + timedelta(days=ahead)
+            hour, minute = (int(part) for part in data["at"].split(":"))
+            start = datetime.combine(day, time(hour, minute))
+            end = start + timedelta(minutes=data["minutes"])
+            BookingPeriod.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing_code": thing,
+                    "thing_type": thing.type,
+                    "owner_code": thing.owner,
+                    "requester_code": requester,
+                    "requester_email": requester.email,
+                    "start_date": day,
+                    "end_date": day + timedelta(days=1),
+                    "start_time": start.time(),
+                    "end_time": end.time(),
+                    "status": "ACCEPTED",
                 },
             )
 
