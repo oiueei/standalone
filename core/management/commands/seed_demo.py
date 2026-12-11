@@ -323,6 +323,7 @@ class Command(BaseCommand):
                 defaults={
                     "entity_name": data["entity_name"],
                     "address": data["address"],
+                    "logo": _seed_image(data.get("logo", "")),
                     "hours_note": data["hours_note"],
                     "contact": data["contact"],
                     "about": data["about"],

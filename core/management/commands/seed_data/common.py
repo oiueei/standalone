@@ -209,7 +209,8 @@ COLLECTIONS = [
             TAG_OCIO,
             TAG_ELECTRONICA,
         ],
-        "thumbnail": "l1l1C1",
+        # A new id: the object `l1l1C1` is read by databases seeded before, so it stays as it is.
+        "thumbnail": "l1l1C1-logo",
         "deposit_policy": DEPOSIT_POLICY_LILI,
         # The demo's one library that takes donations (its "Donate things" page).
         "accepts_donations": True,
@@ -344,7 +345,6 @@ COLLECTIONS = [
         "is_onboarding": True,
         "kind": "POOL",
         "allowed_thing_types": ["ASSET_THING"],
-        "thumbnail": "l0l0Po",
     },
     {
         # Lili's swap: every character puts things in, and swaps are negotiated. Always
@@ -1025,6 +1025,7 @@ THINGS = [
     # someone from the team is in.
     {
         "code": "1u1uR1",
+        "thumbnail": "1u1uR1",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1032,6 +1033,7 @@ THINGS = [
     },
     {
         "code": "1u1uR2",
+        "thumbnail": "1u1uR2",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1039,6 +1041,7 @@ THINGS = [
     },
     {
         "code": "1u1uR6",
+        "thumbnail": "1u1uR6",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1049,6 +1052,7 @@ THINGS = [
     },
     {
         "code": "1u1uR7",
+        "thumbnail": "1u1uR7",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1059,6 +1063,7 @@ THINGS = [
     },
     {
         "code": "N3t001",
+        "thumbnail": "N3t001",
         "type": "LEND_THING",
         "owner_code": "1u1ucs",
         "collections": ["N3t0C1"],
@@ -1067,6 +1072,7 @@ THINGS = [
     },
     {
         "code": "N3t002",
+        "thumbnail": "N3t002",
         "type": "RENT_THING",
         "owner_code": "1u1ucs",
         "collections": ["N3t0C1"],
@@ -1076,6 +1082,7 @@ THINGS = [
     },
     {
         "code": "N3t003",
+        "thumbnail": "N3t003",
         "type": "LEND_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1085,6 +1092,7 @@ THINGS = [
     },
     {
         "code": "N3t004",
+        "thumbnail": "N3t004",
         "type": "RENT_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1095,6 +1103,7 @@ THINGS = [
     },
     {
         "code": "N3t005",
+        "thumbnail": "N3t005",
         "type": "LEND_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1104,6 +1113,7 @@ THINGS = [
     },
     {
         "code": "N3t006",
+        "thumbnail": "N3t006",
         "type": "LEND_THING",
         "owner_code": "l0l0oh",
         "collections": ["N3t0C1"],
@@ -1112,6 +1122,7 @@ THINGS = [
     },
     {
         "code": "N3t007",
+        "thumbnail": "N3t007",
         "type": "LEND_THING",
         "owner_code": "l0l0oh",
         "collections": ["N3t0C1"],
@@ -1173,6 +1184,7 @@ TRANSFERS = [
 ORDER_THINGS = [
     {
         "code": "La1aO1",
+        "thumbnail": "La1aO1",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1182,6 +1194,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO2",
+        "thumbnail": "La1aO2",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1191,6 +1204,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO3",
+        "thumbnail": "La1aO3",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1200,6 +1214,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO4",
+        "thumbnail": "La1aO4",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1215,6 +1230,7 @@ THINGS += ORDER_THINGS
 ASSET_THINGS = [
     {
         "code": "l0l0A1",
+        "thumbnail": "l0l0A1",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],
@@ -1226,6 +1242,7 @@ ASSET_THINGS = [
     },
     {
         "code": "l0l0A2",
+        "thumbnail": "l0l0A2",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],
@@ -1348,13 +1365,44 @@ ASSET_BOOKINGS = [
 # hands in a swap already done: each is its new owner's now, hidden, as a swapped thing
 # enters (``SWAP_REQUESTS`` below).
 SWAP_THINGS = [
-    {"code": "L3L3S1", "type": "SWAP_THING", "owner_code": "L3L3oo", "collections": ["l1l1Sw"]},
-    {"code": "l1l1S1", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
-    {"code": "l1l1S2", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
-    {"code": "l0l0S1", "type": "SWAP_THING", "owner_code": "l0l0oh", "collections": ["l1l1Sw"]},
-    {"code": "1u1uS1", "type": "SWAP_THING", "owner_code": "1u1ucs", "collections": ["l1l1Sw"]},
+    {
+        "code": "L3L3S1",
+        "thumbnail": "L3L3S1",
+        "type": "SWAP_THING",
+        "owner_code": "L3L3oo",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "l1l1S1",
+        "thumbnail": "l1l1S1",
+        "type": "SWAP_THING",
+        "owner_code": "l1l13S",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "l1l1S2",
+        "thumbnail": "l1l1S2",
+        "type": "SWAP_THING",
+        "owner_code": "l1l13S",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "l0l0S1",
+        "thumbnail": "l0l0S1",
+        "type": "SWAP_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "1u1uS1",
+        "thumbnail": "1u1uS1",
+        "type": "SWAP_THING",
+        "owner_code": "1u1ucs",
+        "collections": ["l1l1Sw"],
+    },
     {
         "code": "La1aS1",
+        "thumbnail": "La1aS1",
         "type": "SWAP_THING",
         "owner_code": "l0l0oh",
         "collections": ["l1l1Sw"],
@@ -1362,6 +1410,7 @@ SWAP_THINGS = [
     },
     {
         "code": "l0l0S2",
+        "thumbnail": "l0l0S2",
         "type": "SWAP_THING",
         "owner_code": "La1aN1",
         "collections": ["l1l1Sw"],
@@ -1643,6 +1692,7 @@ PENDING_INVITATIONS = [
 NETWORK_POINTS = [
     {
         "code": "N3tP01",
+        "logo": "N3tP01",
         "collection_code": "N3t0C1",
         "user_code": "1u1ucs",
         "entity_name": "Cooperativa Brúixola Menuda",
@@ -1653,6 +1703,7 @@ NETWORK_POINTS = [
     },
     {
         "code": "N3tP02",
+        "logo": "N3tP02",
         "collection_code": "N3t0C1",
         "user_code": "L3L3oo",
         "entity_name": "Associació del Passatge dels Gats Sords",
@@ -1675,6 +1726,7 @@ NETWORK_POINTS = [
     # Lala, co-curator of Lulu's library, shows herself in that group under a name of her own.
     {
         "code": "1u1uP1",
+        "logo": "1u1uP1",
         "collection_code": "1u1uC1",
         "user_code": "La1aN1",
         "entity_name": "Veïnat del Replà",

@@ -1,0 +1,110 @@
+"""The pictures of the demo: exactly the 29 objects that exist in the fixture folder.
+
+A key with no object behind it is a broken image in every database seeded with it, so the
+ids the seed wires are pinned here as a closed list: one that is not in it fails.
+"""
+
+import pytest
+from django.core.management import call_command
+
+from core.management.commands.seed_data import common
+from core.management.commands.seed_demo import DEMO_USER_CODES
+from core.models import Collection, NetworkPoint, Thing
+from core.services.storage import SEED_PREFIX
+
+pytestmark = pytest.mark.django_db
+
+# The things of these five groups each have the picture of their own code.
+THING_PHOTOS = {
+    "N3t0C1": ["N3t001", "N3t002", "N3t003", "N3t004", "N3t005", "N3t006", "N3t007"],
+    "l1l1Sw": ["L3L3S1", "l1l1S1", "l1l1S2", "l0l0S1", "1u1uS1", "La1aS1", "l0l0S2"],
+    "l0l0Po": ["l0l0A1", "l0l0A2"],
+    "La1aOb": ["La1aO1", "La1aO2", "La1aO3", "La1aO4"],
+    "1u1uRe": ["1u1uR1", "1u1uR2", "1u1uR6", "1u1uR7"],
+}
+# A group's logo is its thumbnail; two of them have none, and Lili's library has a new id
+# because the object under its old one is read by databases seeded before.
+COLLECTION_LOGOS = {"1u1uRe": "1u1uRe", "l1l1C1": "l1l1C1-logo", "N3t0C1": "", "l0l0Po": ""}
+# A pickup point's code in the seed is the id of its picture; in the database it is found by
+# its group and its person.
+POINT_LOGOS = {
+    ("N3t0C1", "1u1ucs"): "N3tP01",
+    ("N3t0C1", "L3L3oo"): "N3tP02",
+    ("1u1uC1", "La1aN1"): "1u1uP1",
+    ("N3t0C1", "l0l0oh"): "",
+}
+
+# Every object the seed of these groups may point at: the 29 of the list, no more.
+THE_LIST = (
+    {code for codes in THING_PHOTOS.values() for code in codes}
+    | {"1u1uRe", "l1l1C1-logo"}
+    | {"N3tP01", "N3tP02", "1u1uP1"}
+)
+
+
+def test_the_list_is_the_twenty_nine_objects_of_the_fixture_folder():
+    assert len(THE_LIST) == 29
+
+
+def test_the_structure_wires_only_ids_of_the_list():
+    wired = set()
+    for row in common.THINGS:
+        if any(c in row.get("collections", []) for c in THING_PHOTOS):
+            wired.add(row["thumbnail"])
+    for row in common.COLLECTIONS:
+        if row["code"] in COLLECTION_LOGOS and row.get("thumbnail"):
+            wired.add(row["thumbnail"])
+    wired |= {p["logo"] for p in common.NETWORK_POINTS if p.get("logo")}
+
+    assert wired == THE_LIST
+
+
+def test_every_thing_of_those_groups_has_the_picture_of_its_own_code():
+    call_command("seed_demo", lang="es", verbosity=0)
+
+    for group, codes in THING_PHOTOS.items():
+        things = Thing.objects.filter(collections__code=group)
+        assert set(things.values_list("code", flat=True)) == set(codes), group
+        for thing in things:
+            assert thing.thumbnail == f"{SEED_PREFIX}{thing.code}", thing.code
+
+
+def test_the_groups_logos_are_the_ones_of_the_list_and_two_groups_have_none():
+    call_command("seed_demo", lang="es", verbosity=0)
+
+    seeded = {c.code: c.thumbnail for c in Collection.objects.filter(code__in=COLLECTION_LOGOS)}
+    assert seeded == {
+        code: f"{SEED_PREFIX}{logo}" if logo else "" for code, logo in COLLECTION_LOGOS.items()
+    }
+
+
+def test_the_curators_page_logos_are_seeded_and_the_one_without_stays_empty():
+    call_command("seed_demo", lang="es", verbosity=0)
+
+    seeded = {
+        (p.collection_id, p.user_id): p.logo
+        for p in NetworkPoint.objects.filter(user_id__in=DEMO_USER_CODES)
+    }
+    assert seeded == {
+        key: f"{SEED_PREFIX}{logo}" if logo else "" for key, logo in POINT_LOGOS.items()
+    }
+
+
+def test_the_van_says_how_it_is_booked_and_the_training_room_has_a_blackboard_in_english():
+    from core.utils import resolve_localized
+
+    call_command("seed_demo", lang="es", verbosity=0)
+    van = Thing.objects.get(code="l0l0A1").description
+    room = Thing.objects.get(code="1u1uR2").description
+
+    assert resolve_localized(van, "es").endswith(
+        "Se reserva por horas, con dos de antelación; la llave está en la caja de la entrada."
+    )
+    assert resolve_localized(van, "ca").endswith(
+        "Es reserva per hores, amb dues d'antelació; la clau és a la caixa de l'entrada."
+    )
+    assert resolve_localized(van, "en").endswith(
+        "Booked by the hour, two hours ahead; the key is in the box by the door."
+    )
+    assert "a blackboard" in resolve_localized(room, "en")
+    assert "whiteboard" not in resolve_localized(room, "en")

@@ -84,7 +84,7 @@ def test_reseeding_gives_the_same_bookings():
     assert first == second
 
 
-def test_it_is_the_co_ops_in_every_language_with_its_own_picture():
+def test_it_is_the_co_ops_in_every_language_and_carries_no_logo():
     from core.utils import resolve_localized
 
     _seeded()
@@ -96,4 +96,4 @@ def test_it_is_the_co_ops_in_every_language_with_its_own_picture():
     assert resolve_localized(pool.description, "es").startswith(
         "En la coopi tenemos una furgoneta y un dron para todas."
     )
-    assert pool.thumbnail.endswith("/l0l0Po")
+    assert pool.thumbnail == ""

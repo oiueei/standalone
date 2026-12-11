@@ -425,7 +425,7 @@ THINGS = [
     {
         "code": "1u1uR2",
         "headline": "The training room",
-        "description": "Desks for twenty, a whiteboard and a projector. For courses, workshops and presentations.",
+        "description": "Desks for twenty, a blackboard and a projector. For courses, workshops and presentations.",
     },
     {
         "code": "1u1uR6",
@@ -495,7 +495,7 @@ THINGS = [
     {
         "code": "l0l0A1",
         "headline": "The shared van",
-        "description": "The co-op's van: an old-school UAZ, sturdy and with plenty of room in the back for house moves and trips. Bring it back with the tank as you found it.",
+        "description": "The co-op's van: an old-school UAZ, sturdy and with plenty of room in the back for house moves and trips. Bring it back with the tank as you found it. Booked by the hour, two hours ahead; the key is in the box by the door.",
     },
     {
         "code": "l0l0A2",
