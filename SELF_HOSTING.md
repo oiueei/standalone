@@ -52,6 +52,12 @@ page under it are served by the product (`config/urls.py`), and that route is
 registered **ahead** of yours: a route of your own under `c/` is never reached.
 Pick another prefix.
 
+**`/robots.txt` and `/sitemap.xml` are yours if you want them.** The product serves
+both (every crawler may enter but `/api/` and the admin; the sitemap lists `/`,
+`/legal` and the groups whose team turned search engines on, with their things), and
+mounts them **after** your routes: a `robots.txt` or `sitemap.xml` in your URLconf is
+the one answered.
+
 Name that app of yours anything **except** a module Python already has.
 `operator`, `types`, `platform` and `email` are all in the standard library and
 are imported before any of your code runs, so `INSTALLED_APPS += ["operator"]`

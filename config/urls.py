@@ -21,6 +21,7 @@ from core.services.link_preview import (
     site_preview,
 )
 from core.throttles import spend_anonymous_quota
+from core.views.seo import robots_txt, sitemap_xml
 
 # Require a verified OTP device (django-otp) for every admin login, on top of
 # password auth. Swapping the class (rather than instantiating a fresh
@@ -205,6 +206,14 @@ urlpatterns += [
 ]
 
 urlpatterns += deployment_urlpatterns()
+
+# What the product tells search engines. After the deployments' routes, so one that
+# serves its own `robots.txt` or `sitemap.xml` is the one answered; before the
+# catch-all, which would answer both with the app and a 200.
+urlpatterns += [
+    path("robots.txt", robots_txt),
+    path("sitemap.xml", sitemap_xml),
+]
 
 # A collection's address follows its kind, and the pre-kind /collections/ one moves.
 urlpatterns += [

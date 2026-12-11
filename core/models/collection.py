@@ -728,6 +728,16 @@ class Collection(models.Model):
             and not self.is_onboarding
         )
 
+    @classmethod
+    def search_listed_filter(cls):
+        """``is_search_listed`` as a query, for the sitemap: the same four terms."""
+        return models.Q(
+            search_listed=True,
+            visibility=cls.Visibility.PUBLIC,
+            status=cls.Status.ACTIVE,
+            is_onboarding=False,
+        )
+
     def path(self):
         """The SPA route of this collection, ``/{kind}/{code}``."""
         return f"/{self.kind.lower()}/{self.code}"
