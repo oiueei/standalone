@@ -176,6 +176,14 @@ class TestANegotiationNobodyMoves:
             [("LILI01", "expire"), ("TEST02", "expire")],
         )
 
+    def test_it_records_when_it_lapsed(self, swap, frozen):
+        code = _ask(swap)
+        frozen.move_to(timezone.now() + timedelta(days=7))
+
+        call_command("expire_bookings", verbosity=0)
+
+        assert SwapRequest.objects.get(code=code).closed_at == timezone.now()
+
     def test_not_after_six(self, swap, frozen):
         code = _ask(swap)
         frozen.move_to(timezone.now() + timedelta(days=6, hours=23))
@@ -203,6 +211,39 @@ class TestANegotiationNobodyMoves:
         call_command("send_reminders", verbosity=0)
 
         assert not InAppNotification.objects.filter(type="SWAP_MOVE").exists()
+
+    def test_a_negotiation_already_over_is_never_reminded(self, swap, frozen):
+        code = _ask(swap)
+        _client(swap["owner"]).post(f"/api/v1/swaps/{code}/reject/")
+        InAppNotification.objects.all().delete()
+        mail.outbox.clear()
+        frozen.move_to(timezone.now() + timedelta(days=6))
+
+        call_command("send_reminders", verbosity=0)
+
+        assert _told() == ([], [])
+
+    def test_reminding_one_leaves_a_younger_one_to_be_reminded_on_its_own_day(self, swap, frozen):
+        """Lili asks for the bike; three days later Lele asks for her helmet. Each is
+        reminded the day before it lapses, not the first day either is due."""
+        bike = _ask(swap)
+        frozen.move_to(timezone.now() + timedelta(days=3))
+        helmet = (
+            _client(swap["owner"]).post("/api/v1/things/HELM01/swap/", format="json").data["code"]
+        )
+        frozen.move_to(timezone.now() + timedelta(days=3))
+        call_command("send_reminders", verbosity=0)
+        InAppNotification.objects.all().delete()
+        frozen.move_to(timezone.now() + timedelta(days=3))
+
+        call_command("send_reminders", verbosity=0)
+
+        assert list(
+            InAppNotification.objects.filter(type="SWAP_MOVE").values_list(
+                "user_id", "payload__swap_code", "payload__move"
+            )
+        ) == [("LILI01", helmet, "remind")]
+        assert SwapRequest.objects.get(code=bike).reminded_at is not None
 
     def test_a_move_starts_the_week_again_and_the_next_turn_is_reminded_too(self, swap, frozen):
         code = _ask(swap)
