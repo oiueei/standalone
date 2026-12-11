@@ -15,6 +15,7 @@ from core.models import Collection
 from core.models.collection import KIND_PREFIXES
 from core.services.app_palette import inject_app_palette
 from core.services.link_preview import (
+    deployment_preview,
     inject_preview,
     preview_for_route,
     route_for_preview,
@@ -87,6 +88,11 @@ def spa_index(request):
     which is what keeps a private collection indistinguishable from a code that
     names nothing, and it costs no query and spends no allowance.
 
+    **A deployment's own pages** (``DEPLOYMENT_PAGES``, a path exactly, with or
+    without its final ``/``) get their own title, description, canonical, text in
+    ``#root`` and JSON-LD, in the deployment's language, with no query and no
+    allowance spent; a failure of the deployment's function serves the site's card.
+
     **Every page also carries the app's own palette** (``core.services.app_palette``):
     the six colours of the ``Braaanding`` row as CSS variables and its koro as a
     ``<meta>``, so the first paint is right with no request. It costs no query in
@@ -115,8 +121,9 @@ def _serve_index(request, allowed=None):
     except FileNotFoundError:
         return HttpResponse("Frontend not built. Run: cd frontend && npm run build", status=503)
     route = route_for_preview(request.path)
-    preview = None
-    if route:
+    # A deployment's own page (`DEPLOYMENT_PAGES`) asks no database and spends nothing.
+    preview = deployment_preview(request.path)
+    if preview is None and route:
         if allowed is None:
             allowed = spend_anonymous_quota(request) is None
         if allowed:

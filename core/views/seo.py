@@ -8,7 +8,8 @@ app and a 200.
 ``robots.txt`` lets every crawler in — search engines and AI crawlers alike — except
 into the API and the admin. ``sitemap.xml`` lists the front door, ``/legal``, every
 group that counts as listed (``Collection.is_search_listed``) at the address its
-pages name as canonical, and its things a visitor with no account can see.
+pages name as canonical, and its things a visitor with no account can see, and the
+deployment's own pages (``DEPLOYMENT_PAGES``).
 
 Addresses are absolute and built from the request, as the link previews' canonical
 is, so the sitemap and the pages it lists always name the same host.
@@ -20,6 +21,7 @@ from django.urls import reverse
 from django.utils.html import escape
 
 from core.models import Collection, Thing
+from core.services.link_preview import deployment_pages
 
 
 def robots_txt(request):
@@ -37,9 +39,11 @@ def robots_txt(request):
 
 
 def sitemap_paths():
-    """The paths the sitemap lists, in order. Three queries whatever the number of
+    """The paths the sitemap lists, in order: the front door, ``/legal``, the
+    deployment's own pages, then the groups. Three queries whatever the number of
     groups: the listed groups, their names and their visible things."""
     paths = ["/", "/legal"]
+    paths += [path for path in deployment_pages() if path not in paths]
     listed = (
         Collection.objects.filter(Collection.search_listed_filter())
         .order_by("created", "code")

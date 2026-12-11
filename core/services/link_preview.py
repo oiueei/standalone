@@ -24,16 +24,21 @@ that endpoint, **with name and description only — never the photo**: the card 
 not give a holder of the link more than the join page does.
 """
 
+import json
+import logging
 import re
 
 from django.conf import settings
 from django.utils.html import escape
+from django.utils.module_loading import import_string
 
 from core.models import Collection, Thing
 from core.models.collection import KIND_PREFIXES
 from core.services.collection_slugs import resolve_slug
 from core.services.email_texts import T
 from core.utils import asset_url, parse_localized
+
+logger = logging.getLogger(__name__)
 
 # The address of a collection's page: one prefix per kind, and the pre-kind one
 # (an unknown code reaches the SPA under it, and previews nothing).
@@ -138,6 +143,73 @@ def site_preview():
         "lang": _instance_lang(),
         "site": True,
     }
+
+
+def _page_path(path):
+    """A path as ``DEPLOYMENT_PAGES`` keys it: with or without its final ``/``."""
+    return path.rstrip("/") or "/"
+
+
+def deployment_pages():
+    """``{path: page}`` of the deployment's own pages (``DEPLOYMENT_PAGES``), in the
+    deployment's language, paths without a final ``/``; ``{}`` when it names none.
+
+    The function is the deployment's; a failure of it (it raises, or answers with
+    something that is not a dict of dicts) is logged as a warning that names the
+    setting and answered with ``{}``, so the page gets the site's card and never a
+    500.
+    """
+    path = getattr(settings, "DEPLOYMENT_PAGES", "")
+    if not path:
+        return {}
+    try:
+        pages = import_string(path)(_instance_lang())
+        if not isinstance(pages, dict) or not all(isinstance(p, dict) for p in pages.values()):
+            raise TypeError("it did not answer {path: {...}}")
+        return {_page_path(key): page for key, page in pages.items()}
+    except Exception as exc:  # noqa: BLE001 — the deployment's code; the page must load
+        logger.warning("DEPLOYMENT_PAGES %s failed (%s); serving the site's card", path, exc)
+        return {}
+
+
+def deployment_preview(path):
+    """The card of a deployment's own page at ``path`` (with or without its final
+    ``/``), or ``None``. It asks the database nothing.
+
+    Its ``title`` is the whole ``<title>`` (no " — OIUEEI" after it), its
+    ``description`` the card's, its ``canonical`` the page's own address, and its
+    ``body_html`` goes inside ``#root`` **as it is**: it is the deployment's own HTML,
+    not anything a user wrote, and keeping it safe is the deployment's job. Its
+    ``json_ld``, when there is one, becomes a ``<script type="application/ld+json">``.
+    """
+    page = deployment_pages().get(_page_path(path))
+    if page is None:
+        return None
+    return {
+        "title": str(page.get("title") or SITE_NAME),
+        "description": str(page.get("description") or ""),
+        "image": None,
+        "lang": _instance_lang(),
+        "whole_title": True,
+        "body_html": str(page.get("body_html") or ""),
+        "json_ld": page.get("json_ld"),
+        "canonical": _page_path(path),
+        "path": _page_path(path),
+    }
+
+
+def json_ld_script(data):
+    """``data`` as a ``<script type="application/ld+json">`` that cannot end early:
+    ``<``, ``>`` and ``&`` are written as JSON escapes, so no ``</script>`` (nor
+    ``<!--``) inside a value closes it or opens anything. A data block: the browser
+    runs none of it, so the CSP has nothing to block."""
+    text = (
+        json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
+    return f'<script type="application/ld+json">{text}</script>'
 
 
 def route_for_preview(path):
@@ -268,10 +340,13 @@ def inject_preview(html, preview, url, canonical=None):
         tags.append('<meta name="robots" content="noindex">')
     if canonical:
         tags.append(f'<link rel="canonical" href="{escape(canonical)}">')
+    if preview.get("json_ld"):
+        tags.append(json_ld_script(preview["json_ld"]))
     tags.append(
         f'<meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">'
     )
-    page_title = title if preview.get("site") else f"{title} — {SITE_NAME}"
+    whole = preview.get("site") or preview.get("whole_title")
+    page_title = title if whole else f"{title} — {SITE_NAME}"
     html = _TITLE.sub(lambda _: f"<title>{page_title}</title>", html, count=1)
     if preview.get("lang"):
         html = _set_lang(html, preview["lang"])
@@ -287,6 +362,8 @@ def _body(preview):
     same bytes on every page that carries it; any other card, its name and its
     description (a share link's, its name only). Every value is escaped.
     """
+    if "body_html" in preview:
+        return preview["body_html"]
     if preview.get("site"):
         return (
             f"<main><h1>{SITE_NAME}</h1>"
