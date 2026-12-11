@@ -8,10 +8,12 @@ server and the page cannot disagree about a start.
 """
 
 import random
-from datetime import date, time, timedelta
+from datetime import date, datetime, time, timedelta
+from datetime import timezone as dt_timezone
 from types import SimpleNamespace
 
 import pytest
+import time_machine
 from rest_framework import status
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -856,10 +858,44 @@ class TestWhatIsServedFreeIsWhatIsAccepted:
                 assert accepted is expected, (seed, start, days)
 
 
-def test_every_demo_thing_is_one_of_a_kind():
-    # Lulu's space holds one of each room and machine: no demo thing has several units.
+def test_the_demo_has_two_3d_printers_six_yoga_mats_and_one_of_everything_else():
     from django.core.management import call_command
 
     call_command("seed_demo", lang="en", verbosity=0)
 
-    assert set(Thing.objects.values_list("units", flat=True)) == {1}
+    several = dict(Thing.objects.exclude(units=1).values_list("code", "units"))
+    assert several == {"1u1uR6": 2, "l1l117": 6}
+
+
+def test_the_seeded_loans_of_the_mats_overlap_and_leave_some_free():
+    from django.core.management import call_command
+    from django.utils import timezone
+
+    call_command("seed_demo", lang="en", verbosity=0)
+    mats = Thing.objects.get(code="l1l117")
+    library = Collection.objects.get(code="l1l1C1")
+    loans = list(BookingPeriod.objects.filter(thing_code=mats, status="ACCEPTED"))
+
+    assert len(loans) == 2
+    first, second = loans
+    assert first.start_date < second.end_date and second.start_date < first.end_date
+    assert 0 < sum(loan.quantity for loan in loans) < mats.units
+    for loan in loans:
+        assert loan.start_date > timezone.localdate(), loan.code
+        assert library.invites.filter(code=loan.requester_code_id).exists(), loan.code
+        assert library.rental_violation(loan.start_date, loan.end_date) is None, loan.code
+
+
+def test_a_seeded_loan_of_the_mats_never_starts_or_ends_on_a_day_the_library_is_closed():
+    # Seeded on 22 December, the first loan would start on Christmas Day, when the
+    # library is shut: it starts on the next open day instead, and so do the ends.
+    from django.core.management import call_command
+
+    with time_machine.travel(datetime(2026, 12, 22, 12, 0, tzinfo=dt_timezone.utc), tick=False):
+        call_command("seed_demo", lang="en", verbosity=0)
+
+    library = Collection.objects.get(code="l1l1C1")
+    closed = library.closed_date_set()
+    assert date(2026, 12, 25) in closed
+    for loan in BookingPeriod.objects.filter(thing_code_id="l1l117"):
+        assert loan.start_date not in closed and loan.end_date not in closed, loan.code

@@ -266,9 +266,9 @@ COLLECTIONS = [
     },
     {
         # The demo's one reservations collection: Lulu runs a space with two rooms and
-        # three machines, booked by the hour to use on site — nothing is carried away.
+        # two machines, booked by the hour to use on site — nothing is carried away.
         # A shed is always PROPRIETARY and its bookings confirm themselves. Open on
-        # weekdays, mornings and afternoons; the laser cutter keeps shorter hours of its
+        # weekdays, mornings and afternoons; the CNC router keeps shorter hours of its
         # own (``things_own_schedule``, and the thing's ``opening_hours`` below).
         "code": "1u1uRe",
         "theeeme_id": "SP4740",
@@ -566,6 +566,8 @@ THINGS = [
         "thumbnail": "l1l117",
         "fee": "1.00",
         "tags": [TAG_DEPORTE],
+        # Six identical mats, so a loan of some still leaves others ("N left").
+        "units": 6,
     },
     {
         "code": "l1l118",
@@ -1017,9 +1019,10 @@ THINGS = [
         "location": "08038",
         "tags": [TAG_HOGAR],
     },
-    # RESERVE things — Lulu's space. Owned by Lulu (PROPRIETARY), used on site, never
-    # carried away: no deposit; the rooms are free and the machines carry a small fee
-    # towards their upkeep. The laser cutter opens only when someone from the team is in.
+    # RESERVE things — Lulu's space: two rooms and two machines. Owned by Lulu
+    # (PROPRIETARY), used on site, never carried away: no deposit; the rooms are free and
+    # the machines carry a small fee towards their upkeep. The CNC router opens only when
+    # someone from the team is in.
     {
         "code": "1u1uR1",
         "type": "RESERVE_THING",
@@ -1035,23 +1038,17 @@ THINGS = [
         "location": "Espai de la Lulu, aula",
     },
     {
-        "code": "1u1uR3",
+        "code": "1u1uR6",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
         "fee": "1.00",
         "location": "Espai de la Lulu, taller",
+        # Two identical printers, so two people can print at once ("1 left").
+        "units": 2,
     },
     {
-        "code": "1u1uR4",
-        "type": "RESERVE_THING",
-        "owner_code": "1u1ucs",
-        "collections": ["1u1uRe"],
-        "fee": "3.00",
-        "location": "Espai de la Lulu, taller",
-    },
-    {
-        "code": "1u1uR5",
+        "code": "1u1uR7",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1509,7 +1506,8 @@ COMMUNITY_TRANSFERS = [
 # Bookings of Lulu's space, by the hour, so its calendar has something to show. Each
 # falls on the ``nth`` day (0 = the first) after the seed day whose weekday is
 # ``weekday`` (0=Mon), from ``at`` for ``minutes``: inside that thing's opening hours, on
-# the hour and within the space's one to four hours. Re-seeding moves them with the
+# the hour and within the space's one to four hours. Two of them share the two 3D
+# printers on a Tuesday morning, so the calendar shows one left. Re-seeding moves them with the
 # calendar, so they always lie ahead. A shed's booking confirms itself: all ACCEPTED.
 RESERVATIONS = [
     {
@@ -1532,7 +1530,7 @@ RESERVATIONS = [
     },
     {
         "code": "RSV003",
-        "thing_code": "1u1uR3",
+        "thing_code": "1u1uR6",
         "requester_code": "l1l13S",
         "weekday": 1,
         "nth": 0,
@@ -1541,16 +1539,16 @@ RESERVATIONS = [
     },
     {
         "code": "RSV004",
-        "thing_code": "1u1uR4",
+        "thing_code": "1u1uR6",
         "requester_code": "l0l0oh",
-        "weekday": 3,
+        "weekday": 1,
         "nth": 0,
-        "at": "16:00",
-        "minutes": 240,
+        "at": "09:00",
+        "minutes": 120,
     },
     {
         "code": "RSV005",
-        "thing_code": "1u1uR5",
+        "thing_code": "1u1uR7",
         "requester_code": "La1aN1",
         "weekday": 1,
         "nth": 0,
@@ -1559,7 +1557,7 @@ RESERVATIONS = [
     },
     {
         "code": "RSV006",
-        "thing_code": "1u1uR5",
+        "thing_code": "1u1uR7",
         "requester_code": "l0l0oh",
         "weekday": 3,
         "nth": 1,
@@ -1577,12 +1575,39 @@ RESERVATIONS = [
     },
 ]
 
+# Loans of Lili's six yoga mats that overlap, so the library shows how many are left. Each
+# starts ``days_ahead`` days after the seed day (moved on past a day the library is
+# closed) and lasts ``days``; both accepted and not started yet, so no hand has changed.
+LOANS = [
+    {
+        "code": "LON001",
+        "thing_code": "l1l117",
+        "requester_code": "La1aN1",
+        "days_ahead": 3,
+        "days": 4,
+        "quantity": 2,
+    },
+    {
+        "code": "LON002",
+        "thing_code": "l1l117",
+        "requester_code": "L3L3oo",
+        "days_ahead": 4,
+        "days": 3,
+        "quantity": 1,
+    },
+]
+
 # Things the demo no longer has. A re-seed deletes them (only if a demo character still
 # owns them), so a database seeded before keeps no stray copy.
 RETIRED_THINGS = [
     # Lulu's two workshop benches, before the space went by the hour.
     "1u1uRa",
     "1u1uRb",
+    # The laser printer, the 3D scanner and the laser cutter, before the space kept
+    # two machines.
+    "1u1uR3",
+    "1u1uR4",
+    "1u1uR5",
     # The fifth thing of Lala's studio, before it became a bakery of four.
     "La1aO5",
 ]

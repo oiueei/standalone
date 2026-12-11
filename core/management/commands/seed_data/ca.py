@@ -49,8 +49,8 @@ COLLECTIONS = [
     },
     {
         "code": "l1l1C1",
-        "headline": "DEMO · Préstecs de la Lili – hora de compartir les coses!",
-        "description": "Necessites trepant, vaporeta, escala sòlida, bàscula d'equipatge o un mega kit de magdalenes? La biblioteca de préstecs de la Lili t'ho cobreix – tot a un cost simbòlic!",
+        "headline": "DEMO · La biblioteca de coses de la Lili",
+        "description": "Necessites trepant, vaporeta, escala sòlida, bàscula d'equipatge o un mega kit de magdalenes? La biblioteca de coses de la Lili t'ho cobreix – tot a un cost simbòlic!",
     },
     {
         "code": "1u1uC1",
@@ -65,7 +65,7 @@ COLLECTIONS = [
     {
         "code": "1u1uRe",
         "headline": "DEMO · L'espai de la Lulu: sales i màquines per hores",
-        "description": "Reserva per hores la sala de reunions, l'aula o una de les màquines: la impressora làser, l'escàner 3D o la talladora làser de fusta. Tot es fa servir aquí, res no surt de l'espai, i la reserva es confirma a l'instant. Obert de dilluns a divendres, matí i tarda; la talladora té el seu propi horari.",
+        "description": "Reserva per hores la sala de reunions, la sala de formació, la impressora 3D o la fresadora CNC portàtil. Tot es fa servir aquí, res no surt de l'espai, i la reserva es confirma a l'instant. Obert de dilluns a divendres, matí i tarda; la fresadora té el seu propi horari.",
     },
     {
         "code": "N3t0C1",
@@ -425,27 +425,22 @@ THINGS = [
     {
         "code": "1u1uR1",
         "headline": "La sala de reunions",
-        "description": "Taula per a vuit, pantalla i pissarra. Per a reunions d'una a quatre hores; deixa-la com la vas trobar, si us plau.",
+        "description": "Taula rodona amb pantalla a la paret. Per a reunions d'una a quatre hores; deixa-la com la vas trobar, si us plau.",
     },
     {
         "code": "1u1uR2",
-        "headline": "L'aula",
-        "description": "Vint cadires de pala, projector i altaveus. Per a tallers, classes i xerrades.",
+        "headline": "La sala de formació",
+        "description": "Pupitres per a vint, pissarra i projector. Per a cursos, tallers i presentacions.",
     },
     {
-        "code": "1u1uR3",
-        "headline": "La impressora làser",
-        "description": "Impressora làser en blanc i negre, A4 i A3. El paper el posem nosaltres; la petita quota és per al tòner.",
+        "code": "1u1uR6",
+        "headline": "La impressora 3D",
+        "description": "Imprimeix peces de fins a 25 × 21 × 22 cm en PLA o PETG, amb calibratge automàtic de la primera capa. Porta el teu arxiu: la primera vegada t'ensenyem a preparar-lo. El filament es paga a part.",
     },
     {
-        "code": "1u1uR4",
-        "headline": "L'escàner 3D",
-        "description": "Escàner de mà amb el seu portàtil i el programa ja instal·lat. Peces de fins a mig metre; la primera vegada t'ensenyem a fer-lo servir.",
-    },
-    {
-        "code": "1u1uR5",
-        "headline": "La talladora làser de fusta",
-        "description": "Talla i grava contraxapat de fins a 6 mm, en planxes de 60 × 40 cm. Només dimarts i dijous de 10 a 13 h, quan hi ha algú de l'equip al taller.",
+        "code": "1u1uR7",
+        "headline": "La fresadora CNC portàtil",
+        "description": "Fresadora de mà guiada per ordinador: la seva càmera llegeix una cinta marcada sobre la fusta i corregeix el tall mentre la mous. Per a lletres, encaixos i peces grans sense taula de CNC, amb fins a 43 mm de profunditat. La primera vegada, sempre amb algú de l'equip.",
     },
     {
         "code": "N3t001",
@@ -479,13 +474,13 @@ THINGS = [
     },
     {
         "code": "N3t007",
-        "headline": "Escala plegable de 3 metres",
-        "description": "Una escala d'alumini de tres metres que es plega sobre ella mateixa. Tan lleugera que la porta una sola persona.",
+        "headline": "Escala articulada d'alumini",
+        "description": "Una escala articulada d'alumini que es fa servir de tisora o estirada, recta contra la paret. Tan lleugera que la porta una sola persona.",
     },
     {
         "code": "La1aO1",
-        "headline": "Brioixos de crema de pistatxo",
-        "description": "Massa tendra farcida de crema de pistatxo casolana. Capsa de sis; encarrega-la el dia abans.",
+        "headline": "Lioneses de nata",
+        "description": "Lioneses farcides de nata muntada, amb una cirera a sobre. Capsa de sis; encarrega-la el dia abans.",
     },
     {
         "code": "La1aO2",
@@ -505,7 +500,7 @@ THINGS = [
     {
         "code": "l0l0A1",
         "headline": "La furgoneta compartida",
-        "description": "Nou places o un maleter gran. Es reserva per hores, amb almenys dues hores de marge; la clau és a la caixa de l'entrada.",
+        "description": "La furgoneta de la coopi: una UAZ de les d'abans, robusta i amb molt d'espai al darrere per a mudances i excursions. Torna-la amb el dipòsit com la vas trobar.",
     },
     {
         "code": "l0l0A2",
@@ -530,12 +525,12 @@ THINGS = [
     {
         "code": "l0l0S1",
         "headline": "Gerro de vidre",
-        "description": "Un gerro alt de vidre verd, sense escantonar.",
+        "description": "Un gerro alt de vidre transparent, sense escantonar.",
     },
     {
         "code": "1u1uS1",
-        "headline": "Joc de taula",
-        "description": "Un joc de taula cooperatiu de dos a quatre, amb totes les peces.",
+        "headline": "Joc de taula d'ocells",
+        "description": "Un tauler de natura, cartes d'ocells i daus. Per jugar en família, amb totes les peces.",
     },
     {
         "code": "La1aS1",
@@ -544,8 +539,8 @@ THINGS = [
     },
     {
         "code": "l0l0S2",
-        "headline": "Discos de jazz",
-        "description": "Cinc discos de jazz dels setanta, a les seves fundes.",
+        "headline": "Jazz fusió japonès dels 70 i els 80",
+        "description": "Una capsa de vinils i CD del jazz fusió que es feia al Japó als setanta i vuitanta: Jun Fukamachi i la seva 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka i altres mestres. Ben cuidats; els canvio per alguna cosa que emocioni igual.",
     },
 ]
 

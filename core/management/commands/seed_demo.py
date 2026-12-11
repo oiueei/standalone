@@ -188,6 +188,7 @@ class Command(BaseCommand):
         self._seed_faqs(data.FAQS)
         self._seed_bookings(common.BOOKINGS)
         self._seed_reservations(common.RESERVATIONS)
+        self._seed_loans(common.LOANS)
         self._seed_orders(data.ORDERS)
         self._seed_asset_bookings(data.ASSET_BOOKINGS)
         self._seed_swaps(common.SWAP_REQUESTS, common.SWAP_TRANSFERS)
@@ -201,7 +202,8 @@ class Command(BaseCommand):
                 f"{len(data.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
                 f"{len(common.BOOKINGS)} bookings, "
-                f"{len(common.RESERVATIONS)} reservations, {len(data.ORDERS)} orders, "
+                f"{len(common.RESERVATIONS)} reservations, {len(common.LOANS)} loans ahead, "
+                f"{len(data.ORDERS)} orders, "
                 f"{len(data.ASSET_BOOKINGS)} shared bookings, {len(common.SWAP_REQUESTS)} swaps, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
@@ -460,6 +462,38 @@ class Command(BaseCommand):
                     "end_date": day + timedelta(days=1),
                     "start_time": start.time(),
                     "end_time": end.time(),
+                    "status": "ACCEPTED",
+                },
+            )
+
+    def _seed_loans(self, loans):
+        """Accepted loans of several units of a thing, on days counted from seed time so
+        a re-seed always leaves them ahead. A day the thing's library is closed is no day
+        to pick up or return, so each end moves on to the next open one."""
+        today = timezone.localdate()
+        for data in loans:
+            thing = Thing.objects.get(code=data["thing_code"])
+            requester = User.objects.get(code=data["requester_code"])
+            closed = thing.collections.get().closed_date_set()
+
+            def open_day(day, closed=closed):
+                while day in closed:
+                    day += timedelta(days=1)
+                return day
+
+            start = open_day(today + timedelta(days=data["days_ahead"]))
+            end = open_day(start + timedelta(days=data["days"]))
+            BookingPeriod.objects.update_or_create(
+                code=data["code"],
+                defaults={
+                    "thing_code": thing,
+                    "thing_type": thing.type,
+                    "owner_code": thing.owner,
+                    "requester_code": requester,
+                    "requester_email": requester.email,
+                    "start_date": start,
+                    "end_date": end,
+                    "quantity": data["quantity"],
                     "status": "ACCEPTED",
                 },
             )

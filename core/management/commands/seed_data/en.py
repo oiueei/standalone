@@ -44,8 +44,8 @@ COLLECTIONS = [
     },
     {
         "code": "l1l1C1",
-        "headline": "DEMO · Lili's Lending – time to share our things!",
-        "description": "Need a drill, steam cleaner, sturdy ladder, luggage scale or muffin mega-kit? Lili's lending library has your back – all for a token fee!",
+        "headline": "DEMO · Lili's library of things",
+        "description": "Need a drill, steam cleaner, sturdy ladder, luggage scale or muffin mega-kit? Lili's library of things has your back – all for a token fee!",
     },
     {
         "code": "1u1uC1",
@@ -60,7 +60,7 @@ COLLECTIONS = [
     {
         "code": "1u1uRe",
         "headline": "DEMO · Lulu's space: rooms and machines by the hour",
-        "description": "Book the meeting room, the classroom or one of the machines by the hour: the laser printer, the 3D scanner or the wood laser cutter. Everything is used here, nothing leaves the space, and the booking is confirmed straight away. Open Monday to Friday, mornings and afternoons; the cutter keeps its own hours.",
+        "description": "Book the meeting room, the training room, the 3D printer or the handheld CNC router by the hour. Everything is used here, nothing leaves the space, and the booking is confirmed straight away. Open Monday to Friday, mornings and afternoons; the router keeps its own hours.",
     },
     {
         "code": "N3t0C1",
@@ -420,27 +420,22 @@ THINGS = [
     {
         "code": "1u1uR1",
         "headline": "The meeting room",
-        "description": "A table for eight, a screen and a whiteboard. For meetings of one to four hours; please leave it as you found it.",
+        "description": "A round table with a screen on the wall. For meetings of one to four hours; please leave it as you found it.",
     },
     {
         "code": "1u1uR2",
-        "headline": "The classroom",
-        "description": "Twenty desk chairs, a projector and speakers. For workshops, classes and talks.",
+        "headline": "The training room",
+        "description": "Desks for twenty, a whiteboard and a projector. For courses, workshops and presentations.",
     },
     {
-        "code": "1u1uR3",
-        "headline": "The laser printer",
-        "description": "A black-and-white laser printer, A4 and A3. We supply the paper; the small fee goes towards toner.",
+        "code": "1u1uR6",
+        "headline": "The 3D printer",
+        "description": "Prints parts up to 25 × 21 × 22 cm in PLA or PETG, with automatic first-layer calibration. Bring your file: the first time, we show you how to prepare it. Filament is paid for separately.",
     },
     {
-        "code": "1u1uR4",
-        "headline": "The 3D scanner",
-        "description": "A handheld scanner with its laptop and the software already installed. Objects up to half a metre; the first time, we show you how to use it.",
-    },
-    {
-        "code": "1u1uR5",
-        "headline": "The wood laser cutter",
-        "description": "Cuts and engraves plywood up to 6 mm, in 60 × 40 cm sheets. Tuesdays and Thursdays from 10 am to 1 pm only, when someone from the team is in the workshop.",
+        "code": "1u1uR7",
+        "headline": "The handheld CNC router",
+        "description": "A computer-guided handheld router: its camera reads a marked tape on the wood and corrects the cut as you move it. For lettering, joints and large parts without a CNC table, up to 43 mm deep. The first time, always with someone from the team.",
     },
     {
         "code": "N3t001",
@@ -474,13 +469,13 @@ THINGS = [
     },
     {
         "code": "N3t007",
-        "headline": "Folding ladder, 3 metres",
-        "description": "A three-metre aluminium ladder that folds into itself. Light enough for one person to carry.",
+        "headline": "Articulated aluminium ladder",
+        "description": "An articulated aluminium ladder you use as a stepladder or stretched out straight against the wall. Light enough for one person to carry.",
     },
     {
         "code": "La1aO1",
-        "headline": "Pistachio cream buns",
-        "description": "Soft buns filled with homemade pistachio cream. A box of six; order it the day before.",
+        "headline": "Cream puffs",
+        "description": "Choux puffs filled with whipped cream, with a cherry on top. A box of six; order it the day before.",
     },
     {
         "code": "La1aO2",
@@ -500,7 +495,7 @@ THINGS = [
     {
         "code": "l0l0A1",
         "headline": "The shared van",
-        "description": "Nine seats or a big boot. Booked by the hour, at least two hours ahead; the key is in the box by the door.",
+        "description": "The co-op's van: an old-school UAZ, sturdy and with plenty of room in the back for house moves and trips. Bring it back with the tank as you found it.",
     },
     {
         "code": "l0l0A2",
@@ -525,12 +520,12 @@ THINGS = [
     {
         "code": "l0l0S1",
         "headline": "Glass vase",
-        "description": "A tall glass vase, green, no chips.",
+        "description": "A tall clear glass vase, no chips.",
     },
     {
         "code": "1u1uS1",
-        "headline": "Board game",
-        "description": "A cooperative board game for two to four, all pieces there.",
+        "headline": "Bird board game",
+        "description": "A nature board, bird cards and dice. For playing as a family, all pieces there.",
     },
     {
         "code": "La1aS1",
@@ -539,8 +534,8 @@ THINGS = [
     },
     {
         "code": "l0l0S2",
-        "headline": "Jazz records",
-        "description": "Five jazz records from the seventies, in their sleeves.",
+        "headline": "Japanese jazz fusion of the 70s and 80s",
+        "description": "A box of vinyl and CDs of the jazz fusion made in Japan in the seventies and eighties: Jun Fukamachi and his 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka and other masters. Well looked after; I'll swap them for something just as moving.",
     },
 ]
 
