@@ -26,6 +26,7 @@ import { settle } from './settle';
 import ThingLinkbox from '../components/ThingLinkbox';
 import ThingPage from '../pages/ThingPage';
 import declarePalette from './declarePalette';
+import { declarations } from './cssRules';
 
 const respond = (body, status = 200) =>
   Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
@@ -572,5 +573,88 @@ describe('ThingPage — photos', () => {
     expect(
       screen.queryByRole('group', { name: en.thingPage.galleryLabel })
     ).not.toBeInTheDocument();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════
+// Why the request button waits, read with the button
+// ════════════════════════════════════════════════════════════════════════
+describe('the reason a request button waits describes it', () => {
+  // A swap thing the reader has nothing of their own to offer for.
+  const swapThing = (overrides = {}) =>
+    makeThing({
+      type: 'SWAP_THING',
+      owner: 'LELE01',
+      can_manage: false,
+      in_negotiation: false,
+      swap_offerable: false,
+      ...overrides,
+    });
+  const action = () => screen.getByRole('button', { name: en.thingCard.action.SWAP_THING });
+  // The reason as read: its words, with the link's tags gone.
+  const NOTHING_TO_OFFER = en.swap.nothingToOffer.replace(/<\/?0>/g, '');
+  const ADD_LINK = en.swap.nothingToOffer.match(/<0>(.*)<\/0>/)[1];
+
+  beforeEach(() => localStorage.setItem('userCode', 'LILI01'));
+
+  test('on the card', () => {
+    renderCard({ thing: swapThing(), userCode: 'LILI01', collectionCode: 'SWAP01' });
+
+    expect(action()).toBeDisabled();
+    expect(action()).toHaveAccessibleDescription(NOTHING_TO_OFFER);
+  });
+
+  test('on the thing’s page', async () => {
+    setApi({ thing: swapThing({ collection_code: 'SWAP01', collection_kind: 'SWAP' }) });
+    renderPage();
+    await settle(apiFetch);
+
+    await waitFor(() => expect(action()).toBeDisabled());
+    expect(action()).toHaveAccessibleDescription(NOTHING_TO_OFFER);
+  });
+
+  test('the reason sits flush in the column, by a class and not a style of its own', () => {
+    renderCard({ thing: swapThing(), userCode: 'LILI01', collectionCode: 'SWAP01' });
+
+    const reason = screen.getByText(
+      (_, el) => el?.tagName === 'P' && el.textContent === NOTHING_TO_OFFER
+    );
+    expect(reason).toHaveClass('text-muted', 'text-muted--flush');
+    expect(reason).not.toHaveAttribute('style');
+    expect(declarations('.text-muted--flush', 'margin')).toEqual(['0']);
+  });
+
+  test('on the card, its words lead to the swap’s page for adding a thing', () => {
+    renderCard({
+      thing: swapThing(),
+      userCode: 'LILI01',
+      collectionCode: 'SWAP01',
+      collectionKind: 'SWAP',
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: ADD_LINK }));
+
+    expect(screen.getByTestId('arrived')).toHaveTextContent('/swap/SWAP01/add');
+  });
+
+  test('on the thing’s page, the same', async () => {
+    setApi({ thing: swapThing({ collection_code: 'SWAP01', collection_kind: 'SWAP' }) });
+    renderPage();
+    await settle(apiFetch);
+
+    const link = await screen.findByRole('link', { name: ADD_LINK });
+    expect(link).toHaveAttribute('href', '/swap/SWAP01/add');
+    expect(link.closest('p').id).toBe(action().getAttribute('aria-describedby'));
+  });
+
+  test('a button that does not wait has no description', () => {
+    renderCard({
+      thing: swapThing({ swap_offerable: true }),
+      userCode: 'LILI01',
+      collectionCode: 'SWAP01',
+    });
+
+    expect(action()).toBeEnabled();
+    expect(action()).not.toHaveAttribute('aria-describedby');
   });
 });

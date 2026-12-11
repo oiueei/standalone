@@ -5,8 +5,11 @@ Extracts accept/reject logic from views into reusable service functions.
 Uses transaction.atomic to ensure BookingPeriod and Thing updates are consistent.
 """
 
+import logging
 from datetime import date, datetime, time, timedelta
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -29,6 +32,40 @@ DEFAULT_AVAILABILITY_HORIZON_DAYS = 90
 
 # How far ahead an order may be placed, whatever the thing's own notice.
 ORDER_HORIZON_DAYS = 365
+
+logger = logging.getLogger(__name__)
+
+# How many emails to its whole group (ASSET_BOOKED and ASSET_FREED together) one
+# person's bookings and cancellations may send to one pool in a day. Ten bookings an
+# hour are allowed and cancelling has no limit, so booking and cancelling in a loop
+# was some twenty emails an hour to every member. Past it the inbox notices are still
+# written; only the email stops. A product rule, not an operator's setting; like the
+# other daily counters it lives on the shared cache and follows RATELIMIT_ENABLE.
+POOL_GROUP_EMAILS_PER_DAY = 10
+# ~24h. The date is in the key, so the day rolls over on its own; the TTL only stops
+# yesterday's keys accumulating in the cache table.
+_POOL_QUOTA_TTL = 60 * 60 * 24
+
+
+def _pool_quota_key(actor_code, collection_code):
+    return f"poolq:{actor_code}:{collection_code}:{timezone.localdate().isoformat()}"
+
+
+def _claim_pool_email(actor_code, collection_code):
+    """Whether ``actor_code`` may send one more email to this pool's group today, and
+    if so count it. Always yes with rate limiting off (development, tests).
+
+    Read-then-set on a DatabaseCache is not atomic (see ``config/settings/base.py``),
+    so a burst can slip one or two past the line: coarse abuse prevention, the same
+    trade-off as the invitation and join counters."""
+    if not getattr(settings, "RATELIMIT_ENABLE", True):
+        return True
+    key = _pool_quota_key(actor_code, collection_code)
+    sent = cache.get(key, 0)
+    if sent >= POOL_GROUP_EMAILS_PER_DAY:
+        return False
+    cache.set(key, sent + 1, _POOL_QUOTA_TTL)
+    return True
 
 
 class BookingRequestError(Exception):
@@ -302,14 +339,23 @@ def cancel_booking(booking):
     racing an owner accept) are serialised: the second one finds the booking
     no longer PENDING and returns None instead of double-processing.
 
+    A shared thing's request (a request to give up a booking) locks the thing first,
+    as everything else touching such a request does (``_locked_pair``): withdrawing it
+    while the holder answers it must not wait on each other in opposite orders. Every
+    other verb keeps booking, then thing, the order ``accept_booking`` takes too.
+
     Returns the Thing on success, or None if the booking was no longer PENDING.
     """
     with transaction.atomic():
+        thing = None
+        if booking.thing_type == Thing.Type.ASSET_THING:
+            thing = Thing.objects.select_for_update().get(code=booking.thing_code_id)
         booking = BookingPeriod.objects.select_for_update().get(code=booking.code)
         if booking.status != BookingPeriod.Status.PENDING:
             return None
         booking.cancel()
-        thing = Thing.objects.select_for_update().get(code=booking.thing_code_id)
+        if thing is None:
+            thing = Thing.objects.select_for_update().get(code=booking.thing_code_id)
         if booking.thing_type in SINGLE_USE_TYPES and not thing.is_endless:
             thing.status = Thing.Status.ACTIVE
             thing.save(update_fields=["status"])
@@ -1345,11 +1391,16 @@ def _tell_the_pool(thing, booking, actor, kind, skip=()):
     the codes in ``skip`` (whoever already has a notice of their own about it).
 
     One pass for the group: the in-app records in a single insert, the emails in one
-    send after the transaction commits, composed once per language. The notice names the
-    thing and the stretch and links to the thing — never the booking's note or any contact
-    detail, which are for the team.
+    send after the transaction commits, composed once per language and sent off the
+    request (``send_in_background``): one send per member would otherwise hold it. The
+    notice names the thing and the stretch and links to the thing — never the booking's
+    note or any contact detail, which are for the team.
+
+    At most ``POOL_GROUP_EMAILS_PER_DAY`` such sends a day are charged to ``actor`` in
+    one pool, bookings and cancellations alike (a cession's or a freed request's
+    ``ASSET_BOOKED`` too); past them the notices are still written and no email goes.
     """
-    from core.services.email_service import send_asset_group_email
+    from core.services.email_service import send_asset_group_email, send_in_background
 
     members, pool = pool_group(thing)
     left_out = {actor.code, *skip}
@@ -1376,9 +1427,18 @@ def _tell_the_pool(thing, booking, actor, kind, skip=()):
     emails = [u.email for u in group if u.email]
     if emails:
         booked = kind == InAppNotification.Type.ASSET_BOOKED
-        transaction.on_commit(
-            lambda: send_asset_group_email(emails, booked, actor.name, thing, booking, pool)
-        )
+
+        def send():
+            # Counted when the send is scheduled, after the commit, so a booking
+            # that rolled back costs nothing (POOL_GROUP_EMAILS_PER_DAY).
+            if not _claim_pool_email(actor.code, pool.code):
+                logger.info("Pool %s: daily group emails of one member reached", pool.code)
+                return
+            send_in_background(
+                send_asset_group_email, emails, booked, actor.name, thing, booking, pool
+            )
+
+        transaction.on_commit(send)
 
 
 def cancel_reservation(booking, by_user):
@@ -1386,6 +1446,12 @@ def cancel_reservation(booking, by_user):
     (``SELF_BOOKED_TYPES``) — allowed to the **requester, or any curator** of the
     collection (owner or co-curator, rule 4; 2026-09). Frees the slot and tells
     everyone who wasn't the one to cancel.
+
+    A shared thing's booking may have a request waiting to have it given up. With the
+    booking gone, that request is answered here, in the same transaction: its stretch
+    becomes the asker's (``ACCEPTED``, outcome ``"freed"``) when it is free and has not
+    started, and lapses (``EXPIRED``) otherwise. Locks the thing first, then the
+    booking, then the requests in code order, like ``cede_booking``.
 
     Raises ``BookingRequestError`` (403 wrong person, 400 nothing to cancel /
     already started / not a reservation). Returns the booking on success.
@@ -1415,7 +1481,11 @@ def cancel_reservation(booking, by_user):
             "This reservation has already started.", code="reservation_started"
         )
 
+    is_asset = booking.thing_type == Thing.Type.ASSET_THING
+    answered = []  # (request code, outcome, asker) of the requests to give it up
     with transaction.atomic():
+        if is_asset:
+            locked_thing = Thing.objects.select_for_update().get(code=thing.code)
         locked = BookingPeriod.objects.select_for_update().get(code=booking.code)
         if locked.status != BookingPeriod.Status.ACCEPTED:
             raise BookingRequestError(
@@ -1423,12 +1493,45 @@ def cancel_reservation(booking, by_user):
             )
         locked.status = BookingPeriod.Status.CANCELLED
         locked.save(update_fields=["status"])
+        if is_asset:
+            answered = _answer_requests_for_cancelled(locked_thing, locked)
 
-    _notify_reservation_cancelled(booking, thing, by_user)
+    # Whoever the stretch went to hears it is theirs, not that it is free again.
+    freed_askers = tuple(asker for _, outcome, asker in answered if outcome == "freed")
+    _notify_reservation_cancelled(booking, thing, by_user, freed_askers=freed_askers)
+    for code, outcome, _ in answered:
+        request = BookingPeriod.objects.select_related(
+            "thing_code", "requester_code", "displaces__requester_code"
+        ).get(code=code)
+        _settle_cede_request(request)
+        notify_cede_outcome(request, outcome)
     return locked
 
 
-def _notify_reservation_cancelled(booking, thing, by_user):
+def _answer_requests_for_cancelled(thing, held):
+    """The requests waiting to have ``held`` given up, now that it is cancelled: each one
+    whose stretch is free and has not started becomes the asker's booking (``"freed"``),
+    like a booking made on a free stretch; any other lapses (``"expired"``). Called
+    under the lock of ``thing`` and of ``held``; ``displaces`` stays as history."""
+    now = _naive_now()
+    answered = []
+    waiting = (
+        BookingPeriod.objects.select_for_update()
+        .filter(displaces=held, status=BookingPeriod.Status.PENDING)
+        .order_by("code")
+    )
+    for request in waiting:
+        if request.span()[0] <= now or _stretch_taken(thing, request, held):
+            request.expire()
+            answered.append((request.code, "expired", request.requester_code_id))
+        else:
+            request.status = BookingPeriod.Status.ACCEPTED
+            request.save(update_fields=["status"])
+            answered.append((request.code, "freed", request.requester_code_id))
+    return answered
+
+
+def _notify_reservation_cancelled(booking, thing, by_user, freed_askers=()):
     """Tell the member (unless they cancelled) and every curator (bar whoever
     cancelled) that the slot is free again. `other_name` is always the person
     who actually cancelled, so the copy — "{other} cancelled a reservation of
@@ -1437,7 +1540,11 @@ def _notify_reservation_cancelled(booking, thing, by_user):
     Whoever cancelled gets their own confirmation too — an email and, since
     2026-09-29, an in-app record of their own: the reservation's whole story
     lives in the inbox, and theirs stopped at the confirmation, with no trace
-    that they were the one who ended it."""
+    that they were the one who ended it.
+
+    ``freed_askers``: on a shared thing, whoever asked to have this booking given up and
+    now has the stretch (``"freed"``). They get their own "it's yours" instead of the
+    group's "free again", which would be untrue for them."""
     from core.services.email_service import (
         send_reservation_cancel_confirmation_email,
         send_reservation_cancelled_email,
@@ -1486,7 +1593,7 @@ def _notify_reservation_cancelled(booking, thing, by_user):
             booking,
             by_user,
             InAppNotification.Type.ASSET_FREED,
-            skip=(requester_id,),
+            skip=(requester_id, *freed_askers),
         )
 
     # The one recipient the loop above never reaches, by construction — a
@@ -1603,7 +1710,7 @@ def asset_overlaps(thing_code, start, end):
         status__in=[BookingPeriod.Status.PENDING, BookingPeriod.Status.ACCEPTED],
         start_date__lte=end.date(),
         end_date__gt=start.date() - timedelta(days=1),
-    ).select_related("requester_code")
+    ).select_related("requester_code", "displaces")
     return [row for row in rows if spans_overlap(row.span(), (start, end))]
 
 
@@ -1620,6 +1727,11 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
     has one waiting (409 ``asset_cede_pending``). A free one is created **ACCEPTED** at
     once and told like a shed's reservation (the requester's confirmation, the team's
     notice). All of it under the thing's lock, like ``request_reservation``.
+
+    A waiting request that can no longer be answered (``cede_request_lapsed``: the
+    booking it asks for has started, gone or stopped holding) keeps nothing: it lapses
+    here, before any of the checks, and whoever asked is told, so the stretch is not
+    held until the daily ``expire_bookings``.
     """
     require_a_seat(thing, requester)
     violation = asset_request_violation(thing, start, end)
@@ -1632,6 +1744,14 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
         if pause is not None and spans_overlap(pause.span(), (start, end)):
             raise _thing_paused()
         clashes = asset_overlaps(locked.code, start, end)
+        lapsed = [
+            row
+            for row in clashes
+            if row.status == BookingPeriod.Status.PENDING and row.cede_request_lapsed()
+        ]
+        for row in lapsed:
+            row.expire()
+        clashes = [row for row in clashes if row not in lapsed]
         if any(row.requester_code_id == requester.code for row in clashes):
             raise BookingRequestError(
                 "You already have a booking of this at that time.",
@@ -1683,6 +1803,7 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
                 status=BookingPeriod.Status.ACCEPTED,
                 **asset_row_fields(locked, start, end),
             )
+    _tell_lapsed_requests(lapsed)
     if request is not None:
         notify_cede_request(request, collection)
         return request
@@ -1690,18 +1811,42 @@ def request_asset_booking(thing, requester, start, end, note="", collection_code
     return booking
 
 
+def _tell_lapsed_requests(lapsed):
+    """Whoever asked for each request that lapsed on the way to a new booking hears so,
+    and the holder's links and notice go."""
+    for row in lapsed:
+        request = BookingPeriod.objects.select_related(
+            "thing_code", "requester_code", "displaces__requester_code"
+        ).get(code=row.code)
+        _settle_cede_request(request)
+        notify_cede_outcome(request, "expired")
+
+
+def _holds_asset_stretch(period, now):
+    """Whether a blocked row of a shared thing takes its stretch: an ACCEPTED booking
+    always, a pending request to give one up until it lapses."""
+    status = getattr(period, "status", BookingPeriod.Status.ACCEPTED)
+    if status == BookingPeriod.Status.ACCEPTED:
+        return True
+    return status == BookingPeriod.Status.PENDING and not period.cede_request_lapsed(now)
+
+
 def compute_asset_availability(thing, blocked_periods, now=None):
     """``(available_today, next_available)`` of a shared thing: the first day, from the
     thing's notice to its horizon, with room for its shortest booking — a free whole day
     when it goes by days, a free stretch of ``asset_min`` minutes starting on the
-    half-hour grid when it goes by hours. Only ACCEPTED bookings and the pause hold it;
-    a pending request to give one up holds nothing."""
+    half-hour grid when it goes by hours. ACCEPTED bookings and the pause hold it, and so
+    does a pending request to give one up while it can still be answered: it keeps its
+    whole stretch, as ``request_asset_booking`` does, so the card never offers a stretch
+    the request would refuse. One that can no longer be answered
+    (``cede_request_lapsed``) holds nothing. ``blocked_periods`` should come with
+    ``displaces`` already joined, or each pending row reads it with a query."""
     now = now or _naive_now()
     today = now.date()
     spans = [
         p.span()
         for p in blocked_periods
-        if p.start_date and p.end_date and getattr(p, "status", "ACCEPTED") == "ACCEPTED"
+        if p.start_date and p.end_date and _holds_asset_stretch(p, now)
     ]
     pause = thing.pause_period(today)
     if pause is not None:
@@ -1788,7 +1933,13 @@ def _stretch_payload(booking):
 def _locked_pair(request_code, held_code):
     """The request and the booking it displaces, locked **in code order**, so two answers
     (or an answer and a cancellation) touching the same rows never wait on each other in
-    opposite orders."""
+    opposite orders.
+
+    Everything that touches a pair of a request and the booking it displaces locks the
+    **thing first** (``cede_booking``, ``keep_booking``, ``cancel_reservation``, the lapse
+    in ``request_asset_booking`` and ``cancel_booking`` of a shared thing's request), and only
+    then these rows: otherwise keeping a booking (request, then booking) and cancelling
+    it (booking, then request) could each hold the row the other waits for."""
     rows = {}
     for code in sorted(c for c in (request_code, held_code) if c):
         rows[code] = BookingPeriod.objects.select_for_update().get(code=code)
@@ -1859,6 +2010,8 @@ def keep_booking(request, by_user):
     is told, kindly, to look for another stretch. Same refusals as ``cede_booking``."""
     _answer_guard(request, by_user)
     with transaction.atomic():
+        # The thing first, as every path over this pair does (``_locked_pair``).
+        Thing.objects.select_for_update().get(code=request.thing_code_id)
         locked, _ = _locked_pair(request.code, request.displaces_id)
         if locked.status != BookingPeriod.Status.PENDING:
             raise BookingRequestError(
@@ -1881,9 +2034,11 @@ def _settle_cede_request(request):
 
 def notify_cede_outcome(request, outcome):
     """Tell whoever asked how their request to give up a booking ended — ``ceded`` (the
-    stretch is theirs), ``kept`` or ``expired`` — by email and a ``CEDE_ANSWERED``
-    notice. When it was ceded, the holder gets their own confirmation and the team that
-    runs the thing (bar those two) hears who gave what to whom, by email."""
+    stretch is theirs), ``freed`` (the holder cancelled their booking, so the stretch is
+    theirs), ``kept`` or ``expired`` — by email and a ``CEDE_ANSWERED`` notice. When it
+    was ceded, the holder gets their own confirmation and the rest of the pool an
+    ``ASSET_BOOKED`` notice; when it was freed, the same notice, and the holder no
+    confirmation of their own (their cancellation already brought one)."""
     from core.services.email_service import send_cede_done_email, send_cede_outcome_email
 
     thing = request.thing_code
@@ -1904,14 +2059,15 @@ def notify_cede_outcome(request, outcome):
             **_stretch_payload(request),
         },
     )
-    if outcome != "ceded" or holder is None:
+    if outcome not in ("ceded", "freed") or holder is None:
         return
     requester_name = request.requester_code.name
-    if holder.email:
+    if outcome == "ceded" and holder.email:
         send_cede_done_email(holder.email, holder_name, requester_name, thing, request)
     # The rest of the group hears one thing: the stretch is now the requester's, as for
-    # any booking (it never became free, so there is no "cancelled" to add). The holder
-    # has their own confirmation above.
+    # any booking. On a cession it never became free, so there is no "cancelled" to
+    # add; when it was freed, the group has already had its ``ASSET_FREED``. The holder
+    # has their own confirmation either way.
     _tell_the_pool(
         thing,
         request,

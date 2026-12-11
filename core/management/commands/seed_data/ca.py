@@ -617,8 +617,3 @@ ORDERS = [
 ASSET_BOOKINGS = [
     {"code": "ASK001", "note": "Per a la mudança: només el matí, la torno amb el dipòsit ple."},
 ]
-
-# What Lili wrote asking Lele for his bike (plain text, follows --lang).
-SWAP_REQUESTS = [
-    {"code": "SWP001", "note": "La meva està trencada i vaig amb bici a la feina cada dia."},
-]

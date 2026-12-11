@@ -4,6 +4,7 @@ import BoundedNumberInput from '../BoundedNumberInput';
 import { daysFromToday, isPickupBlocked, DISPLAY_DATE_FORMAT } from '../../utils/rental';
 import hdsLang from '../../utils/hdsLang';
 import { orderNoticeText } from '../../utils/orderNotice';
+import { PROJECT_NOTE_MAX } from '../../constants/things';
 
 // How far ahead an order may be placed, whatever the thing's own notice: the server's
 // `ORDER_HORIZON_DAYS`.
@@ -95,8 +96,10 @@ export default function OrderFields({
       <TextArea
         id="order-note"
         label={t('request.orderNoteLabel')}
-        helperText={t('reservation.projectNoteHelper', { remaining: 512 - note.length })}
-        maxLength={512}
+        helperText={t('reservation.projectNoteHelper', {
+          remaining: PROJECT_NOTE_MAX - note.length,
+        })}
+        maxLength={PROJECT_NOTE_MAX}
         value={note}
         onChange={(e) => onNote(e.target.value)}
       />

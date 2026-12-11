@@ -103,4 +103,11 @@ class DigestMuteByTokenView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         collection.digest_muted.add(user)
-        return Response({"muted": True, "collection_headline": collection.headline})
+        # The kind says which emails stopped: a pool's are its shared things' bookings.
+        return Response(
+            {
+                "muted": True,
+                "collection_headline": collection.headline,
+                "collection_kind": collection.kind,
+            }
+        )

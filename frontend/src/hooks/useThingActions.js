@@ -134,7 +134,8 @@ export default function useThingActions(
   // the reader's own on offer in that swap: without one the button says why it waits.
   const isSwap = thing?.type === 'SWAP_THING';
   const swapBlocked = isSwap && thing?.swap_offerable === false;
-  const disabledReason = swapBlocked ? t('swap.nothingToOffer') : '';
+  // The i18n key of why the button waits (its words carry a link: `ButtonWaitReason`).
+  const disabledReason = swapBlocked ? 'swap.nothingToOffer' : '';
   const buttonDisabled =
     isPaused ||
     thing?.status === 'TAKEN' ||

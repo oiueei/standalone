@@ -53,9 +53,8 @@ TEXTS = {
     # The one-line "what is this" under the OIUEEI parent title, for the one
     # email a reader may open with no idea what OIUEEI is.
     "generic_parent_pitch": (
-        "Share what you have with the people around you: a stall to give away or sell, a "
-        "library of things to lend or rent out, a shed to book by the day or by the hour. Then "
-        "invite your people to ask for what they need."
+        "Share what you have with the people around you: to give away, sell, lend, rent out, "
+        "book, order, share or swap. Then invite your people to ask for what they need."
     ),
     # What a kind of collection is, one sentence each. The same words as
     # `kinds.<K>.what` in the frontend's locale files (the kind chooser): a shared
@@ -63,11 +62,14 @@ TEXTS = {
     # `test_kind_what_parity.py` keeps the two copies equal.
     "kind_what_STALL": "Things to sell or give away: whoever takes one keeps it.",
     "kind_what_LIBRARY": "Things to lend or rent out: people take them home and bring them back.",
-    "kind_what_SHED": "Machines and spaces used where they are, booked by the day or by the hour.",
+    "kind_what_SHED": (
+        "Machines and spaces someone runs, used right where they are, booked by the day or by "
+        "the hour."
+    ),
     "kind_what_STUDIO": "Things made to order: whoever orders picks how many and for which day.",
     "kind_what_POOL": (
-        "Things a group shares, like a car or a drone: they are booked, and if need be "
-        "someone is asked to give up their booking."
+        "Things the whole group shares, like a car or a drone: whoever books one takes it, and "
+        "if it clashes with another booking, they ask for it to be given up."
     ),
     "kind_what_SWAP": "Things to swap: each person puts theirs in and swaps are proposed.",
     # Collection invite
@@ -403,6 +405,9 @@ TEXTS = {
     "cede_ceded_subject": "'{thing}' is yours",
     "cede_ceded_intro": "{holder} has given you their booking. It's yours:",
     "cede_ceded_plain": "{holder} has given you their booking: '{thing}' is yours {when}.",
+    "cede_freed_subject": "'{thing}' is yours",
+    "cede_freed_intro": "{holder}'s booking was cancelled, so the stretch you asked for is yours:",
+    "cede_freed_plain": "{holder}'s booking was cancelled, so '{thing}' is yours {when}.",
     "cede_kept_subject": "{holder} is keeping their booking of '{thing}'",
     "cede_kept_intro": (
         "{holder} is keeping their booking. Have a look at the calendar for another free stretch."
@@ -525,6 +530,7 @@ TEXTS = {
         "— you're still part of the group."
     ),
     "digest_mute_cta": "Stop the summaries from this group",
+    "pool_mute_cta": "Stop this group's emails about its shared things",
 }
 
 # Growth blurbs appended to outbound emails (above the preferences footer) to

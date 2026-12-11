@@ -2,7 +2,7 @@
 
 # OIUEEI Contributor License Agreement
 
-**Version 1.0**
+**Version 1.1**
 
 This agreement lets the maintainer of OIUEEI take a change of yours into the
 codebase **as you wrote it**, while you keep the copyright in it. It is a
@@ -24,8 +24,9 @@ written again here, not copied from yours.
 - **Project**: the OIUEEI software published in `oiueei/standalone`, in any
   version, and the services the Maintainer runs from it.
 - **Contribution**: the work you identify when you sign (§7): code, tests,
-  documentation, translations, design assets, in the commits you name. Nothing
-  else, and nothing you write later unless you identify it too.
+  documentation, translations, design assets, in the changes your signature
+  links to (§7). Nothing else, and nothing you write later unless you identify
+  it too.
 
 ## 2. What you keep
 
@@ -58,10 +59,15 @@ source or not, and under separate terms to someone who asks for them. Anyone who
 already received the Project under the EUPL-1.2 keeps that licence for the
 version they received; relicensing later never takes it away.
 
-**Patents.** If you hold patents that your Contribution, alone or combined with
-the Project, necessarily infringes, you also grant the Maintainer a worldwide,
-free, irrevocable licence under them to make, use, sell and distribute the
-Contribution as part of the Project, with the right to sublicense it.
+**The right to relicense depends on §4.** The Maintainer may use it only while
+keeping the commitments in §4.
+
+**Patents.** For any patent claims you control, now or in the future, that your
+Contribution infringes on its own or combined with the Project, you also grant
+the Maintainer a worldwide, free, irrevocable, non-exclusive licence to make,
+have made, use, sell, offer for sale, import and otherwise transfer the
+Contribution, alone or as part of the Project, with the right to sublicense it.
+It covers only what those claims would otherwise prevent.
 
 ## 4. What the Maintainer commits to
 
@@ -79,20 +85,23 @@ By signing you confirm that, to the best of your knowledge:
 
 1. **The Contribution is yours to give.** You wrote it, or you otherwise have the
    right to license it as this agreement says.
-2. **Nobody else has a claim on it.** If your employer, school or a client could
+2. **You are of age, or someone signs with you.** If you are under eighteen, or
+   under the age of majority where you live, a parent or legal guardian agrees
+   to this for you (§7).
+3. **Nobody else has a claim on it.** If your employer, school or a client could
    own what you wrote, they have given you written permission or have waived
    their rights in it. Writing it in your free time does not settle this by
    itself. The Maintainer may ask for that permission in writing before
    accepting.
-3. **Anything that is not yours is named.** If part of it comes from someone else
+4. **Anything that is not yours is named.** If part of it comes from someone else
    (code, text, an asset), you say so in the issue, with its source and licence.
    The Maintainer may decline it. This agreement does not license it for you, and
    material under terms that do not allow it into a EUPL-1.2 project, or that
    would stop the Project from being relicensed, cannot be included.
-4. **Tools are fine; unreviewed output is not.** If you used an AI tool, you have
+5. **Tools are fine; unreviewed output is not.** If you used an AI tool, you have
    read and understood what it produced, and you know of nothing in it that
    copies someone else's work. `CONTRIBUTING.md` asks the same.
-5. **You will say if that changes.** If you learn later that any of this was not
+6. **You will say if that changes.** If you learn later that any of this was not
    true, tell the Maintainer at `maintainer@oiueei.com` so it can be fixed.
 
 ## 6. What this does not do
@@ -101,6 +110,9 @@ By signing you confirm that, to the best of your knowledge:
 - It involves no payment, either way. Contributing is voluntary and creates no
   employment, partnership or any other relationship.
 - Apart from §5, your Contribution is provided as it is, without warranty.
+- Neither of us is liable to the other for indirect or consequential loss
+  arising from this agreement (lost profits, lost data and the like), as far as
+  the law allows. Nothing here limits liability for wilful misconduct.
 
 ## 7. How to sign
 
@@ -108,15 +120,19 @@ Signing is a **public comment, from your own GitHub account, on the issue** wher
 the change is described. No pull request is needed; pull requests are closed.
 The comment says:
 
-> I have read the OIUEEI Contributor License Agreement, version 1.0, and I agree
-> to it for the commits up to `<full commit hash>` in `<link to your fork>`.
+> I have read the OIUEEI Contributor License Agreement, version 1.1, and I agree
+> to it for the changes in
+> `<link comparing your fork's branch with the commit it started from, ending at the full hash of your last commit>`.
 > Full name: `<your full name>`. Country: `<your country>`.
 
 If you contribute on behalf of an organisation, add: *On behalf of
 `<organisation>`, as `<your role>`.*
 
-- The agreement covers **those commits only**. Anything you push afterwards is a
-  new Contribution and needs a new comment.
+A link of that kind looks like
+`https://github.com/<you>/standalone/compare/<base commit>...<last commit>`.
+
+- The agreement covers **the changes in that comparison only**. Anything you
+  push afterwards is a new Contribution and needs a new comment.
 - The Maintainer replies when the Contribution is accepted or declined. **Nothing
   is taken in before that reply.**
 - When it is taken in, the commits are brought across as they are, **with you as
@@ -126,6 +142,9 @@ If you contribute on behalf of an organisation, add: *On behalf of
   proof. Editing or deleting the comment afterwards does not undo the agreement.
 - If you or your organisation would rather sign by email, send the same
   statement to `maintainer@oiueei.com`.
+- If you are under eighteen, a parent or legal guardian adds a comment of their
+  own (or sends an email to `maintainer@oiueei.com`) with the same statement
+  and: *As parent or guardian of `<your full name>`.*
 
 ## 8. Your personal data
 
@@ -146,8 +165,24 @@ public on GitHub, which handles it under its own terms.
 - **GitHub's terms.** This is a separate agreement. Where it applies to a
   Contribution, it takes priority over the default licence that GitHub's Terms of
   Service give to content posted in a repository.
+- **Whole agreement.** For the Contributions it covers, this agreement is the
+  whole agreement between you and the Maintainer, and replaces anything said
+  before about them.
 - **If part of it is invalid**, the rest stays in force, and that part is read as
   the closest valid wording that achieves the same purpose.
 - **Language.** If this agreement is translated, the English version prevails.
 - **Law and courts.** Spanish law, and the courts of Barcelona, without prejudice
   to any rule that gives you the right to go to court elsewhere.
+
+## Versions of this agreement
+
+- **1.1** (December 2026): the right to relicense depends on keeping the Project
+  open (§3, §4); the patent licence names every act it covers; a signer under
+  eighteen signs with a parent or guardian; neither side is liable for indirect
+  loss; a signature names the changes by a comparison link; the whole-agreement
+  clause.
+- **1.0** (December 2026): first version.
+
+This agreement draws on the Harmony Individual Contributor License Agreement 1.0
+([harmonyagreements.org](https://www.harmonyagreements.org/), CC BY 3.0); its
+wording here is our own.

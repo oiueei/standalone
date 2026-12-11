@@ -118,6 +118,10 @@
     "unmuteDigest": "Tornar a rebre els resums",
     "digestMuted": "Fet: ja no rebràs els resums d'aquest grup.",
     "digestUnmuted": "Fet: tornaràs a rebre els resums d'aquest grup.",
+    "muteGroupEmails": "Silenciar els correus del grup",
+    "unmuteGroupEmails": "Tornar a rebre els correus del grup",
+    "groupEmailsMuted": "Fet: ja no t'arribaran els correus d'aquest grup.",
+    "groupEmailsUnmuted": "Fet: et tornaran a arribar els correus d'aquest grup.",
     "digestError": "No hem pogut canviar-ho. Torna-ho a provar."
   },
   "common": {
@@ -218,7 +222,7 @@
     "tryAnotherEmail": "Prova amb un altre correu",
     "magicLinkSent": "Si aquest correu està registrat, l'enllaç màgic ja és en camí — revisa la safata d'entrada i, per si de cas, la carpeta de correu brossa.",
     "errorSendingLink": "Error en enviar l'enllaç.",
-    "pitch": "Comparteix el que tens amb la gent que t'envolta: una paradeta per regalar o vendre, una biblioteca de les coses per prestar o llogar, un taller per reservar per dies o per hores. Després, convida la teva gent a demanar el que necessiti.",
+    "pitch": "Comparteix el que tens amb la gent que t'envolta: per regalar, vendre, prestar, llogar, reservar, encarregar, compartir o intercanviar. Després, convida la teva gent a demanar el que necessiti.",
     "nextNotice": "Entra i et portem directament a la pàgina que anaves a obrir.",
     "licence": "El codi d'OIUEEI és obert, sota la llicència EUPL-1.2, un copyleft fort. El projecte viu a <1>GitHub</1>: idees, propostes i col·laboració, allà.",
     "noBanner": "No veuràs cap bàner de galetes: no hi ha res a consentir. Ni publicitat, ni analítica, ni codi de tercers executant-se al teu navegador — i no cal que et refiïs de la meva paraula, <1>ho pots comprovar</1>.",
@@ -360,6 +364,8 @@
     "cedeAnswered": {
       "cededLabel": "És teva",
       "cededBody": "{{holder_name}} t'ha cedit la seva reserva de {{thing_headline}}.",
+      "freedLabel": "És teva",
+      "freedBody": "S'ha cancel·lat la reserva de {{holder_name}} de {{thing_headline}}: el forat que vas demanar és teu.",
       "keptLabel": "Se la queda",
       "keptBody": "{{holder_name}} es queda la seva reserva de {{thing_headline}}. Mira un altre forat lliure.",
       "expiredLabel": "La teva petició ha caducat",
@@ -435,6 +441,9 @@
     "done": "Ja no rebràs els resums d'aquest grup.",
     "doneNamed": "Ja no rebràs els resums de “{{collection}}”.",
     "stillGet": "Continuaràs sabent de les teves sol·licituds, reserves, preguntes i respostes: només hem aturat els resums d'aquest grup. Els pots tornar a activar des de la pàgina de la col·lecció quan vulguis.",
+    "doneGroup": "Ja no rebràs els correus d'aquest grup sobre les seves coses compartides.",
+    "doneGroupNamed": "Ja no rebràs els correus de “{{collection}}” sobre les seves coses compartides.",
+    "stillGetGroup": "Continuaràs sabent de les teves reserves, sol·licituds, preguntes i respostes: només hem aturat els correus d'aquest grup sobre les reserves dels altres, i els seus resums. Els pots tornar a activar des de la pàgina de la col·lecció quan vulguis.",
     "error": "Aquest enllaç no és vàlid o ha caducat. El pots canviar des de la pàgina de la col·lecció."
   },
   "thingPage": {
@@ -448,6 +457,14 @@
     "orderNoticeSameDay": "Es pot encarregar per al mateix dia",
     "orderNotice_one": "Encarrega-la amb {{count}} dia d'antelació",
     "orderNotice_other": "Encarrega-la amb {{count}} dies d'antelació",
+    "assetLength": "De {{min}} a {{max}} per reserva",
+    "assetLengthExact": "{{length}} per reserva",
+    "assetDays_one": "{{count}} dia",
+    "assetDays_other": "{{count}} dies",
+    "assetNotice_one": "Reserva-la amb almenys {{count}} hora de marge",
+    "assetNotice_other": "Reserva-la amb almenys {{count}} hores de marge",
+    "assetHorizon_one": "Fins a {{count}} dia vista",
+    "assetHorizon_other": "Fins a {{count}} dies vista",
     "orderMax_one": "Una per encàrrec",
     "orderMax_other": "Fins a {{count}} per encàrrec",
     "pausedRange": "Sense reserves del {{from}} al {{until}}",
@@ -545,7 +562,7 @@
     "orderDayRange": "Tria un dia entre el primer per al qual es pot encarregar i d'aquí a un any.",
     "orderNoteLabel": "Alguna cosa a afegir? (opcional)",
     "orderPhoneLabel": "Telèfon de contacte",
-    "orderPhoneHelp": "Per si cal avisar-te d'alguna cosa de l'encàrrec. Només el veu qui el fa, i s'esborra l'endemà.",
+    "orderPhoneHelp": "Per si cal avisar-te d'alguna cosa de l'encàrrec. Només el veu l'obrador, i s'esborra l'endemà.",
     "orderPhoneRequired": "Deixa un telèfon per fer l'encàrrec.",
     "assetFirstDayLabel": "Primer dia",
     "assetDaysLabel": "Quants dies?",
@@ -554,7 +571,7 @@
     "assetEndLabel": "Fins a (dia)",
     "assetEndTimeLabel": "Fins a (hora)",
     "assetDuration": "{{hours}} h",
-    "assetDayRange": "Tria un dia entre avui i el més lluny que es pot reservar aquesta cosa.",
+    "assetDayRange": "Tria un dia entre avui i d'aquí a {{days}} dies.",
     "assetTimeRequired": "Tria una hora.",
     "assetOverlapLabel": "Aquest forat està ocupat",
     "assetOverlapsOne": "Aquest forat trepitja la reserva de {{name}} ({{when}}). Pots demanar-li que te la cedeixi: decideix {{name}}, i si no contesta, continua sent seva.",
@@ -600,7 +617,7 @@
     "welcomeDocLabel": "Document de benvinguda (PDF)",
     "welcomeDocHelper": "Opcional. Qui entra al grup el rep per correu, una sola vegada.",
     "instructionsLabel": "Instruccions (PDF)",
-    "instructionsHelper": "Opcional. Un PDF amb el que convé saber per fer-la servir: com funciona, cures, ingredients… El veurà qui pugui veure la cosa i li arribarà amb la confirmació."
+    "instructionsHelper": "Opcional. Un PDF amb el que convé saber per fer-la servir: com funciona, cures, ingredients… El veurà qui pugui veure la cosa —en un grup públic, qualsevol a internet— i li arribarà amb la confirmació."
   },
   "addThing": {
     "pageTitle": "Afegir cosa",
@@ -788,7 +805,9 @@
   },
   "cede": {
     "give": "Cedir la meva reserva",
-    "keep": "Quedar-me-la"
+    "keep": "Quedar-me-la",
+    "confirmTitle": "Cedir la teva reserva?",
+    "confirmBody": "La teva reserva sencera es cancel·la i passa a {{name}}. No es pot desfer."
   },
   "assetCalendar": {
     "title": "Properes reserves",
@@ -807,7 +826,6 @@
     "hours_one": "{{count}} h",
     "hours_other": "{{count}} h",
     "occupancy": "Reservada el {{percent}} % del mes",
-    "total": "Totes les coses en comú",
     "nobody": "Ningú no l'ha reservada aquest mes.",
     "refused": "Només ho veuen els membres del grup."
   },
@@ -854,10 +872,19 @@
       "reject_you": "El vas rebutjar",
       "withdraw_you": "El vas retirar"
     },
-    "nothingToOffer": "Puja alguna cosa teva per poder proposar canvis.",
+    "nothingToOffer": "<0>Puja alguna cosa teva</0> per poder proposar canvis.",
     "putBack": "Tornar-la a posar al bescanvi",
     "putBackLabel": "Està amagada",
-    "putBackBody": "Torna-la a posar al bescanvi amb el botó de sota, o edita-la o esborra-la."
+    "putBackBody": "Torna-la a posar al bescanvi amb el botó de sota, o edita-la o esborra-la.",
+    "acceptConfirmTitle": "Acceptar el bescanvi?",
+    "acceptConfirmBody": "Dones {{gives}} i reps {{gets}}. Les coses canvien de mans i no es pot desfer.",
+    "acceptConfirm": "Acceptar el bescanvi",
+    "rejectConfirmTitle": "Rebutjar el bescanvi?",
+    "rejectConfirmBody": "La negociació es tanca i no es pot reobrir.",
+    "withdrawConfirmTitle": "Retirar la teva petició?",
+    "withdrawConfirmBody": "La negociació es tanca i no es pot reobrir.",
+    "seeIt": "Veure-la",
+    "seeItNamed": "Veure «{{thing}}»"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunes persones ja van rebre una invitació i no se'ls en pot enviar una altra per correu. Envia'ls tu l'enllaç d'invitació.",
@@ -948,7 +975,7 @@
     "noCollections": "Encara no tens col·leccions actives.",
     "noCollectionsYet": "Encara no tens cap col·lecció.",
     "createFirst": "Crea la teva primera col·lecció",
-    "collectionExplainer": "Una col·lecció és on comparteixes les teves coses amb la teva gent: una paradeta per regalar o vendre, una biblioteca per deixar o llogar, o un taller per reservar. Tu decideixes si la veu només qui convides o qualsevol persona amb l'enllaç.",
+    "collectionExplainer": "Una col·lecció és on comparteixes les teves coses amb la teva gent: per regalar, vendre, prestar, llogar, reservar, encarregar, compartir o intercanviar. Tu decideixes si la veu només qui convides o qualsevol persona amb l'enllaç.",
     "learnHow": "Mira com funciona",
     "noShared": "Encara ningú ha compartit una col·lecció amb tu.",
     "noPermission": "No tens permís per veure aquest perfil.",
@@ -1508,7 +1535,7 @@
     "order_day_reached": "Un encàrrec només es pot cancel·lar abans del seu dia.",
     "order_inactive": "Aquest encàrrec ja no està actiu.",
     "order_cancel_forbidden": "No pots cancel·lar aquest encàrrec.",
-    "asset_length": "Aquesta durada no es permet per a aquesta cosa.",
+    "asset_length": "Reserva-la de {{min}} a {{max}}.",
     "asset_off_grid": "Reserva en hores o mitges hores: comença i acaba a en punt o i mitja.",
     "asset_too_soon": "Reserva-la amb almenys {{hours}} hores de marge.",
     "asset_too_far": "Es pot reservar com a molt amb {{days}} dies d'antelació.",
@@ -1566,7 +1593,7 @@
     "SHED": {
       "short": "Taller",
       "long": "Taller de màquines",
-      "what": "Màquines i espais que es fan servir on són, amb reserva per dies o per hores.",
+      "what": "Màquines i espais que algú gestiona i que es fan servir allà mateix, amb reserva per dies o per hores.",
       "withArticle": "un taller de màquines",
       "create": "Crear taller"
     },
@@ -1580,7 +1607,7 @@
     "POOL": {
       "short": "Coses en comú",
       "long": "Coses en comú",
-      "what": "Coses que un grup comparteix, com un cotxe o un dron: es reserven, i si cal es demana que algú cedeixi la seva reserva.",
+      "what": "Coses de tot el grup, com un cotxe o un dron: qui les reserva se les emporta, i si coincideix amb una altra reserva, demana que l'hi cedeixin.",
       "withArticle": "unes coses en comú",
       "create": "Crear coses en comú"
     },

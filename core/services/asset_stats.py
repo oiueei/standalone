@@ -6,8 +6,8 @@ For each month asked for, and for each shared thing of the pool:
   unit (days for a thing booked by days, hours for one booked by hours), most first;
 - **occupancy**: the time booked over the time of the month, as a percentage.
 
-And in total, each member's use across the pool's things, in hours (a day counts 24).
-Only ACCEPTED bookings count — a cancelled one, a pending request to give one up and a
+There is no total across things: each is in its own unit, and a day is not 24 hours of
+use. Only ACCEPTED bookings count — a cancelled one, a pending request to give one up and a
 declined one hold nothing — and a booking that runs across the turn of a month counts
 in each month the part that falls in it (``BookingPeriod.span``).
 """
@@ -69,11 +69,8 @@ def month_stats(collection, year, month):
         return sorted(rows, key=lambda row: (-row["amount"], row["name"] or "", row["code"]))
 
     per_thing = []
-    total = defaultdict(float)
     for thing in things:
         by_person = hours[thing.code]
-        for code, value in by_person.items():
-            total[code] += value
         per_day = thing.asset_unit == Thing.AssetUnit.DAY
         per_thing.append(
             {
@@ -84,8 +81,4 @@ def month_stats(collection, year, month):
                 "occupancy": round(100 * sum(by_person.values()) / month_hours, 1),
             }
         )
-    return {
-        "month": f"{year:04d}-{month:02d}",
-        "things": per_thing,
-        "total": {"unit": "HOUR", "usage": ranked(total, 1)},
-    }
+    return {"month": f"{year:04d}-{month:02d}", "things": per_thing}

@@ -803,6 +803,8 @@ describe('the collection menu for a member', () => {
         <Routes>
           <Route path="/collections/:code" element={<CollectionPage />} />
           <Route path="/collections/:code/leave" element={<LeaveProbe />} />
+          {/* A collection that names its kind is moved to its own address. */}
+          <Route path="/:kind/:code" element={<CollectionPage />} />
         </Routes>
       </MemoryRouter>
     );
@@ -871,6 +873,33 @@ describe('the collection menu for a member', () => {
     await openMenu();
 
     expect(entries()).toEqual(["The group's welcome document (PDF)", LEAVE]);
+  });
+
+  test('in a pool with no summary a member is still offered to silence the group’s emails', async () => {
+    // Every booking of a shared thing mails the whole pool; the same switch stops it.
+    renderMember({ ...MEMBER, kind: 'POOL', digest_frequency: 'NONE', welcome_doc_url: '' });
+    await openMenu();
+
+    expect(entries()).toContain("Mute the group's emails");
+    expect(entries()).not.toContain(MUTE);
+    fireEvent.click(within(panel()).getByRole('button', { name: "Mute the group's emails" }));
+
+    await waitFor(() => expect(digestPosts()).toHaveLength(1));
+    expect(JSON.parse(digestPosts()[0][1].body)).toEqual({ muted: true });
+    expect(
+      await screen.findByText("Done: you won't get this group's emails any more.")
+    ).toBeInTheDocument();
+    await openMenu();
+    expect(
+      within(panel()).getByRole('button', { name: "Get the group's emails again" })
+    ).toBeInTheDocument();
+  });
+
+  test('a library with no summary still offers its member nothing to mute', async () => {
+    renderMember({ ...MEMBER, kind: 'LIBRARY', digest_frequency: 'NONE', welcome_doc_url: '' });
+    await openMenu();
+
+    expect(entries()).toEqual([LEAVE]);
   });
 
   test('with neither, "Leave the group" is the only entry and there is no divider above it', async () => {

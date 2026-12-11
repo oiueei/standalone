@@ -198,12 +198,13 @@ class TestTheEmailsThatConfirm:
         email_service.send_booking_confirmation_email(user2, with_doc, booking, collection)
         assert not _carries(_sent())
 
-    def test_a_booking_given_up_carries_it_to_whoever_receives_it(
-        self, user, user2, with_doc, collection
+    @pytest.mark.parametrize("outcome", ["ceded", "freed"])
+    def test_a_booking_given_up_or_freed_carries_it_to_whoever_receives_it(
+        self, user, user2, with_doc, collection, outcome
     ):
         request = _stretch(with_doc, user2, user)
         mail.outbox.clear()
-        email_service.send_cede_outcome_email(user2.email, "Lala", with_doc, request, "ceded")
+        email_service.send_cede_outcome_email(user2.email, "Lala", with_doc, request, outcome)
         assert _carries(_sent())
 
     @pytest.mark.parametrize("outcome", ["kept", "expired"])

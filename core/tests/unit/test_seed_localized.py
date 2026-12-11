@@ -91,7 +91,6 @@ class TestSeedFileParity:
             "NETWORK_POINTS",
             "ORDERS",
             "ASSET_BOOKINGS",
-            "SWAP_REQUESTS",
         ],
     )
     def test_same_rows_and_fields_in_every_language(self, entity):

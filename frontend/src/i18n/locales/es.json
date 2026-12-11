@@ -118,6 +118,10 @@
     "unmuteDigest": "Volver a recibir los resúmenes",
     "digestMuted": "Hecho: ya no recibirás los resúmenes de este grupo.",
     "digestUnmuted": "Hecho: volverás a recibir los resúmenes de este grupo.",
+    "muteGroupEmails": "Silenciar los correos del grupo",
+    "unmuteGroupEmails": "Volver a recibir los correos del grupo",
+    "groupEmailsMuted": "Hecho: ya no te llegarán los correos de este grupo.",
+    "groupEmailsUnmuted": "Hecho: te volverán a llegar los correos de este grupo.",
     "digestError": "No hemos podido cambiarlo. Inténtalo de nuevo."
   },
   "common": {
@@ -218,7 +222,7 @@
     "tryAnotherEmail": "Probar con otro email",
     "magicLinkSent": "Si este correo está registrado, tu enlace mágico está en camino — revisa tu bandeja de entrada y, por si acaso, la carpeta de spam.",
     "errorSendingLink": "Error al enviar el enlace.",
-    "pitch": "Comparte lo que tienes con la gente que te rodea: un rastrillo para regalar o vender, una biblioteca de las cosas para prestar o alquilar, un taller para reservar por días o por horas. Después, invita a tu gente a pedir lo que necesite.",
+    "pitch": "Comparte lo que tienes con la gente que te rodea: para regalar, vender, prestar, alquilar, reservar, encargar, compartir o intercambiar. Después, invita a tu gente a pedir lo que necesite.",
     "nextNotice": "Entra y te llevamos directo a la página que ibas a abrir.",
     "licence": "El código de OIUEEI es abierto, bajo la licencia EUPL-1.2, un copyleft fuerte. El proyecto vive en <1>GitHub</1>: ideas, propuestas y colaboración, allí.",
     "noBanner": "No verás un banner de cookies: no hay nada que consentir. Ni publicidad, ni analítica, ni código de terceros ejecutándose en tu navegador — y no hace falta que te fíes de mi palabra, <1>puedes comprobarlo</1>.",
@@ -360,6 +364,8 @@
     "cedeAnswered": {
       "cededLabel": "Es tuya",
       "cededBody": "{{holder_name}} te ha cedido su reserva de {{thing_headline}}.",
+      "freedLabel": "Es tuya",
+      "freedBody": "Se ha cancelado la reserva de {{holder_name}} de {{thing_headline}}: el hueco que pediste es tuyo.",
       "keptLabel": "Se la queda",
       "keptBody": "{{holder_name}} se queda su reserva de {{thing_headline}}. Mira otro hueco libre.",
       "expiredLabel": "Tu petición ha caducado",
@@ -435,6 +441,9 @@
     "done": "Ya no recibirás los resúmenes de este grupo.",
     "doneNamed": "Ya no recibirás los resúmenes de “{{collection}}”.",
     "stillGet": "Seguirás sabiendo de tus solicitudes, reservas, preguntas y respuestas: solo hemos parado los resúmenes de este grupo. Puedes volver a activarlos desde la página de la colección cuando quieras.",
+    "doneGroup": "Ya no recibirás los correos de este grupo sobre sus cosas compartidas.",
+    "doneGroupNamed": "Ya no recibirás los correos de “{{collection}}” sobre sus cosas compartidas.",
+    "stillGetGroup": "Seguirás sabiendo de tus reservas, solicitudes, preguntas y respuestas: solo hemos parado los correos de este grupo sobre las reservas de los demás, y sus resúmenes. Puedes volver a activarlos desde la página de la colección cuando quieras.",
     "error": "Este enlace no es válido o ha caducado. Puedes cambiarlo desde la página de la colección."
   },
   "thingPage": {
@@ -448,6 +457,14 @@
     "orderNoticeSameDay": "Se puede encargar para el mismo día",
     "orderNotice_one": "Encárgala con {{count}} día de antelación",
     "orderNotice_other": "Encárgala con {{count}} días de antelación",
+    "assetLength": "De {{min}} a {{max}} por reserva",
+    "assetLengthExact": "{{length}} por reserva",
+    "assetDays_one": "{{count}} día",
+    "assetDays_other": "{{count}} días",
+    "assetNotice_one": "Resérvala con al menos {{count}} hora de margen",
+    "assetNotice_other": "Resérvala con al menos {{count}} horas de margen",
+    "assetHorizon_one": "Hasta {{count}} día vista",
+    "assetHorizon_other": "Hasta {{count}} días vista",
     "orderMax_one": "Una por encargo",
     "orderMax_other": "Hasta {{count}} por encargo",
     "pausedRange": "Sin reservas del {{from}} al {{until}}",
@@ -545,7 +562,7 @@
     "orderDayRange": "Elige un día entre el primero para el que se puede encargar y dentro de un año.",
     "orderNoteLabel": "¿Algo que añadir? (opcional)",
     "orderPhoneLabel": "Teléfono de contacto",
-    "orderPhoneHelp": "Por si hay que avisarte de algo del encargo. Solo lo ve quien lo hace, y se borra el día después.",
+    "orderPhoneHelp": "Por si hay que avisarte de algo del encargo. Solo lo ve el obrador, y se borra el día después.",
     "orderPhoneRequired": "Deja un teléfono para hacer el encargo.",
     "assetFirstDayLabel": "Primer día",
     "assetDaysLabel": "¿Cuántos días?",
@@ -554,7 +571,7 @@
     "assetEndLabel": "Hasta (día)",
     "assetEndTimeLabel": "Hasta (hora)",
     "assetDuration": "{{hours}} h",
-    "assetDayRange": "Elige un día entre hoy y lo más lejos que se puede reservar esta cosa.",
+    "assetDayRange": "Elige un día entre hoy y dentro de {{days}} días.",
     "assetTimeRequired": "Elige una hora.",
     "assetOverlapLabel": "Ese hueco está ocupado",
     "assetOverlapsOne": "Este hueco pisa la reserva de {{name}} ({{when}}). Puedes pedirle que te la ceda: decide {{name}}, y si no contesta, sigue siendo suya.",
@@ -600,7 +617,7 @@
     "welcomeDocLabel": "Documento de bienvenida (PDF)",
     "welcomeDocHelper": "Opcional. Quien entra en el grupo lo recibe por correo, una sola vez.",
     "instructionsLabel": "Instrucciones (PDF)",
-    "instructionsHelper": "Opcional. Un PDF con lo que conviene saber para usarla: cómo funciona, cuidados, ingredientes… Lo verá quien pueda ver la cosa y le llegará con la confirmación."
+    "instructionsHelper": "Opcional. Un PDF con lo que conviene saber para usarla: cómo funciona, cuidados, ingredientes… Lo verá quien pueda ver la cosa —en un grupo público, cualquiera en internet— y le llegará con la confirmación."
   },
   "addThing": {
     "pageTitle": "Añadir cosa",
@@ -788,7 +805,9 @@
   },
   "cede": {
     "give": "Ceder mi reserva",
-    "keep": "Quedármela"
+    "keep": "Quedármela",
+    "confirmTitle": "¿Ceder tu reserva?",
+    "confirmBody": "Tu reserva entera se cancela y pasa a {{name}}. No se puede deshacer."
   },
   "assetCalendar": {
     "title": "Próximas reservas",
@@ -807,7 +826,6 @@
     "hours_one": "{{count}} h",
     "hours_other": "{{count}} h",
     "occupancy": "Reservada el {{percent}} % del mes",
-    "total": "Todas las cosas en común",
     "nobody": "Nadie la ha reservado este mes.",
     "refused": "Solo lo ven los miembros del grupo."
   },
@@ -854,10 +872,19 @@
       "reject_you": "Lo rechazaste",
       "withdraw_you": "Lo retiraste"
     },
-    "nothingToOffer": "Sube algo tuyo para poder proponer cambios.",
+    "nothingToOffer": "<0>Sube algo tuyo</0> para poder proponer cambios.",
     "putBack": "Volver a ponerla en el trueque",
     "putBackLabel": "Está oculta",
-    "putBackBody": "Vuelve a ponerla en el trueque con el botón de abajo, o edítala o bórrala."
+    "putBackBody": "Vuelve a ponerla en el trueque con el botón de abajo, o edítala o bórrala.",
+    "acceptConfirmTitle": "¿Aceptar el trueque?",
+    "acceptConfirmBody": "Das {{gives}} y recibes {{gets}}. Las cosas cambian de manos y no se puede deshacer.",
+    "acceptConfirm": "Aceptar el trueque",
+    "rejectConfirmTitle": "¿Rechazar el trueque?",
+    "rejectConfirmBody": "La negociación se cierra y no se puede reabrir.",
+    "withdrawConfirmTitle": "¿Retirar tu petición?",
+    "withdrawConfirmBody": "La negociación se cierra y no se puede reabrir.",
+    "seeIt": "Verla",
+    "seeItNamed": "Ver «{{thing}}»"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Algunas personas ya recibieron una invitación y no se les puede enviar otra por correo. Mándales tú el enlace de invitación.",
@@ -948,7 +975,7 @@
     "noCollections": "Todavía no tienes colecciones activas.",
     "noCollectionsYet": "Todavía no tienes ninguna colección.",
     "createFirst": "Crea tu primera colección",
-    "collectionExplainer": "Una colección es donde compartes tus cosas con tu gente: un rastrillo para regalar o vender, una biblioteca para prestar o alquilar, o un taller para reservar. Tú decides si la ve solo quien invitas o cualquiera con el enlace.",
+    "collectionExplainer": "Una colección es donde compartes tus cosas con tu gente: para regalar, vender, prestar, alquilar, reservar, encargar, compartir o intercambiar. Tú decides si la ve solo quien invitas o cualquiera con el enlace.",
     "learnHow": "Ver cómo funciona",
     "noShared": "Todavía nadie ha compartido una colección contigo.",
     "noPermission": "No tienes permiso para ver este perfil.",
@@ -1508,7 +1535,7 @@
     "order_day_reached": "Un encargo solo se puede cancelar antes de su día.",
     "order_inactive": "Este encargo ya no está activo.",
     "order_cancel_forbidden": "No puedes cancelar este encargo.",
-    "asset_length": "Esa duración no se permite para esta cosa.",
+    "asset_length": "Resérvala de {{min}} a {{max}}.",
     "asset_off_grid": "Reserva en horas o medias horas: empieza y acaba a en punto o y media.",
     "asset_too_soon": "Resérvala con al menos {{hours}} horas de margen.",
     "asset_too_far": "Se puede reservar como mucho con {{days}} días de antelación.",
@@ -1566,7 +1593,7 @@
     "SHED": {
       "short": "Taller",
       "long": "Taller de máquinas",
-      "what": "Máquinas y espacios que se usan donde están, con reserva por días o por horas.",
+      "what": "Máquinas y espacios que alguien gestiona y que se usan allí mismo, con reserva por días o por horas.",
       "withArticle": "un taller de máquinas",
       "create": "Crear taller"
     },
@@ -1580,7 +1607,7 @@
     "POOL": {
       "short": "Cosas en común",
       "long": "Cosas en común",
-      "what": "Cosas que un grupo comparte, como un coche o un dron: se reservan, y si hace falta se pide que alguien ceda su reserva.",
+      "what": "Cosas de todo el grupo, como un coche o un dron: quien las reserva se las lleva, y si coincide con otra reserva, pide que se la cedan.",
       "withArticle": "unas cosas en común",
       "create": "Crear cosas en común"
     },

@@ -7,7 +7,9 @@ Every refusal is coded (``swap_service.SwapError``).
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
-from rest_framework import serializers, status
+from django.utils.decorators import method_decorator
+from django_ratelimit.decorators import ratelimit
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,11 +17,10 @@ from rest_framework.views import APIView
 from core.models import SwapRequest
 from core.serializers.swap import SwapDetailSerializer, SwapSerializer
 from core.services import swap_service
-from core.validators import SafeTextField
 from core.views._helpers import get_viewable_thing
 
 _SWAPS = SwapRequest.objects.select_related(
-    "thing", "owner", "requester", "collection"
+    "thing", "owner", "requester", "collection", "collection__theeeme"
 ).prefetch_related("offered")
 
 
@@ -33,22 +34,17 @@ def _refused(exc):
 
 
 class ThingSwapView(APIView):
-    """POST /api/v1/things/{thing_code}/swap/ — ask for a thing in a swap (``{note?}``)."""
+    """POST /api/v1/things/{thing_code}/swap/ — ask for a thing in a swap (no body)."""
 
     permission_classes = [IsAuthenticated]
 
+    @method_decorator(ratelimit(key="user", rate="24/h", method="POST", block=True))
     def post(self, request, thing_code):
         thing, denied = get_viewable_thing(thing_code, request.user.code, "Not authorized")
         if denied:
             return denied
         try:
-            note = SafeTextField(max_length=512, required=False, allow_blank=True).run_validation(
-                request.data.get("note", "")
-            )
-        except serializers.ValidationError as exc:
-            return Response({"note": exc.detail}, status=status.HTTP_400_BAD_REQUEST)
-        try:
-            swap = swap_service.request_swap(thing, request.user, note)
+            swap = swap_service.request_swap(thing, request.user)
         except swap_service.SwapError as exc:
             return _refused(exc)
         return _detail(swap, request, status.HTTP_201_CREATED)
@@ -90,6 +86,7 @@ class SwapMoveView(APIView):
 
     permission_classes = [IsAuthenticated]
 
+    @method_decorator(ratelimit(key="user", rate="48/h", method="POST", block=True))
     def post(self, request, swap_code, move):
         swap = _own_swap(request, swap_code)
         try:

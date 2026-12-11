@@ -48,8 +48,6 @@ class SwapRequest(models.Model):
     turn = models.CharField(max_length=9, choices=Turn.choices, default=Turn.OWNER)
     # The offer on the table: one to three of the asker's own things in this swap.
     offered = models.ManyToManyField("Thing", blank=True, related_name="swap_offers")
-    # Whatever the asker wrote when asking (optional).
-    note = models.CharField(max_length=512, blank=True, default="")
     # One entry per move: ``{"by": "OWNER"|"REQUESTER", "move": "ask"|"offer"|"accept"|
     # "reject"|"withdraw", "things": [codes], "at": ISO}``.
     history = models.JSONField(default=list, blank=True)

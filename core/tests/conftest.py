@@ -238,3 +238,37 @@ def security_log(caplog):
     caplog.set_level(logging.WARNING, logger="security")
     yield caplog
     logger.removeHandler(caplog.handler)
+
+
+class _HeldThread:
+    """A ``threading.Thread`` that is kept, not started: the test runs its target."""
+
+    made = []
+
+    def __init__(self, target, daemon=False):
+        self.target, self.daemon = target, daemon
+        _HeldThread.made.append(self)
+
+    def start(self):
+        pass
+
+
+@pytest.fixture
+def held_threads(monkeypatch, settings):
+    """Production's ``send_in_background``, with each thread held for the test to run.
+
+    ``EMAIL_SEND_ASYNC`` is on, so the send goes to a daemon thread; the thread is kept,
+    not started, and the test calls ``thread.target()`` when it wants the send to happen.
+    In production that target runs on its own thread and closes that thread's database
+    connection when it ends; here it runs on the test's, so ``email_service.connection``
+    is a mock: closing the test's connection would break whatever reads the database
+    next (on PostgreSQL; closing SQLite's in-memory one does nothing, which hid it)."""
+    from unittest import mock
+
+    from core.services import email_service
+
+    settings.EMAIL_SEND_ASYNC = True
+    _HeldThread.made = []
+    monkeypatch.setattr(email_service.threading, "Thread", _HeldThread)
+    monkeypatch.setattr(email_service, "connection", mock.Mock())
+    return _HeldThread.made

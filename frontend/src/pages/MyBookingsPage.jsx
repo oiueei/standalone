@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification, StatusLabel, Tag, IconCrossCircle } from 'hds-react';
-import { apiFetch, codedErrorMessage } from '../services/api';
+import { apiFetch } from '../services/api';
+import { answerCede as answerCedeRequest } from '../services/cede';
 import { SELF_BOOKED_TYPES } from '../constants/things';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -14,6 +15,7 @@ import { formatDate, formatBookingWhen, toISODate } from '../utils/rental';
 import { markMixedVerbs } from '../utils/bookingRows';
 import ButtonLink from '../components/ButtonLink';
 import CancelReservationDialog from '../components/CancelReservationDialog';
+import InlineConfirm from '../components/InlineConfirm';
 import ResponsiveTable from '../components/ResponsiveTable';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
@@ -42,6 +44,8 @@ export default function MyBookingsPage() {
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
   const [cancelling, setCancelling] = useState(null);
+  // The request to give up a booking whose confirm is open: one at a time.
+  const [cedeConfirmFor, setCedeConfirmFor] = useState(null);
   // A confirmed reservation waiting on the member's confirm before it is
   // cancelled — see CancelReservationDialog. A pending request of their own
   // still withdraws on one press.
@@ -78,43 +82,41 @@ export default function MyBookingsPage() {
   // up (cancelled) or kept, and the request is gone from it either way.
   const answerCede = async (requestCode, answer) => {
     setCancelling(requestCode);
-    try {
-      const res = await apiFetch(`/api/v1/bookings/${requestCode}/${answer}/`, { method: 'POST' });
-      const data = await res.json().catch(() => null);
-      if (res.ok) {
-        setBookings((prev) =>
-          prev.map((b) =>
-            b.cede_request?.code === requestCode
-              ? {
-                  ...b,
-                  cede_request: null,
-                  status: data?.outcome === 'ceded' ? 'CANCELLED' : b.status,
-                }
-              : b
-          )
-        );
-        setToast({
-          type: 'success',
-          message: t(data?.outcome === 'ceded' ? 'myBookings.ceded' : 'myBookings.kept'),
-        });
-      } else {
-        setToast({ type: 'error', message: codedErrorMessage(data) || t('common.error') });
-      }
-    } catch {
+    const result = await answerCedeRequest(requestCode, answer);
+    setCancelling(null);
+    if (result.ok) {
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.cede_request?.code === requestCode
+            ? {
+                ...b,
+                cede_request: null,
+                status: result.outcome === 'ceded' ? 'CANCELLED' : b.status,
+              }
+            : b
+        )
+      );
+      setToast({
+        type: 'success',
+        message: t(result.outcome === 'ceded' ? 'myBookings.ceded' : 'myBookings.kept'),
+      });
+    } else if (result.network) {
       setToast({ type: 'error', message: t('common.connectionError') });
-    } finally {
-      setCancelling(null);
+    } else {
+      setToast({ type: 'error', message: result.error || t('common.error') });
     }
   };
 
   // The reader's swaps, from either side: whose turn it is, and the way to each.
-  const [swaps, setSwaps] = useState([]);
+  // `null` until they are known, so the page never says "no requests" before it has
+  // heard of them.
+  const [swaps, setSwaps] = useState(null);
   useEffect(() => {
     let live = true;
     apiFetch('/api/v1/swaps/')
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => live && setSwaps(Array.isArray(data) ? data : []))
-      .catch(() => {});
+      .catch(() => live && setSwaps([]));
     return () => {
       live = false;
     };
@@ -179,9 +181,39 @@ export default function MyBookingsPage() {
     );
   }
 
-  if (!bookings) {
+  if (!bookings || !swaps) {
     return <LoadingSpinner />;
   }
+
+  // The swaps: open ones where it is the reader's turn, then open ones waiting on the
+  // other side, then closed ones, each group in the server's order (latest move first).
+  // With one open, the section goes above the bookings; otherwise it stays below them.
+  const swapRank = (swap) => (swap.status !== 'OPEN' ? 2 : swap.my_turn ? 0 : 1);
+  const orderedSwaps = [...swaps].sort((a, b) => swapRank(a) - swapRank(b));
+  const swapsFirst = swaps.some((swap) => swap.status === 'OPEN');
+  const swapSection = swaps.length > 0 && (
+    <section aria-labelledby="my-swaps-title">
+      <h2 id="my-swaps-title">{t('myBookings.swapsHeading')}</h2>
+      <ul>
+        {orderedSwaps.map((swap) => {
+          const other = swap.my_side === 'OWNER' ? swap.requester : swap.owner;
+          const state =
+            swap.status !== 'OPEN'
+              ? t(`swap.status.${swap.status}`)
+              : swap.my_turn
+                ? t('swap.yourTurn')
+                : t('swap.theirTurn', { name: other.name || t('common.aMember') });
+          return (
+            <li key={swap.code}>
+              <Link to={`/swaps/${swap.code}`}>{L(swap.thing.headline)}</Link>
+              {' — '}
+              {t('myBookings.swapWith', { name: other.name || t('common.aMember') })} · {state}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 
   const rows = bookings.map((b) => ({
     _id: b.code,
@@ -254,7 +286,6 @@ export default function MyBookingsPage() {
             })}
           </p>
           <p>{row._when || t('myBookings.noDates')}</p>
-          {/* What an order was asked with: the note goes to the studio and stays here. */}
           {/* Someone asks the reader to give this booking up: who, for when, and the two
               answers, the same as the email's. */}
           {row._cedeRequest && (
@@ -268,15 +299,33 @@ export default function MyBookingsPage() {
               {row._cedeRequest.note && (
                 <p>{t('reservation.noteFrom', { note: row._cedeRequest.note })}</p>
               )}
-              <div className="button-row-wide">
-                <Button
-                  size="small"
-                  style={btnStyle}
-                  disabled={cancelling === row._cedeRequest.code}
-                  onClick={() => answerCede(row._cedeRequest.code, 'cede')}
-                >
-                  {t('cede.give')}
-                </Button>
+              <div className="button-row-wide confirm-actions">
+                <InlineConfirm
+                  open={cedeConfirmFor === row._cedeRequest.code}
+                  onTriggerClick={() =>
+                    setCedeConfirmFor((open) =>
+                      open === row._cedeRequest.code ? null : row._cedeRequest.code
+                    )
+                  }
+                  onClose={() => setCedeConfirmFor(null)}
+                  triggerLabel={t('cede.give')}
+                  triggerProps={{
+                    size: 'small',
+                    style: btnStyle,
+                    disabled: cancelling === row._cedeRequest.code,
+                  }}
+                  title={t('cede.confirmTitle')}
+                  body={t('cede.confirmBody', {
+                    name: row._cedeRequest.requester_name || t('common.aMemberInline'),
+                  })}
+                  confirmLabel={t('cede.give')}
+                  confirmProps={{ size: 'small', style: btnStyle }}
+                  confirming={cancelling === row._cedeRequest.code}
+                  onConfirm={async () => {
+                    await answerCede(row._cedeRequest.code, 'cede');
+                    setCedeConfirmFor(null);
+                  }}
+                />
                 <Button
                   size="small"
                   variant="secondary"
@@ -297,6 +346,7 @@ export default function MyBookingsPage() {
               })}
             </p>
           )}
+          {/* What an order was asked with: the note goes to the studio and stays here. */}
           {row._type === 'ORDER_THING' && row._projectNote && (
             <p className="table-cell-line--note">
               {t('myBookings.yourNote', { note: row._projectNote })}
@@ -362,16 +412,25 @@ export default function MyBookingsPage() {
 
   return (
     <PageLayout title={t('myBookings.pageTitle')} backTo="/" backLabel={t('common.home')}>
+      {swapsFirst && (
+        <>
+          {swapSection}
+          {bookings.length > 0 && <div className="spacer-xl" />}
+        </>
+      )}
       {bookings.length === 0 ? (
-        <div>
-          <p>{t('myBookings.noBookings')}</p>
-          <div className="spacer-m" />
-          <div className="button-row-wide">
-            <ButtonLink to="/" style={btnStyle}>
-              {t('myBookings.goHome')}
-            </ButtonLink>
+        // Empty only with neither requests nor swaps; with swaps alone, they are the page.
+        swaps.length === 0 && (
+          <div>
+            <p>{t('myBookings.noBookings')}</p>
+            <div className="spacer-m" />
+            <div className="button-row-wide">
+              <ButtonLink to="/" style={btnStyle}>
+                {t('myBookings.goHome')}
+              </ButtonLink>
+            </div>
           </div>
-        </div>
+        )
       ) : (
         <>
           {(() => {
@@ -445,29 +504,11 @@ export default function MyBookingsPage() {
         </>
       )}
 
-      {swaps.length > 0 && (
-        <section aria-labelledby="my-swaps-title">
-          <div className="spacer-xl" />
-          <h2 id="my-swaps-title">{t('myBookings.swapsHeading')}</h2>
-          <ul>
-            {swaps.map((swap) => {
-              const other = swap.my_side === 'OWNER' ? swap.requester : swap.owner;
-              const state =
-                swap.status !== 'OPEN'
-                  ? t(`swap.status.${swap.status}`)
-                  : swap.my_turn
-                    ? t('swap.yourTurn')
-                    : t('swap.theirTurn', { name: other.name || t('common.aMember') });
-              return (
-                <li key={swap.code}>
-                  <Link to={`/swaps/${swap.code}`}>{L(swap.thing.headline)}</Link>
-                  {' — '}
-                  {t('myBookings.swapWith', { name: other.name || t('common.aMember') })} · {state}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {!swapsFirst && swapSection && (
+        <>
+          {bookings.length > 0 && <div className="spacer-xl" />}
+          {swapSection}
+        </>
       )}
 
       {cancelRow && (

@@ -101,7 +101,6 @@ _MERGE_KEYS = {
     "NETWORK_POINTS": "code",
     "ORDERS": "code",
     "ASSET_BOOKINGS": "code",
-    "SWAP_REQUESTS": "code",
 }
 
 
@@ -189,7 +188,7 @@ class Command(BaseCommand):
         self._seed_bookings(common.BOOKINGS)
         self._seed_orders(data.ORDERS)
         self._seed_asset_bookings(data.ASSET_BOOKINGS)
-        self._seed_swaps(data.SWAP_REQUESTS, common.SWAP_TRANSFERS)
+        self._seed_swaps(common.SWAP_REQUESTS, common.SWAP_TRANSFERS)
         self._seed_transfers(common.TRANSFERS)
         self._seed_transfers(common.COMMUNITY_TRANSFERS)
 
@@ -200,7 +199,7 @@ class Command(BaseCommand):
                 f"{len(data.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
                 f"{len(common.BOOKINGS)} bookings, {len(data.ORDERS)} orders, "
-                f"{len(data.ASSET_BOOKINGS)} shared bookings, {len(data.SWAP_REQUESTS)} swaps, "
+                f"{len(data.ASSET_BOOKINGS)} shared bookings, {len(common.SWAP_REQUESTS)} swaps, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
         )
@@ -515,7 +514,6 @@ class Command(BaseCommand):
                     "collection": collection,
                     "status": data["status"],
                     "turn": data["turn"],
-                    "note": data.get("note", ""),
                     "history": history,
                     "created": now - timedelta(days=data["moves"][0][3]),
                     "moved_at": last,

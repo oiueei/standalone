@@ -227,6 +227,20 @@ class TestWhatItHolds:
             _read(_client(user), thing, group.code)["collection_menu"]["is_digest_muted"] is False
         )
 
+    def test_a_pool_with_no_summary_still_reports_a_member_who_silenced_its_emails(
+        self, group, thing, member
+    ):
+        """A pool mails its group each booking of a shared thing, and the same switch
+        silences it, so the menu needs the answer whatever the summary does."""
+        group.kind = Collection.Kind.POOL
+        group.digest_frequency = Collection.DigestFrequency.NONE
+        group.save(update_fields=["kind", "digest_frequency"])
+        group.digest_muted.add(member)
+
+        assert (
+            _read(_client(member), thing, group.code)["collection_menu"]["is_digest_muted"] is True
+        )
+
 
 @pytest.mark.django_db
 class TestTheCalendarEntry:

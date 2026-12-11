@@ -54,7 +54,6 @@ const SWAP = {
   offered: [],
   collection_code: 'SWAP01',
   collection_kind: 'SWAP',
-  note: '',
   history: [{ by: 'REQUESTER', move: 'ask', things: [], at: '2027-01-06T10:00:00Z' }],
   requester_things: [
     brief('HELM01', 'Helmet'),
@@ -81,6 +80,16 @@ afterEach(() => vi.restoreAllMocks());
 
 const posted = (pattern) =>
   apiFetch.mock.calls.find(([url, o]) => o?.method === 'POST' && pattern.test(url));
+
+// A move that asks first: its trigger opens a box right under it, and the box's own
+// button is what sends it.
+const openConfirm = (name) => {
+  const trigger = screen.getByRole('button', { name });
+  fireEvent.click(trigger);
+  return document.getElementById(trigger.getAttribute('aria-controls'));
+};
+const confirmMove = (name, confirmName = name) =>
+  fireEvent.click(within(openConfirm(name)).getByRole('button', { name: confirmName }));
 
 function renderSwap(swap, after = (s) => s) {
   apiFetch.mockImplementation((url, opts = {}) => {
@@ -124,7 +133,7 @@ describe('the negotiation page', () => {
 
     expect(screen.getByRole('button', { name: en.swap.counter })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: en.swap.reject })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: en.swap.accept }));
+    confirmMove(en.swap.accept, en.swap.acceptConfirm);
 
     expect(await screen.findByText(en.swap.status.AGREED)).toBeInTheDocument();
     expect(posted(/\/accept\/$/)).toBeTruthy();
@@ -142,6 +151,30 @@ describe('the negotiation page', () => {
     expect(JSON.parse(posted(/\/offer\/$/)[1].body)).toEqual({ things: ['KETL01'] });
   });
 
+  test('a counter-offer can be abandoned: Accept and Turn it down come back, nothing sent', async () => {
+    renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] });
+    await screen.findByText(en.swap.onTheTable);
+
+    fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kettle' }));
+    fireEvent.click(screen.getByRole('button', { name: en.common.cancel }));
+
+    expect(screen.getByRole('button', { name: en.swap.accept })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.swap.reject })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(apiFetch.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
+    expect(screen.getByRole('checkbox', { name: 'Kettle' })).not.toBeChecked();
+  });
+
+  test('the owner’s first offer has nothing to go back to, so no Cancel', async () => {
+    renderSwap(SWAP);
+    await screen.findByRole('checkbox', { name: 'Helmet' });
+
+    expect(screen.queryByRole('button', { name: en.common.cancel })).toBeNull();
+  });
+
   test('not the reader’s turn: whose it is, and no moves — but the asker can withdraw', async () => {
     localStorage.setItem('userCode', 'LILI01');
     renderSwap({ ...SWAP, my_side: 'REQUESTER', my_turn: false });
@@ -150,7 +183,7 @@ describe('the negotiation page', () => {
     expect(screen.getByText("It's Lele's turn.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: en.swap.accept })).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: en.swap.withdraw }));
+    confirmMove(en.swap.withdraw);
     await waitFor(() => expect(posted(/\/withdraw\/$/)).toBeTruthy());
   });
 
@@ -232,9 +265,253 @@ describe('the negotiation page', () => {
         </Routes>
       </MemoryRouter>
     );
-    fireEvent.click(await screen.findByRole('button', { name: en.swap.accept }));
+    await screen.findByRole('button', { name: en.swap.accept });
+    confirmMove(en.swap.accept, en.swap.acceptConfirm);
 
     expect(await screen.findByText(en.requestErrors.swap_not_your_turn)).toBeInTheDocument();
+  });
+});
+
+describe('what is on the table, and what to choose from, can be looked at', () => {
+  const withPhoto = (code, headline) => ({
+    ...brief(code, headline),
+    thumbnail_url: `https://img.test/${code}.jpg`,
+  });
+  const ON_THE_TABLE = {
+    ...SWAP,
+    offered: [withPhoto('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+  };
+  const tableRows = () => {
+    const heading = screen.getByRole('heading', { name: en.swap.onTheTable });
+    return within(heading.closest('section')).getAllByRole('listitem');
+  };
+
+  // Where a link went, and what it carried: the thing's page as a probe.
+  function Landed() {
+    const { pathname, state } = useLocation();
+    return <p data-testid="landed">{JSON.stringify({ pathname, state })}</p>;
+  }
+  const renderWithThingRoute = (swap) => {
+    apiFetch.mockImplementation(() => Promise.resolve(respond(swap)));
+    return render(
+      <MemoryRouter initialEntries={['/swaps/SWP001']}>
+        <Routes>
+          <Route path="/swaps/:code" element={<SwapPage />} />
+          <Route path="/swap/:code/things/:thingCode" element={<Landed />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+  const landed = () => JSON.parse(screen.getByTestId('landed').textContent);
+
+  test('each thing on the table is a row with its picture and its title linking to its page', async () => {
+    renderSwap(ON_THE_TABLE);
+    await screen.findByText(en.swap.onTheTable);
+
+    const [helmet, lamp] = tableRows();
+    expect(helmet.querySelector('img')).toHaveAttribute('src', 'https://img.test/HELM01.jpg');
+    expect(helmet.querySelector('img')).toHaveAttribute('alt', '');
+    expect(within(helmet).getByRole('link', { name: 'Helmet' })).toHaveAttribute(
+      'href',
+      '/swap/SWAP01/things/HELM01'
+    );
+    expect(within(lamp).getByRole('link', { name: 'Lamp' })).toHaveAttribute(
+      'href',
+      '/swap/SWAP01/things/LAMP01'
+    );
+  });
+
+  test('without a photo, the row shows the placeholder, not a broken image', async () => {
+    renderSwap(ON_THE_TABLE);
+    await screen.findByText(en.swap.onTheTable);
+
+    const lampPicture = tableRows()[1].querySelector('img');
+    expect(lampPicture.getAttribute('src')).toMatch(/image-m\.png/);
+  });
+
+  test('following a thing on the table opens its page in this tab, saying the way back is this swap', async () => {
+    renderWithThingRoute(ON_THE_TABLE);
+    fireEvent.click(await screen.findByRole('link', { name: 'Helmet' }));
+
+    expect(landed()).toEqual({
+      pathname: '/swap/SWAP01/things/HELM01',
+      state: { backPath: '/swaps/SWP001', backLabel: en.swap.title },
+    });
+  });
+
+  test('to choose from: the checkbox, the picture and a link of its own naming the thing', async () => {
+    renderWithThingRoute({
+      ...SWAP,
+      requester_things: [withPhoto('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+    });
+    const checkbox = await screen.findByRole('checkbox', { name: 'Helmet' });
+    const row = checkbox.closest('.swap-thing-row');
+
+    expect(row.querySelector('img')).toHaveAttribute('src', 'https://img.test/HELM01.jpg');
+    const label = row.querySelector(`label[for="${checkbox.id}"]`);
+    expect(within(label).queryByRole('link')).toBeNull();
+    const seeIt = within(row).getByRole('link', { name: "See 'Helmet'" });
+    expect(seeIt).toHaveTextContent(en.swap.seeIt);
+
+    fireEvent.click(seeIt);
+    expect(landed()).toEqual({
+      pathname: '/swap/SWAP01/things/HELM01',
+      state: { backPath: '/swaps/SWP001', backLabel: en.swap.title },
+    });
+  });
+
+  test('a thing to choose from is still ticked by pressing its title', async () => {
+    renderSwap(SWAP);
+    const checkbox = await screen.findByRole('checkbox', { name: 'Lamp' });
+
+    fireEvent.click(screen.getByText('Lamp', { selector: 'label' }));
+
+    expect(checkbox).toBeChecked();
+  });
+
+  test('axe finds nothing wrong with the rows to choose from, pictures and links included', async () => {
+    const { container } = renderSwap({
+      ...SWAP,
+      requester_things: [withPhoto('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+    });
+    await screen.findByRole('checkbox', { name: 'Helmet' });
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('the moves that cannot be undone ask first', () => {
+  const OWNER_ANSWERING = { ...SWAP, offered: [brief('HELM01', 'Helmet')] };
+  const ASKER_ANSWERING = {
+    ...SWAP,
+    my_side: 'REQUESTER',
+    turn: 'REQUESTER',
+    offered: [brief('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+  };
+  const anyPost = () => apiFetch.mock.calls.some(([, o]) => o?.method === 'POST');
+
+  // Turning it down is the owner's; withdrawing, the asker's.
+  const asSide = (move) => {
+    if (move === 'reject') return OWNER_ANSWERING;
+    localStorage.setItem('userCode', 'LILI01');
+    return ASKER_ANSWERING;
+  };
+
+  test.each([
+    ['accept', en.swap.accept, en.swap.acceptConfirmTitle],
+    ['reject', en.swap.reject, en.swap.rejectConfirmTitle],
+    ['withdraw', en.swap.withdraw, en.swap.withdrawConfirmTitle],
+  ])('one press on %s sends nothing and asks', async (move, name, title) => {
+    renderSwap(asSide(move));
+    await screen.findByText(en.swap.onTheTable);
+
+    const trigger = screen.getByRole('button', { name });
+    fireEvent.click(trigger);
+
+    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(anyPost()).toBe(false);
+  });
+
+  test.each([
+    ['accept', en.swap.accept, en.swap.acceptConfirm, /\/accept\/$/],
+    ['reject', en.swap.reject, en.swap.reject, /\/reject\/$/],
+    ['withdraw', en.swap.withdraw, en.swap.withdraw, /\/withdraw\/$/],
+  ])('confirming %s sends that move, and only it', async (move, name, confirmName, url) => {
+    renderSwap(asSide(move), (s) => ({ ...s, status: 'AGREED', my_turn: false }));
+    await screen.findByText(en.swap.onTheTable);
+
+    confirmMove(name, confirmName);
+
+    await waitFor(() => expect(posted(url)).toBeTruthy());
+    expect(apiFetch.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1);
+  });
+
+  test('Cancel closes the box and sends nothing', async () => {
+    renderSwap(OWNER_ANSWERING);
+    await screen.findByText(en.swap.onTheTable);
+
+    const box = openConfirm(en.swap.reject);
+    fireEvent.click(within(box).getByRole('button', { name: en.common.cancel }));
+
+    expect(screen.queryByText(en.swap.rejectConfirmTitle)).toBeNull();
+    expect(anyPost()).toBe(false);
+  });
+
+  test('the owner reads that they give the thing asked for and get what is on the table', async () => {
+    renderSwap({ ...OWNER_ANSWERING, offered: ASKER_ANSWERING.offered });
+    await screen.findByText(en.swap.onTheTable);
+
+    const box = openConfirm(en.swap.accept);
+
+    expect(box).toHaveTextContent(
+      "You give 'Bike' and get 'Helmet', 'Lamp'. The things change hands and it can't be undone."
+    );
+  });
+
+  test('the asker reads that they give what is on the table and get the thing asked for', async () => {
+    localStorage.setItem('userCode', 'LILI01');
+    renderSwap(ASKER_ANSWERING);
+    await screen.findByText(en.swap.onTheTable);
+
+    const box = openConfirm(en.swap.accept);
+
+    expect(box).toHaveTextContent(
+      "You give 'Helmet', 'Lamp' and get 'Bike'. The things change hands and it can't be undone."
+    );
+  });
+});
+
+describe('the negotiation page, when the server does not go along', () => {
+  const renderWith = (impl) => {
+    apiFetch.mockImplementation(impl);
+    return render(
+      <MemoryRouter initialEntries={['/swaps/SWP001']}>
+        <Routes>
+          <Route path="/swaps/:code" element={<SwapPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+  const ANSWERING = { ...SWAP, offered: [brief('HELM01', 'Helmet')] };
+
+  test('a swap that does not exist, or is not the reader’s, says so', async () => {
+    renderWith(() => Promise.resolve(respond({ detail: 'Not found.' }, false, 404)));
+
+    expect(await screen.findByText(en.swap.notFound)).toBeInTheDocument();
+    expect(screen.queryByText(en.swap.onTheTable)).toBeNull();
+  });
+
+  test('a move with no connection says so, and the moves stay to try again', async () => {
+    renderWith((url, opts = {}) =>
+      opts.method === 'POST'
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : Promise.resolve(respond(ANSWERING))
+    );
+    await screen.findByText(en.swap.onTheTable);
+
+    confirmMove(en.swap.accept, en.swap.acceptConfirm);
+
+    expect(await screen.findByText(en.common.connectionError)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: en.swap.accept })).toBeEnabled();
+  });
+
+  test('a refusal with no words of its own says that something went wrong', async () => {
+    renderWith((url, opts = {}) =>
+      Promise.resolve(
+        opts.method === 'POST'
+          ? respond({ detail: 'Server error' }, false, 500)
+          : respond(ANSWERING)
+      )
+    );
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(screen.queryByText(en.common.error)).toBeNull();
+    confirmMove(en.swap.reject);
+
+    // The toast's label and its message are both the generic word.
+    await waitFor(() => expect(screen.getAllByText(en.common.error)).toHaveLength(2));
+    expect(screen.getByText(en.swap.onTheTable)).toBeInTheDocument();
   });
 });
 
@@ -259,7 +536,7 @@ describe('the negotiation page, turn by turn', () => {
     expect(within(actions).queryByRole('checkbox')).toBeNull();
   });
 
-  test('the asker answering: Accept, Counter, Turn it down and Withdraw share one block, primary first', async () => {
+  test('the asker answering: Accept, Counter and Withdraw share one block, primary first, and no Turn it down', async () => {
     localStorage.setItem('userCode', 'LILI01');
     renderSwap({
       ...SWAP,
@@ -269,16 +546,12 @@ describe('the negotiation page, turn by turn', () => {
     });
     await screen.findByText(en.swap.onTheTable);
 
-    const actions = block(en.swap.accept, en.swap.counter, en.swap.reject, en.swap.withdraw);
-    expect(labels(actions)).toEqual([
-      en.swap.accept,
-      en.swap.counter,
-      en.swap.reject,
-      en.swap.withdraw,
-    ]);
+    const actions = block(en.swap.accept, en.swap.counter, en.swap.withdraw);
+    expect(labels(actions)).toEqual([en.swap.accept, en.swap.counter, en.swap.withdraw]);
+    expect(screen.queryByRole('button', { name: en.swap.reject })).toBeNull();
   });
 
-  test('the owner answering has no Withdraw', async () => {
+  test('the owner answering has Turn it down and no Withdraw', async () => {
     renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] });
     await screen.findByText(en.swap.onTheTable);
 
@@ -290,7 +563,7 @@ describe('the negotiation page, turn by turn', () => {
     expect(screen.queryByRole('button', { name: en.swap.withdraw })).toBeNull();
   });
 
-  test('the asker choosing a counter: Propose and Withdraw share the block', async () => {
+  test('the asker choosing a counter: Propose, Cancel and Withdraw share the block', async () => {
     localStorage.setItem('userCode', 'LILI01');
     renderSwap({
       ...SWAP,
@@ -300,8 +573,9 @@ describe('the negotiation page, turn by turn', () => {
     });
     fireEvent.click(await screen.findByRole('button', { name: en.swap.counter }));
 
-    expect(labels(block(en.swap.propose, en.swap.withdraw))).toEqual([
+    expect(labels(block(en.swap.propose, en.common.cancel, en.swap.withdraw))).toEqual([
       en.swap.propose,
+      en.common.cancel,
       en.swap.withdraw,
     ]);
   });
@@ -423,7 +697,7 @@ describe('asking for a thing in a swap', () => {
     return <p data-testid="where">{useLocation().pathname}</p>;
   }
 
-  async function renderHook(over) {
+  async function renderHook(over, options = {}) {
     const { renderHook: hook } = await import('@testing-library/react');
     const { default: useThingActions } = await import('../hooks/useThingActions');
     const wrapper = ({ children }) => (
@@ -432,14 +706,14 @@ describe('asking for a thing in a swap', () => {
         <Where />
       </MemoryRouter>
     );
-    return hook(() => useThingActions({ ...thing, ...over }, 'LILI01'), { wrapper });
+    return hook(() => useThingActions({ ...thing, ...over }, 'LILI01', options), { wrapper });
   }
 
   test('with nothing of one’s own on offer the button waits and says why', async () => {
     const view = await renderHook({ swap_offerable: false });
 
     expect(view.result.current.buttonDisabled).toBe(true);
-    expect(view.result.current.disabledReason).toBe(en.swap.nothingToOffer);
+    expect(view.result.current.disabledReason).toBe('swap.nothingToOffer');
     expect(view.result.current.buttonLabel).toBe(en.thingCard.action.SWAP_THING);
   });
 
@@ -453,6 +727,44 @@ describe('asking for a thing in a swap', () => {
 
     expect(posted(/\/things\/BIKE01\/swap\/$/)).toBeTruthy();
     expect(screen.getByTestId('where')).toHaveTextContent('/swaps/SWP009');
+  });
+
+  test('a refused start is said in the reader’s language, and nobody moves', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond(
+          { error: 'You are already negotiating this thing.', code: 'swap_already_open' },
+          false,
+          400
+        )
+      )
+    );
+    const { act } = await import('@testing-library/react');
+    const setToast = vi.fn();
+    const view = await renderHook({}, { setToast });
+
+    await act(() => view.result.current.handleRequest());
+
+    expect(setToast).toHaveBeenLastCalledWith({
+      type: 'error',
+      message: en.requestErrors.swap_already_open,
+    });
+    expect(screen.getByTestId('where')).toHaveTextContent('/swap/SWAP01');
+  });
+
+  test('a start with no connection says so, and nobody moves', async () => {
+    apiFetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { act } = await import('@testing-library/react');
+    const setToast = vi.fn();
+    const view = await renderHook({}, { setToast });
+
+    await act(() => view.result.current.handleRequest());
+
+    expect(setToast).toHaveBeenLastCalledWith({
+      type: 'error',
+      message: en.common.connectionError,
+    });
+    expect(screen.getByTestId('where')).toHaveTextContent('/swap/SWAP01');
   });
 
   test('a thing being negotiated says so', () => {
@@ -485,10 +797,61 @@ describe('the inbox about swaps', () => {
       },
     ]);
 
-    fireEvent.click(await screen.findByRole('button', { name: en.swap.putBack }));
+    const putBack = await screen.findByRole('button', { name: en.swap.putBack });
+    expect(putBack.parentElement).toHaveClass('button-row-wide', 'inbox-actions');
+    expect(putBack.parentElement).not.toHaveAttribute('style');
+    fireEvent.click(putBack);
 
     await waitFor(() => expect(screen.queryByText(en.home.swapYoursLabel)).toBeNull());
     expect(posted(/\/things\/BIKE01\/put-back\/$/)).toBeTruthy();
+  });
+
+  const SWAP_YOURS = {
+    code: 'NTC001',
+    created: '2027-01-06T10:00:00Z',
+    type: 'SWAP_YOURS',
+    payload: { thing_headline: 'Bike', thing_code: 'BIKE01' },
+  };
+
+  test('putting it back, refused: said under the button, and the notice stays', async () => {
+    apiFetch.mockImplementation((url, opts = {}) =>
+      Promise.resolve(
+        opts.method === 'POST'
+          ? respond({ error: 'This thing is not in a swap.', code: 'swap_not_a_swap' }, false, 400)
+          : respond([SWAP_YOURS])
+      )
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    fireEvent.click(await screen.findByRole('button', { name: en.swap.putBack }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.requestErrors.swap_not_a_swap);
+    expect(screen.getByRole('button', { name: en.swap.putBack })).toBeEnabled();
+  });
+
+  test('putting it back with no connection: the page hears it, the notice stays', async () => {
+    const onNetworkError = vi.fn();
+    const cause = new TypeError('Failed to fetch');
+    apiFetch.mockImplementation((url, opts = {}) =>
+      opts.method === 'POST' ? Promise.reject(cause) : Promise.resolve(respond([SWAP_YOURS]))
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications onNetworkError={onNetworkError} />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    fireEvent.click(await screen.findByRole('button', { name: en.swap.putBack }));
+
+    await waitFor(() => expect(onNetworkError).toHaveBeenCalledWith(cause));
+    expect(screen.getByRole('button', { name: en.swap.putBack })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   test('a move leads to the negotiation', async () => {
@@ -572,6 +935,86 @@ describe('the reader’s swaps in My bookings', () => {
       'href',
       '/swaps/SWP001'
     );
+  });
+});
+
+describe('where the swaps sit in My bookings', () => {
+  const BOOKING = {
+    code: 'BKG001',
+    status: 'PENDING',
+    thing_code: 'THG001',
+    thing_headline: 'Cordless drill',
+    thing_type: 'LEND_THING',
+    owner_name: 'Lala',
+    start_date: '2027-02-01',
+    end_date: '2027-02-08',
+    created: '2027-01-01T10:00:00Z',
+  };
+  const CLOSED = { ...SWAP, code: 'SWP003', status: 'AGREED', thing: brief('LAMP01', 'Lamp') };
+  const THEIRS = { ...SWAP, code: 'SWP002', my_turn: false, thing: brief('VASE01', 'Vase') };
+
+  async function renderMyBookings({ swaps, bookings }) {
+    const { default: MyBookingsPage } = await import('../pages/MyBookingsPage');
+    apiFetch.mockImplementation((url) =>
+      Promise.resolve(
+        url === '/api/v1/swaps/' ? respond(swaps) : respond({ results: bookings, next: null })
+      )
+    );
+    const view = render(
+      <MemoryRouter>
+        <MyBookingsPage />
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { name: en.myBookings.pageTitle });
+    return view;
+  }
+  const swapsSection = () => screen.queryByRole('region', { name: en.myBookings.swapsHeading });
+  const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  test('the reader’s turn first, then the other side’s, then the closed ones', async () => {
+    await renderMyBookings({ swaps: [CLOSED, THEIRS, SWAP], bookings: [] });
+
+    const rows = within(swapsSection())
+      .getAllByRole('listitem')
+      .map((li) => li.querySelector('a').textContent);
+    expect(rows).toEqual(['Bike', 'Vase', 'Lamp']);
+  });
+
+  test('with one open, the swaps come before the requests', async () => {
+    await renderMyBookings({ swaps: [CLOSED, THEIRS], bookings: [BOOKING] });
+
+    const requests = await screen.findByText('Cordless drill');
+    expect(before(swapsSection(), requests)).toBe(true);
+  });
+
+  test('with none open, they stay after the requests', async () => {
+    await renderMyBookings({ swaps: [CLOSED], bookings: [BOOKING] });
+
+    const requests = await screen.findByText('Cordless drill');
+    expect(before(requests, swapsSection())).toBe(true);
+  });
+
+  test('with neither requests nor swaps, the page says there are none', async () => {
+    await renderMyBookings({ swaps: [], bookings: [] });
+
+    expect(screen.getByText(en.myBookings.noBookings)).toBeInTheDocument();
+    expect(swapsSection()).toBeNull();
+  });
+
+  test('with swaps and no requests, only the swaps: no "no requests yet" above them', async () => {
+    await renderMyBookings({ swaps: [CLOSED], bookings: [] });
+
+    expect(swapsSection()).not.toBeNull();
+    expect(screen.queryByText(en.myBookings.noBookings)).toBeNull();
+    expect(screen.queryByRole('link', { name: en.myBookings.goHome })).toBeNull();
+  });
+
+  test('with requests and no swaps, the requests and no empty state', async () => {
+    await renderMyBookings({ swaps: [], bookings: [BOOKING] });
+
+    expect(await screen.findByText('Cordless drill')).toBeInTheDocument();
+    expect(screen.queryByText(en.myBookings.noBookings)).toBeNull();
+    expect(swapsSection()).toBeNull();
   });
 });
 

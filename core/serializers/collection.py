@@ -20,7 +20,7 @@ from core.models.collection import (
 from core.models.google_calendar import GoogleCalendarLink
 from core.serializers.network_point import NetworkPointSerializer
 from core.serializers.theeeme import theeeme_colors
-from core.serializers.thing import ThingComputedFieldsMixin
+from core.serializers.thing import ASSET_FIELDS, ThingComputedFieldsMixin
 from core.services.collection_slugs import SlugRefused, set_slug, slug_refusal
 from core.services.google_calendar_service import google_calendar_enabled
 from core.utils import Refusal, asset_url, doc_asset_url
@@ -82,6 +82,9 @@ class CollectionThingSummarySerializer(ThingComputedFieldsMixin, serializers.Mod
             "network_point",
             "transfer_count",
             "units",
+            "order_notice_days",
+            "order_max_quantity",
+            *ASSET_FIELDS,
             "deal",
             "created",
         ]

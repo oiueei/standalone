@@ -1349,8 +1349,7 @@ THINGS += SWAP_THINGS
 # helmet and her lamp, she countered with the helmet alone: two rounds, and Lele's turn.
 # SWP002: Lolo asked Lala for her jacket, she proposed his records and he accepted - the
 # hands changed (``SWAP_TRANSFERS``). Each move is ``(side, move, things, days_ago)``,
-# counted from seed time, so a re-seed keeps the open one inside its week. The note is
-# plain text and follows --lang.
+# counted from seed time, so a re-seed keeps the open one inside its week.
 SWAP_REQUESTS = [
     {
         "code": "SWP001",

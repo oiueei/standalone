@@ -1,4 +1,4 @@
-import { useState, memo } from 'react';
+import { useId, useState, memo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification, IconSpeechbubbleText, IconSwapUser } from 'hds-react';
@@ -15,6 +15,7 @@ import { onImageError } from '../utils/imageFallback';
 import { useLocalized } from '../utils/localized';
 import { formatDate } from '../utils/rental';
 import ButtonLink from './ButtonLink';
+import ButtonWaitReason from './ButtonWaitReason';
 import { collectionPath, collectionThingPath } from '../utils/collectionPath';
 
 // Memoised: CollectionPage keeps broadcast/tag-filter state at its root, so a
@@ -82,6 +83,8 @@ function ThingLinkbox({
     joinedGroupName: collectionHeadline,
     onJoined: onJoinedGroup,
   });
+  // The line that says why the request button waits describes that button.
+  const disabledReasonId = useId();
 
   // Anonymous visitor (loginToAct): show the action buttons, but route each click
   // to the collection's join page — they log in there and come back able to act.
@@ -319,6 +322,7 @@ function ThingLinkbox({
             <Button
               fullWidth
               disabled={loginToAct ? loginButtonDisabled : buttonDisabled}
+              aria-describedby={disabledReason ? disabledReasonId : undefined}
               style={btnStyle}
               onClick={
                 loginToAct
@@ -341,9 +345,11 @@ function ThingLinkbox({
           )}
           {/* Why the button waits (a swap with nothing of the reader's on offer). */}
           {showButton && disabledReason && (
-            <p className="text-muted" style={{ margin: 0 }}>
-              {disabledReason}
-            </p>
+            <ButtonWaitReason
+              id={disabledReasonId}
+              reasonKey={disabledReason}
+              addPath={collectionPath(collectionCode || thing.collection_code, kind, '/add')}
+            />
           )}
           {isCollectionOwner && !canManage && (
             <Button

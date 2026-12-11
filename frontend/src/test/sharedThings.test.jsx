@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
@@ -30,6 +30,7 @@ import { formatBookingWhen } from '../utils/rental';
 import { bookingSpan, stretchMeets } from '../utils/assetStretch';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
+import { declarations, declarationsInMedia } from './cssRules';
 
 /**
  * A pool's shared things: their rules on the form, booking a stretch (by days, or by
@@ -295,13 +296,88 @@ describe('booking a shared thing', () => {
 
     await chooseNight(container);
 
-    expect(screen.getByText('16 h')).toBeInTheDocument();
+    expect(screen.getByText('16 h')).toHaveClass('text-muted', 'text-muted--flush');
+    expect(screen.getByText('16 h')).not.toHaveAttribute('style');
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
     await screen.findByText(en.request.successLabel);
     expect(sent('POST', /\/request\/$/)).toMatchObject({
       start: '2027-01-08T18:00',
       end: '2027-01-09T10:00',
     });
+  });
+
+  describe('by hours, a Book press with a part of the stretch missing', () => {
+    const pressBook = async () => {
+      fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+      await settle(apiFetch);
+    };
+    const fieldOf = (container, part) =>
+      ({
+        startTime: () => container.querySelector('#asset-start-time'),
+        // The day's error is the one its input is described by.
+        endDate: () => {
+          const ids = container.querySelector('#asset-end-date').getAttribute('aria-describedby');
+          return ids
+            .split(' ')
+            .map((id) => document.getElementById(id))
+            .find((el) => el?.textContent === en.request.endRequired);
+        },
+        endTime: () => container.querySelector('#asset-end-time'),
+      })[part]();
+    const fill = {
+      startTime: () => pickOption(en.request.assetStartTimeLabel, '18:00'),
+      endDate: (container) => typeDate(container, 'asset-end-date', '09/01/2027'),
+      endTime: () => pickOption(en.request.assetEndTimeLabel, '10:00'),
+    };
+
+    test.each([
+      ['the start time', 'startTime', en.request.assetTimeRequired],
+      ['the end day', 'endDate', en.request.endRequired],
+      ['the end time', 'endTime', en.request.assetTimeRequired],
+    ])(
+      'without %s says so in its field, sends nothing, and sends once it is there',
+      async (_name, missing, error) => {
+        const { container } = renderRequest(VAN);
+        await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+        await settle(apiFetch);
+        typeDate(container, 'asset-start-date', '08/01/2027');
+        for (const [part, choose] of Object.entries(fill)) {
+          if (part !== missing) await choose(container);
+        }
+        await settle(apiFetch);
+
+        await pressBook();
+
+        // Said once on the page, inside the field left empty (HDS's Select also reads it
+        // out through its own live region, which is not on screen).
+        await screen.findAllByText(error);
+        const shown = screen.getAllByText(error).filter((el) => !el.closest('[aria-live]'));
+        expect(shown).toHaveLength(1);
+        const field = fieldOf(container, missing);
+        expect(field === shown[0] || field.contains(shown[0])).toBe(true);
+        expect(sent('POST', /\/request\/$/)).toBeUndefined();
+        vi.useRealTimers();
+        // HDS's Select, once the page repaints with the errors, leaves the time already
+        // chosen pointing `aria-activedescendant` at an option of its closed list. axe is
+        // clean before the press; that one rule is HDS's, not this form's.
+        let found;
+        await act(async () => {
+          found = await axe(container, { rules: { 'aria-valid-attr-value': { enabled: false } } });
+        });
+        expect(found).toHaveNoViolations();
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(NOW);
+
+        await fill[missing](container);
+        expect(screen.queryByText(error)).toBeNull();
+        await pressBook();
+        await screen.findByText(en.request.successLabel);
+        expect(sent('POST', /\/request\/$/)).toMatchObject({
+          start: '2027-01-08T18:00',
+          end: '2027-01-09T10:00',
+        });
+      }
+    );
   });
 
   test('a stretch over one booking says whose, and asks them to give it up', async () => {
@@ -489,7 +565,10 @@ describe('answering a request to give up a booking', () => {
     expect(
       await screen.findByText(/Lele asks you to give them your booking of Van/)
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: en.cede.give }));
+    const trigger = screen.getByRole('button', { name: en.cede.give });
+    fireEvent.click(trigger);
+    const box = document.getElementById(trigger.getAttribute('aria-controls'));
+    fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
 
     await waitFor(() => expect(screen.queryByText(/Lele asks you/)).toBeNull());
     expect(
@@ -497,6 +576,203 @@ describe('answering a request to give up a booking', () => {
         ([url, o]) => url === '/api/v1/bookings/ASK001/cede/' && o?.method === 'POST'
       )
     ).toBe(true);
+  });
+
+  describe('giving it up asks first, keeping it does not', () => {
+    const posts = () => apiFetch.mock.calls.filter(([, o]) => o?.method === 'POST');
+    const ASKED = (over = {}) => ({
+      code: 'NTC001',
+      created: '2027-01-06T10:00:00Z',
+      type: 'CEDE_REQUESTED',
+      payload: {
+        thing_headline: 'Van',
+        requester_name: 'Lele',
+        booking_code: 'ASK001',
+        thing_code: 'VAN001',
+        start_date: '2027-01-09',
+        end_date: '2027-01-10',
+        start_time: '08:00',
+        end_time: '12:00',
+        ...over,
+      },
+    });
+    const renderInbox = async (notice) => {
+      apiFetch.mockImplementation((url, opts = {}) =>
+        Promise.resolve(
+          opts.method === 'POST'
+            ? respond({ status: 'ok', outcome: /\/cede\/$/.test(url) ? 'ceded' : 'kept' })
+            : respond([notice])
+        )
+      );
+      render(
+        <MemoryRouter>
+          <InboxNotifications />
+        </MemoryRouter>
+      );
+      await settle(apiFetch);
+      return screen.findByRole('button', { name: en.cede.give });
+    };
+
+    test('in the inbox, one press on Give it up sends nothing and says what it does', async () => {
+      const trigger = await renderInbox(ASKED());
+
+      fireEvent.click(trigger);
+
+      expect(screen.getByText(en.cede.confirmTitle)).toBeInTheDocument();
+      expect(
+        screen.getByText("Your whole booking is cancelled and goes to Lele. It can't be undone.")
+      ).toBeInTheDocument();
+      expect(posts()).toHaveLength(0);
+    });
+
+    test('in the inbox, whoever asks with no name is a member', async () => {
+      fireEvent.click(await renderInbox(ASKED({ requester_name: '' })));
+
+      expect(
+        screen.getByText(
+          "Your whole booking is cancelled and goes to a member. It can't be undone."
+        )
+      ).toBeInTheDocument();
+    });
+
+    test('in the inbox, Cancel closes the box and sends nothing', async () => {
+      const trigger = await renderInbox(ASKED());
+      fireEvent.click(trigger);
+      const box = document.getElementById(trigger.getAttribute('aria-controls'));
+
+      fireEvent.click(within(box).getByRole('button', { name: en.common.cancel }));
+
+      expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
+      expect(posts()).toHaveLength(0);
+    });
+
+    test('the box opens under both buttons, on a line of its own', async () => {
+      const trigger = await renderInbox(ASKED());
+      fireEvent.click(trigger);
+      const box = document.getElementById(trigger.getAttribute('aria-controls'));
+
+      expect(box.parentElement).toHaveClass('confirm-actions', 'inbox-actions');
+      expect(box.parentElement).not.toHaveAttribute('style');
+      expect(declarations('.inbox-actions', 'margin-top')).toEqual(['var(--spacing-xs)']);
+      const panel = '.confirm-actions > .thing-report-confirm';
+      expect(declarations('.confirm-actions', 'flex-wrap')).toEqual(['wrap']);
+      expect(declarations(panel, 'order')).toEqual(['1']);
+      expect(declarations(panel, 'align-self')).toEqual(['stretch']);
+      expect(declarationsInMedia('(min-width: 768px)', panel, 'flex')).toEqual(['1 1 100%']);
+    });
+
+    test('in the inbox, Keep it still answers at the first press', async () => {
+      await renderInbox(ASKED());
+
+      fireEvent.click(screen.getByRole('button', { name: en.cede.keep }));
+
+      await waitFor(() => expect(posts()).toHaveLength(1));
+      expect(posts()[0][0]).toBe('/api/v1/bookings/ASK001/keep/');
+      expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
+    });
+  });
+
+  describe('from the inbox, when the answer does not go through', () => {
+    const CEDE_NOTICE = {
+      code: 'NTC001',
+      created: '2027-01-06T10:00:00Z',
+      type: 'CEDE_REQUESTED',
+      payload: {
+        thing_headline: 'Van',
+        requester_name: 'Lele',
+        booking_code: 'ASK001',
+        thing_code: 'VAN001',
+        start_date: '2027-01-09',
+        end_date: '2027-01-10',
+        start_time: '08:00',
+        end_time: '12:00',
+      },
+    };
+    // `answer` is what the POST gets: a response, or an error it rejects with.
+    const renderInbox = async (answer, onNetworkError) => {
+      const answers = Array.isArray(answer) ? [...answer] : null;
+      apiFetch.mockImplementation((url, opts = {}) => {
+        if (opts.method === 'POST') {
+          const next = answers ? answers.shift() : answer;
+          return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+        }
+        return Promise.resolve(respond([CEDE_NOTICE]));
+      });
+      render(
+        <MemoryRouter>
+          <InboxNotifications onNetworkError={onNetworkError} />
+        </MemoryRouter>
+      );
+      await settle(apiFetch);
+      await screen.findByText(/Lele asks you/);
+    };
+    const press = (name) => fireEvent.click(screen.getByRole('button', { name }));
+
+    test('a refusal is said under the buttons and the notice stays', async () => {
+      await renderInbox(
+        respond(
+          { error: 'Only whoever holds the booking can answer.', code: 'cede_forbidden' },
+          false,
+          403
+        )
+      );
+
+      press(en.cede.keep);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(en.requestErrors.cede_forbidden);
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: en.cede.give })).toBeEnabled();
+    });
+
+    test('a refusal with no words of its own says that something went wrong', async () => {
+      await renderInbox(respond({ detail: 'Server error' }, false, 500));
+
+      press(en.cede.keep);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(en.common.error);
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+    });
+
+    test('already answered or expired: the notice goes, its outcome comes in its own', async () => {
+      await renderInbox(
+        respond(
+          { error: 'This request has already been answered.', code: 'cede_not_pending' },
+          false,
+          400
+        )
+      );
+
+      press(en.cede.keep);
+
+      await waitFor(() => expect(screen.queryByText(/Lele asks you/)).toBeNull());
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    test('a dropped connection goes to the page’s channel and the notice stays', async () => {
+      const onNetworkError = vi.fn();
+      const cause = new TypeError('Failed to fetch');
+      await renderInbox(cause, onNetworkError);
+
+      press(en.cede.keep);
+
+      await waitFor(() => expect(onNetworkError).toHaveBeenCalledWith(cause));
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    test('pressing again clears what the last press said', async () => {
+      await renderInbox([
+        respond({ detail: 'Server error' }, false, 500),
+        new TypeError('Failed to fetch'),
+      ]);
+
+      press(en.cede.keep);
+      await screen.findByRole('alert');
+      press(en.cede.keep);
+
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      expect(screen.getByText(/Lele asks you/)).toBeInTheDocument();
+    });
   });
 
   test('the asker hears the holder kept it', async () => {
@@ -526,6 +802,37 @@ describe('answering a request to give up a booking', () => {
 
     expect(await screen.findByText(en.home.cedeAnswered.keptLabel)).toBeInTheDocument();
     expect(screen.getByText(/Lili is keeping their booking of Van/)).toBeInTheDocument();
+  });
+
+  test('the asker hears the stretch is theirs once the holder cancelled', async () => {
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond([
+          {
+            code: 'NTC003',
+            created: '2027-01-06T10:00:00Z',
+            type: 'CEDE_ANSWERED',
+            payload: {
+              thing_headline: 'Van',
+              holder_name: 'Lili',
+              outcome: 'freed',
+              thing_code: 'VAN001',
+            },
+          },
+        ])
+      )
+    );
+    render(
+      <MemoryRouter>
+        <InboxNotifications />
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+
+    expect(await screen.findByText(en.home.cedeAnswered.freedLabel)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Lili's booking of Van was cancelled: the stretch you asked for is yours\./)
+    ).toBeInTheDocument();
   });
 
   test.each([
@@ -643,6 +950,102 @@ describe('answering a request to give up a booking', () => {
     ).toBe(true);
   });
 
+  describe('from my bookings, giving it up asks first', () => {
+    const posts = () => apiFetch.mock.calls.filter(([, o]) => o?.method === 'POST');
+    const asked = (code, requester_name) => ({
+      code,
+      requester_name,
+      start_date: '2027-03-09',
+      end_date: '2027-03-10',
+      start_time: '08:00:00',
+      end_time: '12:00:00',
+      note: '',
+    });
+    const renderMine = async () => {
+      apiFetch.mockImplementation((url, opts = {}) => {
+        if (opts.method === 'POST')
+          return Promise.resolve(
+            respond({ status: 'ok', outcome: /\/cede\/$/.test(url) ? 'ceded' : 'kept' })
+          );
+        return Promise.resolve(
+          respond({
+            results: [
+              row({ cede_request: asked('ASK001', 'Lele') }),
+              row({
+                code: 'HELD02',
+                thing_code: 'DRN001',
+                thing_headline: 'Drone',
+                cede_request: asked('ASK002', 'Lulu'),
+              }),
+            ],
+            next: null,
+          })
+        );
+      });
+      render(
+        <MemoryRouter>
+          <MyBookingsPage />
+        </MemoryRouter>
+      );
+      await screen.findAllByRole('button', { name: en.cede.give });
+      return screen.getAllByRole('button', { name: en.cede.give });
+    };
+
+    test('one press sends nothing and says to whom the booking goes', async () => {
+      const [first] = await renderMine();
+
+      fireEvent.click(first);
+
+      expect(screen.getByText(en.cede.confirmTitle)).toBeInTheDocument();
+      expect(
+        screen.getByText("Your whole booking is cancelled and goes to Lele. It can't be undone.")
+      ).toBeInTheDocument();
+      expect(posts()).toHaveLength(0);
+    });
+
+    test('only one box is open at a time', async () => {
+      const [first, second] = await renderMine();
+
+      fireEvent.click(first);
+      fireEvent.click(second);
+
+      expect(screen.getAllByText(en.cede.confirmTitle)).toHaveLength(1);
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      expect(second).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByText(/goes to Lulu/)).toBeInTheDocument();
+    });
+
+    test('confirming gives it up: the answer goes to that request and the row says so', async () => {
+      const [first] = await renderMine();
+      fireEvent.click(first);
+      const box = document.getElementById(first.getAttribute('aria-controls'));
+
+      fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
+
+      expect(await screen.findByText(en.myBookings.ceded)).toBeInTheDocument();
+      expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK001/cede/']);
+      expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
+    });
+
+    test('the box opens under both buttons, as in the inbox', async () => {
+      const [first] = await renderMine();
+      fireEvent.click(first);
+
+      expect(
+        document.getElementById(first.getAttribute('aria-controls')).parentElement
+      ).toHaveClass('confirm-actions');
+    });
+
+    test('Keep it still answers at the first press', async () => {
+      await renderMine();
+
+      fireEvent.click(screen.getAllByRole('button', { name: en.cede.keep })[1]);
+
+      expect(await screen.findByText(en.myBookings.kept)).toBeInTheDocument();
+      expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK002/keep/']);
+    });
+  });
+
   test('and the asker, whose booking they asked for', async () => {
     apiFetch.mockImplementation(() =>
       Promise.resolve(
@@ -753,6 +1156,52 @@ describe('the members’ calendar of a shared thing', () => {
       'Paused · 20/01/2027',
     ]);
   });
+
+  test('lists the stretches by when they start, and a member with no name as a member', async () => {
+    // As the server serves them (`BookingPeriodMemberCalendarSerializer`): out of order,
+    // a nameless member's name an empty string, the pause with none.
+    const row = (fields) => ({
+      start_time: null,
+      end_time: null,
+      status: 'ACCEPTED',
+      requester_name: 'Lili',
+      displaces: null,
+      pause: false,
+      mine: false,
+      ...fields,
+    });
+    apiFetch.mockImplementation(() =>
+      Promise.resolve(
+        respond([
+          row({
+            start_date: '2027-01-20',
+            end_date: '2027-01-22',
+            requester_name: null,
+            pause: true,
+          }),
+          row({ start_date: '2027-01-12', end_date: '2027-01-13', requester_name: '' }),
+          row({
+            start_date: '2027-01-07',
+            end_date: '2027-01-08',
+            start_time: '09:00:00',
+            end_time: '11:00:00',
+          }),
+        ])
+      )
+    );
+    render(<AssetCalendar thing={VAN} />);
+
+    const list = await screen.findByRole('list');
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual([
+      'Lili · 07/01/2027 09:00 → 07/01/2027 11:00',
+      `${en.common.aMember} · 12/01/2027`,
+      'Paused · 20/01/2027 — 21/01/2027',
+    ]);
+  });
 });
 
 describe('a stretch, as the server reads it', () => {
@@ -812,7 +1261,6 @@ describe('the use of a pool’s shared things', () => {
           },
           { code: 'DRN001', headline: 'Drone', unit: 'DAY', occupancy: 0, usage: [] },
         ],
-        total: { unit: 'HOUR', usage: [{ code: 'LELE01', name: 'Lele', amount: 30 }] },
       },
     ],
   };
@@ -838,6 +1286,11 @@ describe('the use of a pool’s shared things', () => {
     expect(screen.getAllByText('30 h').length).toBeGreaterThan(0);
     expect(screen.getAllByText(en.common.aMember).length).toBeGreaterThan(0);
     expect(screen.getByText(en.assetStats.nobody)).toBeInTheDocument();
+    // No total across things: they are in different units.
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Van',
+      'Drone',
+    ]);
     expect(
       apiFetch.mock.calls.some(([url]) => url === '/api/v1/collections/POOL01/asset-stats/')
     ).toBe(true);

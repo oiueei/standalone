@@ -62,6 +62,17 @@ def _quantity_asked(request, thing):
     return asked if 1 <= asked <= thing.units else 1
 
 
+def _answerable(periods):
+    """A shared thing's blocked periods without the requests to give a booking up that
+    can no longer be answered (``cede_request_lapsed``): they hold nothing, even before
+    the daily ``expire_bookings`` or the next booking marks them expired."""
+    return [
+        p
+        for p in periods
+        if not (p.status == BookingPeriod.Status.PENDING and p.cede_request_lapsed())
+    ]
+
+
 class ThingCalendarView(APIView):
     """
     GET /api/v1/things/{thing_code}/calendar/
@@ -92,7 +103,7 @@ class ThingCalendarView(APIView):
             serializer = BookingPeriodOwnerCalendarSerializer(blocked_periods, many=True)
         elif thing.type == Thing.Type.ASSET_THING and has_a_seat(thing, request.user):
             # A shared thing: its members see who holds each stretch, by name only.
-            periods = list(blocked_periods.select_related("requester_code"))
+            periods = _answerable(blocked_periods.select_related("requester_code", "displaces"))
             serializer = BookingPeriodMemberCalendarSerializer(
                 thing.served_periods(periods), many=True, context={"request": request}
             )
@@ -108,8 +119,12 @@ class ThingCalendarView(APIView):
             # manager too, when they ask for ``?for=request``, so booking looks the
             # same to them as to a member. With one unit and no pause it is every
             # booking, as before.
+            if thing.type == Thing.Type.ASSET_THING:
+                periods = _answerable(blocked_periods.select_related("displaces"))
+            else:
+                periods = list(blocked_periods)
             serializer = BookingPeriodCalendarSerializer(
-                thing.served_periods(list(blocked_periods), need=_quantity_asked(request, thing)),
+                thing.served_periods(periods, need=_quantity_asked(request, thing)),
                 many=True,
             )
 

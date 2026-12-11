@@ -4,7 +4,6 @@ Collection views for OIUEEI.
 
 import csv
 import logging
-import threading
 from datetime import timedelta
 
 from django.conf import settings
@@ -52,7 +51,7 @@ from core.serializers.network_point import (
     NetworkPointWriteSerializer,
 )
 from core.serializers.theeeme import theeeme_colors
-from core.serializers.thing import optimise_thing_queryset
+from core.serializers.thing import collection_look, optimise_thing_queryset
 from core.services.asset_stats import default_months, month_stats
 from core.services.collection_slugs import normalize_slug, resolve_slug, slug_refusal
 from core.services.creator_policy import (
@@ -70,6 +69,7 @@ from core.services.email_service import (
     send_collection_invite_email,
     send_collection_revoke_email,
     send_email_note_test_email,
+    send_in_background,
 )
 from core.services.export_service import collection_stats_rows
 from core.services.google_calendar_service import google_calendar_enabled
@@ -1105,9 +1105,10 @@ class CollectionDigestPrefView(APIView):
 def _send_bulk_invites(inviter_name, headline, recipients, collection=None):
     """Send the collection-invite emails for a bulk invite without blocking.
 
-    In production (``EMAIL_SEND_ASYNC``) the whole loop runs on a daemon thread so
-    a large batch doesn't stall the response; elsewhere it sends synchronously to
-    keep tests deterministic. Each send is best-effort and swallows its errors.
+    In production (``EMAIL_SEND_ASYNC``) the whole loop runs off the request
+    (``send_in_background``) so a large batch doesn't stall the response; elsewhere
+    it sends synchronously to keep tests deterministic. Each send is best-effort and
+    swallows its errors.
     """
     if not recipients:
         return
@@ -1127,10 +1128,7 @@ def _send_bulk_invites(inviter_name, headline, recipients, collection=None):
                     "Bulk invite email failed for %s", redact_email(email), exc_info=True
                 )
 
-    if getattr(settings, "EMAIL_SEND_ASYNC", False):
-        threading.Thread(target=_run, daemon=True).start()
-    else:
-        _run()
+    send_in_background(_run)
 
 
 def _send_broadcast(
@@ -1140,9 +1138,10 @@ def _send_broadcast(
 
     ``send_broadcast_email`` loops over every invitee with a sequential SMTP call
     (10s timeout each), so a large group could exhaust the Heroku 30s request
-    window (H12). In production (``EMAIL_SEND_ASYNC``) run it on a daemon thread so
-    the owner's response returns immediately; elsewhere send synchronously to keep
-    tests deterministic. It already swallows per-recipient send errors.
+    window (H12). In production (``EMAIL_SEND_ASYNC``) it runs off the request
+    (``send_in_background``) so the owner's response returns immediately; elsewhere
+    it sends synchronously to keep tests deterministic. It already swallows
+    per-recipient send errors.
     """
 
     def _run():
@@ -1156,10 +1155,7 @@ def _send_broadcast(
             collection=collection,
         )
 
-    if getattr(settings, "EMAIL_SEND_ASYNC", False):
-        threading.Thread(target=_run, daemon=True).start()
-    else:
-        _run()
+    send_in_background(_run)
 
 
 class CollectionBulkInviteView(APIView):
@@ -1890,24 +1886,29 @@ class CollectionAssetStatsView(APIView):
     GET /api/v1/collections/{collection_code}/asset-stats/[?month=YYYY-MM]
 
     How a pool's shared things were used and will be, for its members and its team:
-    per thing, each member's use (in the thing's unit) and its occupancy; in total, each
-    member's use in hours (``core.services.asset_stats``). With no ``month``, the month
+    per thing, each member's use (in the thing's unit) and its occupancy
+    (``core.services.asset_stats``). With no ``month``, the month
     before today's and the one after it, in one answer; a ``month`` that is not
-    ``YYYY-MM`` is a 400. Anyone else gets a 403; a collection that is not a pool, 404.
+    ``YYYY-MM`` is a 400. Beside the months, the pool's title, palette, Koros wave and
+    language (``collection_look``), so the page reads and looks like the group's.
+
+    Membership is asked first: anyone outside the group gets the very 404 a code that
+    names nothing gets, so the endpoint never tells a private pool, or a private group
+    of another kind, from a code that does not exist. Only someone inside then hears
+    that the collection is not a pool (a 404 of its own: they know it exists).
     """
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request, collection_code):
-        collection = get_object_or_404(Collection, code=collection_code)
+        collection = Collection.objects.filter(code=collection_code).first()
+        user_code = request.user.code
+        if collection is None or not (
+            collection.is_curator(user_code) or collection.is_invited(user_code)
+        ):
+            raise Http404
         if collection.kind != Collection.Kind.POOL:
             return Response({"error": "Not a pool"}, status=status.HTTP_404_NOT_FOUND)
-        user_code = request.user.code
-        if not (collection.is_curator(user_code) or collection.is_invited(user_code)):
-            return Response(
-                refusal_body("Only the group's members see this.", code="not_a_member"),
-                status=status.HTTP_403_FORBIDDEN,
-            )
         asked = request.query_params.get("month")
         if asked:
             try:
@@ -1923,6 +1924,9 @@ class CollectionAssetStatsView(APIView):
         else:
             months = default_months(timezone.localdate())
         return Response(
-            {"months": [month_stats(collection, y, m) for y, m in months]},
+            {
+                "months": [month_stats(collection, y, m) for y, m in months],
+                **collection_look(collection),
+            },
             status=status.HTTP_200_OK,
         )

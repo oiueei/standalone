@@ -32,6 +32,26 @@ from core.validators import (
 DEPOSIT_TYPES = (Thing.Type.LEND_THING, Thing.Type.RENT_THING)
 
 
+def collection_look(collection):
+    """How a page of ``collection`` reads and looks: its title, its palette, its Koros
+    wave and its language, as the ``collection_*`` fields a page fetching something
+    other than the collection itself is sent (a thing, a swap, a pool's stats). With no
+    collection: no title, no palette (the app's own), no wave and no language."""
+    if collection is None:
+        return {
+            "collection_headline": None,
+            "collection_theeeme_colors": None,
+            "collection_koro": "",
+            "collection_language": "",
+        }
+    return {
+        "collection_headline": collection.headline,
+        "collection_theeeme_colors": theeeme_colors(collection.theeeme),
+        "collection_koro": collection.koro or "",
+        "collection_language": collection.language or "",
+    }
+
+
 def validate_deposit_for_type(thing_type, deposit):
     """Reject a deposit on a type with nothing to give back.
 
@@ -290,6 +310,9 @@ def optimise_thing_queryset(queryset, *, with_collections=False):
                 # Without it the field would trade one query per card for one per
                 # booking — a worse N+1 than the one it removes.
                 .select_related("requester_code")
+                # A shared thing's availability asks each pending request to give a
+                # booking up whether it still holds, which reads `displaces`.
+                .select_related("displaces")
                 .order_by("start_date"),
                 to_attr="_blocked_periods",
             ),
@@ -479,11 +502,16 @@ class ThingComputedFieldsMixin(serializers.Serializer):
     def get_in_negotiation(self, obj):
         if obj.type != Thing.Type.SWAP_THING:
             return None
-        if "_negotiating" not in self.context:
+        # On a collection's page only its own negotiations are read, once per collection;
+        # anywhere else, the instance's, once.
+        parent = self.context.get("parent_collection")
+        key = parent.code if parent is not None else None
+        negotiating = self.context.setdefault("_negotiating", {})
+        if key not in negotiating:
             from core.services.swap_service import negotiating_thing_codes
 
-            self.context["_negotiating"] = negotiating_thing_codes()
-        return obj.code in self.context["_negotiating"]
+            negotiating[key] = negotiating_thing_codes(parent)
+        return obj.code in negotiating[key]
 
     def get_swap_offerable(self, obj):
         if obj.type != Thing.Type.SWAP_THING:
@@ -862,8 +890,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         return list(first.allowed_thing_types or []) if first else []
 
     def get_collection_headline(self, obj):
-        first = self._viewable_collection(obj)
-        return first.headline if first else None
+        return collection_look(self._viewable_collection(obj))["collection_headline"]
 
     def get_collection_owner(self, obj):
         first = self._viewable_collection(obj)
@@ -978,8 +1005,7 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         viewable collection, so the hook's own falsy check needs no special
         case for "collection unknown" vs. "collection has no language set" —
         both mean "don't override"."""
-        first = self._viewable_collection(obj)
-        return (first.language if first else "") or ""
+        return collection_look(self._viewable_collection(obj))["collection_language"]
 
     def get_collection_theeeme_colors(self, obj):
         """The palette of the collection this viewer reads the thing through, so a
@@ -987,13 +1013,11 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         `DeleteThingPage`) paints with its group's colours without loading the
         collection. Resolved like `collection_language`; `None` when there is no
         viewable collection, and the page then paints with the app's own palette."""
-        first = self._viewable_collection(obj)
-        return theeeme_colors(first.theeeme) if first else None
+        return collection_look(self._viewable_collection(obj))["collection_theeeme_colors"]
 
     def get_collection_koro(self, obj):
         """The Koros wave of that same collection; `""` when there is none."""
-        first = self._viewable_collection(obj)
-        return (first.koro if first else "") or ""
+        return collection_look(self._viewable_collection(obj))["collection_koro"]
 
     def _viewer_muted_collection_codes(self):
         """Codes of the collections whose digest this viewer has silenced — one
@@ -1061,9 +1085,14 @@ class ThingSerializer(ThingComputedFieldsMixin, serializers.ModelSerializer):
         if not (is_curator or is_member):
             return None
 
-        sends_digest = collection.digest_frequency != Collection.DigestFrequency.NONE
-        # The digest goes to the members and the founder, so a curator may mute it too.
-        is_digest_muted = sends_digest and collection.code in self._viewer_muted_collection_codes()
+        # The digest goes to the members and the founder, so a curator may mute it too;
+        # a pool's group emails (its shared things' bookings) follow the same switch,
+        # with or without a digest.
+        mutable = (
+            collection.digest_frequency != Collection.DigestFrequency.NONE
+            or collection.kind == Collection.Kind.POOL
+        )
+        is_digest_muted = mutable and collection.code in self._viewer_muted_collection_codes()
         has_date_things = is_curator and self._collection_has_date_things(collection)
 
         return {

@@ -53,9 +53,9 @@ TEXTS = {
     # The one-line "what is this" under the OIUEEI parent title, for the one
     # email a reader may open with no idea what OIUEEI is.
     "generic_parent_pitch": (
-        "Comparteix el que tens amb la gent que t'envolta: una paradeta per regalar o vendre, "
-        "una biblioteca de les coses per prestar o llogar, un taller per reservar per dies o "
-        "per hores. Després, convida la teva gent a demanar el que necessiti."
+        "Comparteix el que tens amb la gent que t'envolta: per regalar, vendre, prestar, "
+        "llogar, reservar, encarregar, compartir o intercanviar. Després, convida la teva gent "
+        "a demanar el que necessiti."
     ),
     # What a kind of collection is, one sentence each. The same words as
     # `kinds.<K>.what` in the frontend's locale files (the kind chooser): a shared
@@ -64,12 +64,13 @@ TEXTS = {
     "kind_what_STALL": "Coses per vendre o regalar: qui se l'emporta, se la queda.",
     "kind_what_LIBRARY": "Coses per prestar o llogar: se les emporten a casa i les tornen.",
     "kind_what_SHED": (
-        "Màquines i espais que es fan servir on són, amb reserva per dies o per hores."
+        "Màquines i espais que algú gestiona i que es fan servir allà mateix, amb reserva per "
+        "dies o per hores."
     ),
     "kind_what_STUDIO": "Coses fetes per encàrrec: qui encarrega tria quantes i per a quin dia.",
     "kind_what_POOL": (
-        "Coses que un grup comparteix, com un cotxe o un dron: es reserven, i si cal es "
-        "demana que algú cedeixi la seva reserva."
+        "Coses de tot el grup, com un cotxe o un dron: qui les reserva se les emporta, i si "
+        "coincideix amb una altra reserva, demana que l'hi cedeixin."
     ),
     "kind_what_SWAP": "Coses per intercanviar: cadascú hi puja les seves i es proposen canvis.",
     # Collection invite
@@ -416,6 +417,13 @@ TEXTS = {
     "cede_ceded_subject": "'{thing}' és teva",
     "cede_ceded_intro": "{holder} t'ha cedit la seva reserva. És teva:",
     "cede_ceded_plain": "{holder} t'ha cedit la seva reserva: '{thing}' és teva {when}.",
+    "cede_freed_subject": "'{thing}' és teva",
+    "cede_freed_intro": (
+        "S'ha cancel·lat la reserva de {holder}, així que el forat que vas demanar és teu:"
+    ),
+    "cede_freed_plain": (
+        "S'ha cancel·lat la reserva de {holder}, així que '{thing}' és teva {when}."
+    ),
     "cede_kept_subject": "{holder} es queda la seva reserva de '{thing}'",
     "cede_kept_intro": (
         "{holder} es queda la seva reserva. Mira al calendari un altre forat lliure."
@@ -540,6 +548,7 @@ TEXTS = {
         "més: continues formant part del grup."
     ),
     "digest_mute_cta": "Deixar de rebre els resums d'aquest grup",
+    "pool_mute_cta": "Deixar de rebre els correus d'aquest grup sobre les seves coses compartides",
 }
 
 

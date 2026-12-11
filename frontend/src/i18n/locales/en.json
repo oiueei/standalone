@@ -124,6 +124,10 @@
     "unmuteDigest": "Get the summaries again",
     "digestMuted": "Done: you won't get this group's summaries any more.",
     "digestUnmuted": "Done: you'll get this group's summaries again.",
+    "muteGroupEmails": "Mute the group's emails",
+    "unmuteGroupEmails": "Get the group's emails again",
+    "groupEmailsMuted": "Done: you won't get this group's emails any more.",
+    "groupEmailsUnmuted": "Done: you'll get this group's emails again.",
     "digestError": "We couldn't change that. Please try again."
   },
   "common": {
@@ -224,7 +228,7 @@
     "tryAnotherEmail": "Try another email",
     "magicLinkSent": "If this email is registered, your magic link is on its way — check your inbox, and your spam folder just in case.",
     "errorSendingLink": "Error sending link.",
-    "pitch": "Share what you have with the people around you: a stall to give away or sell, a library of things to lend or rent out, a shed to book by the day or by the hour. Then invite your people to ask for what they need.",
+    "pitch": "Share what you have with the people around you: to give away, sell, lend, rent out, book, order, share or swap. Then invite your people to ask for what they need.",
     "nextNotice": "Sign in and we'll take you straight to the page you were opening.",
     "licence": "OIUEEI's code is open source under the EUPL-1.2, a strong copyleft licence. The project lives on <1>GitHub</1>: ideas, issues and collaboration are welcome there.",
     "noBanner": "You won't see a cookie banner: there is nothing to consent to. No advertising, no analytics, no third-party code running in your browser — and you don't have to take my word for it, <1>you can check</1>.",
@@ -366,6 +370,8 @@
     "cedeAnswered": {
       "cededLabel": "It's yours",
       "cededBody": "{{holder_name}} has given you their booking of {{thing_headline}}.",
+      "freedLabel": "It's yours",
+      "freedBody": "{{holder_name}}'s booking of {{thing_headline}} was cancelled: the stretch you asked for is yours.",
       "keptLabel": "They're keeping it",
       "keptBody": "{{holder_name}} is keeping their booking of {{thing_headline}}. Have a look for another free stretch.",
       "expiredLabel": "Your request has lapsed",
@@ -441,6 +447,9 @@
     "done": "You won't get summaries from this group any more.",
     "doneNamed": "You won't get summaries from “{{collection}}” any more.",
     "stillGet": "You'll still hear about your own requests, reservations, questions and replies — only this group's summaries have stopped. You can turn them back on from the collection page whenever you like.",
+    "doneGroup": "You won't get this group's emails about its shared things any more.",
+    "doneGroupNamed": "You won't get the emails of “{{collection}}” about its shared things any more.",
+    "stillGetGroup": "You'll still hear about your own bookings, requests, questions and replies — only this group's emails about everyone else's bookings, and its summaries, have stopped. You can turn them back on from the collection page whenever you like.",
     "error": "This link is invalid or has expired. You can change this from the collection page instead."
   },
   "thingPage": {
@@ -454,6 +463,14 @@
     "orderNoticeSameDay": "Can be ordered for the same day",
     "orderNotice_one": "Order it {{count}} day ahead",
     "orderNotice_other": "Order it {{count}} days ahead",
+    "assetLength": "From {{min}} to {{max}} per booking",
+    "assetLengthExact": "{{length}} per booking",
+    "assetDays_one": "{{count}} day",
+    "assetDays_other": "{{count}} days",
+    "assetNotice_one": "Book it at least {{count}} hour ahead",
+    "assetNotice_other": "Book it at least {{count}} hours ahead",
+    "assetHorizon_one": "Up to {{count}} day ahead",
+    "assetHorizon_other": "Up to {{count}} days ahead",
     "orderMax_one": "One per order",
     "orderMax_other": "Up to {{count}} per order",
     "pausedRange": "No bookings from {{from}} to {{until}}",
@@ -551,7 +568,7 @@
     "orderDayRange": "Choose a day between the first one it can be ordered for and a year from now.",
     "orderNoteLabel": "Anything to add? (optional)",
     "orderPhoneLabel": "Contact phone",
-    "orderPhoneHelp": "In case we need to tell you something about the order. Only whoever makes it sees it, and it is deleted the day after.",
+    "orderPhoneHelp": "In case we need to tell you something about the order. Only the studio sees it, and it is deleted the day after.",
     "orderPhoneRequired": "Leave a phone number to place the order.",
     "assetFirstDayLabel": "First day",
     "assetDaysLabel": "How many days?",
@@ -560,7 +577,7 @@
     "assetEndLabel": "Until (day)",
     "assetEndTimeLabel": "Until (time)",
     "assetDuration": "{{hours}} h",
-    "assetDayRange": "Choose a day between today and the furthest this thing can be booked.",
+    "assetDayRange": "Choose a day between today and {{days}} days from now.",
     "assetTimeRequired": "Choose a time.",
     "assetOverlapLabel": "That stretch is taken",
     "assetOverlapsOne": "This stretch overlaps {{name}}'s booking ({{when}}). You can ask them to give it to you: {{name}} decides, and if they don't answer, it stays theirs.",
@@ -606,7 +623,7 @@
     "welcomeDocLabel": "Welcome document (PDF)",
     "welcomeDocHelper": "Optional. Everyone who joins the group receives it by email, once.",
     "instructionsLabel": "Instructions (PDF)",
-    "instructionsHelper": "Optional. A PDF with what is worth knowing to use it: how it works, care, ingredients… Whoever can see the thing will see it, and it reaches them with the confirmation."
+    "instructionsHelper": "Optional. A PDF with what is worth knowing to use it: how it works, care, ingredients… Whoever can see the thing will see it — in a public group, anyone on the internet — and it reaches them with the confirmation."
   },
   "addThing": {
     "pageTitle": "Add thing",
@@ -794,7 +811,9 @@
   },
   "cede": {
     "give": "Give it up",
-    "keep": "Keep it"
+    "keep": "Keep it",
+    "confirmTitle": "Give up your booking?",
+    "confirmBody": "Your whole booking is cancelled and goes to {{name}}. It can't be undone."
   },
   "assetCalendar": {
     "title": "Coming bookings",
@@ -813,7 +832,6 @@
     "hours_one": "{{count}} h",
     "hours_other": "{{count}} h",
     "occupancy": "Booked {{percent}}% of the month",
-    "total": "All the shared things",
     "nobody": "Nobody has booked it this month.",
     "refused": "Only the group's members can see this."
   },
@@ -860,10 +878,19 @@
       "reject_you": "You turned it down",
       "withdraw_you": "You withdrew"
     },
-    "nothingToOffer": "Put something of yours in the swap to propose swaps.",
+    "nothingToOffer": "<0>Add something of yours</0> to the swap to propose swaps.",
     "putBack": "Put it back in the swap",
     "putBackLabel": "It's hidden",
-    "putBackBody": "Put it back in the swap with the button below, or edit or delete it."
+    "putBackBody": "Put it back in the swap with the button below, or edit or delete it.",
+    "acceptConfirmTitle": "Accept the swap?",
+    "acceptConfirmBody": "You give {{gives}} and get {{gets}}. The things change hands and it can't be undone.",
+    "acceptConfirm": "Accept the swap",
+    "rejectConfirmTitle": "Turn the swap down?",
+    "rejectConfirmBody": "The negotiation closes and can't be reopened.",
+    "withdrawConfirmTitle": "Withdraw your request?",
+    "withdrawConfirmBody": "The negotiation closes and can't be reopened.",
+    "seeIt": "See it",
+    "seeItNamed": "See '{{thing}}'"
   },
   "manageInvites": {
     "alreadyAskedNotice": "Some people have already had an invitation and can't get another by email. Send them the invitation link yourself.",
@@ -954,7 +981,7 @@
     "noCollections": "You have no active collections yet.",
     "noCollectionsYet": "You don't have a collection yet.",
     "createFirst": "Create your first collection",
-    "collectionExplainer": "A collection is where you share your things with your people: a stall to give away or sell, a library to lend or rent out, or a shed to book. You decide whether only the people you invite can see it, or anyone with the link.",
+    "collectionExplainer": "A collection is where you share your things with your people: to give away, sell, lend, rent out, book, order, share or swap. You decide whether only the people you invite can see it, or anyone with the link.",
     "learnHow": "See how it works",
     "noShared": "No one has shared a collection with you yet.",
     "noPermission": "You do not have permission to view this profile.",
@@ -1508,7 +1535,7 @@
     "order_day_reached": "An order can only be cancelled before its day.",
     "order_inactive": "This order is no longer active.",
     "order_cancel_forbidden": "You can't cancel this order.",
-    "asset_length": "That length isn't allowed for this thing.",
+    "asset_length": "Book it for {{min}} to {{max}}.",
     "asset_off_grid": "Book on the half hour: starts and ends at :00 or :30.",
     "asset_too_soon": "Book it at least {{hours}} hours ahead.",
     "asset_too_far": "It can be booked at most {{days}} days ahead.",
@@ -1566,7 +1593,7 @@
     "SHED": {
       "short": "Shed",
       "long": "Shed",
-      "what": "Machines and spaces used where they are, booked by the day or by the hour.",
+      "what": "Machines and spaces someone runs, used right where they are, booked by the day or by the hour.",
       "withArticle": "a shed",
       "create": "Create shed"
     },
@@ -1580,7 +1607,7 @@
     "POOL": {
       "short": "Shared things",
       "long": "Shared things",
-      "what": "Things a group shares, like a car or a drone: they are booked, and if need be someone is asked to give up their booking.",
+      "what": "Things the whole group shares, like a car or a drone: whoever books one takes it, and if it clashes with another booking, they ask for it to be given up.",
       "withArticle": "a set of shared things",
       "create": "Create shared things"
     },

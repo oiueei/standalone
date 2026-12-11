@@ -7,6 +7,8 @@ import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ResponsiveTable from '../components/ResponsiveTable';
 import useTheeeme from '../hooks/useTheeeme';
+import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
+import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLocalized } from '../utils/localized';
 import { collectionPath, kindOfPrefix } from '../utils/collectionPath';
@@ -14,9 +16,12 @@ import { collectionPath, kindOfPrefix } from '../utils/collectionPath';
 /**
  * `/pool/:code/stats`: how a pool's shared things were used last month and are booked
  * for the next, for its members and its team (`GET /collections/{code}/asset-stats/`).
- * Per thing, each member's use in the thing's unit and how full it was; then each
- * member's total in hours. Tables, no charts. A reader the server refuses (not a
- * member, not a pool) is told so.
+ * Per thing, each member's use in the thing's unit and how full it was; no total across
+ * things, which are in different units. Tables, no charts. A reader the server refuses (not a
+ * member, not a pool) is told so, in the app's palette. The page wears the pool's palette
+ * and speaks its language, like the group's other pages, and its back arrow names the
+ * pool; until the answer lands there is only the spinner, so the app's palette never
+ * shows for an instant.
  */
 export default function AssetStatsPage() {
   const { code } = useParams();
@@ -27,14 +32,17 @@ export default function AssetStatsPage() {
   const kind = kindOfPrefix(pathname.split('/')[1]);
   const back = collectionPath(code, kind);
   useDocumentTitle(t('assetStats.title'));
-  const [months, setMonths] = useState(null);
+  const [stats, setStats] = useState(null);
   const [failed, setFailed] = useState(false);
+  useCollectionLanguage(stats?.collection_language, [stats?.collection_headline]);
+  useCollectionTheeeme(stats?.collection_theeeme_colors, stats?.collection_koro);
+  const months = stats?.months;
 
   useEffect(() => {
     let live = true;
     apiFetch(`/api/v1/collections/${code}/asset-stats/`)
       .then((res) => (res.ok ? res.json() : Promise.reject(res)))
-      .then((data) => live && setMonths(data.months || []))
+      .then((data) => live && setStats({ ...data, months: data.months || [] }))
       .catch(() => live && setFailed(true));
     return () => {
       live = false;
@@ -75,12 +83,16 @@ export default function AssetStatsPage() {
       />
     );
 
+  if (!failed && !stats) return <LoadingSpinner />;
+
   return (
-    <PageLayout title={t('assetStats.title')} backTo={back} backLabel={t('common.collection')}>
+    <PageLayout
+      title={t('assetStats.title')}
+      backTo={back}
+      backLabel={L(stats?.collection_headline) || t('common.collection')}
+    >
       {failed ? (
         <Notification type="error" label={t('assetStats.refused')} />
-      ) : !months ? (
-        <LoadingSpinner />
       ) : (
         months.map((month) => (
           <section key={month.month} aria-labelledby={`stats-${month.month}`}>
@@ -92,10 +104,6 @@ export default function AssetStatsPage() {
                 {table(thing.usage, thing.unit, L(thing.headline))}
               </div>
             ))}
-            <div className="section-mt">
-              <h3>{t('assetStats.total')}</h3>
-              {table(month.total.usage, 'HOUR', t('assetStats.total'))}
-            </div>
             <div className="spacer-l" />
           </section>
         ))

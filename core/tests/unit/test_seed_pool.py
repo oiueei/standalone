@@ -62,7 +62,7 @@ def test_last_months_figures_have_something_to_say():
 
     used = [thing for thing in stats["things"] if thing["usage"]]
     assert len(used) == 2
-    assert len(stats["total"]["usage"]) >= 3
+    assert len({row["code"] for thing in used for row in thing["usage"]}) >= 3
 
 
 def test_the_waiting_request_can_still_be_answered_and_follows_the_language():

@@ -1401,20 +1401,30 @@ body :focus-visible {
    the panel an InlineConfirm opens (`.thing-report-confirm`, a sibling of its
    trigger) leaves the row of buttons and takes a line of its own under it: last in
    the order, the width of the row from 768px (a flex-basis only means "the whole
-   line" in a row; in the column of a phone `align-self` gives it the width). */
-.hero-actions {
+   line" in a row; in the column of a phone `align-self` gives it the width).
+   `.confirm-actions` does the same for a row of buttons in the content whose first
+   one asks before it acts (giving up a shared booking, in the inbox and My bookings). */
+.hero-actions,
+.confirm-actions {
   flex-wrap: wrap;
   align-items: flex-start;
 }
 
-.hero-actions > .thing-report-confirm {
+.hero-actions > .thing-report-confirm,
+.confirm-actions > .thing-report-confirm {
   order: 1;
   align-self: stretch;
   margin-top: 0;
 }
 
+/* The buttons a notice of the inbox carries, a little under its text. */
+.inbox-actions {
+  margin-top: var(--spacing-xs);
+}
+
 @media (min-width: 768px) {
-  .hero-actions > .thing-report-confirm {
+  .hero-actions > .thing-report-confirm,
+  .confirm-actions > .thing-report-confirm {
     flex: 1 1 100%;
   }
 }
@@ -1514,15 +1524,31 @@ body :focus-visible {
   gap: var(--spacing-2-xs);
 }
 
-/* HDS's Checkbox already carries 8 above itself after the first one. */
+/* Each thing to choose from is a row of its own, 8 apart. */
 .swap-choose-list {
   display: flex;
   flex-direction: column;
+  gap: var(--spacing-2-xs);
 }
 
 .swap-list {
-  list-style: disc inside;
+  list-style: none;
   padding: 0;
+}
+
+/* A thing on the table or to choose from: its 64 × 64 picture, then its title (on the
+   table) or its checkbox and a link to its page (to choose from). */
+.swap-thing-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+}
+
+.swap-thing-thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
 }
 
 .swap-list li {
@@ -1796,6 +1822,12 @@ figure[class*='Highlight-module_highlight'] {
 
 .text-muted {
   color: var(--color-black-60);
+}
+
+/* A muted line that sits in a column with its own gaps (a thing's card and page, the
+   request page's fields): no margin of its own, so the column's gap is all there is. */
+.text-muted--flush {
+  margin: 0;
 }
 
 .invite-list {
@@ -2639,15 +2671,13 @@ caption:has(.sr-only:only-child) {
   font-size: var(--fontsize-body-s);
 }
 
-/* ── The three kinds of collection (`/new`) ──
-   One card per kind, one destination each. Mobile first: a column, then the
-   three side by side at 992px. There is no two-column step at 768px on purpose:
-   three cards in two columns leave one alone on a second row, and that is
-   worse than a column (an exception to the card-grid progression, like
-   `collections-grid`). White with a thin border, like the table cards.
+/* ── The six kinds of collection (`/new`) ──
+   One card per kind, one destination each. Mobile first: a column, then two rows
+   of three from 992px, with no two-column step at 768px (an exception to the
+   card-grid progression, like `collections-grid`). White with a thin border, like the table cards.
    Deliberately not HDS `Card`: it paints a `role="region"` with no name — the
-   defect already recorded for `Linkbox` — and three anonymous regions in a list
-   of three options are noise for a screen reader, where a `<ul>` of `<li>`, each
+   defect already recorded for `Linkbox` — and six anonymous regions in a list
+   of six options are noise for a screen reader, where a `<ul>` of `<li>`, each
    with its text and a button named after the kind, says what this is; and its default 2px black border and padding
    clash with the table cards this one imitates. */
 .kind-cards {

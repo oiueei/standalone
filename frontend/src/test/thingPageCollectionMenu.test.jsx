@@ -128,6 +128,8 @@ function renderThing(path = '/collections/COL001/things/THG001') {
         <Route path="/collections/:code/things/:thingCode" element={<ThingPage />} />
         <Route path="/things/:thingCode" element={<ThingPage />} />
         <Route path="/collections/:code/leave" element={<LeaveProbe />} />
+        {/* A thing whose collection names its kind is moved to that kind's address. */}
+        <Route path="/:kind/:code/things/:thingCode" element={<ThingPage />} />
       </Routes>
     </MemoryRouter>
   );
@@ -453,6 +455,19 @@ describe('the thing page — what the menu does from here', () => {
     await openMenu();
 
     expect(entries()).toEqual(["The group's welcome document (PDF)", 'Leave the group']);
+  });
+
+  test('in a pool with no summary the member is offered to silence the group’s emails', async () => {
+    localStorage.setItem('userCode', 'GUEST1');
+    setApi({
+      menu: { ...MEMBER_MENU, digest_frequency: 'NONE', welcome_doc_url: null },
+      thing: { collection_kind: 'POOL' },
+    });
+    renderThing();
+    await openMenu();
+
+    expect(entries()).toContain("Mute the group's emails");
+    expect(entries()).not.toContain('Mute the summaries');
   });
 
   test('"Leave the group" goes to the leave page with the group’s name', async () => {

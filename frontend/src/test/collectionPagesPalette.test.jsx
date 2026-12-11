@@ -25,6 +25,8 @@ import RemoveGuestPage from '../pages/RemoveGuestPage';
 import LeaveCollectionPage from '../pages/LeaveCollectionPage';
 import DonatePage from '../pages/DonatePage';
 import HomePage from '../pages/HomePage';
+import SwapPage from '../pages/SwapPage';
+import AssetStatsPage from '../pages/AssetStatsPage';
 
 /**
  * A collection's pages are painted with **its** palette, not the app's.
@@ -159,6 +161,34 @@ const PREVIEW = {
   koro: 'wave',
 };
 
+const BRIEF = { code: 'THG001', headline: 'Drill', thumbnail_url: '', status: 'ACTIVE' };
+const SWAP = {
+  code: 'SWP001',
+  status: 'OPEN',
+  turn: 'OWNER',
+  my_side: 'REQUESTER',
+  my_turn: false,
+  thing: BRIEF,
+  owner: { code: 'OWNER1', name: 'Owner' },
+  requester: { code: 'ASKER1', name: 'Asker' },
+  offered: [],
+  collection_code: 'COL001',
+  collection_kind: 'SWAP',
+  history: [],
+  requester_things: [],
+  collection_headline: 'Kitchen',
+  collection_theeeme_colors: GROUP,
+  collection_koro: 'wave',
+  collection_language: '',
+};
+const ASSET_STATS = {
+  months: [],
+  collection_headline: 'Kitchen',
+  collection_theeeme_colors: GROUP,
+  collection_koro: 'wave',
+  collection_language: '',
+};
+
 const ok = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
 const refused = () => Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) });
 
@@ -171,6 +201,8 @@ function answer(url, { thing = THING, collection = COLLECTION } = {}) {
   if (path === '/api/v1/things/THG001/transfers/') return ok({ total_transfers: 0, transfers: [] });
   if (path.startsWith('/api/v1/things/THG001/calendar/')) return ok([]);
   if (path === '/api/v1/share/TOK/preview/') return ok(PREVIEW);
+  if (path === '/api/v1/swaps/SWP001/') return ok(SWAP);
+  if (path === '/api/v1/collections/COL001/asset-stats/') return ok(ASSET_STATS);
   if (path === '/api/v1/auth/me/') return ok({ capabilities: {} });
   return ok({});
 }
@@ -245,6 +277,8 @@ const PAGES = [
     '/collections/:code/leave',
     '/collections/COL001/leave',
   ],
+  ['SwapPage', SwapPage, '/swaps/:code', '/swaps/SWP001'],
+  ['AssetStatsPage', AssetStatsPage, '/pool/:code/stats', '/pool/COL001/stats'],
 ];
 
 beforeEach(() => {
@@ -315,14 +349,17 @@ describe('a page does not paint its hero before it knows whose colours to wear',
       '/collections/:code/leave',
       '/collections/COL001/leave',
     ],
+    ['SwapPage', SwapPage, '/swaps/:code', '/swaps/SWP001'],
+    ['AssetStatsPage', AssetStatsPage, '/pool/:code/stats', '/pool/COL001/stats'],
   ])(
     '%s: no hero in the app’s palette while the answer is pending',
     async (_n, Page, pattern, entry) => {
       const release = [];
+      // Each address answers what it would, but only when released.
       apiFetch.mockImplementation(
-        () =>
+        (url) =>
           new Promise((resolve) => {
-            release.push(() => resolve({ ok: true, status: 200, json: () => Promise.resolve({}) }));
+            release.push(() => resolve(answer(url)));
           })
       );
 
@@ -351,6 +388,8 @@ describe('a page does not paint its hero before it knows whose colours to wear',
       '/collections/:code/leave',
       '/collections/COL001/leave',
     ],
+    ['SwapPage', SwapPage, '/swaps/:code', '/swaps/SWP001'],
+    ['AssetStatsPage', AssetStatsPage, '/pool/:code/stats', '/pool/COL001/stats'],
   ])(
     '%s: a collection it cannot read still shows, in the app’s palette',
     async (_n, Page, pattern, entry) => {

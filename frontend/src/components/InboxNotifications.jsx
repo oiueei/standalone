@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
-import { apiFetch } from '../services/api';
+import { apiFetch, codedErrorMessage } from '../services/api';
+import { answerCede as answerCedeRequest } from '../services/cede';
 import InlineConfirm from './InlineConfirm';
 import useTheeeme from '../hooks/useTheeeme';
 import { curatorGuidePath } from '../deployment';
@@ -203,16 +204,30 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   // The holder of a shared booking answers a request to give it up from here, as from
   // the email: give it up, or keep it. The notice goes once answered.
   const [answering, setAnswering] = useState(null);
+  // What a press on a notice's own buttons could not do, by notice: said under the
+  // buttons, the notice staying to try again; pressing again clears it.
+  const [answerErrors, setAnswerErrors] = useState({});
+  const setAnswerError = (code, message) =>
+    setAnswerErrors((prev) => ({ ...prev, [code]: message }));
+  const removeNotice = (code) =>
+    setNotifications((prev) => prev.filter((other) => other.code !== code));
+
   // A thing that came by a swap: one press puts it back in the swap.
   const putBack = async (n) => {
     setAnswering(n.code);
+    setAnswerError(n.code, null);
     try {
       const res = await apiFetch(`/api/v1/things/${n.payload.thing_code}/put-back/`, {
         method: 'POST',
       });
-      if (res.ok) setNotifications((prev) => prev.filter((other) => other.code !== n.code));
-    } catch {
-      // Left as it was, to try again.
+      if (res.ok) {
+        removeNotice(n.code);
+      } else {
+        const data = await res.json().catch(() => null);
+        setAnswerError(n.code, codedErrorMessage(data) || t('common.error'));
+      }
+    } catch (err) {
+      onNetworkError?.(err);
     } finally {
       setAnswering(null);
     }
@@ -220,18 +235,13 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
 
   const answerCede = async (n, answer) => {
     setAnswering(n.code);
-    try {
-      const res = await apiFetch(`/api/v1/bookings/${n.payload.booking_code}/${answer}/`, {
-        method: 'POST',
-      });
-      if (res.ok || res.status === 400) {
-        setNotifications((prev) => prev.filter((other) => other.code !== n.code));
-      }
-    } catch {
-      // Left as it was: the notice and its two buttons are still there to try again.
-    } finally {
-      setAnswering(null);
-    }
+    setAnswerError(n.code, null);
+    const result = await answerCedeRequest(n.payload.booking_code, answer);
+    setAnswering(null);
+    // Already answered, or expired: how it ended comes in a notice of its own.
+    if (result.ok || result.code === 'cede_not_pending') removeNotice(n.code);
+    else if (result.network) onNetworkError?.(result.cause);
+    else setAnswerError(n.code, result.error || t('common.error'));
   };
 
   const dismiss = async (code) => {
@@ -716,7 +726,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                 </>
               )}
               {n.type === 'SWAP_YOURS' && (
-                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
+                <div className="button-row-wide inbox-actions">
                   <Button
                     style={btnStyle}
                     disabled={answering === n.code}
@@ -727,14 +737,19 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                 </div>
               )}
               {n.type === 'CEDE_REQUESTED' && (
-                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
-                  <Button
-                    style={btnStyle}
-                    disabled={answering === n.code}
-                    onClick={() => answerCede(n, 'cede')}
-                  >
-                    {t('cede.give')}
-                  </Button>
+                <div className="button-row-wide confirm-actions inbox-actions">
+                  <InlineConfirm
+                    triggerLabel={t('cede.give')}
+                    triggerProps={{ style: btnStyle, disabled: answering === n.code }}
+                    title={t('cede.confirmTitle')}
+                    body={t('cede.confirmBody', {
+                      name: n.payload?.requester_name || t('common.aMemberInline'),
+                    })}
+                    confirmLabel={t('cede.give')}
+                    confirmProps={{ style: btnStyle }}
+                    confirming={answering === n.code}
+                    onConfirm={() => answerCede(n, 'cede')}
+                  />
                   <Button
                     variant="secondary"
                     style={btnSecondaryStyle}
@@ -744,6 +759,11 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                     {t('cede.keep')}
                   </Button>
                 </div>
+              )}
+              {answerErrors[n.code] && (
+                <p role="alert" style={META_LINE_STYLE}>
+                  {answerErrors[n.code]}
+                </p>
               )}
               {registeredAt && (
                 <p style={META_LINE_STYLE}>

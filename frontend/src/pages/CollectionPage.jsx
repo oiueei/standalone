@@ -57,6 +57,7 @@ export default function CollectionPage() {
   // menu's wording is the server's word.
   const digestPref = useDigestPreference({
     code,
+    pool: collection?.kind === 'POOL',
     muted: !!collection?.is_digest_muted,
     onChange: useCallback(
       (muted) => setCollection((prev) => (prev ? { ...prev, is_digest_muted: muted } : prev)),

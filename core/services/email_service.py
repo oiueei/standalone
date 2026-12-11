@@ -34,6 +34,7 @@ import logging
 import random
 import re
 import smtplib
+import threading
 from datetime import date, datetime, timedelta
 from email.mime.image import MIMEImage
 from html import unescape as html_unescape
@@ -42,6 +43,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.core.mail import BadHeaderError, EmailMultiAlternatives
 from django.core.signing import BadSignature, SignatureExpired, TimestampSigner
+from django.db import connection
 from django.template.loader import render_to_string
 from django.utils.html import escape
 from django.utils.module_loading import import_string
@@ -3005,8 +3007,10 @@ def send_cede_request_email(holder_email, requester, thing, request, held, cede_
 
 def send_cede_outcome_email(requester_email, holder_name, thing, request, outcome):
     """Tell whoever asked for a booking how it ended: ``ceded`` (the stretch is theirs),
-    ``kept`` (kindly, with the way to the thing's calendar) or ``expired`` (no answer in
-    time, or the booking started: it stays the holder's)."""
+    ``freed`` (the holder cancelled their booking, so the stretch is theirs), ``kept``
+    (kindly, with the way to the thing's calendar) or ``expired`` (no answer in time, or
+    the booking started: it stays the holder's). The two that make it theirs carry the
+    thing's Instructions."""
     user, lang = _recipient(requester_email)
     T, L = _texts(lang), _local(lang)
     headline = L(thing.headline)
@@ -3021,7 +3025,7 @@ def send_cede_outcome_email(requester_email, holder_name, thing, request, outcom
     ]
     if outcome == "kept":
         blocks.append(_cta(url, T("view_thing_cta"), T("cta_fallback")))
-    elif outcome == "ceded":
+    elif outcome in ("ceded", "freed"):
         extra_blocks, extra_lines = _instructions_only([thing], T, L)
         blocks.extend(extra_blocks)
         plain = "\n".join([plain, *extra_lines])
@@ -3070,12 +3074,39 @@ def send_cede_done_email(recipient_email, holder_name, requester_name, thing, re
     )
 
 
+def send_in_background(fn, *args, **kwargs):
+    """Run ``fn(*args, **kwargs)`` off the request: with ``EMAIL_SEND_ASYNC``
+    (production) on a daemon thread, so a send to many people never holds the response
+    past the router's 30-second window (H12), and the thread's own database connection
+    is closed when it ends, whatever happened; without it (tests, development), at once,
+    so what was sent can be read straight after."""
+    if not getattr(settings, "EMAIL_SEND_ASYNC", False):
+        fn(*args, **kwargs)
+        return
+
+    def _run():
+        try:
+            fn(*args, **kwargs)
+        finally:
+            connection.close()
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def send_asset_group_email(emails, booked, actor_name, thing, booking, collection):
     """Tell a shared thing's group that someone booked a stretch (``booked``) or cancelled
     one: the thing, who, when, and a button to the thing. One send for the whole group,
     each reader in their own language and bar those who turned activity emails off.
 
+    Also bar those who silenced the pool (``Collection.digest_muted``, the digest's switch,
+    one query for the whole group); each footer carries the one-click link to silence it,
+    signed for its reader. Only the email: the in-app notices are written for everyone.
+
     Never the booking's note or a contact detail: those are for the team that runs it."""
+    muted = set(collection.digest_muted.filter(email__in=emails).values_list("email", flat=True))
+    emails = [e for e in emails if e not in muted]
+    if not emails:
+        return
     thing_url = _thing_url(thing, collection=collection)
     start, end = _fmt_when(booking)
 
@@ -3096,7 +3127,15 @@ def send_asset_group_email(emails, booked, actor_name, thing, booking, collectio
             _render_email(blocks, lang=lang, header=headline),
         )
 
-    _send_per_language(emails, CATEGORY_ACTIVITY, compose, collection=collection)
+    def mute_footer(footer_user, lang):
+        if footer_user is None:
+            return None
+        token = make_digest_mute_token(footer_user, collection)
+        return T("pool_mute_cta", lang), f"{_frontend_base_url()}/digest/mute/{token}"
+
+    _send_per_language(
+        emails, CATEGORY_ACTIVITY, compose, collection=collection, extra_footer=mute_footer
+    )
 
 
 def send_reservation_cancel_confirmation_email(

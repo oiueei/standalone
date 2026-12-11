@@ -4,12 +4,15 @@ import BoundedNumberInput from '../BoundedNumberInput';
 import { daysFromToday, DISPLAY_DATE_FORMAT } from '../../utils/rental';
 import { HALF_HOURS } from '../../utils/assetStretch';
 import hdsLang from '../../utils/hdsLang';
+import { PROJECT_NOTE_MAX } from '../../constants/things';
+import { assetRuleTexts } from '../../utils/assetRules';
 
 /**
  * A booking of a pool's shared thing. By days: the first day and how many (the thing's
  * shortest to longest). By hours: a start and an end, each a day and a time on the
  * half-hour grid, so a booking may run from a Friday evening to the Saturday morning;
  * how long it lasts is said as it is chosen. Days go from today to the thing's horizon;
+ * under the dates, the thing's rules in one line (its length, its notice, its horizon);
  * the server judges the notice, the lengths and the overlaps again. An optional note
  * closes it.
  */
@@ -33,8 +36,8 @@ export default function AssetFields({
     selectButtonLabel: t('datePicker.select'),
     closeButtonLabel: t('datePicker.close'),
     minDate: daysFromToday(0),
-    dateOutsideRangeErrorText: t('request.assetDayRange'),
-    malformedDateErrorText: t('request.assetDayRange'),
+    dateOutsideRangeErrorText: t('request.assetDayRange', { days: thing.asset_horizon_days || 60 }),
+    malformedDateErrorText: t('request.assetDayRange', { days: thing.asset_horizon_days || 60 }),
   };
   const timeSelect = (id, label, value, key) => (
     <Select
@@ -88,7 +91,7 @@ export default function AssetFields({
           />
           {timeSelect('asset-end-time', t('request.assetEndTimeLabel'), values.endTime, 'endTime')}
           {durationHours > 0 && (
-            <p className="text-muted" style={{ margin: 0 }}>
+            <p className="text-muted text-muted--flush">
               {t('request.assetDuration', { hours: durationHours })}
             </p>
           )}
@@ -104,12 +107,16 @@ export default function AssetFields({
           fallback={thing.asset_min || 1}
         />
       )}
+      {/* The thing's rules, as its page says them, so they are not learnt from refusals. */}
+      <p className="text-muted text-muted--flush">{assetRuleTexts(t, thing).join(' · ')}</p>
       <div className="spacer-xxxs" />
       <TextArea
         id="asset-note"
         label={t('request.orderNoteLabel')}
-        helperText={t('reservation.projectNoteHelper', { remaining: 512 - note.length })}
-        maxLength={512}
+        helperText={t('reservation.projectNoteHelper', {
+          remaining: PROJECT_NOTE_MAX - note.length,
+        })}
+        maxLength={PROJECT_NOTE_MAX}
         value={note}
         onChange={(e) => onNote(e.target.value)}
       />

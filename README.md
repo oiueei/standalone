@@ -204,6 +204,7 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 | POST | `/api/v1/collections/{code}/digest/` | A member or the founder: silence or un-silence this collection's digest (`{"muted": true\|false}`). Rate limited: 30/h. The bundled frontend calls it from the collection menu's "Mute the summary" entry; the footer link of each digest is the other way out |
 | POST | `/api/v1/collections/{code}/invite/bulk/` | Bulk-invite guests from a CSV (owner or co-owner, rate limited: 5/h) |
 | GET | `/api/v1/collections/{code}/stats/` | Download a 90-day activity CSV (owner or co-owner) |
+| GET | `/api/v1/collections/{code}/asset-stats/` | A pool's use, month by month (`?month=YYYY-MM`, else the month before and the one after): per shared thing each member's use in its unit and its occupancy (a curator or a member; anyone else gets the 404 of a code that does not exist, and someone inside a 404 when the collection is not a pool) |
 | GET | `/api/v1/collections/{code}/export/` | Download the whole collection as one JSON file — members, things (whoever owns them), bookings, questions and handovers (owner or co-owner, rate limited: 10/day). A plain member gets 403, never a partial file |
 | POST | `/api/v1/collections/{code}/calendar-export/` | Download the collection's upcoming LEND/RENT/RESERVE reservations as an iCalendar (`.ics`) file (owner or co-owner, rate limited: 20/h). Every upcoming reservation, every call — a stable per-booking UID lets the importing calendar dedupe a re-import, so there's no watermark to keep; `X-Calendar-Events` gives the count; upcoming reservations cancelled since they were confirmed ride along as `STATUS:CANCELLED` events under the same UID, counted in `X-Calendar-Cancelled`. POST kept for contract stability (the call used to mutate; it no longer does) |
 | POST | `/api/v1/collections/{code}/email-note/test/` | Email the acting curator their `email_note` draft (`{email_note}`, unsaved), rendered exactly as a member will get it — every language version under its own name (owner or co-owner, rate limited: 10/h). Goes to the requester's own address only |
@@ -228,6 +229,11 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 | POST | `/api/v1/things/{code}/activate/` | Reactivate an inactive thing — a manager (`IsThingManager`) |
 | POST | `/api/v1/things/{code}/hide/` | Set an active thing to inactive — a manager (`IsThingManager`) |
 | POST | `/api/v1/things/{code}/report/` | Report a listing anonymously (logged-in non-owners) |
+| POST | `/api/v1/things/{code}/swap/` | Ask for a thing in a swap (no body): a member with a thing of their own in the swap, not its owner (rate limited: 24/h) |
+| GET | `/api/v1/swaps/` | List the negotiations the reader takes part in, from either side, latest move first |
+| GET | `/api/v1/swaps/{code}/` | View one negotiation — its two sides only; anyone else gets a 404 |
+| POST | `/api/v1/swaps/{code}/{offer\|accept\|reject\|withdraw}/` | A move in a negotiation, by the side whose turn it is (`offer` takes `{things}`, one to three of the asker's own swap things); only the asker withdraws, at any time (rate limited: 48/h) |
+| POST | `/api/v1/things/{code}/put-back/` | Put a thing that came by a swap back in it, ACTIVE — its owner only, and only a swap thing (400 `swap_not_a_swap` otherwise) |
 
 ### Bookings
 | Method | URL | Description |
@@ -239,6 +245,8 @@ All relationships use proper Django ForeignKey and ManyToManyField:
 | POST | `/api/v1/bookings/{code}/returned/` | "Mark as returned": a manager of the thing (in a network, its owner) says a started loan or rental came back; ends it today if it was still running and empties the borrower's contact details. 400 `not_on_loan` otherwise. Rate limited: 30/h |
 | POST | `/api/v1/bookings/{code}/remind-return/` | "Remind them to return it": a manager of the thing mails the borrower of an overdue loan or rental, once a day per booking (429 `already_reminded_today` after that) |
 | POST | `/api/v1/bookings/{code}/cancel/` | Cancel a booking. Own pending booking (requester); for a RESERVE_THING reservation that hasn't started, the requester or any curator (owner or co-curator) of the reservations collection |
+| POST | `/api/v1/bookings/{code}/cede/` | Give up a booking of a shared thing to the member who asked for it — the holder only: their booking is cancelled and the request accepted, or the answer is `expired` when it can no longer be given |
+| POST | `/api/v1/bookings/{code}/keep/` | Keep a booking of a shared thing someone asked for — the holder only: the request is declined |
 
 ### FAQ
 | Method | URL | Description |

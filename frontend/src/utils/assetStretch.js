@@ -60,7 +60,8 @@ export function stretchMeets(stretch, rows) {
   return { held, own, asked, paused };
 }
 
-const hhmm = (d) =>
+/** A local `Date`'s clock time, `HH:MM`. */
+export const hhmm = (d) =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /** A stretch in words: '08/01/2027 18:00 → 09/01/2027 10:00', or the days alone. */
@@ -74,8 +75,18 @@ export function formatStretch([start, end], byHour) {
   return `${formatDate(toISODate(start))} ${hhmm(start)} → ${formatDate(toISODate(end))} ${hhmm(end)}`;
 }
 
-/** How long a stretch lasts, in hours (one decimal when it is a half). */
-export const stretchHours = ([start, end]) => Math.round(((end - start) / 3600000) * 10) / 10;
+// A local `Date` as the clock on the wall reads it, in milliseconds: its local fields
+// taken as if they were UTC, so a change of clock time adds or removes no hour.
+const wallClock = (d) =>
+  Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes());
+
+/**
+ * How long a stretch lasts, in hours (one decimal when it is a half), counted on the
+ * wall clock as the server counts it (`asset_request_violation` subtracts naive
+ * datetimes): the night the clocks change, 22:00 to 10:00 is still 12 hours.
+ */
+export const stretchHours = ([start, end]) =>
+  Math.round(((wallClock(end) - wallClock(start)) / 3600000) * 10) / 10;
 
 /** The 48 half-hour starts of a day, 'HH:MM'. */
 export const HALF_HOURS = Array.from(

@@ -11,6 +11,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from core.models import Collection, SwapRequest, Thing, User
+from core.services import swap_service
 
 pytestmark = pytest.mark.django_db
 
@@ -57,10 +58,8 @@ def swap(user, user2):
     }
 
 
-def _ask(swap, note="Mine's broken"):
-    response = _client(swap["asker"]).post(
-        "/api/v1/things/BIKE01/swap/", {"note": note}, format="json"
-    )
+def _ask(swap):
+    response = _client(swap["asker"]).post("/api/v1/things/BIKE01/swap/", format="json")
     assert response.status_code == 201, response.data
     return response.data
 
@@ -80,14 +79,24 @@ class TestAsking:
             "REQUESTER",
             False,
         )
-        assert data["note"] == "Mine's broken"
-        assert [entry["move"] for entry in data["history"]] == ["ask"]
+        assert [(entry["by"], entry["move"]) for entry in data["history"]] == [("REQUESTER", "ask")]
         assert [t["code"] for t in data["requester_things"]] == [
             "HELM01",
             "LAMP01",
             "BOOK01",
             "KETL01",
         ]
+
+    def test_a_note_sent_along_is_neither_kept_nor_served(self, swap):
+        response = _client(swap["asker"]).post(
+            "/api/v1/things/BIKE01/swap/", {"note": "Mine's broken"}, format="json"
+        )
+
+        assert response.status_code == 201, response.data
+        assert "note" not in response.data
+        detail = _client(swap["owner"]).get(f"/api/v1/swaps/{response.data['code']}/")
+        assert "note" not in detail.data
+        assert "Mine's broken" not in str(detail.data)
 
     def test_not_without_something_of_theirs_on_offer(self, swap):
         for code in ("HELM01", "LAMP01", "BOOK01", "KETL01"):
@@ -131,6 +140,40 @@ class TestAsking:
 
         assert response.status_code == 400
         assert response.data["code"] == "swap_not_a_swap"
+
+    def test_nor_is_a_gift_that_sits_in_a_swap(self, swap):
+        chair = Thing.objects.create(
+            code="CHAI01", type="GIFT_THING", owner=swap["owner"], headline="Chair"
+        )
+        swap["collection"].things.add(chair)
+
+        response = _client(swap["asker"]).post("/api/v1/things/CHAI01/swap/", format="json")
+
+        assert response.status_code == 400
+        assert response.data["code"] == "swap_not_a_swap"
+        assert not SwapRequest.objects.exists()
+
+    def test_again_once_the_last_one_has_ended(self, swap):
+        first = _ask(swap)["code"]
+        _move(swap["owner"], first, "reject")
+
+        response = _client(swap["asker"]).post("/api/v1/things/BIKE01/swap/", format="json")
+
+        assert response.status_code == 201, response.data
+        assert response.data["code"] != first
+
+    def test_not_a_thing_hidden_between_reading_it_and_locking_it(self, swap):
+        stale = swap["bike"]
+        Thing.objects.filter(code="BIKE01").update(status="INACTIVE")
+
+        with pytest.raises(swap_service.SwapError) as refused:
+            swap_service.request_swap(stale, swap["asker"])
+
+        assert (refused.value.status_code, refused.value.refusal.code) == (
+            400,
+            "thing_unavailable",
+        )
+        assert not SwapRequest.objects.exists()
 
     def test_nor_is_a_swap_requested_like_a_gift(self, swap):
         response = _client(swap["asker"]).post("/api/v1/things/BIKE01/request/", format="json")
@@ -176,6 +219,11 @@ class TestOffering:
         response = _move(swap["owner"], code, "offer", ["HELM01", "LAMP01", "BOOK01"])
 
         assert response.status_code == 200, response.data
+        on_the_table = ["BOOK01", "HELM01", "LAMP01"]
+        assert sorted(t["code"] for t in response.data["offered"]) == on_the_table
+        row = SwapRequest.objects.get(code=code)
+        assert sorted(row.offered.values_list("code", flat=True)) == on_the_table
+        assert row.turn == "REQUESTER"
 
     def test_the_asker_counters_in_turn_and_back_it_goes_with_no_limit(self, swap):
         code = _ask(swap)["code"]
@@ -238,7 +286,57 @@ class TestEnding:
         response = _move(swap["owner"], code, "withdraw")
 
         assert response.status_code == 403
+        assert response.data["code"] == "not_allowed"
         assert SwapRequest.objects.get(code=code).status == "OPEN"
+
+    @pytest.mark.parametrize(
+        "mover, move, offer_first",
+        [
+            ("owner", "reject", False),
+            ("asker", "withdraw", False),
+            ("asker", "accept", True),
+        ],
+    )
+    def test_the_history_says_who_ended_it_and_how(self, swap, mover, move, offer_first):
+        code = _ask(swap)["code"]
+        if offer_first:
+            _move(swap["owner"], code, "offer", ["HELM01"])
+
+        assert _move(swap[mover], code, move).status_code == 200
+
+        last = SwapRequest.objects.get(code=code).history[-1]
+        side = "OWNER" if mover == "owner" else "REQUESTER"
+        assert (last["by"], last["move"]) == (side, move)
+
+    def test_somebody_who_is_neither_side_cannot_move_it(self, swap):
+        code = _ask(swap)["code"]
+
+        with pytest.raises(swap_service.SwapError) as refused:
+            swap_service.reject(SwapRequest.objects.get(code=code), swap["founder"])
+
+        assert (refused.value.status_code, refused.value.refusal.code) == (403, "not_allowed")
+        assert SwapRequest.objects.get(code=code).status == "OPEN"
+
+    def test_an_offer_changed_under_the_accept_is_refused_and_nothing_moves(
+        self, swap, monkeypatch
+    ):
+        code = _ask(swap)["code"]
+        _move(swap["owner"], code, "offer", ["HELM01"])
+        real_locked_turn = swap_service._locked_turn
+
+        def a_counter_lands_first(locked_swap, user, **kwargs):
+            # Another move changes the table between the accept's read and its lock.
+            SwapRequest.objects.get(code=code).offered.set(["LAMP01"])
+            return real_locked_turn(locked_swap, user, **kwargs)
+
+        monkeypatch.setattr(swap_service, "_locked_turn", a_counter_lands_first)
+
+        response = _move(swap["asker"], code, "accept")
+
+        assert response.status_code == 409
+        assert response.data["code"] == "swap_not_your_turn"
+        assert SwapRequest.objects.get(code=code).status == "OPEN"
+        assert Thing.objects.get(code="BIKE01").owner_id == swap["owner"].code
 
     def test_nothing_moves_once_it_has_ended(self, swap):
         code = _ask(swap)["code"]
@@ -311,6 +409,58 @@ class TestInNegotiation:
         assert {t["code"]: t["in_negotiation"] for t in page.data["things"]}["BIKE01"] is True
 
 
+def _another_swap_with_an_open_negotiation(swap):
+    """A second swap, with a thing of its own asked for in an open negotiation."""
+    other = Collection.objects.create(
+        code="SWAP02",
+        owner=swap["founder"],
+        headline="Another swap",
+        kind=Collection.Kind.SWAP,
+        mode=Collection.Mode.COMMUNITY,
+        allowed_thing_types=["SWAP_THING"],
+    )
+    other.invites.add(swap["owner"], swap["asker"])
+    elsewhere = Thing.objects.create(
+        code="ELSE01", type="SWAP_THING", owner=swap["owner"], headline="Elsewhere"
+    )
+    other.things.add(elsewhere)
+    SwapRequest.objects.create(
+        thing=elsewhere, owner=swap["owner"], requester=swap["asker"], collection=other
+    )
+    return other
+
+
+class TestOnACollectionsPageOnlyItsOwnNegotiationsAreRead:
+    def test_the_codes_read_for_a_collection_are_its_own(self, swap):
+        from core.services.swap_service import negotiating_thing_codes
+
+        _ask(swap)
+        _another_swap_with_an_open_negotiation(swap)
+
+        assert negotiating_thing_codes(swap["collection"]) == {"BIKE01"}
+        assert negotiating_thing_codes() == {"BIKE01", "ELSE01"}
+
+    def test_the_page_asks_only_for_its_own_collections(self, swap):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        _ask(swap)
+        _another_swap_with_an_open_negotiation(swap)
+        client = _client(swap["asker"])
+
+        with CaptureQueriesContext(connection) as page:
+            response = client.get("/api/v1/collections/SWAP01/")
+
+        reads = [
+            q["sql"]
+            for q in page.captured_queries
+            if '"swap_requests"."status"' in q["sql"] and "OPEN" in q["sql"]
+        ]
+        assert reads, "the page read no negotiations at all"
+        assert all("SWAP01" in sql for sql in reads), reads
+        assert {t["code"]: t["in_negotiation"] for t in response.data["things"]}["BIKE01"] is True
+
+
 class TestTheSwapCollection:
     def test_with_no_mode_named_it_is_a_community(self, authenticated_client):
         response = authenticated_client.post(
@@ -358,3 +508,49 @@ class TestWhetherTheReaderCanAsk:
 
     def test_a_thing_outside_a_swap_has_no_such_state(self, user, thing):
         assert _client(user).get(f"/api/v1/things/{thing.code}/").data["swap_offerable"] is None
+
+
+_RATE_LIMITED = {
+    "RATELIMIT_ENABLE": True,
+    "CACHES": {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "swap-rate-limit",
+        }
+    },
+}
+
+
+@pytest.fixture
+def rate_limited(settings):
+    from django.core.cache import caches
+
+    for name, value in _RATE_LIMITED.items():
+        setattr(settings, name, value)
+    caches["default"].clear()
+    yield
+    caches["default"].clear()
+
+
+class TestHowOftenOnePersonMayAct:
+    """Each request to swap and each move mails the other side: an hourly cap per
+    person, counted whatever the answer, as for a request to borrow."""
+
+    def test_the_twenty_fifth_request_to_swap_in_an_hour_is_refused(self, swap, rate_limited):
+        client = _client(swap["asker"])
+
+        answers = [client.post("/api/v1/things/BIKE01/swap/", {}, format="json") for _ in range(25)]
+
+        assert 429 not in [r.status_code for r in answers[:24]]
+        assert answers[24].status_code == 429
+
+    def test_the_forty_ninth_move_in_an_hour_is_refused(self, swap, rate_limited):
+        code = _ask(swap)["code"]
+        client = _client(swap["asker"])
+
+        answers = [
+            client.post(f"/api/v1/swaps/{code}/reject/", {}, format="json") for _ in range(49)
+        ]
+
+        assert 429 not in [r.status_code for r in answers[:48]]
+        assert answers[48].status_code == 429

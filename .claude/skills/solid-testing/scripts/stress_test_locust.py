@@ -10,6 +10,11 @@ production. Two user classes mirror the real traffic mix:
   target and fed here via TOKENS_FILE; each simulated member keeps one token
   for its whole session, like a real browser would).
 
+- PoolMember — a pool's members booking one shared thing by the hour and
+  cancelling, only when POOL_THING names one (an ASSET_THING booked by the
+  hour, whose group the POOL_TOKENS_FILE members are in). Every booking passes
+  the thing's row lock, so this is the scenario that queues.
+
 Usage:
     TOKENS_FILE=tokens.txt PUBLIC_COLLECTION=l1l1C1 \
     locust -f stress_test_locust.py --host https://<staging>.herokuapp.com \
@@ -18,6 +23,7 @@ Usage:
 
 import os
 import random
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from locust import HttpUser, between, task
@@ -26,11 +32,21 @@ from locust import HttpUser, between, task
 PUBLIC_COLLECTION = os.environ.get("PUBLIC_COLLECTION", "l1l1C1")
 
 _tokens_path = os.environ.get("TOKENS_FILE", "tokens.txt")
-TOKENS = (
-    [t.strip() for t in Path(_tokens_path).read_text().splitlines() if t.strip()]
-    if Path(_tokens_path).exists()
-    else []
-)
+
+
+def _read_tokens(path):
+    return (
+        [t.strip() for t in Path(path).read_text().splitlines() if t.strip()]
+        if Path(path).exists()
+        else []
+    )
+
+
+TOKENS = _read_tokens(_tokens_path)
+
+# A pool's shared thing booked by the hour, and its members' tokens.
+POOL_THING = os.environ.get("POOL_THING", "")
+POOL_TOKENS = _read_tokens(os.environ.get("POOL_TOKENS_FILE", "pool_tokens.txt"))
 
 
 class AnonymousVisitor(HttpUser):
@@ -124,3 +140,66 @@ class AuthenticatedMember(HttpUser):
             ) as res:
                 if res.status_code == 429:
                     res.success()  # the rate limiter answering is expected behaviour
+
+
+class PoolMember(HttpUser):
+    """A pool's member: reads the shared thing's calendar, books a stretch of it
+    and cancels some of their own. Free stretches are booked at once; one over
+    somebody else's booking becomes a request to give it up (201 PENDING), and a
+    409 (theirs already, two holders, a request already waiting) is the rules
+    answering, not a failure."""
+
+    weight = 2 if POOL_THING else 0
+    wait_time = between(2, 6)
+
+    def on_start(self):
+        self.mine = []
+        self.token = random.choice(POOL_TOKENS) if POOL_TOKENS else None
+        if self.token:
+            self.client.headers.update({"Authorization": f"Bearer {self.token}"})
+
+    @task(3)
+    def read_the_calendar(self):
+        if not self.token:
+            return
+        self.client.get(
+            f"/api/v1/things/{POOL_THING}/calendar/?for=request",
+            name="/things/{code}/calendar [pool]",
+        )
+
+    @task(3)
+    def book(self):
+        if not self.token:
+            return
+        # Two hours on the half-hour grid, somewhere in the next fortnight.
+        day = datetime.now().date() + timedelta(days=random.randint(1, 14))
+        start = datetime.combine(day, datetime.min.time()) + timedelta(
+            minutes=30 * random.randint(16, 40)
+        )
+        end = start + timedelta(hours=2)
+        with self.client.post(
+            f"/api/v1/things/{POOL_THING}/request/",
+            json={
+                "start": start.isoformat(timespec="minutes"),
+                "end": end.isoformat(timespec="minutes"),
+            },
+            name="/things/{code}/request [pool book]",
+            catch_response=True,
+        ) as res:
+            if res.status_code == 201:
+                self.mine.append(res.json()["booking_code"])
+            elif res.status_code == 409:
+                res.success()
+
+    @task(1)
+    def cancel(self):
+        if not self.token or not self.mine:
+            return
+        code = self.mine.pop(random.randrange(len(self.mine)))
+        with self.client.post(
+            f"/api/v1/bookings/{code}/cancel/",
+            name="/bookings/{code}/cancel [pool]",
+            catch_response=True,
+        ) as res:
+            if res.status_code == 400:
+                res.success()  # given up meanwhile, or the waiting request lapsed

@@ -50,7 +50,6 @@ def test_the_open_one_has_two_rounds_is_the_owners_turn_and_has_not_lapsed():
     moves = [entry["move"] for entry in swap.history]
     assert (swap.status, swap.turn, moves) == ("OPEN", "OWNER", ["ask", "offer", "offer"])
     assert swap.moved_at > timezone.now() - timedelta(days=SWAP_EXPIRY_DAYS - 1)
-    assert "trabajo" in swap.note
 
 
 def test_the_done_one_left_its_things_with_their_new_owners_hidden_for_good():

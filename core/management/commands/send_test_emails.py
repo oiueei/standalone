@@ -559,6 +559,12 @@ def _(w):
     es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "ceded")
 
 
+@sample("cede_outcome_freed", "send_cede_outcome_email")
+def _(w):
+    _, asked = w.car_bookings()
+    es.send_cede_outcome_email(w.to, "Lala", w.car, asked, "freed")
+
+
 @sample("cede_outcome_kept", "send_cede_outcome_email")
 def _(w):
     _, asked = w.car_bookings()

@@ -63,7 +63,7 @@ def _record(swap, side, move, things=()):
     ]
 
 
-def request_swap(thing, requester, note=""):
+def request_swap(thing, requester):
     """Ask for ``thing``: a member of its swap who is not its owner and has at least one
     thing of their own on offer there (400 ``swap_nothing_to_offer``), with no other open
     negotiation of theirs for it (409 ``swap_already_open``). The owner's turn."""
@@ -96,7 +96,6 @@ def request_swap(thing, requester, note=""):
             owner=locked.owner,
             requester=requester,
             collection=collection,
-            note=note or "",
             turn=SwapRequest.Turn.OWNER,
         )
         _record(swap, SwapRequest.Turn.REQUESTER, "ask")
@@ -237,17 +236,20 @@ def _settle(locked, side, move, status):
     return locked
 
 
-def negotiating_thing_codes():
+def negotiating_thing_codes(collection=None):
     """The codes of every thing in an OPEN negotiation — asked for, or on the table. Two
-    queries, whatever the number of things being read."""
+    queries, whatever the number of things being read. With a ``collection``, only that
+    swap's negotiations are read (a collection's page needs no other); without one,
+    every open negotiation of the instance."""
     open_swaps = SwapRequest.objects.filter(status=SwapRequest.Status.OPEN)
-    asked = set(open_swaps.values_list("thing_id", flat=True))
-    offered = set(
-        SwapRequest.offered.through.objects.filter(
-            swaprequest__status=SwapRequest.Status.OPEN
-        ).values_list("thing_id", flat=True)
+    offered = SwapRequest.offered.through.objects.filter(
+        swaprequest__status=SwapRequest.Status.OPEN
     )
-    return asked | offered
+    if collection is not None:
+        open_swaps = open_swaps.filter(collection=collection)
+        offered = offered.filter(swaprequest__collection=collection)
+    asked = set(open_swaps.values_list("thing_id", flat=True))
+    return asked | set(offered.values_list("thing_id", flat=True))
 
 
 def _still_swappable(swap, asked, given):
@@ -396,9 +398,17 @@ def _offer_to_put_back(thing, new_owner, collection):
 def put_back(thing, user):
     """Put a thing that came by a swap back in it: ACTIVE again, by its owner only (403
     ``not_allowed``); one that is already ACTIVE is left as it is. The ``SWAP_YOURS``
-    notice about it goes."""
+    notice about it goes.
+
+    Only a swap's thing, hidden or active (400 ``swap_not_a_swap`` for any other verb,
+    400 ``thing_not_inactive`` for a swap thing in another state): this is no way to
+    make, say, a gift with a request waiting ACTIVE again."""
     if thing.owner_id != user.code:
         raise SwapError(Refusal("Not yours.", "not_allowed"), 403)
+    if thing.type != Thing.Type.SWAP_THING:
+        raise SwapError(Refusal("This thing is not in a swap.", "swap_not_a_swap"))
+    if thing.status not in (Thing.Status.INACTIVE, Thing.Status.ACTIVE):
+        raise SwapError(Refusal("Thing is not inactive.", "thing_not_inactive"))
     if thing.status != Thing.Status.ACTIVE:
         thing.status = Thing.Status.ACTIVE
         thing.save(update_fields=["status"])

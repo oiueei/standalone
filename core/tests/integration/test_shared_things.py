@@ -21,6 +21,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from core.models import BookingPeriod, Collection, Thing, User
 from core.models.notification import InAppNotification
 from core.models.transfer import ThingTransfer
+from core.services.booking_service import asset_request_violation
 from core.services.calendar_export_service import build_calendar_export
 from core.services.google_calendar_service import _desired_events
 
@@ -128,6 +129,7 @@ class TestAFreeStretch:
         assert booking.status == BookingPeriod.Status.ACCEPTED
         assert booking.span() == (datetime(2027, 1, 8, 18), datetime(2027, 1, 9, 10))
         assert booking.project_note == "Move"
+        assert booking.requester_email == pool["member"].email
         assert not ThingTransfer.objects.exists()
         assert InAppNotification.objects.filter(
             user=pool["owner"], type=InAppNotification.Type.ASSET_BOOKED
@@ -171,6 +173,8 @@ class TestTheTeamReservesToo:
         response = _book(_client(co), pool["drone"], "2027-01-10", "2027-01-11")
 
         assert response.status_code == 201, response.data
+        booking = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (booking.requester_code, booking.status) == (co, "ACCEPTED")
 
     def test_the_owner_is_not_told_of_their_own_booking_but_the_rest_of_the_group_is(
         self, pool, django_capture_on_commit_callbacks
@@ -248,6 +252,11 @@ class TestTheThingsRules:
         longest = _book(client, pool["van"], "2027-01-10T10:00", "2027-01-11T10:00")
 
         assert (shortest.status_code, longest.status_code) == (201, 201)
+        rows = BookingPeriod.objects.filter(thing_code=pool["van"]).order_by("start_date")
+        assert [(row.span(), row.status) for row in rows] == [
+            ((datetime(2027, 1, 8, 10), datetime(2027, 1, 8, 11)), "ACCEPTED"),
+            ((datetime(2027, 1, 10, 10), datetime(2027, 1, 11, 10)), "ACCEPTED"),
+        ]
 
     def test_by_the_day_four_days_is_too_long(self, pool):
         response = _book(_client(pool["member"]), pool["drone"], "2027-01-10", "2027-01-14")
@@ -302,6 +311,8 @@ class TestTheThingsRules:
         response = _book(_client(pool["member"]), pool["drone"], "2027-01-06", "2027-01-07")
 
         assert response.status_code == 201, response.data
+        booking = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (booking.start_date, booking.status) == (WED, "ACCEPTED")
 
     def test_the_last_day_of_the_horizon_is_bookable_and_the_next_is_not(self, pool):
         client = _client(pool["member"])
@@ -337,6 +348,19 @@ class TestTheThingsRules:
 
         assert response.status_code == 403
         assert response.data["code"] == "not_a_member"
+
+    def test_seconds_at_either_end_are_off_the_grid(self, pool):
+        on_the_hour = datetime(2027, 1, 8, 18)
+
+        refusals = [
+            asset_request_violation(pool["van"], start, end)
+            for start, end in [
+                (on_the_hour.replace(second=30), datetime(2027, 1, 8, 20)),
+                (on_the_hour, datetime(2027, 1, 8, 20, 0, 30)),
+            ]
+        ]
+
+        assert [r.code if r else None for r in refusals] == ["asset_off_grid"] * 2
 
 
 class TestWhatAStretchMeets:
@@ -396,6 +420,37 @@ class TestWhatAStretchMeets:
         assert response.status_code == 409
         assert response.data["code"] == "asset_overlaps_many"
 
+    def test_a_booking_of_another_shared_thing_meets_nothing(self, pool):
+        other = Thing.objects.create(
+            code="VAN002",
+            type=Thing.Type.ASSET_THING,
+            owner=pool["owner"],
+            headline="Other van",
+            asset_unit=Thing.AssetUnit.HOUR,
+            asset_min=60,
+            asset_max=1440,
+        )
+        pool["collection"].things.add(other)
+        _held(other, pool["lili"], datetime(2027, 1, 8, 10), datetime(2027, 1, 8, 12))
+
+        response = _book(
+            _client(pool["member"]), pool["van"], "2027-01-08T10:00", "2027-01-08T12:00"
+        )
+
+        assert response.status_code == 201, response.data
+        booking = BookingPeriod.objects.get(code=response.data["booking_code"])
+        assert (booking.status, booking.displaces_id) == (BookingPeriod.Status.ACCEPTED, None)
+
+    def test_a_stretch_one_cancelled_can_be_booked_again(self, pool):
+        client = _client(pool["member"])
+        first = _book(client, pool["van"], "2027-01-08T10:00", "2027-01-08T12:00")
+        assert client.post(CANCEL_URL.format(first.data["booking_code"])).status_code == 200
+
+        again = _book(client, pool["van"], "2027-01-08T10:00", "2027-01-08T12:00")
+
+        assert again.status_code == 201, again.data
+        assert again.data["status"] == BookingPeriod.Status.ACCEPTED
+
 
 class TestCancelling:
     def test_whoever_booked_cancels_before_it_starts_and_the_group_is_told(self, pool):
@@ -420,6 +475,11 @@ class TestCancelling:
         response = _client(pool["owner"]).post(CANCEL_URL.format(booking.code))
 
         assert response.status_code == 200, response.data
+        booking.refresh_from_db()
+        assert booking.status == BookingPeriod.Status.CANCELLED
+        assert InAppNotification.objects.filter(
+            user=pool["member"], type=InAppNotification.Type.RESERVATION_CANCELLED
+        ).exists()
 
     def test_not_once_it_has_started(self, pool):
         booking = _held(
@@ -512,6 +572,18 @@ class TestTheRulesBelongToSharedThings:
 
 
 class TestWhatTheGroupSees:
+    def test_a_card_in_the_pool_carries_the_things_own_rules(self, pool):
+        data = _client(pool["member"]).get(f"/api/v1/collections/{pool['collection'].code}/").data
+
+        card = next(t for t in data["things"] if t["code"] == "VAN001")
+        assert {k: card[k] for k in card if k.startswith("asset_")} == {
+            "asset_unit": "HOUR",
+            "asset_min": 60,
+            "asset_max": 1440,
+            "asset_notice_hours": 2,
+            "asset_horizon_days": 60,
+        }
+
     def test_a_member_sees_who_holds_each_stretch_by_name_and_nothing_else(self, pool):
         _held(pool["van"], pool["lili"], datetime(2027, 1, 8, 18), datetime(2027, 1, 9, 10))
 
@@ -577,6 +649,138 @@ class TestWhenItIsFree:
         window = pool["drone"].availability_window()
 
         assert window == {"available_today": False, "next_available": None}
+
+    def test_by_the_day_the_last_day_of_the_horizon_is_on_offer(self, pool):
+        pool["drone"].asset_horizon_days = 2
+        pool["drone"].save()
+        _held(pool["drone"], pool["lili"], datetime(2027, 1, 6), datetime(2027, 1, 8))
+
+        window = pool["drone"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 8)}
+
+    def test_by_the_hour_the_last_day_of_the_horizon_is_on_offer(self, pool):
+        pool["van"].asset_horizon_days = 1
+        pool["van"].save()
+        _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 14), datetime(2027, 1, 7))
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 7)}
+
+    def test_a_notice_ending_on_the_grid_offers_that_very_start(self, pool):
+        # Two hours' notice from 12:00 ends at 14:00 exactly: 14:00-15:00 is the one
+        # free hour today, and it is on offer.
+        _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 15), datetime(2027, 3, 8))
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": True, "next_available": WED}
+
+    def test_a_pause_takes_its_days_out(self, pool):
+        # Nothing is booked; the drone rests from today to Friday, both included.
+        pool["drone"].paused_from = WED
+        pool["drone"].paused_until = date(2027, 1, 8)
+        pool["drone"].save()
+
+        window = pool["drone"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 9)}
+
+    def test_by_the_hour_nothing_free_until_the_horizon_says_none(self, pool):
+        # Tomorrow is the last day it may be booked for, and from today's first bookable
+        # hour (two hours' notice) to the end of tomorrow it is all taken.
+        pool["van"].asset_horizon_days = 1
+        pool["van"].save()
+        _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 14), datetime(2027, 1, 7))
+        _held(pool["van"], pool["member"], datetime(2027, 1, 7), datetime(2027, 1, 8))
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": False, "next_available": None}
+
+
+def _asking(thing, requester, start, end, displaced):
+    """A request of ``requester`` waiting for ``displaced`` to be given up, for
+    ``[start, end)``, as ``request_asset_booking`` leaves it."""
+    row = _held(thing, requester, start, end)
+    row.status = BookingPeriod.Status.PENDING
+    row.displaces = displaced
+    row.save()
+    return row
+
+
+class TestAWaitingRequestHoldsItsStretch:
+    """The card says what the request would answer: a stretch under a request still
+    waiting for its answer is not free (``asset_cede_pending``)."""
+
+    def test_by_the_hour_the_free_part_of_a_waiting_request_is_not_on_offer_today(self, pool):
+        # Lili holds 14:00 to 20:00; Lele asks for 18:00 to midnight. Only 20:00 to
+        # midnight is outside a booking, and that part is the waiting request's.
+        held = _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 14), datetime(2027, 1, 6, 20))
+        _asking(pool["van"], pool["member"], datetime(2027, 1, 6, 18), datetime(2027, 1, 7), held)
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 7)}
+
+    def test_by_the_day_the_day_only_a_request_asks_for_is_not_free(self, pool):
+        # Wednesday is Lele's, Thursday Lili's; Lele asks for Thursday and Friday.
+        _held(pool["drone"], pool["member"], datetime(2027, 1, 6), datetime(2027, 1, 7))
+        held = _held(pool["drone"], pool["lili"], datetime(2027, 1, 7), datetime(2027, 1, 8))
+        _asking(pool["drone"], pool["member"], datetime(2027, 1, 7), datetime(2027, 1, 9), held)
+
+        window = pool["drone"].availability_window()
+
+        assert window == {"available_today": False, "next_available": date(2027, 1, 9)}
+
+    def test_a_request_that_can_no_longer_be_answered_holds_nothing(self, pool):
+        # Lili's booking began at 11:00, so the request on it has lapsed: from 20:00
+        # the van is free today.
+        held = _held(pool["van"], pool["lili"], datetime(2027, 1, 6, 11), datetime(2027, 1, 6, 20))
+        _asking(pool["van"], pool["member"], datetime(2027, 1, 6, 18), datetime(2027, 1, 7), held)
+
+        window = pool["van"].availability_window()
+
+        assert window == {"available_today": True, "next_available": date(2027, 1, 6)}
+
+    def test_reading_the_pool_costs_the_same_however_many_requests_wait(self, pool):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        client = _client(pool["member"])
+        urls = [
+            f"/api/v1/collections/{pool['collection'].code}/",
+            f"/api/v1/things/{pool['van'].code}/?collection={pool['collection'].code}",
+        ]
+
+        def cost():
+            counts = []
+            for url in urls:
+                with CaptureQueriesContext(connection) as queries:
+                    assert client.get(url).status_code == 200
+                counts.append(len(queries))
+            return counts
+
+        def wait_on_a_booking(day):
+            held = _held(
+                pool["van"], pool["lili"], datetime(2027, 1, day, 9), datetime(2027, 1, day, 11)
+            )
+            _asking(
+                pool["van"],
+                pool["member"],
+                datetime(2027, 1, day, 10),
+                datetime(2027, 1, day, 12),
+                held,
+            )
+
+        wait_on_a_booking(10)
+        cost()  # the day's first request also writes the reader's activity
+        with_one = cost()
+        for day in (11, 12, 13):
+            wait_on_a_booking(day)
+
+        assert cost() == with_one
 
 
 def test_no_return_reminder_for_an_order_or_a_shared_thing(pool, user2):

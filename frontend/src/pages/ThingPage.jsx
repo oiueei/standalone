@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router';
+import { useCallback, useEffect, useId, useState } from 'react';
+import { useParams, useNavigate, useLocation, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
 import { apiFetch } from '../services/api';
@@ -28,6 +28,7 @@ import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import useThingActions from '../hooks/useThingActions';
 import ButtonLink from '../components/ButtonLink';
+import ButtonWaitReason from '../components/ButtonWaitReason';
 import RefusalWayOut from '../components/RefusalWayOut';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useCollectionDownloads from '../hooks/useCollectionDownloads';
@@ -39,6 +40,9 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 export default function ThingPage() {
   const { code, thingCode } = useParams();
   const navigate = useNavigate();
+  // A page that sends the reader here to look and come back (a swap's things) says
+  // where the back arrow goes; otherwise it goes to the collection.
+  const cameFrom = useLocation().state;
   const { t } = useTranslation();
   const userCode = localStorage.getItem('userCode');
   const isAuthenticated = !!userCode;
@@ -64,6 +68,7 @@ export default function ThingPage() {
   const downloads = useCollectionDownloads(code);
   const digestPref = useDigestPreference({
     code,
+    pool: thing?.collection_kind === 'POOL',
     muted: !!thing?.collection_menu?.is_digest_muted,
     onChange: useCallback(
       (muted) =>
@@ -127,6 +132,8 @@ export default function ThingPage() {
         : null,
     joinedGroupName: L(thing?.collection_headline),
   });
+  // The line that says why the request button waits describes that button.
+  const disabledReasonId = useId();
 
   // The owner "Confirm request" label, with its in-flight ("Confirming…") state. Shared
   // by the plain accept Button and the ownership-transfer <InlineConfirm> trigger.
@@ -300,7 +307,9 @@ export default function ThingPage() {
       downloads={downloads}
       welcomeDocUrl={menu.welcome_doc_url || ''}
       digest={
-        menu.is_curator || (menu.is_member && menu.digest_frequency !== 'NONE') ? digestPref : null
+        menu.is_curator || (menu.is_member && (menu.digest_frequency !== 'NONE' || kind === 'POOL'))
+          ? digestPref
+          : null
       }
       googleCalendar={{
         enabled: !!menu.google_calendar_enabled,
@@ -311,8 +320,8 @@ export default function ThingPage() {
 
   return (
     <PageLayout
-      backTo={backPath}
-      backLabel={backLabel}
+      backTo={cameFrom?.backPath || backPath}
+      backLabel={cameFrom?.backPath ? cameFrom.backLabel : backLabel}
       heroActions={decisionActions}
       collectionMenu={collectionMenu}
     >
@@ -461,6 +470,7 @@ export default function ThingPage() {
           <Button
             fullWidth
             disabled={loginToAct ? loginButtonDisabled : buttonDisabled}
+            aria-describedby={disabledReason ? disabledReasonId : undefined}
             style={btnStyle}
             onClick={
               loginToAct
@@ -482,9 +492,11 @@ export default function ThingPage() {
           </Button>
         )}
         {showButton && disabledReason && (
-          <p className="text-muted" style={{ margin: 0 }}>
-            {disabledReason}
-          </p>
+          <ButtonWaitReason
+            id={disabledReasonId}
+            reasonKey={disabledReason}
+            addPath={collectionPath(collectionCode, kind, '/add')}
+          />
         )}
 
         {isCollectionOwner && !canManage && (
