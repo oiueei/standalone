@@ -153,10 +153,13 @@ USERS = [
     },
 ]
 
+# Each demo group has a palette of its own (no two share one) and a wave that differs
+# from the groups beside it in this list. Fixed, not drawn at random: a random one would
+# change on every re-seed, and what changes on every re-seed cannot be checked.
 COLLECTIONS = [
     {
         "code": "La1aC1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "K3SS44",
         "koro": "basic",
         "owner_code": "La1aN1",
         "visibility": "PRIVATE",
@@ -168,7 +171,7 @@ COLLECTIONS = [
     },
     {
         "code": "l0l0C1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "M377RO",
         "koro": "beat",
         "owner_code": "l0l0oh",
         "visibility": "PUBLIC",
@@ -180,7 +183,7 @@ COLLECTIONS = [
     },
     {
         "code": "l1l1C1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "SU0M3N",
         "koro": "wave",
         "owner_code": "l1l13S",
         "visibility": "PUBLIC",
@@ -210,7 +213,7 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uC1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "KU11T4",
         "koro": "calm",
         "owner_code": "1u1ucs",
         "mode": "COMMUNITY",
@@ -263,7 +266,7 @@ COLLECTIONS = [
         # carried away. RESERVE forces PROPRIETARY, holds only RESERVE things, and
         # reuses rental_weekdays as "days the space is open". Bookings auto-confirm.
         "code": "1u1uRe",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "SP4740",
         "koro": "vibration",
         "owner_code": "1u1ucs",
         "mode": "PROPRIETARY",
@@ -285,7 +288,7 @@ COLLECTIONS = [
         # own name. A network is always a library: it holds loans and rentals.
         "code": "N3t0C1",
         "theeeme_id": "BUU331",
-        "koro": "calm",
+        "koro": "beat",
         "owner_code": "1u1ucs",
         "mode": "NETWORK",
         "visibility": "PRIVATE",
@@ -302,7 +305,7 @@ COLLECTIONS = [
         # Lala's studio: things made to order. Members ask for a number of a thing for
         # a day, with a note, and Lala accepts or declines. Always PROPRIETARY.
         "code": "La1aOb",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "5BC8W6",
         "koro": "basic",
         "owner_code": "La1aN1",
         "mode": "PROPRIETARY",
@@ -320,8 +323,8 @@ COLLECTIONS = [
         # character is a member; a free stretch is theirs at once, and one over someone
         # else's booking asks them to give it up.
         "code": "l0l0Po",
-        "theeeme_id": "BUU331",
-        "koro": "basic",
+        "theeeme_id": "S0M0UU",
+        "koro": "pulse",
         "owner_code": "l0l0oh",
         "mode": "PROPRIETARY",
         "visibility": "PRIVATE",
@@ -334,8 +337,8 @@ COLLECTIONS = [
         # Lili's swap: every character puts things in, and swaps are negotiated. Always
         # COMMUNITY.
         "code": "l1l1Sw",
-        "theeeme_id": "BUU331",
-        "koro": "basic",
+        "theeeme_id": "V44K0N",
+        "koro": "wave",
         "owner_code": "l1l13S",
         "mode": "COMMUNITY",
         "visibility": "PRIVATE",
