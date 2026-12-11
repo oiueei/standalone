@@ -7,6 +7,7 @@ negotiation's lock, and only the two sides ever see a negotiation.
 """
 
 import pytest
+import time_machine
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -97,6 +98,25 @@ class TestAsking:
         detail = _client(swap["owner"]).get(f"/api/v1/swaps/{response.data['code']}/")
         assert "note" not in detail.data
         assert "Mine's broken" not in str(detail.data)
+
+    def test_things_put_in_at_the_same_moment_are_listed_by_code(self, swap):
+        lolo = User.objects.create(code="LOLO01", email="lolo@your-domain.test", name="Lolo")
+        swap["collection"].invites.add(lolo)
+        with time_machine.travel("2027-01-06 12:00:00+00:00", tick=False):
+            for code in ("VASE03", "VASE01", "VASE02"):
+                swap["collection"].things.add(
+                    Thing.objects.create(
+                        code=code, type="SWAP_THING", owner=lolo, headline=code.title()
+                    )
+                )
+
+        response = _client(lolo).post("/api/v1/things/BIKE01/swap/", format="json")
+
+        assert [t["code"] for t in response.data["requester_things"]] == [
+            "VASE01",
+            "VASE02",
+            "VASE03",
+        ]
 
     def test_not_without_something_of_theirs_on_offer(self, swap):
         for code in ("HELM01", "LAMP01", "BOOK01", "KETL01"):
@@ -193,6 +213,7 @@ class TestOffering:
         assert response.data["turn"] == "REQUESTER"
         assert [t["code"] for t in response.data["offered"]] == ["HELM01", "LAMP01"]
         assert response.data["history"][-1]["things"] == ["HELM01", "LAMP01"]
+        assert response.data["history"][-1]["by"] == "OWNER"
 
     @pytest.mark.parametrize(
         "things",
@@ -211,7 +232,21 @@ class TestOffering:
 
         assert response.status_code == 400
         assert response.data["code"] == "swap_offer_invalid"
+        assert response.data["params"] == {"max": 3}
         assert SwapRequest.objects.get(code=code).turn == "OWNER"
+
+    def test_a_thing_of_another_kind_sitting_in_the_swap_is_not_theirs_to_offer(self, swap):
+        chair = Thing.objects.create(
+            code="CHAI01", type="GIFT_THING", owner=swap["asker"], headline="Chair"
+        )
+        swap["collection"].things.add(chair)
+        data = _ask(swap)
+
+        response = _move(swap["owner"], data["code"], "offer", ["CHAI01"])
+
+        assert "CHAI01" not in [t["code"] for t in data["requester_things"]]
+        assert response.status_code == 400
+        assert response.data["code"] == "swap_offer_invalid"
 
     def test_three_is_the_most(self, swap):
         code = _ask(swap)["code"]
@@ -239,6 +274,13 @@ class TestOffering:
 
         assert response.data["turn"] == "OWNER"
         assert [entry["move"] for entry in response.data["history"]] == ["ask"] + ["offer"] * 4
+        assert [entry["by"] for entry in response.data["history"]] == [
+            "REQUESTER",
+            "OWNER",
+            "REQUESTER",
+            "OWNER",
+            "REQUESTER",
+        ]
 
     def test_not_out_of_turn(self, swap):
         code = _ask(swap)["code"]
@@ -307,6 +349,8 @@ class TestEnding:
         last = SwapRequest.objects.get(code=code).history[-1]
         side = "OWNER" if mover == "owner" else "REQUESTER"
         assert (last["by"], last["move"]) == (side, move)
+        # And what was on the table when it ended.
+        assert last["things"] == (["HELM01"] if offer_first else [])
 
     def test_somebody_who_is_neither_side_cannot_move_it(self, swap):
         code = _ask(swap)["code"]
