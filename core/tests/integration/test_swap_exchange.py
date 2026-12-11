@@ -191,7 +191,72 @@ class TestPuttingItBack:
         response = _client(swap["owner"]).post("/api/v1/things/BIKE01/put-back/")
 
         assert response.status_code == 403
+        assert response.data["code"] == "not_allowed"
         assert Thing.objects.get(code="BIKE01").status == "INACTIVE"
+
+    def test_putting_one_back_leaves_the_others_and_the_story_of_the_swap(self, swap):
+        """Lele gets the helmet and the lamp; putting the helmet back takes away only the
+        helmet's notice and link. The lamp's stay, and so does the notice of the swap."""
+        _accept(swap, _negotiate(swap))
+
+        response = _client(swap["owner"]).post("/api/v1/things/HELM01/put-back/")
+
+        assert response.status_code == 200, response.data
+        yours = InAppNotification.objects.filter(type="SWAP_YOURS", user="TEST02")
+        assert list(yours.values_list("payload__thing_code", flat=True)) == ["LAMP01"]
+        links = RSVP.objects.filter(action="SWAP_REPUBLISH", user_code="TEST02")
+        assert list(links.values_list("target_code", flat=True)) == ["LAMP01"]
+        assert InAppNotification.objects.filter(
+            type="SWAP_MOVE", user="TEST02", payload__move="accept"
+        ).exists()
+
+    def test_putting_back_the_thing_asked_for_keeps_the_notice_of_the_agreement(self, swap):
+        # The agreement's notice is about the bike too (its ``thing_code``), and it stays.
+        _accept(swap, _negotiate(swap))
+
+        _client(swap["asker"]).post("/api/v1/things/BIKE01/put-back/")
+
+        notices = InAppNotification.objects.filter(user="LILI01", payload__thing_code="BIKE01")
+        assert sorted(notices.values_list("type", "payload__move")) == [
+            ("SWAP_MOVE", "accept"),
+            ("SWAP_MOVE", "offer"),
+        ]
+        assert not RSVP.objects.filter(action="SWAP_REPUBLISH", target_code="BIKE01").exists()
+
+    def test_the_notice_says_which_thing_and_in_which_swap(self, swap):
+        _accept(swap, _negotiate(swap))
+
+        notice = InAppNotification.objects.get(type="SWAP_YOURS", user="LILI01")
+
+        assert notice.payload == {
+            "thing_headline": "Bike",
+            "thing_code": "BIKE01",
+            "collection_code": "SWAP01",
+            "collection_kind": "SWAP",
+        }
+
+    def test_the_email_carries_the_link_that_puts_it_back(self, swap):
+        code = _negotiate(swap)
+        mail.outbox.clear()
+
+        _accept(swap, code)
+
+        link = RSVP.objects.get(action="SWAP_REPUBLISH", user_code="LILI01").action_link()
+        (to_lili,) = [
+            m for m in mail.outbox if m.to == [swap["asker"].email] and "is yours now" in m.subject
+        ]
+        assert link in to_lili.body
+
+    def test_the_email_speaks_the_language_of_the_swap(self, swap):
+        swap["collection"].language = "ca"
+        swap["collection"].save(update_fields=["language"])
+        code = _negotiate(swap)
+        mail.outbox.clear()
+
+        _accept(swap, code)
+
+        subjects = [m.subject for m in mail.outbox if m.to == [swap["asker"].email]]
+        assert "'Bike' ja és teva" in subjects
 
     def test_the_emails_link_puts_it_back_on_a_post_and_not_on_a_get(self, swap):
         _accept(swap, _negotiate(swap))
