@@ -357,9 +357,16 @@ describe('booking a shared thing', () => {
         expect(field === shown[0] || field.contains(shown[0])).toBe(true);
         expect(sent('POST', /\/request\/$/)).toBeUndefined();
         vi.useRealTimers();
-        // HDS's Select, once the page repaints with the errors, leaves the time already
-        // chosen pointing `aria-activedescendant` at an option of its closed list. axe is
-        // clean before the press; that one rule is HDS's, not this form's.
+        // hds-react 6.0.9's Select: once an option is picked and the list closes without
+        // going through its blur handler (here, the page repainting with the errors),
+        // the button keeps `aria-activedescendant` pointing at `…-option-0`, which left
+        // the DOM with the list. To reproduce: render a controlled <Select> on its own,
+        // click it, click an option, then click a button whose handler sets state; axe
+        // then reports `aria-valid-attr-value`. It happens with constant `texts`,
+        // `options` and `value` and a memoised `onChange` too, so it is not how this form
+        // passes them: HDS keeps the active descendant in its own metadata and clears it
+        // only on blur (lib/useSelectStorage-*.js). That one rule is off here until HDS
+        // fixes it; the rest of axe runs.
         let found;
         await act(async () => {
           found = await axe(container, { rules: { 'aria-valid-attr-value': { enabled: false } } });
