@@ -98,10 +98,10 @@ def test_the_van_says_how_it_is_booked_and_the_training_room_has_a_blackboard_in
     room = Thing.objects.get(code="1u1uR2").description
 
     assert resolve_localized(van, "es").endswith(
-        "Se reserva por horas, con dos de antelación; la llave está en la caja de la entrada."
+        "Se reserva por horas, con dos horas de antelación; la llave está en la caja de la entrada."
     )
     assert resolve_localized(van, "ca").endswith(
-        "Es reserva per hores, amb dues d'antelació; la clau és a la caixa de l'entrada."
+        "Es reserva per hores, amb dues hores d'antelació; la clau és a la caixa de l'entrada."
     )
     assert resolve_localized(van, "en").endswith(
         "Booked by the hour, two hours ahead; the key is in the box by the door."

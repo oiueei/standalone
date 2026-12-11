@@ -500,7 +500,7 @@ THINGS = [
     {
         "code": "l0l0A1",
         "headline": "La furgoneta compartida",
-        "description": "La furgoneta de la coopi: una UAZ de les d'abans, robusta i amb molt d'espai al darrere per a mudances i excursions. Torna-la amb el dipòsit com la vas trobar. Es reserva per hores, amb dues d'antelació; la clau és a la caixa de l'entrada.",
+        "description": "La furgoneta de la coopi: una UAZ de les d'abans, robusta i amb molt d'espai al darrere per a mudances i excursions. Torna-la amb el dipòsit com la vas trobar. Es reserva per hores, amb dues hores d'antelació; la clau és a la caixa de l'entrada.",
     },
     {
         "code": "l0l0A2",
