@@ -154,8 +154,9 @@ class TestEveryOtherPageCarriesTheSitesCard:
         pitch = escape(T("generic_parent_pitch", "en"))
         assert f'<meta property="og:description" content="{pitch}">' in body
         assert f'<meta name="description" content="{pitch}">' in body
-        assert '<meta property="og:title" content="OIUEEI">' in body
-        assert "<title>OIUEEI</title>" in body
+        title = f"OIUEEI · {T('site_tagline', 'en')}"
+        assert f'<meta property="og:title" content="{escape(title)}">' in body
+        assert f"<title>{escape(title)}</title>" in body
         assert "og:image" not in body
 
     def test_a_libraries_donate_page_is_served_with_the_sites_card(self, built, owner):
@@ -203,6 +204,59 @@ class TestEveryOtherPageCarriesTheSitesCard:
 
         assert _body("/things/THG001") == _body("/things/NOPE00")
         assert _body("/share/nope") == _body("/login")
+
+
+class TestTheLanguageOfThePage:
+    """`<html lang>` says the language the card speaks, for a crawler that runs no
+    JavaScript (the browser's `detect-lang.js` still picks a person's own)."""
+
+    @pytest.mark.parametrize("lang", ["en", "es", "ca"])
+    def test_the_sites_card_speaks_the_deployments_language(self, built, db, lang):
+        with override_settings(EMAIL_LANGUAGE=lang):
+            body = _body("/login")
+
+        title = escape(f"OIUEEI · {T('site_tagline', lang)}")
+        assert body.startswith(f'<!doctype html><html lang="{lang}"><head>')
+        assert f"<title>{title}</title>" in body
+        assert f'<meta property="og:title" content="{title}">' in body
+
+    @override_settings(EMAIL_LANGUAGE="en")
+    def test_a_group_in_another_language_says_its_own(self, built, owner):
+        _collection(owner, headline='{"es": "Las calles", "ca": "Els carrers"}', language="ca")
+
+        body = _body("/stall/PUB001")
+
+        assert body.startswith('<!doctype html><html lang="ca"><head>')
+        assert "<title>Els carrers — OIUEEI</title>" in body
+
+    @override_settings(EMAIL_LANGUAGE="en")
+    def test_a_name_read_in_spanish_for_want_of_the_groups_language_says_spanish(
+        self, built, owner
+    ):
+        _collection(owner, headline='{"es": "Las calles", "ca": "Els carrers"}', language="en")
+
+        assert _body("/stall/PUB001").startswith('<!doctype html><html lang="es"><head>')
+
+    @override_settings(EMAIL_LANGUAGE="en")
+    def test_a_plain_name_speaks_the_language_its_group_set(self, built, owner):
+        _collection(owner, headline="El carrer", language="ca")
+
+        assert _body("/stall/PUB001").startswith('<!doctype html><html lang="ca"><head>')
+
+    @override_settings(EMAIL_LANGUAGE="es")
+    def test_a_plain_name_with_no_language_set_speaks_the_deployments(self, built, owner):
+        _collection(owner, language="")
+
+        assert _body("/stall/PUB001").startswith('<!doctype html><html lang="es"><head>')
+
+    def test_the_lang_the_page_was_built_with_is_replaced_not_doubled(self):
+        html = '<html lang="en" class="x"><head><title>OIUEEI</title></head></html>'
+        preview = {"title": "T", "description": "", "image": None, "lang": "ca"}
+
+        out = inject_preview(html, preview, "http://x/")
+
+        assert out.startswith('<html lang="ca" class="x"><head>')
+        assert out.count("lang=") == 1
 
 
 class TestWhatAStrangerCannotSee:

@@ -57,6 +57,7 @@ TEXTS = {
         "llogar, reservar, encarregar, compartir o intercanviar. Després, convida la teva gent "
         "a demanar el que necessiti."
     ),
+    "site_tagline": "comparteix el que tens amb la gent que t'envolta",
     # What a kind of collection is, one sentence each. The same words as
     # `kinds.<K>.what` in the frontend's locale files (the kind chooser): a shared
     # link's card uses them for a collection with no description of its own.

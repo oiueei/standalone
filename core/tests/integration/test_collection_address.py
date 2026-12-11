@@ -89,7 +89,7 @@ class TestTheRedirect:
         res = _get("/collections/NOPE00/join?thing=X")
 
         assert res.status_code == 200
-        assert b"<title>OIUEEI</title>" in res.content
+        assert "<title>OIUEEI · " in res.content.decode()
 
     def test_only_a_six_character_code_is_a_collection(self, built, owner):
         _group(owner, "LIBRARY")
@@ -105,7 +105,7 @@ class TestTheRedirect:
         res = _get(path)
 
         assert res.status_code == 200
-        assert b"<title>OIUEEI</title>" in res.content
+        assert "<title>OIUEEI · " in res.content.decode()
         assert not res.has_header("Location")
 
     def test_a_redirect_does_not_need_the_frontend_built(self, tmp_path, owner):

@@ -26,13 +26,14 @@ not give a holder of the link more than the join page does.
 
 import re
 
+from django.conf import settings
 from django.utils.html import escape
 
 from core.models import Collection, Thing
 from core.models.collection import KIND_PREFIXES
 from core.services.collection_slugs import resolve_slug
 from core.services.email_texts import T
-from core.utils import asset_url, resolve_localized
+from core.utils import asset_url, parse_localized
 
 # The address of a collection's page: one prefix per kind, and the pre-kind one
 # (an unknown code reaches the SPA under it, and previews nothing).
@@ -54,6 +55,31 @@ _LIST_MARK = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+", re.MULTILINE)
 _EMPHASIS = re.compile(r"\*\*|__|\*|(?<!\w)_|_(?!\w)")
 _TABLE_RULE = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|?)+\s*$", re.MULTILINE)
 _TITLE = re.compile(r"<title>.*?</title>", re.IGNORECASE | re.DOTALL)
+_HTML_OPEN = re.compile(r"<html\b[^>]*>", re.IGNORECASE)
+_LANG_ATTR = re.compile(r"\slang=(?:\"[^\"]*\"|'[^']*'|[^\s>]*)", re.IGNORECASE)
+
+
+def _instance_lang():
+    """The deployment's own language (``EMAIL_LANGUAGE``), the one ``T`` speaks
+    when it is given none."""
+    return getattr(settings, "EMAIL_LANGUAGE", "en") or "en"
+
+
+def _read(value, lang):
+    """``(text, language)`` of a possibly-localized value for a reader of ``lang``.
+
+    The text is ``resolve_localized``'s (``lang`` → ``es`` → the first one written);
+    the language is the one that text is in, so the page can say it. Plain text is
+    in the language the owner set (``lang``), else the deployment's.
+    """
+    localized = parse_localized(value)
+    if localized is None:
+        return value, lang or _instance_lang()
+    for key in (lang, "es"):
+        if key and key in localized:
+            return localized[key], key
+    key = next(iter(localized))
+    return localized[key], key
 
 
 def plain_description(markdown, limit=DESCRIPTION_LIMIT):
@@ -74,11 +100,13 @@ def plain_description(markdown, limit=DESCRIPTION_LIMIT):
 
 
 def _preview(source, lang, with_image):
-    title = resolve_localized(source.headline, lang)
+    title, title_lang = _read(source.headline, lang)
+    description, _ = _read(source.description, lang)
     return {
         "title": title,
-        "description": plain_description(resolve_localized(source.description, lang)),
+        "description": plain_description(description),
         "image": asset_url(source.thumbnail) if with_image else None,
+        "lang": title_lang,
     }
 
 
@@ -97,8 +125,18 @@ def _collection_preview(collection, with_image):
 def site_preview():
     """The card of every page that has none of its own: what OIUEEI is, in the
     deployment's language. No database, no photo, and nothing that depends on the
-    page, so a private collection and a code that names nothing get the same one."""
-    return {"title": SITE_NAME, "description": T("generic_parent_pitch"), "image": None}
+    page, so a private collection and a code that names nothing get the same one.
+
+    Its title is the name and the app's own phrase ("OIUEEI · share what you have
+    …", the footer's ``footer.tagline``), and it is the whole title: no
+    " — OIUEEI" after it."""
+    return {
+        "title": f"{SITE_NAME} · {T('site_tagline')}",
+        "description": T("generic_parent_pitch"),
+        "image": None,
+        "lang": _instance_lang(),
+        "site": True,
+    }
 
 
 def route_for_preview(path):
@@ -175,7 +213,9 @@ def _named_preview(kind, slug, extra):
 
 
 def inject_preview(html, preview, url):
-    """``html`` with the title and the Open Graph tags of ``preview`` filled in.
+    """``html`` with the title and the Open Graph tags of ``preview`` filled in, and
+    ``<html lang>`` set to the language the card speaks (``preview["lang"]``; the
+    browser's ``detect-lang.js`` still corrects it for a person's own language).
 
     Every value is escaped: they are an owner's words inside HTML attributes. An
     ``index.html`` without ``<title>`` or ``</head>`` comes back as it was.
@@ -200,6 +240,18 @@ def inject_preview(html, preview, url):
     tags.append(
         f'<meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">'
     )
-    page_title = title if preview["title"] == SITE_NAME else f"{title} — {SITE_NAME}"
+    page_title = title if preview.get("site") else f"{title} — {SITE_NAME}"
     html = _TITLE.sub(lambda _: f"<title>{page_title}</title>", html, count=1)
+    if preview.get("lang"):
+        html = _set_lang(html, preview["lang"])
     return html.replace("</head>", "".join(tags) + "</head>", 1)
+
+
+def _set_lang(html, lang):
+    """``html`` with its ``<html>`` tag's ``lang`` replaced by ``lang``."""
+
+    def tag(match):
+        bare = _LANG_ATTR.sub("", match.group(0))
+        return f'{bare[:5]} lang="{escape(lang)}"{bare[5:]}'
+
+    return _HTML_OPEN.sub(tag, html, count=1)
