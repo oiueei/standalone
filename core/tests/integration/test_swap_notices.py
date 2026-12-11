@@ -88,6 +88,15 @@ class TestOneMessagePerMove:
         assert _told() == (["lili@your-domain.test"], [("LILI01", "offer")])
         assert "Helmet" in mail.outbox[0].body
         assert f"/swaps/{code}" in mail.outbox[0].body
+        notice = InAppNotification.objects.get(type="SWAP_MOVE")
+        assert notice.payload == {
+            "move": "offer",
+            "swap_code": code,
+            "other_name": "Test User 2",
+            "thing_headline": "Bike",
+            "thing_code": "BIKE01",
+            "things": ["Helmet"],
+        }
 
     def test_what_is_on_the_table_is_listed_by_code_however_it_was_put_there(self, swap):
         # Lamp is put on the table before Helmet: the page, the email and the notice

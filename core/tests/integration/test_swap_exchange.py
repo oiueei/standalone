@@ -304,6 +304,8 @@ class TestAThingThatIsNoLongerThere:
     def test_hiding_it_closes_its_negotiations_and_tells_the_other_side(self, swap):
         code = _negotiate(swap)
 
+        mail.outbox.clear()
+
         _client(swap["owner"]).post("/api/v1/things/BIKE01/hide/")
 
         assert SwapRequest.objects.get(code=code).status == "CLOSED"
@@ -311,6 +313,14 @@ class TestAThingThatIsNoLongerThere:
             InAppNotification.objects.filter(type="SWAP_CLOSED").values_list("user_id", flat=True)
         )
         assert told == ["LILI01"]
+        assert InAppNotification.objects.get(type="SWAP_CLOSED").payload == {
+            "thing_headline": "Bike",
+            "thing_code": "BIKE01",
+            "swap_code": code,
+            "collection_code": "SWAP01",
+        }
+        (closed,) = [m for m in mail.outbox if m.to == [swap["asker"].email]]
+        assert closed.subject == "The swap for 'Bike' is closed"
 
     def test_hiding_one_on_the_table_does_too(self, swap):
         code = _negotiate(swap)
@@ -330,6 +340,47 @@ class TestAThingThatIsNoLongerThere:
 
         assert InAppNotification.objects.filter(type="SWAP_CLOSED", user="LILI01").exists()
         assert any("is closed" in m.subject for m in mail.outbox if m.to == [swap["asker"].email])
+
+
+class TestTheBodyOfARefusal:
+    """Every door of a swap answers a refusal the same way: the sentence, the code the
+    app says it by, and the status that goes with it."""
+
+    def _ask_for_own_thing(self, swap):
+        return _client(swap["owner"]).post("/api/v1/things/BIKE01/swap/", format="json")
+
+    def _move_out_of_turn(self, swap):
+        code = _client(swap["asker"]).post("/api/v1/things/BIKE01/swap/", format="json").data
+        return _client(swap["asker"]).post(
+            f"/api/v1/swaps/{code['code']}/offer/", {"things": ["HELM01"]}, format="json"
+        )
+
+    def _put_back_someone_elses(self, swap):
+        _accept(swap, _negotiate(swap))
+        return _client(swap["owner"]).post("/api/v1/things/BIKE01/put-back/")
+
+    def _put_back_by_a_link_no_longer_theirs(self, swap):
+        _accept(swap, _negotiate(swap))
+        token = RSVP.objects.get(action="SWAP_REPUBLISH", user_code="LILI01").token
+        Thing.objects.filter(code="BIKE01").update(owner=swap["lolo"])
+        return APIClient().post(f"/api/v1/auth/verify/{token}/")
+
+    @pytest.mark.parametrize(
+        "door, status, code",
+        [
+            ("_ask_for_own_thing", 400, "cannot_request_own_thing"),
+            ("_move_out_of_turn", 409, "swap_not_your_turn"),
+            ("_put_back_someone_elses", 403, "not_allowed"),
+            ("_put_back_by_a_link_no_longer_theirs", 403, "not_allowed"),
+        ],
+    )
+    def test_carries_its_sentence_and_its_code(self, swap, door, status, code):
+        response = getattr(self, door)(swap)
+
+        assert response.status_code == status
+        assert set(response.data) == {"error", "code"}
+        assert response.data["code"] == code
+        assert isinstance(response.data["error"], str) and response.data["error"]
 
 
 def test_reactivating_it_from_its_page_also_puts_it_back(swap):

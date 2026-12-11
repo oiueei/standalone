@@ -135,6 +135,30 @@ class TestAsking:
         assert response.status_code == 409
         assert response.data["code"] == "swap_already_open"
 
+    def test_whoever_runs_the_swap_may_ask_too(self, swap):
+        # The founder is a curator, not one of the invited members.
+        swap["collection"].things.add(
+            Thing.objects.create(
+                code="DESK01", type="SWAP_THING", owner=swap["founder"], headline="Desk"
+            )
+        )
+
+        response = _client(swap["founder"]).post("/api/v1/things/BIKE01/swap/", format="json")
+
+        assert response.status_code == 201, response.data
+        assert response.data["status"] == "OPEN"
+
+    def test_a_swap_that_has_been_closed_takes_no_new_requests(self, swap):
+        # From a page opened before the group was closed: the service refuses on its own.
+        swap["collection"].status = Collection.Status.INACTIVE
+        swap["collection"].save(update_fields=["status"])
+
+        with pytest.raises(swap_service.SwapError) as refused:
+            swap_service.request_swap(Thing.objects.get(code="BIKE01"), swap["asker"])
+
+        assert refused.value.refusal.code == "swap_not_a_swap"
+        assert not SwapRequest.objects.exists()
+
     def test_not_ones_own_thing(self, swap):
         response = _client(swap["owner"]).post("/api/v1/things/BIKE01/swap/", format="json")
 
@@ -247,6 +271,14 @@ class TestOffering:
         assert "CHAI01" not in [t["code"] for t in data["requester_things"]]
         assert response.status_code == 400
         assert response.data["code"] == "swap_offer_invalid"
+
+    def test_each_entry_of_the_history_says_when_it_happened(self, swap):
+        code = _ask(swap)["code"]
+
+        with time_machine.travel("2027-01-06 12:00:00+00:00", tick=False):
+            response = _move(swap["owner"], code, "offer", ["HELM01"])
+
+        assert response.data["history"][-1]["at"] == "2027-01-06T12:00:00+00:00"
 
     def test_three_is_the_most(self, swap):
         code = _ask(swap)["code"]
