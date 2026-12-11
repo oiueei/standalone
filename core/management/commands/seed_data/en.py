@@ -69,8 +69,8 @@ COLLECTIONS = [
     },
     {
         "code": "La1aOb",
-        "headline": "DEMO · Lala's studio: made to order",
-        "description": "Cakes, cookies, bread and knitting, made when you order them. Say how many and for which day, add a note if you like, and Lala answers yes or no. Payment is settled in person.",
+        "headline": "DEMO · Lala bakes. You enjoy.",
+        "description": "Homemade, wholesome cakes with seasonal fruit and local ingredients. Order yours.",
     },
     {
         "code": "l0l0Po",
@@ -479,28 +479,23 @@ THINGS = [
     },
     {
         "code": "La1aO1",
-        "headline": "Baked cheesecake",
-        "description": "A creamy baked cheesecake for eight, with a biscuit base. Order it the day before; two at most per order.",
+        "headline": "Pistachio cream buns",
+        "description": "Soft buns filled with homemade pistachio cream. A box of six; order it the day before.",
     },
     {
         "code": "La1aO2",
-        "headline": "Butter cookies",
-        "description": "Crunchy butter cookies, sold by the piece. Up to two dozen per order.",
+        "headline": "Sugar doughnuts",
+        "description": "Fluffy doughnuts rolled in sugar, by the dozen. Up to three dozen per order.",
     },
     {
         "code": "La1aO3",
-        "headline": "Hand-knitted jumper",
-        "description": "Knitted to your size in the wool you choose. It takes three weeks, so order it well ahead.",
+        "headline": "Lemon sponge cake",
+        "description": "A moist sponge with zest from seasonal lemons and a thin glaze. Serves eight; order it two days ahead.",
     },
     {
         "code": "La1aO4",
-        "headline": "Painted mandala",
-        "description": "A mandala painted on a wooden disc, 30 cm across. Tell her the colours in the note.",
-    },
-    {
-        "code": "La1aO5",
-        "headline": "Sourdough loaf",
-        "description": "A one-kilo sourdough loaf, baked every morning: it can be ordered for the same day.",
+        "headline": "Cherry and ricotta cake",
+        "description": "Fresh ricotta and local cherries in a tender sponge. Serves eight; order it three days ahead.",
     },
     {
         "code": "l0l0A1",
@@ -616,7 +611,10 @@ NETWORK_POINTS = [
 
 # What each requester wrote with their order to Lala's studio (plain text, follows --lang).
 ORDERS = [
-    {"code": "ORD001", "note": "For my grandmother's birthday: one with no sugar on top, please."},
+    {
+        "code": "ORD001",
+        "note": "For my grandmother's birthday: one with no icing sugar on top, please.",
+    },
     {"code": "ORD002", "note": "For the school fair stall."},
 ]
 

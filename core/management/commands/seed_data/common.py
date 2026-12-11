@@ -309,14 +309,15 @@ COLLECTIONS = [
         "tags": [TAG_BRICOLAJE, TAG_JARDIN, TAG_COCINA],
     },
     {
-        # Lala's studio: things made to order. Members ask for a number of a thing for
-        # a day, with a note, and Lala accepts or declines. Always PROPRIETARY.
+        # Lala's bakery, a studio: cakes made to order. Members ask for a number of a
+        # thing for a day, with a note, and Lala accepts or declines. Always PROPRIETARY;
+        # public, so it can be looked at without an account (a demo is never indexed).
         "code": "La1aOb",
         "theeeme_id": "5BC8W6",
         "koro": "basic",
         "owner_code": "La1aN1",
         "mode": "PROPRIETARY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["L3L3oo", "l1l13S", "l0l0oh", "1u1ucs"],
         "is_onboarding": True,
         "kind": "STUDIO",
@@ -1166,53 +1167,44 @@ TRANSFERS = [
     ("l1l107", "l1l13S", "L3L3oo", date(2026, 6, 1), date(2026, 6, 8)),
 ]
 
-# The things of Lala's studio, made to order: each says how many days ahead it is
-# ordered and how many fit in one order. From the same day (the bread) to three weeks
-# (the jumper), from one per order to two dozen; the mandala has no price.
+# The things of Lala's bakery, made to order: each says how many days ahead it is
+# ordered (from the day before to three days) and how many fit in one order.
 ORDER_THINGS = [
     {
         "code": "La1aO1",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
-        "fee": "18.00",
+        "fee": "12.00",
         "order_notice_days": 1,
-        "order_max_quantity": 2,
+        "order_max_quantity": 4,
     },
     {
         "code": "La1aO2",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
-        "fee": "0.80",
+        "fee": "10.00",
         "order_notice_days": 1,
-        "order_max_quantity": 24,
+        "order_max_quantity": 3,
     },
     {
         "code": "La1aO3",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
-        "fee": "45.00",
-        "order_notice_days": 21,
-        "order_max_quantity": 1,
+        "fee": "18.00",
+        "order_notice_days": 2,
+        "order_max_quantity": 2,
     },
     {
         "code": "La1aO4",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
-        "order_notice_days": 7,
-        "order_max_quantity": 3,
-    },
-    {
-        "code": "La1aO5",
-        "type": "ORDER_THING",
-        "owner_code": "La1aN1",
-        "collections": ["La1aOb"],
-        "fee": "3.50",
-        "order_notice_days": 0,
-        "order_max_quantity": 4,
+        "fee": "22.00",
+        "order_notice_days": 3,
+        "order_max_quantity": 1,
     },
 ]
 THINGS += ORDER_THINGS
@@ -1426,10 +1418,10 @@ SWAP_TRANSFERS = [
 ORDERS = [
     {
         "code": "ORD001",
-        "thing_code": "La1aO1",
+        "thing_code": "La1aO3",
         "requester_code": "L3L3oo",
         "days_ahead": 5,
-        "quantity": 2,
+        "quantity": 1,
         "status": "ACCEPTED",
     },
     {
@@ -1437,7 +1429,7 @@ ORDERS = [
         "thing_code": "La1aO2",
         "requester_code": "l1l13S",
         "days_ahead": 9,
-        "quantity": 12,
+        "quantity": 3,
         "status": "PENDING",
     },
 ]
@@ -1587,6 +1579,8 @@ RETIRED_THINGS = [
     # Lulu's two workshop benches, before the space went by the hour.
     "1u1uRa",
     "1u1uRb",
+    # The fifth thing of Lala's studio, before it became a bakery of four.
+    "La1aO5",
 ]
 
 # Invitations still waiting on the guest — the state `Collection.invites` cannot

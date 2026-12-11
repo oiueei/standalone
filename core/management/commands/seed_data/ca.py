@@ -74,8 +74,8 @@ COLLECTIONS = [
     },
     {
         "code": "La1aOb",
-        "headline": "DEMO · L'obrador de la Lala: fet per encàrrec",
-        "description": "Pastissos, galetes, pa i punt, fets quan els encarregues. Digues quants i per a quin dia, afegeix-hi una nota si vols, i la Lala respon que sí o que no. El pagament s'arregla en persona.",
+        "headline": "DEMO · La Lala forneja. Tu gaudeixes.",
+        "description": "Pastissos casolans i sans, amb fruita de temporada i ingredients de proximitat. Encarrega el teu.",
     },
     {
         "code": "l0l0Po",
@@ -484,28 +484,23 @@ THINGS = [
     },
     {
         "code": "La1aO1",
-        "headline": "Pastís de formatge al forn",
-        "description": "Pastís de formatge cremós al forn per a vuit, amb base de galeta. Encarrega'l el dia abans; dos com a màxim per encàrrec.",
+        "headline": "Brioixos de crema de pistatxo",
+        "description": "Massa tendra farcida de crema de pistatxo casolana. Capsa de sis; encarrega-la el dia abans.",
     },
     {
         "code": "La1aO2",
-        "headline": "Galetes de mantega",
-        "description": "Galetes de mantega cruixents, per unitats. Fins a dues dotzenes per encàrrec.",
+        "headline": "Rosquilles de sucre",
+        "description": "Rosquilles esponjoses arrebossades amb sucre, per dotzenes. Fins a tres dotzenes per encàrrec.",
     },
     {
         "code": "La1aO3",
-        "headline": "Jersei de punt fet a mà",
-        "description": "Teixit a la teva mida amb la llana que triïs. Porta tres setmanes: encarrega'l amb temps.",
+        "headline": "Pa de pessic de llimona",
+        "description": "Pa de pessic sucós amb ratlladura de llimones de temporada i un glacejat fi. Per a vuit; encarrega'l amb dos dies.",
     },
     {
         "code": "La1aO4",
-        "headline": "Mandala pintat",
-        "description": "Un mandala pintat sobre un disc de fusta de 30 cm. Digues-li els colors a la nota.",
-    },
-    {
-        "code": "La1aO5",
-        "headline": "Pa de massa mare",
-        "description": "Un pa de massa mare d'un quilo, fet cada matí: es pot encarregar per al mateix dia.",
+        "headline": "Pa de pessic de cireres i ricotta",
+        "description": "Ricotta fresca i cireres de la comarca en un pa de pessic tendre. Per a vuit; encarrega'l amb tres dies.",
     },
     {
         "code": "l0l0A1",
@@ -623,7 +618,7 @@ NETWORK_POINTS = [
 ORDERS = [
     {
         "code": "ORD001",
-        "note": "Per a l'aniversari de la meva àvia: un sense sucre per sobre, si us plau.",
+        "note": "Per a l'aniversari de la meva àvia: un sense sucre de llustre per sobre, si us plau.",
     },
     {"code": "ORD002", "note": "Per a la parada de la fira de l'escola."},
 ]

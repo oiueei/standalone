@@ -72,8 +72,8 @@ COLLECTIONS = [
     },
     {
         "code": "La1aOb",
-        "headline": "DEMO · El obrador de Lala: hecho por encargo",
-        "description": "Tartas, galletas, pan y punto, hechos cuando los encargas. Di cuántos y para qué día, añade una nota si quieres, y Lala responde que sí o que no. El pago se arregla en persona.",
+        "headline": "DEMO · Lala hornea. Tú disfrutas.",
+        "description": "Pasteles caseros y sanos, con fruta de temporada e ingredientes de proximidad. Encarga el tuyo.",
     },
     {
         "code": "l0l0Po",
@@ -482,28 +482,23 @@ THINGS = [
     },
     {
         "code": "La1aO1",
-        "headline": "Tarta de queso al horno",
-        "description": "Tarta de queso cremosa al horno para ocho, con base de galleta. Encárgala el día antes; dos como mucho por encargo.",
+        "headline": "Bollos de crema de pistacho",
+        "description": "Masa tierna rellena de crema de pistacho casera. Caja de seis; encárgala el día antes.",
     },
     {
         "code": "La1aO2",
-        "headline": "Galletas de mantequilla",
-        "description": "Galletas de mantequilla crujientes, por unidades. Hasta dos docenas por encargo.",
+        "headline": "Rosquillas de azúcar",
+        "description": "Rosquillas esponjosas rebozadas en azúcar, por docenas. Hasta tres docenas por encargo.",
     },
     {
         "code": "La1aO3",
-        "headline": "Jersey de punto a mano",
-        "description": "Tejido a tu medida con la lana que elijas. Lleva tres semanas: encárgalo con tiempo.",
+        "headline": "Bizcocho de limón",
+        "description": "Bizcocho jugoso con ralladura de limones de temporada y un glaseado fino. Para ocho; encárgalo con dos días.",
     },
     {
         "code": "La1aO4",
-        "headline": "Mandala pintado",
-        "description": "Un mandala pintado sobre un disco de madera de 30 cm. Dile los colores en la nota.",
-    },
-    {
-        "code": "La1aO5",
-        "headline": "Pan de masa madre",
-        "description": "Una hogaza de masa madre de un kilo, horneada cada mañana: se puede encargar para el mismo día.",
+        "headline": "Bizcocho de cerezas y ricota",
+        "description": "Ricota fresca y cerezas de la comarca en un bizcocho tierno. Para ocho; encárgalo con tres días.",
     },
     {
         "code": "l0l0A1",
@@ -621,7 +616,7 @@ NETWORK_POINTS = [
 ORDERS = [
     {
         "code": "ORD001",
-        "note": "Para el cumpleaños de mi abuela: una sin azúcar por encima, por favor.",
+        "note": "Para el cumpleaños de mi abuela: uno sin azúcar glas por encima, por favor.",
     },
     {"code": "ORD002", "note": "Para la parada de la feria del cole."},
 ]
