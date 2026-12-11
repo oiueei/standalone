@@ -46,6 +46,10 @@ PREVIEW_COLLECTION_PREFIXES = ("collections", *KIND_PREFIXES)
 
 DESCRIPTION_LIMIT = 200
 SITE_NAME = "OIUEEI"
+# What the site's card says the app is, as structured data (``site_json_ld``): the
+# licence it is published under and the repository of the product it runs.
+LICENSE_URL = "https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12"
+PRODUCT_REPOSITORY = "https://github.com/oiueei/standalone"
 
 _SEGMENT = r"([^/]+)"
 _THING_ROUTES = (
@@ -128,21 +132,43 @@ def _collection_preview(collection, with_image):
     return card
 
 
-def site_preview():
+def site_json_ld(root):
+    """The app described as a schema.org ``WebApplication``, for the site's card:
+    its name, the instance's address (``root``), what it is, the instance's language,
+    the licence and the product's repository. No price: that is each deployment's."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": SITE_NAME,
+        "url": root,
+        "description": T("generic_parent_pitch"),
+        "inLanguage": _instance_lang(),
+        "applicationCategory": "LifestyleApplication",
+        "operatingSystem": "Web",
+        "license": LICENSE_URL,
+        "isBasedOn": PRODUCT_REPOSITORY,
+    }
+
+
+def site_preview(root=None):
     """The card of every page that has none of its own: what OIUEEI is, in the
     deployment's language. No database, no photo, and nothing that depends on the
     page, so a private collection and a code that names nothing get the same one.
 
     Its title is the name and the app's own phrase ("OIUEEI · share what you have
     …", the footer's ``footer.tagline``), and it is the whole title: no
-    " — OIUEEI" after it."""
-    return {
+    " — OIUEEI" after it. With ``root`` (the instance's absolute address, the same
+    for every page) it carries the app's structured data (``site_json_ld``)."""
+    card = {
         "title": f"{SITE_NAME} · {T('site_tagline')}",
         "description": T("generic_parent_pitch"),
         "image": None,
         "lang": _instance_lang(),
         "site": True,
     }
+    if root:
+        card["json_ld"] = site_json_ld(root)
+    return card
 
 
 def _page_path(path):

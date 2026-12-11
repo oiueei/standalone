@@ -7,6 +7,9 @@ on the page is answered with the **same bytes** as a neutral route, so a private
 collection cannot be told from a code that does not exist.
 """
 
+import json
+import re
+
 import pytest
 from django.test import Client, override_settings
 from django.utils.html import escape
@@ -321,6 +324,45 @@ class TestTextForAReaderWithNoJavaScript:
         out = inject_preview(html, preview, "http://x/")
 
         assert out.endswith('<body><div id="app"></div></body></html>')
+
+
+class TestTheAppsStructuredData:
+    """The site's card describes the app as a schema.org `WebApplication`, for a
+    search engine; a data block the browser runs nothing of."""
+
+    @staticmethod
+    def _ld(body):
+        match = re.search(r'<script type="application/ld\+json">(.*?)</script>', body)
+        return json.loads(match.group(1)) if match else None
+
+    @override_settings(EMAIL_LANGUAGE="ca")
+    def test_the_sites_card_says_what_the_app_is(self, built, db):
+        assert self._ld(_body("/login")) == {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "OIUEEI",
+            "url": "http://testserver/",
+            "description": T("generic_parent_pitch", "ca"),
+            "inLanguage": "ca",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web",
+            "license": "https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12",
+            "isBasedOn": "https://github.com/oiueei/standalone",
+        }
+
+    def test_it_names_no_price(self, built, db):
+        assert "offers" not in self._ld(_body("/")) and "price" not in _body("/")
+
+    def test_a_groups_card_carries_none(self, built, owner):
+        _collection(owner)
+
+        assert self._ld(_body("/stall/PUB001")) is None
+
+    def test_a_private_group_still_gets_the_same_bytes_with_it(self, built, owner):
+        _collection(owner, visibility=Collection.Visibility.PRIVATE)
+
+        assert _body("/stall/PUB001") == _body("/stall/NOPE00") == _neutral()
+        assert self._ld(_body("/stall/PUB001"))["@type"] == "WebApplication"
 
 
 class TestWhatAStrangerCannotSee:

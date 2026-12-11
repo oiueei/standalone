@@ -139,7 +139,7 @@ def _serve_index(request, allowed=None):
         )
     else:
         root = request.build_absolute_uri("/")
-        html = inject_preview(html, site_preview(), root, root)
+        html = inject_preview(html, site_preview(root), root, root)
     # The app's own palette goes into every page, whatever its card: a collection's
     # page paints over it with its group's colours once it has loaded.
     html = inject_app_palette(html)
