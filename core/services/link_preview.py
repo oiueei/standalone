@@ -24,15 +24,21 @@ that endpoint, **with name and description only — never the photo**: the card 
 not give a holder of the link more than the join page does.
 """
 
+import json
+import logging
 import re
 
+from django.conf import settings
 from django.utils.html import escape
+from django.utils.module_loading import import_string
 
 from core.models import Collection, Thing
 from core.models.collection import KIND_PREFIXES
 from core.services.collection_slugs import resolve_slug
 from core.services.email_texts import T
-from core.utils import asset_url, resolve_localized
+from core.utils import asset_url, parse_localized
+
+logger = logging.getLogger(__name__)
 
 # The address of a collection's page: one prefix per kind, and the pre-kind one
 # (an unknown code reaches the SPA under it, and previews nothing).
@@ -40,6 +46,10 @@ PREVIEW_COLLECTION_PREFIXES = ("collections", *KIND_PREFIXES)
 
 DESCRIPTION_LIMIT = 200
 SITE_NAME = "OIUEEI"
+# What the site's card says the app is, as structured data (``site_json_ld``): the
+# licence it is published under and the repository of the product it runs.
+LICENSE_URL = "https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12"
+PRODUCT_REPOSITORY = "https://github.com/oiueei/standalone"
 
 _SEGMENT = r"([^/]+)"
 _THING_ROUTES = (
@@ -54,6 +64,32 @@ _LIST_MARK = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+", re.MULTILINE)
 _EMPHASIS = re.compile(r"\*\*|__|\*|(?<!\w)_|_(?!\w)")
 _TABLE_RULE = re.compile(r"^\s*\|?(?:\s*:?-{3,}:?\s*\|?)+\s*$", re.MULTILINE)
 _TITLE = re.compile(r"<title>.*?</title>", re.IGNORECASE | re.DOTALL)
+_ROOT = '<div id="root"></div>'
+_HTML_OPEN = re.compile(r"<html\b[^>]*>", re.IGNORECASE)
+_LANG_ATTR = re.compile(r"\slang=(?:\"[^\"]*\"|'[^']*'|[^\s>]*)", re.IGNORECASE)
+
+
+def _instance_lang():
+    """The deployment's own language (``EMAIL_LANGUAGE``), the one ``T`` speaks
+    when it is given none."""
+    return getattr(settings, "EMAIL_LANGUAGE", "en") or "en"
+
+
+def _read(value, lang):
+    """``(text, language)`` of a possibly-localized value for a reader of ``lang``.
+
+    The text is ``resolve_localized``'s (``lang`` → ``es`` → the first one written);
+    the language is the one that text is in, so the page can say it. Plain text is
+    in the language the owner set (``lang``), else the deployment's.
+    """
+    localized = parse_localized(value)
+    if localized is None:
+        return value, lang or _instance_lang()
+    for key in (lang, "es"):
+        if key and key in localized:
+            return localized[key], key
+    key = next(iter(localized))
+    return localized[key], key
 
 
 def plain_description(markdown, limit=DESCRIPTION_LIMIT):
@@ -74,11 +110,13 @@ def plain_description(markdown, limit=DESCRIPTION_LIMIT):
 
 
 def _preview(source, lang, with_image):
-    title = resolve_localized(source.headline, lang)
+    title, title_lang = _read(source.headline, lang)
+    description, _ = _read(source.description, lang)
     return {
         "title": title,
-        "description": plain_description(resolve_localized(source.description, lang)),
+        "description": plain_description(description),
         "image": asset_url(source.thumbnail) if with_image else None,
+        "lang": title_lang,
     }
 
 
@@ -94,11 +132,110 @@ def _collection_preview(collection, with_image):
     return card
 
 
-def site_preview():
+def site_json_ld(root):
+    """The app described as a schema.org ``WebApplication``, for the site's card:
+    its name, the instance's address (``root``), what it is, the instance's language,
+    the licence and the product's repository. No price: that is each deployment's."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": SITE_NAME,
+        "url": root,
+        "description": T("generic_parent_pitch"),
+        "inLanguage": _instance_lang(),
+        "applicationCategory": "LifestyleApplication",
+        "operatingSystem": "Web",
+        "license": LICENSE_URL,
+        "isBasedOn": PRODUCT_REPOSITORY,
+    }
+
+
+def site_preview(root=None):
     """The card of every page that has none of its own: what OIUEEI is, in the
     deployment's language. No database, no photo, and nothing that depends on the
-    page, so a private collection and a code that names nothing get the same one."""
-    return {"title": SITE_NAME, "description": T("generic_parent_pitch"), "image": None}
+    page, so a private collection and a code that names nothing get the same one.
+
+    Its title is the name and the app's own phrase ("OIUEEI · share what you have
+    …", the footer's ``footer.tagline``), and it is the whole title: no
+    " — OIUEEI" after it. With ``root`` (the instance's absolute address, the same
+    for every page) it carries the app's structured data (``site_json_ld``)."""
+    card = {
+        "title": f"{SITE_NAME} · {T('site_tagline')}",
+        "description": T("generic_parent_pitch"),
+        "image": None,
+        "lang": _instance_lang(),
+        "site": True,
+    }
+    if root:
+        card["json_ld"] = site_json_ld(root)
+    return card
+
+
+def _page_path(path):
+    """A path as ``DEPLOYMENT_PAGES`` keys it: with or without its final ``/``."""
+    return path.rstrip("/") or "/"
+
+
+def deployment_pages():
+    """``{path: page}`` of the deployment's own pages (``DEPLOYMENT_PAGES``), in the
+    deployment's language, paths without a final ``/``; ``{}`` when it names none.
+
+    The function is the deployment's; a failure of it (it raises, or answers with
+    something that is not a dict of dicts) is logged as a warning that names the
+    setting and answered with ``{}``, so the page gets the site's card and never a
+    500.
+    """
+    path = getattr(settings, "DEPLOYMENT_PAGES", "")
+    if not path:
+        return {}
+    try:
+        pages = import_string(path)(_instance_lang())
+        if not isinstance(pages, dict) or not all(isinstance(p, dict) for p in pages.values()):
+            raise TypeError("it did not answer {path: {...}}")
+        return {_page_path(key): page for key, page in pages.items()}
+    except Exception as exc:  # noqa: BLE001 — the deployment's code; the page must load
+        logger.warning("DEPLOYMENT_PAGES %s failed (%s); serving the site's card", path, exc)
+        return {}
+
+
+def deployment_preview(path):
+    """The card of a deployment's own page at ``path`` (with or without its final
+    ``/``), or ``None``. It asks the database nothing.
+
+    Its ``title`` is the whole ``<title>`` (no " — OIUEEI" after it), its
+    ``description`` the card's, its ``canonical`` the page's own address, and its
+    ``body_html`` goes inside ``#root`` **as it is**: it is the deployment's own HTML,
+    not anything a user wrote, and keeping it safe is the deployment's job. Its
+    ``json_ld``, when there is one, becomes a ``<script type="application/ld+json">``.
+    """
+    page = deployment_pages().get(_page_path(path))
+    if page is None:
+        return None
+    return {
+        "title": str(page.get("title") or SITE_NAME),
+        "description": str(page.get("description") or ""),
+        "image": None,
+        "lang": _instance_lang(),
+        "whole_title": True,
+        "body_html": str(page.get("body_html") or ""),
+        "json_ld": page.get("json_ld"),
+        "canonical": _page_path(path),
+        "path": _page_path(path),
+    }
+
+
+def json_ld_script(data):
+    """``data`` as a ``<script type="application/ld+json">`` that cannot end early:
+    ``<``, ``>`` and ``&`` are written as JSON escapes, so no ``</script>`` (nor
+    ``<!--``) inside a value closes it or opens anything. A data block: the browser
+    runs none of it, so the CSP has nothing to block."""
+    text = (
+        json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+    )
+    return f'<script type="application/ld+json">{text}</script>'
 
 
 def route_for_preview(path):
@@ -113,7 +250,7 @@ def route_for_preview(path):
     if parts[0] in PREVIEW_COLLECTION_PREFIXES and (
         len(parts) == 2 or (len(parts) == 3 and parts[2] == "join")
     ):
-        return "collection", parts[1]
+        return "collection", parts[1], "/join" if len(parts) == 3 else ""
     for pattern in _THING_ROUTES:
         match = pattern.fullmatch(route)
         if match:
@@ -144,17 +281,37 @@ def preview_for_route(route):
         collection = Collection.objects.filter(code=key).first()
         if collection is None or not collection.can_view(None):
             return None
-        return _collection_preview(collection, with_image=True)
+        card = _collection_preview(collection, with_image=True)
+        return _listing(card, collection, lambda: f"{collection.public_path()}{more[0]}")
     if kind == "thing":
         thing = Thing.objects.filter(code=key).first()
         if thing is None or not thing.can_view(None):
             return None
         home = thing.collections.first()
-        return _preview(thing, (home.language if home else "") or None, with_image=True)
+        card = _preview(thing, (home.language if home else "") or None, with_image=True)
+        return _listing(card, home, lambda: f"{home.public_path()}/things/{thing.code}")
     collection = Collection.objects.filter(share_token=key, status=Collection.Status.ACTIVE).first()
     if collection is None:
         return None
-    return _collection_preview(collection, with_image=False)
+    card = _collection_preview(collection, with_image=False)
+    # The page's own text names the group and says nothing more: the join page
+    # behind the link is where the rest is read.
+    card["body_text"] = ""
+    # An invitation is never a page for search engines, whatever the group says.
+    card["noindex"] = True
+    return card
+
+
+def _listing(card, collection, address):
+    """``card`` with what it tells search engines: a page of a group that counts
+    as listed (``Collection.is_search_listed``) names its own address as canonical
+    (``address()``, built only then: the group's name when it has one); any other
+    says ``noindex``."""
+    if collection is not None and collection.is_search_listed():
+        card["canonical"] = address()
+    else:
+        card["noindex"] = True
+    return card
 
 
 def _named_preview(kind, slug, extra):
@@ -165,17 +322,25 @@ def _named_preview(kind, slug, extra):
     if kind == "named_collection":
         card = _collection_preview(collection, with_image=True)
         card["path"] = f"{collection.public_path()}{extra}"
-        return card
+        return _listing(card, collection, lambda: card["path"])
     thing = collection.things.filter(code=extra).first()
     if thing is None or not thing.can_view(None):
         return None
     card = _preview(thing, collection.language or None, with_image=True)
     card["path"] = f"{collection.public_path()}/things/{thing.code}"
-    return card
+    return _listing(card, collection, lambda: card["path"])
 
 
-def inject_preview(html, preview, url):
-    """``html`` with the title and the Open Graph tags of ``preview`` filled in.
+def inject_preview(html, preview, url, canonical=None):
+    """``html`` with the title and the Open Graph tags of ``preview`` filled in, and
+    ``<html lang>`` set to the language the card speaks (``preview["lang"]``; the
+    browser's ``detect-lang.js`` still corrects it for a person's own language),
+    and an empty ``<div id="root"></div>`` filled with the card's text (``_body``).
+
+    What search engines are told: ``<meta name="robots" content="noindex">`` when
+    the card says ``noindex``; ``<link rel="canonical">`` to ``canonical`` (an
+    absolute address) when one is given, which ``spa_index`` does for the site's
+    card (the root) and for a page of a listed group (its own address).
 
     Every value is escaped: they are an owner's words inside HTML attributes. An
     ``index.html`` without ``<title>`` or ``</head>`` comes back as it was.
@@ -197,9 +362,52 @@ def inject_preview(html, preview, url):
     ]
     if image:
         tags.append(f'<meta property="og:image" content="{escape(image)}">')
+    if preview.get("noindex"):
+        tags.append('<meta name="robots" content="noindex">')
+    if canonical:
+        tags.append(f'<link rel="canonical" href="{escape(canonical)}">')
+    if preview.get("json_ld"):
+        tags.append(json_ld_script(preview["json_ld"]))
     tags.append(
         f'<meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">'
     )
-    page_title = title if preview["title"] == SITE_NAME else f"{title} — {SITE_NAME}"
+    whole = preview.get("site") or preview.get("whole_title")
+    page_title = title if whole else f"{title} — {SITE_NAME}"
     html = _TITLE.sub(lambda _: f"<title>{page_title}</title>", html, count=1)
+    if preview.get("lang"):
+        html = _set_lang(html, preview["lang"])
+    html = html.replace(_ROOT, f'<div id="root">{_body(preview)}</div>', 1)
     return html.replace("</head>", "".join(tags) + "</head>", 1)
+
+
+def _body(preview):
+    """The text inside ``#root`` for a reader that runs no JavaScript (a search
+    engine's or an AI's crawler). React replaces it when it mounts.
+
+    The site's card says what OIUEEI is and links the sign-in and legal pages — the
+    same bytes on every page that carries it; any other card, its name and its
+    description (a share link's, its name only). Every value is escaped.
+    """
+    if "body_html" in preview:
+        return preview["body_html"]
+    if preview.get("site"):
+        return (
+            f"<main><h1>{SITE_NAME}</h1>"
+            f"<p>{escape(T('site_tagline'))}</p>"
+            f"<p>{escape(T('generic_parent_pitch'))}</p>"
+            f'<p><a href="/login">{escape(T("site_link_login"))}</a> · '
+            f'<a href="/legal">{escape(T("site_link_legal"))}</a></p></main>'
+        )
+    text = preview.get("body_text", preview["description"])
+    paragraph = f"<p>{escape(text)}</p>" if text else ""
+    return f"<main><h1>{escape(preview['title'])}</h1>{paragraph}</main>"
+
+
+def _set_lang(html, lang):
+    """``html`` with its ``<html>`` tag's ``lang`` replaced by ``lang``."""
+
+    def tag(match):
+        bare = _LANG_ATTR.sub("", match.group(0))
+        return f'{bare[:5]} lang="{escape(lang)}"{bare[5:]}'
+
+    return _HTML_OPEN.sub(tag, html, count=1)

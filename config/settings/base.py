@@ -365,6 +365,14 @@ CREATOR_POLICY = os.environ.get("CREATOR_POLICY", "core.services.creator_policy.
 # for that one recipient. See SELF_HOSTING.md.
 VIRAL_LINE_PROVIDER = os.environ.get("VIRAL_LINE_PROVIDER", "")
 
+# The `<head>` and text of a deployment's own pages, for whoever reads the HTML the
+# server sends (a search engine, an AI crawler, a chat app's preview). Empty (the
+# default) has none. A deployment with pages of its own in the SPA (`/welcome`, say)
+# points this at a function `pages(lang) -> {path: {"title", "description",
+# "body_html", "json_ld"}}`; `spa_index` serves those for each exact path and the
+# sitemap lists them. See SELF_HOSTING.md and `core.services.link_preview`.
+DEPLOYMENT_PAGES = os.environ.get("DEPLOYMENT_PAGES", "")
+
 
 # Retention periods (GDPR art. 5.1.e), in months unless the name says otherwise.
 #

@@ -222,3 +222,35 @@ def check_viral_line_provider(app_configs, **kwargs):
             id="core.E006",
         )
     ]
+
+
+@register()
+def check_deployment_pages(app_configs, **kwargs):
+    """`DEPLOYMENT_PAGES`, when set, names an importable, callable function.
+
+    Empty is the standalone default and has nothing to check. A bad path would not
+    break a page (the site's card is served instead, with a warning), so without this
+    check a typo would quietly leave a deployment's pages without their own text.
+    """
+    path = getattr(settings, "DEPLOYMENT_PAGES", "")
+    if not path:
+        return []
+    try:
+        pages = import_string(path)
+    except ImportError as exc:
+        reason = f"which cannot be imported: {exc}"
+    else:
+        if callable(pages):
+            return []
+        reason = "which is not callable"
+    return [
+        Error(
+            f"DEPLOYMENT_PAGES points at {path!r}, {reason}",
+            hint=(
+                "Point it at a function `pages(lang)` returning "
+                '`{"/path": {"title": ..., "description": ..., "body_html": ..., '
+                '"json_ld": ...}}`, or leave it empty for no pages of your own.'
+            ),
+            id="core.E007",
+        )
+    ]

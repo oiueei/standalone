@@ -792,6 +792,15 @@ Shows a previously hidden FAQ. **No notice to anyone** — putting a question ba
 
 ---
 
+## Search engine files (`core/views/seo.py`)
+
+Plain Django views, mounted by `config/urls.py` after `DEPLOYMENT_URLCONFS` (a deployment's own file wins) and before the SPA catch-all (which used to answer both with the app and a 200). No session, no allowance spent.
+
+- **`GET /robots.txt`** (`text/plain`): `User-agent: *`, `Allow: /`, `Disallow: /api/` and the admin's path (`reverse("admin:index")`), and `Sitemap:` with its absolute address. Every crawler is let in, AI crawlers included.
+- **`GET /sitemap.xml`** (`application/xml`, the sitemap protocol's `<urlset>`): `/`, `/legal`, the deployment's own pages (`DEPLOYMENT_PAGES`), every group that counts as listed (`Collection.search_listed_filter()`, the query twin of `is_search_listed`) at `public_path()` — the address its pages name as canonical — and its things that are not INACTIVE at `{public_path()}/things/{code}`. **Three queries** whatever the number of groups (the groups, their names, their things). Addresses are built from the request, like the previews' canonical. Pinned in `test_seo_files.py`, which also checks every `<loc>` against its page's canonical.
+
+---
+
 ## CSP Report View (`core/views/csp.py`)
 
 ### csp_report

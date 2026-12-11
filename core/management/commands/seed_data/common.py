@@ -153,13 +153,20 @@ USERS = [
     },
 ]
 
+# The demo groups a visitor can look at without an account are PUBLIC: every one except
+# the co-op's pool (l0l0Po) and the swap (l1l1Sw), which stay among their members. None
+# is ever listed for search engines: a demo never counts as listed (``is_onboarding``).
+#
+# Each demo group has a palette of its own (no two share one) and a wave that differs
+# from the groups beside it in this list. Fixed, not drawn at random: a random one would
+# change on every re-seed, and what changes on every re-seed cannot be checked.
 COLLECTIONS = [
     {
         "code": "La1aC1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "K3SS44",
         "koro": "basic",
         "owner_code": "La1aN1",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["L3L3oo"],
         "is_onboarding": True,
         "kind": "STALL",
@@ -168,7 +175,7 @@ COLLECTIONS = [
     },
     {
         "code": "l0l0C1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "M377RO",
         "koro": "beat",
         "owner_code": "l0l0oh",
         "visibility": "PUBLIC",
@@ -180,7 +187,7 @@ COLLECTIONS = [
     },
     {
         "code": "l1l1C1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "SU0M3N",
         "koro": "wave",
         "owner_code": "l1l13S",
         "visibility": "PUBLIC",
@@ -202,7 +209,8 @@ COLLECTIONS = [
             TAG_OCIO,
             TAG_ELECTRONICA,
         ],
-        "thumbnail": "l1l1C1",
+        # A new id: the object `l1l1C1` is read by databases seeded before, so it stays as it is.
+        "thumbnail": "l1l1C1-logo",
         "deposit_policy": DEPOSIT_POLICY_LILI,
         # The demo's one library that takes donations (its "Donate things" page).
         "accepts_donations": True,
@@ -210,11 +218,11 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uC1",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "KU11T4",
         "koro": "calm",
         "owner_code": "1u1ucs",
         "mode": "COMMUNITY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "L3L3oo", "l1l13S", "l0l0oh"],
         # Lala is promoted alongside Lulu — the demo's one visible co-curator, so
         # the feature is reachable without seeding a whole second scenario for it.
@@ -247,7 +255,7 @@ COLLECTIONS = [
         "koro": "pulse",
         "owner_code": "L3L3oo",
         "mode": "COMMUNITY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "l1l13S", "l0l0oh", "1u1ucs"],
         "is_onboarding": True,
         "kind": "STALL",
@@ -258,24 +266,31 @@ COLLECTIONS = [
         "thumbnail": "L3L3C1",
     },
     {
-        # The demo's one reservations collection: Lulu runs a workshop space, and
-        # members book a bench or the meeting corner to *use on site* — nothing is
-        # carried away. RESERVE forces PROPRIETARY, holds only RESERVE things, and
-        # reuses rental_weekdays as "days the space is open". Bookings auto-confirm.
+        # The demo's one reservations collection: Lulu runs a space with two rooms and
+        # two machines, booked by the hour to use on site — nothing is carried away.
+        # A shed is always PROPRIETARY and its bookings confirm themselves. Open on
+        # weekdays, mornings and afternoons; the CNC router keeps shorter hours of its
+        # own (``things_own_schedule``, and the thing's ``opening_hours`` below).
         "code": "1u1uRe",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "SP4740",
         "koro": "vibration",
         "owner_code": "1u1ucs",
         "mode": "PROPRIETARY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "L3L3oo", "l1l13S", "l0l0oh"],
         "is_onboarding": True,
         "kind": "SHED",
         "allowed_thing_types": ["RESERVE_THING"],
-        "reservation_max_days": 3,
+        "reservation_unit": "HOUR",
+        "opening_hours": {
+            day: [["09:00", "14:00"], ["16:00", "20:00"]] for day in ("0", "1", "2", "3", "4")
+        },
+        # One hour at least and four at most, offered on the hour.
+        "reservation_min_minutes": 60,
+        "reservation_max_minutes": 240,
         "reservation_horizon_days": 30,
-        "rental_weekdays": [0, 1, 2, 3, 4],
-        "thumbnail": "1u1uC1",
+        "things_own_schedule": True,
+        "thumbnail": "1u1uRe",
     },
     {
         # The demo's one network: Lulu founds it and, with Lele and Lolo, runs it. Each
@@ -285,10 +300,10 @@ COLLECTIONS = [
         # own name. A network is always a library: it holds loans and rentals.
         "code": "N3t0C1",
         "theeeme_id": "BUU331",
-        "koro": "calm",
+        "koro": "beat",
         "owner_code": "1u1ucs",
         "mode": "NETWORK",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "l1l13S", "L3L3oo", "l0l0oh"],
         "co_owners": ["L3L3oo", "l0l0oh"],
         "is_onboarding": True,
@@ -299,14 +314,15 @@ COLLECTIONS = [
         "tags": [TAG_BRICOLAJE, TAG_JARDIN, TAG_COCINA],
     },
     {
-        # Lala's studio: things made to order. Members ask for a number of a thing for
-        # a day, with a note, and Lala accepts or declines. Always PROPRIETARY.
+        # Lala's bakery, a studio: cakes made to order. Members ask for a number of a
+        # thing for a day, with a note, and Lala accepts or declines. Always PROPRIETARY;
+        # public, so it can be looked at without an account (a demo is never indexed).
         "code": "La1aOb",
-        "theeeme_id": "BUU331",
+        "theeeme_id": "5BC8W6",
         "koro": "basic",
         "owner_code": "La1aN1",
         "mode": "PROPRIETARY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["L3L3oo", "l1l13S", "l0l0oh", "1u1ucs"],
         "is_onboarding": True,
         "kind": "STUDIO",
@@ -316,12 +332,12 @@ COLLECTIONS = [
         "reservation_asks_phone": True,
     },
     {
-        # Lolo's shared things: a van booked by the hour and a drone by the day. Every
-        # character is a member; a free stretch is theirs at once, and one over someone
-        # else's booking asks them to give it up.
+        # The co-op's shared things, which Lolo runs: a van booked by the hour and a drone
+        # by the day. Every character is a member; a free stretch is theirs at once, and
+        # one over someone else's booking asks them to give it up.
         "code": "l0l0Po",
-        "theeeme_id": "BUU331",
-        "koro": "basic",
+        "theeeme_id": "S0M0UU",
+        "koro": "pulse",
         "owner_code": "l0l0oh",
         "mode": "PROPRIETARY",
         "visibility": "PRIVATE",
@@ -334,8 +350,8 @@ COLLECTIONS = [
         # Lili's swap: every character puts things in, and swaps are negotiated. Always
         # COMMUNITY.
         "code": "l1l1Sw",
-        "theeeme_id": "BUU331",
-        "koro": "basic",
+        "theeeme_id": "V44K0N",
+        "koro": "wave",
         "owner_code": "l1l13S",
         "mode": "COMMUNITY",
         "visibility": "PRIVATE",
@@ -550,6 +566,8 @@ THINGS = [
         "thumbnail": "l1l117",
         "fee": "1.00",
         "tags": [TAG_DEPORTE],
+        # Six identical mats, so a loan of some still leaves others ("N left").
+        "units": 6,
     },
     {
         "code": "l1l118",
@@ -1001,30 +1019,51 @@ THINGS = [
         "location": "08038",
         "tags": [TAG_HOGAR],
     },
-    # RESERVE things — Lulu's workshop space. Owned by Lulu (PROPRIETARY), used
-    # on site, never carried away: no deposit, and the meeting corner is free
-    # while the good workbench carries a small upkeep fee.
+    # RESERVE things — Lulu's space: two rooms and two machines. Owned by Lulu
+    # (PROPRIETARY), used on site, never carried away: no deposit; the rooms are free and
+    # the machines carry a small fee towards their upkeep. The CNC router opens only when
+    # someone from the team is in.
     {
-        "code": "1u1uRa",
+        "code": "1u1uR1",
+        "thumbnail": "1u1uR1",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
-        "thumbnail": "1u1uC1",
-        "fee": "3.00",
-        # Three identical workbenches, so up to three can be booked at once.
-        "units": 3,
-        "location": "Taller de Lulu, banc gran",
+        "location": "Espai de la Lulu, sala de reunions",
     },
     {
-        "code": "1u1uRb",
+        "code": "1u1uR2",
+        "thumbnail": "1u1uR2",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
-        "thumbnail": "1u1uC1",
-        "location": "Taller de Lulu, racó de reunions",
+        "location": "Espai de la Lulu, aula",
+    },
+    {
+        "code": "1u1uR6",
+        "thumbnail": "1u1uR6",
+        "type": "RESERVE_THING",
+        "owner_code": "1u1ucs",
+        "collections": ["1u1uRe"],
+        "fee": "1.00",
+        "location": "Espai de la Lulu, taller",
+        # Two identical printers, so two people can print at once ("1 left").
+        "units": 2,
+    },
+    {
+        "code": "1u1uR7",
+        "thumbnail": "1u1uR7",
+        "type": "RESERVE_THING",
+        "owner_code": "1u1ucs",
+        "collections": ["1u1uRe"],
+        "fee": "5.00",
+        "location": "Espai de la Lulu, taller",
+        # Its own hours replace the space's: Tuesdays and Thursdays, 10 to 13.
+        "opening_hours": {"1": [["10:00", "13:00"]], "3": [["10:00", "13:00"]]},
     },
     {
         "code": "N3t001",
+        "thumbnail": "N3t001",
         "type": "LEND_THING",
         "owner_code": "1u1ucs",
         "collections": ["N3t0C1"],
@@ -1033,6 +1072,7 @@ THINGS = [
     },
     {
         "code": "N3t002",
+        "thumbnail": "N3t002",
         "type": "RENT_THING",
         "owner_code": "1u1ucs",
         "collections": ["N3t0C1"],
@@ -1042,6 +1082,7 @@ THINGS = [
     },
     {
         "code": "N3t003",
+        "thumbnail": "N3t003",
         "type": "LEND_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1051,6 +1092,7 @@ THINGS = [
     },
     {
         "code": "N3t004",
+        "thumbnail": "N3t004",
         "type": "RENT_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1061,6 +1103,7 @@ THINGS = [
     },
     {
         "code": "N3t005",
+        "thumbnail": "N3t005",
         "type": "LEND_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1070,6 +1113,7 @@ THINGS = [
     },
     {
         "code": "N3t006",
+        "thumbnail": "N3t006",
         "type": "LEND_THING",
         "owner_code": "l0l0oh",
         "collections": ["N3t0C1"],
@@ -1078,6 +1122,7 @@ THINGS = [
     },
     {
         "code": "N3t007",
+        "thumbnail": "N3t007",
         "type": "LEND_THING",
         "owner_code": "l0l0oh",
         "collections": ["N3t0C1"],
@@ -1134,53 +1179,48 @@ TRANSFERS = [
     ("l1l107", "l1l13S", "L3L3oo", date(2026, 6, 1), date(2026, 6, 8)),
 ]
 
-# The things of Lala's studio, made to order: each says how many days ahead it is
-# ordered and how many fit in one order. From the same day (the bread) to three weeks
-# (the jumper), from one per order to two dozen; the mandala has no price.
+# The things of Lala's bakery, made to order: each says how many days ahead it is
+# ordered (from the day before to three days) and how many fit in one order.
 ORDER_THINGS = [
     {
         "code": "La1aO1",
+        "thumbnail": "La1aO1",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "12.00",
+        "order_notice_days": 1,
+        "order_max_quantity": 4,
+    },
+    {
+        "code": "La1aO2",
+        "thumbnail": "La1aO2",
+        "type": "ORDER_THING",
+        "owner_code": "La1aN1",
+        "collections": ["La1aOb"],
+        "fee": "10.00",
+        "order_notice_days": 1,
+        "order_max_quantity": 3,
+    },
+    {
+        "code": "La1aO3",
+        "thumbnail": "La1aO3",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
         "fee": "18.00",
-        "order_notice_days": 1,
+        "order_notice_days": 2,
         "order_max_quantity": 2,
     },
     {
-        "code": "La1aO2",
-        "type": "ORDER_THING",
-        "owner_code": "La1aN1",
-        "collections": ["La1aOb"],
-        "fee": "0.80",
-        "order_notice_days": 1,
-        "order_max_quantity": 24,
-    },
-    {
-        "code": "La1aO3",
-        "type": "ORDER_THING",
-        "owner_code": "La1aN1",
-        "collections": ["La1aOb"],
-        "fee": "45.00",
-        "order_notice_days": 21,
-        "order_max_quantity": 1,
-    },
-    {
         "code": "La1aO4",
+        "thumbnail": "La1aO4",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
-        "order_notice_days": 7,
-        "order_max_quantity": 3,
-    },
-    {
-        "code": "La1aO5",
-        "type": "ORDER_THING",
-        "owner_code": "La1aN1",
-        "collections": ["La1aOb"],
-        "fee": "3.50",
-        "order_notice_days": 0,
-        "order_max_quantity": 4,
+        "fee": "22.00",
+        "order_notice_days": 3,
+        "order_max_quantity": 1,
     },
 ]
 THINGS += ORDER_THINGS
@@ -1190,6 +1230,7 @@ THINGS += ORDER_THINGS
 ASSET_THINGS = [
     {
         "code": "l0l0A1",
+        "thumbnail": "l0l0A1",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],
@@ -1201,6 +1242,7 @@ ASSET_THINGS = [
     },
     {
         "code": "l0l0A2",
+        "thumbnail": "l0l0A2",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],
@@ -1323,13 +1365,44 @@ ASSET_BOOKINGS = [
 # hands in a swap already done: each is its new owner's now, hidden, as a swapped thing
 # enters (``SWAP_REQUESTS`` below).
 SWAP_THINGS = [
-    {"code": "L3L3S1", "type": "SWAP_THING", "owner_code": "L3L3oo", "collections": ["l1l1Sw"]},
-    {"code": "l1l1S1", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
-    {"code": "l1l1S2", "type": "SWAP_THING", "owner_code": "l1l13S", "collections": ["l1l1Sw"]},
-    {"code": "l0l0S1", "type": "SWAP_THING", "owner_code": "l0l0oh", "collections": ["l1l1Sw"]},
-    {"code": "1u1uS1", "type": "SWAP_THING", "owner_code": "1u1ucs", "collections": ["l1l1Sw"]},
+    {
+        "code": "L3L3S1",
+        "thumbnail": "L3L3S1",
+        "type": "SWAP_THING",
+        "owner_code": "L3L3oo",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "l1l1S1",
+        "thumbnail": "l1l1S1",
+        "type": "SWAP_THING",
+        "owner_code": "l1l13S",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "l1l1S2",
+        "thumbnail": "l1l1S2",
+        "type": "SWAP_THING",
+        "owner_code": "l1l13S",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "l0l0S1",
+        "thumbnail": "l0l0S1",
+        "type": "SWAP_THING",
+        "owner_code": "l0l0oh",
+        "collections": ["l1l1Sw"],
+    },
+    {
+        "code": "1u1uS1",
+        "thumbnail": "1u1uS1",
+        "type": "SWAP_THING",
+        "owner_code": "1u1ucs",
+        "collections": ["l1l1Sw"],
+    },
     {
         "code": "La1aS1",
+        "thumbnail": "La1aS1",
         "type": "SWAP_THING",
         "owner_code": "l0l0oh",
         "collections": ["l1l1Sw"],
@@ -1337,6 +1410,7 @@ SWAP_THINGS = [
     },
     {
         "code": "l0l0S2",
+        "thumbnail": "l0l0S2",
         "type": "SWAP_THING",
         "owner_code": "La1aN1",
         "collections": ["l1l1Sw"],
@@ -1394,10 +1468,10 @@ SWAP_TRANSFERS = [
 ORDERS = [
     {
         "code": "ORD001",
-        "thing_code": "La1aO1",
+        "thing_code": "La1aO3",
         "requester_code": "L3L3oo",
         "days_ahead": 5,
-        "quantity": 2,
+        "quantity": 1,
         "status": "ACCEPTED",
     },
     {
@@ -1405,7 +1479,7 @@ ORDERS = [
         "thing_code": "La1aO2",
         "requester_code": "l1l13S",
         "days_ahead": 9,
-        "quantity": 12,
+        "quantity": 3,
         "status": "PENDING",
     },
 ]
@@ -1478,6 +1552,115 @@ COMMUNITY_TRANSFERS = [
     ("1u1u13", "l0l0oh", "La1aN1", date(2026, 8, 21), None, "BK0015"),
 ]
 
+# Bookings of Lulu's space, by the hour, so its calendar has something to show. Each
+# falls on the ``nth`` day (0 = the first) after the seed day whose weekday is
+# ``weekday`` (0=Mon), from ``at`` for ``minutes``: inside that thing's opening hours, on
+# the hour and within the space's one to four hours. Two of them share the two 3D
+# printers on a Tuesday morning, so the calendar shows one left. Re-seeding moves them with the
+# calendar, so they always lie ahead. A shed's booking confirms itself: all ACCEPTED.
+RESERVATIONS = [
+    {
+        "code": "RSV001",
+        "thing_code": "1u1uR1",
+        "requester_code": "La1aN1",
+        "weekday": 0,
+        "nth": 0,
+        "at": "10:00",
+        "minutes": 120,
+    },
+    {
+        "code": "RSV002",
+        "thing_code": "1u1uR2",
+        "requester_code": "L3L3oo",
+        "weekday": 2,
+        "nth": 0,
+        "at": "17:00",
+        "minutes": 180,
+    },
+    {
+        "code": "RSV003",
+        "thing_code": "1u1uR6",
+        "requester_code": "l1l13S",
+        "weekday": 1,
+        "nth": 0,
+        "at": "09:00",
+        "minutes": 60,
+    },
+    {
+        "code": "RSV004",
+        "thing_code": "1u1uR6",
+        "requester_code": "l0l0oh",
+        "weekday": 1,
+        "nth": 0,
+        "at": "09:00",
+        "minutes": 120,
+    },
+    {
+        "code": "RSV005",
+        "thing_code": "1u1uR7",
+        "requester_code": "La1aN1",
+        "weekday": 1,
+        "nth": 0,
+        "at": "10:00",
+        "minutes": 180,
+    },
+    {
+        "code": "RSV006",
+        "thing_code": "1u1uR7",
+        "requester_code": "l0l0oh",
+        "weekday": 3,
+        "nth": 1,
+        "at": "11:00",
+        "minutes": 120,
+    },
+    {
+        "code": "RSV007",
+        "thing_code": "1u1uR1",
+        "requester_code": "l1l13S",
+        "weekday": 4,
+        "nth": 1,
+        "at": "12:00",
+        "minutes": 120,
+    },
+]
+
+# Loans of Lili's six yoga mats that overlap, so the library shows how many are left. Each
+# starts ``days_ahead`` days after the seed day (moved on past a day the library is
+# closed) and lasts ``days``; both accepted and not started yet, so no hand has changed.
+LOANS = [
+    {
+        "code": "LON001",
+        "thing_code": "l1l117",
+        "requester_code": "La1aN1",
+        "days_ahead": 3,
+        "days": 4,
+        "quantity": 2,
+    },
+    {
+        "code": "LON002",
+        "thing_code": "l1l117",
+        "requester_code": "L3L3oo",
+        "days_ahead": 4,
+        "days": 3,
+        "quantity": 1,
+    },
+]
+
+# Things the demo no longer has. A re-seed deletes them (only if a demo character still
+# owns them), so a database seeded before keeps no stray copy.
+RETIRED_THINGS = [
+    # Lulu's two workshop benches, before the space went by the hour.
+    "1u1uRa",
+    "1u1uRb",
+    # The laser printer, the 3D scanner and the laser cutter, before the space kept
+    # two machines.
+    "1u1uR3",
+    "1u1uR4",
+    "1u1uR5",
+    # The fifth thing of Lala's studio, before it became a bakery of four.
+    "La1aO5",
+]
+
 # Invitations still waiting on the guest — the state `Collection.invites` cannot
 # hold, because that list IS membership: being in it means you already accepted.
 # A pending invitation is a COLLECTION_INVITE RSVP, and the owner sees it as
@@ -1509,6 +1692,7 @@ PENDING_INVITATIONS = [
 NETWORK_POINTS = [
     {
         "code": "N3tP01",
+        "logo": "N3tP01",
         "collection_code": "N3t0C1",
         "user_code": "1u1ucs",
         "entity_name": "Cooperativa Brúixola Menuda",
@@ -1519,6 +1703,7 @@ NETWORK_POINTS = [
     },
     {
         "code": "N3tP02",
+        "logo": "N3tP02",
         "collection_code": "N3t0C1",
         "user_code": "L3L3oo",
         "entity_name": "Associació del Passatge dels Gats Sords",
@@ -1541,6 +1726,7 @@ NETWORK_POINTS = [
     # Lala, co-curator of Lulu's library, shows herself in that group under a name of her own.
     {
         "code": "1u1uP1",
+        "logo": "1u1uP1",
         "collection_code": "1u1uC1",
         "user_code": "La1aN1",
         "entity_name": "Veïnat del Replà",

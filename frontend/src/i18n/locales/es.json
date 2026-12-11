@@ -107,7 +107,8 @@
   "visibility": {
     "publicTag": "Pública",
     "privateTag": "Privada",
-    "publicFull": "Colección pública: Cualquiera con el enlace puede verla y unirse para participar. Si lo desactivas, solo entra quien tenga invitación."
+    "publicFull": "Colección pública: Cualquiera con el enlace puede verla y unirse para participar. Si lo desactivas, solo entra quien tenga invitación.",
+    "searchListedFull": "Que aparezca en buscadores: Google y otros buscadores podrán mostrar este grupo y sus cosas, tal como las ve cualquiera sin cuenta."
   },
   "accountMenu": {
     "label": "Tu cuenta"

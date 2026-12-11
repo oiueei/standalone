@@ -170,8 +170,13 @@ class TestSeedCommand:
         call_command("seed_demo", lang="ca", verbosity=0)  # idempotent re-run
 
         collection = Collection.objects.get(code="l1l1C1")
-        assert resolve_localized(collection.headline, "ca").startswith("DEMO · Préstecs de la Lili")
-        assert resolve_localized(collection.headline, "es").startswith("DEMO · Préstamos de Lili")
+        assert (
+            resolve_localized(collection.headline, "ca")
+            == "DEMO · La biblioteca de coses de la Lili"
+        )
+        assert (
+            resolve_localized(collection.headline, "es") == "DEMO · La biblioteca de cosas de Lili"
+        )
         assert resolve_localized(collection.headline, "en")  # English present too
 
         thing = Thing.objects.get(code="l1l101")

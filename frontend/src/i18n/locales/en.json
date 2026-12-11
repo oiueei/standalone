@@ -113,7 +113,8 @@
   "visibility": {
     "publicTag": "Public",
     "privateTag": "Private",
-    "publicFull": "Public collection: Anyone with the link can view it and join to take part. When it's off, only people with an invitation can get in."
+    "publicFull": "Public collection: Anyone with the link can view it and join to take part. When it's off, only people with an invitation can get in.",
+    "searchListedFull": "Show in search engines: Google and other search engines may show this group and its things, as anyone without an account sees them."
   },
   "accountMenu": {
     "label": "Your account"

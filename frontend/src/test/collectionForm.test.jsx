@@ -1044,3 +1044,60 @@ describe('the switch that asks for a contact phone when booking', () => {
     expect(patchBody()).not.toHaveProperty('reservation_asks_phone');
   });
 });
+
+// ════════════════════════════════════════════════════════════════════════
+// Search engines: a switch of General, only for a public group, never at creation.
+// ════════════════════════════════════════════════════════════════════════
+
+describe('the switch that lets search engines show the group', () => {
+  const label = en.visibility.searchListedFull;
+  const switchOf = () => screen.queryByRole('button', { name: label });
+  const patchBody = () => {
+    const patch = apiFetch.mock.calls.find(([, o]) => o?.method === 'PATCH');
+    return patch && JSON.parse(patch[1].body);
+  };
+
+  test('a public group shows it, as the server has it', async () => {
+    await renderEdit({ headline: 'Street', visibility: 'PUBLIC', search_listed: true });
+
+    expect(switchOf()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a private group does not, and making it public brings it', async () => {
+    const { container } = await renderEdit({ headline: 'Street', visibility: 'PRIVATE' });
+
+    expect(switchOf()).toBeNull();
+    fireEvent.click(container.querySelector('#edit-collection-visibility'));
+    expect(switchOf()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('turning it on is what the PATCH sends', async () => {
+    await renderEdit({ headline: 'Street', visibility: 'PUBLIC', search_listed: false });
+
+    fireEvent.click(switchOf());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(patchBody()).toBeTruthy());
+    expect(patchBody().search_listed).toBe(true);
+  });
+
+  test('a stall, library or shed being created has no such switch, and its POST no field', async () => {
+    for (const kind of ['stall', 'library', 'shed']) {
+      vi.clearAllMocks();
+      const { container, unmount } = await renderCreate(kind);
+      fireEvent.change(container.querySelector('#create-collection-headline'), {
+        target: { value: 'New group' },
+      });
+
+      expect(screen.getByRole('button', { name: /Public collection/ })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      );
+      expect(switchOf()).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /^Create (stall|library|shed)$/ }));
+      await waitFor(() => expect(createBodyOf()).toBeTruthy());
+      expect(createBodyOf()).not.toHaveProperty('search_listed');
+      unmount();
+    }
+  });
+});

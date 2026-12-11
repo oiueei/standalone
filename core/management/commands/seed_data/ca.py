@@ -49,8 +49,8 @@ COLLECTIONS = [
     },
     {
         "code": "l1l1C1",
-        "headline": "DEMO · Préstecs de la Lili – hora de compartir les coses!",
-        "description": "Necessites trepant, vaporeta, escala sòlida, bàscula d'equipatge o un mega kit de magdalenes? La biblioteca de préstecs de la Lili t'ho cobreix – tot a un cost simbòlic!",
+        "headline": "DEMO · La biblioteca de coses de la Lili",
+        "description": "Necessites trepant, vaporeta, escala sòlida, bàscula d'equipatge o un mega kit de magdalenes? La biblioteca de coses de la Lili t'ho cobreix – tot a un cost simbòlic!",
     },
     {
         "code": "1u1uC1",
@@ -64,8 +64,8 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uRe",
-        "headline": "DEMO · El taller de la Lulu — reserva un lloc",
-        "description": "Reserva un banc o el racó de reunions per usar-lo aquí, al taller. És teu per un dia (o fins a tres), res no surt de la sala i la reserva es confirma a l'instant. Obert de dilluns a divendres.",
+        "headline": "DEMO · L'espai de la Lulu: sales i màquines per hores",
+        "description": "Reserva per hores la sala de reunions, la sala de formació, la impressora 3D o la fresadora CNC portàtil. Tot es fa servir aquí, res no surt de l'espai, i la reserva es confirma a l'instant. Obert de dilluns a divendres, matí i tarda; la fresadora té el seu propi horari.",
     },
     {
         "code": "N3t0C1",
@@ -74,13 +74,13 @@ COLLECTIONS = [
     },
     {
         "code": "La1aOb",
-        "headline": "DEMO · L'obrador de la Lala: fet per encàrrec",
-        "description": "Pastissos, galetes, pa i punt, fets quan els encarregues. Digues quants i per a quin dia, afegeix-hi una nota si vols, i la Lala respon que sí o que no. El pagament s'arregla en persona.",
+        "headline": "DEMO · La Lala forneja. Tu gaudeixes.",
+        "description": "Pastissos casolans i sans, amb fruita de temporada i ingredients de proximitat. Encarrega el teu.",
     },
     {
         "code": "l0l0Po",
-        "headline": "DEMO · La furgoneta i el dron d'en Lolo",
-        "description": "Una furgoneta i un dron que comparteix el grup. Reserva un forat: si és lliure és teu de seguida; si trepitja la reserva d'algú, pots demanar-li que te la cedeixi, i decideix aquella persona.",
+        "headline": "DEMO · La furgoneta i el dron de la coopi",
+        "description": "A la coopi tenim una furgoneta i un dron per a totes. Si ens organitzem bé, en farem bon ús: reserva el teu forat i, si trepitja el d'algú, demana-li que te'l cedeixi.",
     },
     {
         "code": "l1l1Sw",
@@ -423,14 +423,24 @@ THINGS = [
         "description": "Nevera portàtil amb tapa verda i nansa grisa, ideal per portar begudes i aliments frescos a la platja o de pícnic. El disseny és pràctic i fàcil de transportar.",
     },
     {
-        "code": "1u1uRa",
-        "headline": "El banc de treball gran",
-        "description": "El banc de roure massís, amb el cargol de banc i la bona llum. Reserva'l per a un dia de feina de debò — petita quota de manteniment per a fulles i cola. Es queda al taller.",
+        "code": "1u1uR1",
+        "headline": "La sala de reunions",
+        "description": "Taula rodona amb pantalla a la paret. Per a reunions d'una a quatre hores; deixa-la com la vas trobar, si us plau.",
     },
     {
-        "code": "1u1uRb",
-        "headline": "El racó de reunions",
-        "description": "Taula, sis cadires i una pantalla per a una reunió petita o una classe. Reservar-lo és gratis, fins a tres dies. Deixa'l com el vas trobar, si us plau.",
+        "code": "1u1uR2",
+        "headline": "La sala de formació",
+        "description": "Pupitres per a vint, pissarra i projector. Per a cursos, tallers i presentacions.",
+    },
+    {
+        "code": "1u1uR6",
+        "headline": "La impressora 3D",
+        "description": "Imprimeix peces de fins a 25 × 21 × 22 cm en PLA o PETG, amb calibratge automàtic de la primera capa. Porta el teu arxiu: la primera vegada t'ensenyem a preparar-lo. El filament es paga a part.",
+    },
+    {
+        "code": "1u1uR7",
+        "headline": "La fresadora CNC portàtil",
+        "description": "Fresadora de mà guiada per ordinador: la seva càmera llegeix una cinta marcada sobre la fusta i corregeix el tall mentre la mous. Per a lletres, encaixos i peces grans sense taula de CNC, amb fins a 43 mm de profunditat. La primera vegada, sempre amb algú de l'equip.",
     },
     {
         "code": "N3t001",
@@ -464,38 +474,33 @@ THINGS = [
     },
     {
         "code": "N3t007",
-        "headline": "Escala plegable de 3 metres",
-        "description": "Una escala d'alumini de tres metres que es plega sobre ella mateixa. Tan lleugera que la porta una sola persona.",
+        "headline": "Escala articulada d'alumini",
+        "description": "Una escala articulada d'alumini que es fa servir de tisora o estirada, recta contra la paret. Tan lleugera que la porta una sola persona.",
     },
     {
         "code": "La1aO1",
-        "headline": "Pastís de formatge al forn",
-        "description": "Pastís de formatge cremós al forn per a vuit, amb base de galeta. Encarrega'l el dia abans; dos com a màxim per encàrrec.",
+        "headline": "Lioneses de nata",
+        "description": "Lioneses farcides de nata muntada, amb una cirera a sobre. Capsa de sis; encarrega-la el dia abans.",
     },
     {
         "code": "La1aO2",
-        "headline": "Galetes de mantega",
-        "description": "Galetes de mantega cruixents, per unitats. Fins a dues dotzenes per encàrrec.",
+        "headline": "Rosquilles de sucre",
+        "description": "Rosquilles esponjoses arrebossades amb sucre, per dotzenes. Fins a tres dotzenes per encàrrec.",
     },
     {
         "code": "La1aO3",
-        "headline": "Jersei de punt fet a mà",
-        "description": "Teixit a la teva mida amb la llana que triïs. Porta tres setmanes: encarrega'l amb temps.",
+        "headline": "Pa de pessic de llimona",
+        "description": "Pa de pessic sucós amb ratlladura de llimones de temporada i un glacejat fi. Per a vuit; encarrega'l amb dos dies.",
     },
     {
         "code": "La1aO4",
-        "headline": "Mandala pintat",
-        "description": "Un mandala pintat sobre un disc de fusta de 30 cm. Digues-li els colors a la nota.",
-    },
-    {
-        "code": "La1aO5",
-        "headline": "Pa de massa mare",
-        "description": "Un pa de massa mare d'un quilo, fet cada matí: es pot encarregar per al mateix dia.",
+        "headline": "Pa de pessic de cireres i ricotta",
+        "description": "Ricotta fresca i cireres de la comarca en un pa de pessic tendre. Per a vuit; encarrega'l amb tres dies.",
     },
     {
         "code": "l0l0A1",
         "headline": "La furgoneta compartida",
-        "description": "Nou places o un maleter gran. Es reserva per hores, amb almenys dues hores de marge; la clau és a la caixa de l'entrada.",
+        "description": "La furgoneta de la coopi: una UAZ de les d'abans, robusta i amb molt d'espai al darrere per a mudances i excursions. Torna-la amb el dipòsit com la vas trobar. Es reserva per hores, amb dues hores d'antelació; la clau és a la caixa de l'entrada.",
     },
     {
         "code": "l0l0A2",
@@ -520,12 +525,12 @@ THINGS = [
     {
         "code": "l0l0S1",
         "headline": "Gerro de vidre",
-        "description": "Un gerro alt de vidre verd, sense escantonar.",
+        "description": "Un gerro alt de vidre transparent, sense escantonar.",
     },
     {
         "code": "1u1uS1",
-        "headline": "Joc de taula",
-        "description": "Un joc de taula cooperatiu de dos a quatre, amb totes les peces.",
+        "headline": "Joc de taula d'ocells",
+        "description": "Un tauler de natura, cartes d'ocells i daus. Per jugar en família, amb totes les peces.",
     },
     {
         "code": "La1aS1",
@@ -534,8 +539,8 @@ THINGS = [
     },
     {
         "code": "l0l0S2",
-        "headline": "Discos de jazz",
-        "description": "Cinc discos de jazz dels setanta, a les seves fundes.",
+        "headline": "Jazz fusió japonès dels 70 i els 80",
+        "description": "Una capsa de vinils i CD del jazz fusió que es feia al Japó als setanta i vuitanta: Jun Fukamachi i la seva 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka i altres mestres. Ben cuidats; els canvio per alguna cosa que emocioni igual.",
     },
 ]
 
@@ -608,7 +613,7 @@ NETWORK_POINTS = [
 ORDERS = [
     {
         "code": "ORD001",
-        "note": "Per a l'aniversari de la meva àvia: un sense sucre per sobre, si us plau.",
+        "note": "Per a l'aniversari de la meva àvia: un sense sucre de llustre per sobre, si us plau.",
     },
     {"code": "ORD002", "note": "Per a la parada de la fira de l'escola."},
 ]

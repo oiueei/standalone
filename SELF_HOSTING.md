@@ -52,6 +52,12 @@ page under it are served by the product (`config/urls.py`), and that route is
 registered **ahead** of yours: a route of your own under `c/` is never reached.
 Pick another prefix.
 
+**`/robots.txt` and `/sitemap.xml` are yours if you want them.** The product serves
+both (every crawler may enter but `/api/` and the admin; the sitemap lists `/`,
+`/legal` and the groups whose team turned search engines on, with their things), and
+mounts them **after** your routes: a `robots.txt` or `sitemap.xml` in your URLconf is
+the one answered.
+
 Name that app of yours anything **except** a module Python already has.
 `operator`, `types`, `platform` and `email` are all in the standard library and
 are imported before any of your code runs, so `INSTALLED_APPS += ["operator"]`
@@ -350,6 +356,54 @@ one permission only, `calendar.app.created` (the calendars it created, nothing e
 
 Refresh tokens are kept **sealed** (a key derived from `SECRET_KEY`, like the contact details
 above): rotating `SECRET_KEY` breaks every link, and each curator connects again.
+
+---
+
+## 9. `DEPLOYMENT_PAGES` — the `<head>` and text of your own pages
+
+Your own pages (section 4) live in the SPA, so the server sends them like any other
+route: the site's card in the `<head>` and an empty `#root`. A search engine, an AI
+crawler or a chat app's preview runs no JavaScript and sees nothing of them. Point
+`DEPLOYMENT_PAGES` at a function that says what each one is, in the language it is
+given (the instance's, `EMAIL_LANGUAGE`):
+
+```bash
+DEPLOYMENT_PAGES=deployment.pages.pages
+```
+
+```python
+# deployment/pages.py
+from django.utils.html import escape
+
+WELCOME = {"es": "Bienvenida", "ca": "Benvinguda", "en": "Welcome"}
+
+
+def pages(lang):
+    title = WELCOME.get(lang, WELCOME["en"])
+    return {
+        "/welcome": {
+            "title": f"{title} · My library",
+            "description": "What this library is and how to join it.",
+            "body_html": f"<main><h1>{escape(title)}</h1><p>…</p></main>",
+            "json_ld": {"@context": "https://schema.org", "@type": "WebPage", "name": title},
+        },
+    }
+```
+
+For each **exact** path in it (with or without its final `/`), `spa_index` serves
+your `title` as the whole `<title>` and `og:title`, your `description`, a canonical
+and `og:url` to that path, `body_html` inside `#root` (React replaces it when it
+mounts) and, when there is one, `json_ld` as a `<script type="application/ld+json">`
+(written so that no value can close it). The paths also go in `/sitemap.xml`. It asks
+the database nothing.
+
+**`body_html` is put in the page as it is**: it is your HTML, not anything a user
+wrote, and escaping what you interpolate into it is yours to do (hence `escape` above).
+
+A path that does not import, or names something that cannot be called, stops the
+deploy (`core.E007`). If the function raises at run time, or answers with something
+that is not `{path: {...}}`, the page gets the site's card and the log a warning that
+names the setting — never a 500.
 
 ---
 

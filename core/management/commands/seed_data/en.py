@@ -44,8 +44,8 @@ COLLECTIONS = [
     },
     {
         "code": "l1l1C1",
-        "headline": "DEMO · Lili's Lending – time to share our things!",
-        "description": "Need a drill, steam cleaner, sturdy ladder, luggage scale or muffin mega-kit? Lili's lending library has your back – all for a token fee!",
+        "headline": "DEMO · Lili's library of things",
+        "description": "Need a drill, steam cleaner, sturdy ladder, luggage scale or muffin mega-kit? Lili's library of things has your back – all for a token fee!",
     },
     {
         "code": "1u1uC1",
@@ -59,8 +59,8 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uRe",
-        "headline": "DEMO · Lulu's workshop — book a spot",
-        "description": "Reserve a bench or the meeting corner to use here in the workshop. It's yours for the day (or up to three), nothing leaves the room, and the booking is confirmed straight away. Open Monday to Friday.",
+        "headline": "DEMO · Lulu's space: rooms and machines by the hour",
+        "description": "Book the meeting room, the training room, the 3D printer or the handheld CNC router by the hour. Everything is used here, nothing leaves the space, and the booking is confirmed straight away. Open Monday to Friday, mornings and afternoons; the router keeps its own hours.",
     },
     {
         "code": "N3t0C1",
@@ -69,13 +69,13 @@ COLLECTIONS = [
     },
     {
         "code": "La1aOb",
-        "headline": "DEMO · Lala's studio: made to order",
-        "description": "Cakes, cookies, bread and knitting, made when you order them. Say how many and for which day, add a note if you like, and Lala answers yes or no. Payment is settled in person.",
+        "headline": "DEMO · Lala bakes. You enjoy.",
+        "description": "Homemade, wholesome cakes with seasonal fruit and local ingredients. Order yours.",
     },
     {
         "code": "l0l0Po",
-        "headline": "DEMO · Lolo's shared van and drone",
-        "description": "A van and a drone the group shares. Book a stretch: if it's free it's yours at once; if it overlaps someone's booking, you can ask them to give it to you, and they decide.",
+        "headline": "DEMO · The co-op's van and drone",
+        "description": "At the co-op we have a van and a drone for everyone. If we get organised, we'll put them to good use: book your slot and, if it overlaps someone else's, ask them to give it up for you.",
     },
     {
         "code": "l1l1Sw",
@@ -418,14 +418,24 @@ THINGS = [
         "description": "A cool box with a green lid and grey handle, ideal for taking drinks and food to the beach or on a picnic. Practical and easy to carry.",
     },
     {
-        "code": "1u1uRa",
-        "headline": "The big workbench",
-        "description": "The solid oak bench with the vice and the good light. Reserve it for a day of real work — small upkeep fee towards blades and glue. It stays in the workshop.",
+        "code": "1u1uR1",
+        "headline": "The meeting room",
+        "description": "A round table with a screen on the wall. For meetings of one to four hours; please leave it as you found it.",
     },
     {
-        "code": "1u1uRb",
-        "headline": "The meeting corner",
-        "description": "Table, six chairs and a screen for a small meeting or a class. Free to book, up to three days. Please leave it as you found it.",
+        "code": "1u1uR2",
+        "headline": "The training room",
+        "description": "Desks for twenty, a blackboard and a projector. For courses, workshops and presentations.",
+    },
+    {
+        "code": "1u1uR6",
+        "headline": "The 3D printer",
+        "description": "Prints parts up to 25 × 21 × 22 cm in PLA or PETG, with automatic first-layer calibration. Bring your file: the first time, we show you how to prepare it. Filament is paid for separately.",
+    },
+    {
+        "code": "1u1uR7",
+        "headline": "The handheld CNC router",
+        "description": "A computer-guided handheld router: its camera reads a marked tape on the wood and corrects the cut as you move it. For lettering, joints and large parts without a CNC table, up to 43 mm deep. The first time, always with someone from the team.",
     },
     {
         "code": "N3t001",
@@ -459,38 +469,33 @@ THINGS = [
     },
     {
         "code": "N3t007",
-        "headline": "Folding ladder, 3 metres",
-        "description": "A three-metre aluminium ladder that folds into itself. Light enough for one person to carry.",
+        "headline": "Articulated aluminium ladder",
+        "description": "An articulated aluminium ladder you use as a stepladder or stretched out straight against the wall. Light enough for one person to carry.",
     },
     {
         "code": "La1aO1",
-        "headline": "Baked cheesecake",
-        "description": "A creamy baked cheesecake for eight, with a biscuit base. Order it the day before; two at most per order.",
+        "headline": "Cream puffs",
+        "description": "Choux puffs filled with whipped cream, with a cherry on top. A box of six; order it the day before.",
     },
     {
         "code": "La1aO2",
-        "headline": "Butter cookies",
-        "description": "Crunchy butter cookies, sold by the piece. Up to two dozen per order.",
+        "headline": "Sugar doughnuts",
+        "description": "Fluffy doughnuts rolled in sugar, by the dozen. Up to three dozen per order.",
     },
     {
         "code": "La1aO3",
-        "headline": "Hand-knitted jumper",
-        "description": "Knitted to your size in the wool you choose. It takes three weeks, so order it well ahead.",
+        "headline": "Lemon sponge cake",
+        "description": "A moist sponge with zest from seasonal lemons and a thin glaze. Serves eight; order it two days ahead.",
     },
     {
         "code": "La1aO4",
-        "headline": "Painted mandala",
-        "description": "A mandala painted on a wooden disc, 30 cm across. Tell her the colours in the note.",
-    },
-    {
-        "code": "La1aO5",
-        "headline": "Sourdough loaf",
-        "description": "A one-kilo sourdough loaf, baked every morning: it can be ordered for the same day.",
+        "headline": "Cherry and ricotta cake",
+        "description": "Fresh ricotta and local cherries in a tender sponge. Serves eight; order it three days ahead.",
     },
     {
         "code": "l0l0A1",
         "headline": "The shared van",
-        "description": "Nine seats or a big boot. Booked by the hour, at least two hours ahead; the key is in the box by the door.",
+        "description": "The co-op's van: an old-school UAZ, sturdy and with plenty of room in the back for house moves and trips. Bring it back with the tank as you found it. Booked by the hour, two hours ahead; the key is in the box by the door.",
     },
     {
         "code": "l0l0A2",
@@ -515,12 +520,12 @@ THINGS = [
     {
         "code": "l0l0S1",
         "headline": "Glass vase",
-        "description": "A tall glass vase, green, no chips.",
+        "description": "A tall clear glass vase, no chips.",
     },
     {
         "code": "1u1uS1",
-        "headline": "Board game",
-        "description": "A cooperative board game for two to four, all pieces there.",
+        "headline": "Bird board game",
+        "description": "A nature board, bird cards and dice. For playing as a family, all pieces there.",
     },
     {
         "code": "La1aS1",
@@ -529,8 +534,8 @@ THINGS = [
     },
     {
         "code": "l0l0S2",
-        "headline": "Jazz records",
-        "description": "Five jazz records from the seventies, in their sleeves.",
+        "headline": "Japanese jazz fusion of the 70s and 80s",
+        "description": "A box of vinyl and CDs of the jazz fusion made in Japan in the seventies and eighties: Jun Fukamachi and his 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka and other masters. Well looked after; I'll swap them for something just as moving.",
     },
 ]
 
@@ -601,7 +606,10 @@ NETWORK_POINTS = [
 
 # What each requester wrote with their order to Lala's studio (plain text, follows --lang).
 ORDERS = [
-    {"code": "ORD001", "note": "For my grandmother's birthday: one with no sugar on top, please."},
+    {
+        "code": "ORD001",
+        "note": "For my grandmother's birthday: one with no icing sugar on top, please.",
+    },
     {"code": "ORD002", "note": "For the school fair stall."},
 ]
 

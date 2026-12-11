@@ -15,12 +15,14 @@ from core.models import Collection
 from core.models.collection import KIND_PREFIXES
 from core.services.app_palette import inject_app_palette
 from core.services.link_preview import (
+    deployment_preview,
     inject_preview,
     preview_for_route,
     route_for_preview,
     site_preview,
 )
 from core.throttles import spend_anonymous_quota
+from core.views.seo import robots_txt, sitemap_xml
 
 # Require a verified OTP device (django-otp) for every admin login, on top of
 # password auth. Swapping the class (rather than instantiating a fresh
@@ -65,6 +67,13 @@ def spa_index(request):
     inactive or unknown target is answered with the site's card, the same as any
     page. The share link carries no photo, like the endpoint behind its join page.
 
+    What search engines are told follows ``Collection.is_search_listed``: a page of
+    a group that counts as listed (and its things') names its own address as
+    canonical; one of any other group carries ``noindex``, and so does every share
+    link. The site's card names the root as canonical — the same bytes on every
+    page that carries it, so a private group still answers like a code that names
+    nothing.
+
     A visit to one of those routes asks the database, so it spends the visitor's
     share of ``ANON_API_RATE`` — the same per-IP count the API uses
     (``core.throttles.spend_anonymous_quota``). Past the ceiling nothing is asked:
@@ -78,6 +87,11 @@ def spa_index(request):
     the same bytes for all of them — its address is the site's, never the page's —
     which is what keeps a private collection indistinguishable from a code that
     names nothing, and it costs no query and spends no allowance.
+
+    **A deployment's own pages** (``DEPLOYMENT_PAGES``, a path exactly, with or
+    without its final ``/``) get their own title, description, canonical, text in
+    ``#root`` and JSON-LD, in the deployment's language, with no query and no
+    allowance spent; a failure of the deployment's function serves the site's card.
 
     **Every page also carries the app's own palette** (``core.services.app_palette``):
     the six colours of the ``Braaanding`` row as CSS variables and its koro as a
@@ -107,19 +121,25 @@ def _serve_index(request, allowed=None):
     except FileNotFoundError:
         return HttpResponse("Frontend not built. Run: cd frontend && npm run build", status=503)
     route = route_for_preview(request.path)
-    preview = None
-    if route:
+    # A deployment's own page (`DEPLOYMENT_PAGES`) asks no database and spends nothing.
+    preview = deployment_preview(request.path)
+    if preview is None and route:
         if allowed is None:
             allowed = spend_anonymous_quota(request) is None
         if allowed:
             preview = preview_for_route(route)
     if preview:
         # A card reached by a collection's name says the address of its current name.
+        canonical = preview.get("canonical")
         html = inject_preview(
-            html, preview, request.build_absolute_uri(preview.get("path") or request.path)
+            html,
+            preview,
+            request.build_absolute_uri(preview.get("path") or request.path),
+            request.build_absolute_uri(canonical) if canonical else None,
         )
     else:
-        html = inject_preview(html, site_preview(), request.build_absolute_uri("/"))
+        root = request.build_absolute_uri("/")
+        html = inject_preview(html, site_preview(root), root, root)
     # The app's own palette goes into every page, whatever its card: a collection's
     # page paints over it with its group's colours once it has loaded.
     html = inject_app_palette(html)
@@ -193,6 +213,14 @@ urlpatterns += [
 ]
 
 urlpatterns += deployment_urlpatterns()
+
+# What the product tells search engines. After the deployments' routes, so one that
+# serves its own `robots.txt` or `sitemap.xml` is the one answered; before the
+# catch-all, which would answer both with the app and a 200.
+urlpatterns += [
+    path("robots.txt", robots_txt),
+    path("sitemap.xml", sitemap_xml),
+]
 
 # A collection's address follows its kind, and the pre-kind /collections/ one moves.
 urlpatterns += [

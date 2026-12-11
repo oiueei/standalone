@@ -27,6 +27,12 @@ const DONATIONS_EXAMPLE = '{"es": "Aceptamos libros", "ca": "Acceptem llibres"}'
  * under them opens the donations page in a new tab, as a donor sees it: the hero hides
  * "Donate things" from the library's own team.
  *
+ * **Search engines** (`searchListed` — `{ listed, setListed }`) is a switch under the
+ * visibility, drawn only when the page passes it **and** the collection is public. Only
+ * the edit page passes it: a group is born without search engines (at creation it is too
+ * early for that decision and the group has nothing to show yet), and the server does
+ * not take the field when creating either.
+ *
  * Controlled: every value + setter is owned by the page; this component only
  * renders the cluster. `idPrefix` is `create-collection`
  * or `edit-collection`; `theeemeColor01` is the theeeme `color_01` token name.
@@ -40,6 +46,7 @@ export default function CollectionForm({
   membersPrice = true,
   setMembersPrice = () => {},
   donations = null,
+  searchListed = null,
 }) {
   const { t } = useTranslation();
   const { toggleTheme } = useTheeeme();
@@ -73,6 +80,16 @@ export default function CollectionForm({
         onChange={(val) => setVisibility(val ? 'PRIVATE' : 'PUBLIC')}
         theme={toggleTheme}
       />
+      {searchListed && visibility === 'PUBLIC' && (
+        <ToggleButton
+          id={`${idPrefix}-search-listed`}
+          variant="inline"
+          label={t('visibility.searchListedFull')}
+          checked={searchListed.listed}
+          onChange={(val) => searchListed.setListed(!val)}
+          theme={toggleTheme}
+        />
+      )}
       {showDonations && (
         <>
           <h2 className="form-section-heading">{t('donations.heading')}</h2>

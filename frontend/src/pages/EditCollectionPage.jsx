@@ -35,9 +35,10 @@ const TEXT_EXAMPLE = '{"es": "Las cosas de mamá", "ca": "Les coses de mama"}';
  * else about a collection has a page under the settings menu (Appearance, Notifications,
  * Availability), each sending only its own fields.
  *
- * The PATCH sends exactly `headline`, `description`, `status`, `mode`, `visibility` and
- * `allowed_thing_types` — plus, in a library, `accepts_donations` and `donations_info` —
- * and only once the collection has loaded.
+ * The PATCH sends exactly `headline`, `description`, `status`, `mode`, `visibility`,
+ * `search_listed` and `allowed_thing_types` — plus, in a library, `accepts_donations` and
+ * `donations_info` — and only once the collection has loaded. The search engines switch
+ * is shown only while the group is public; its value is sent as it stands either way.
  */
 export default function EditCollectionPage() {
   const { t, i18n } = useTranslation();
@@ -65,6 +66,8 @@ export default function EditCollectionPage() {
   // stranding the owner on a form that could no longer express what they had.
   const [savedMode, setSavedMode] = useState(null);
   const [visibility, setVisibility] = useState('PRIVATE');
+  // Whether search engines may list the group (curators read it; off for a new group).
+  const [searchListed, setSearchListed] = useState(false);
   // The kind is the collection's own and never changes: the page shows it as a fact
   // about the collection and sends it nowhere.
   const [kind, setKind] = useState('');
@@ -104,6 +107,7 @@ export default function EditCollectionPage() {
         setMode(data.mode || 'PROPRIETARY');
         setSavedMode(data.mode || 'PROPRIETARY');
         setVisibility(data.visibility || 'PRIVATE');
+        setSearchListed(!!data.search_listed);
         setKind(data.kind || '');
         setMembersPrice(membersPriceFromVerbs(data.kind, data.allowed_thing_types));
         setAcceptsDonations(!!data.accepts_donations);
@@ -176,6 +180,7 @@ export default function EditCollectionPage() {
       status,
       mode,
       visibility,
+      search_listed: searchListed,
       allowed_thing_types: allowedVerbsFor(kind, mode, membersPrice),
     };
 
@@ -290,6 +295,7 @@ export default function EditCollectionPage() {
           mode={mode}
           visibility={visibility}
           setVisibility={setVisibility}
+          searchListed={{ listed: searchListed, setListed: setSearchListed }}
           membersPrice={membersPrice}
           setMembersPrice={setMembersPrice}
           donations={

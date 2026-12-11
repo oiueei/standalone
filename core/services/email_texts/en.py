@@ -56,6 +56,14 @@ TEXTS = {
         "Share what you have with the people around you: to give away, sell, lend, rent out, "
         "book, order, share or swap. Then invite your people to ask for what they need."
     ),
+    # The phrase after "OIUEEI · " in the title of the site's own link card. The same
+    # words as `footer.tagline` in the frontend's locale files, held equal by
+    # `test_site_tagline_parity.py`.
+    "site_tagline": "share what you have with the people around you",
+    # The two links of the text the site's card puts in the page for a reader that runs no
+    # JavaScript: the same words as `login.signIn` and `footer.legal` in the app.
+    "site_link_login": "Sign in",
+    "site_link_legal": "Privacy & legal",
     # What a kind of collection is, one sentence each. The same words as
     # `kinds.<K>.what` in the frontend's locale files (the kind chooser): a shared
     # link's card uses them for a collection with no description of its own.

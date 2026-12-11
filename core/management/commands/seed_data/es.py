@@ -47,8 +47,8 @@ COLLECTIONS = [
     },
     {
         "code": "l1l1C1",
-        "headline": "DEMO · Préstamos de Lili – ¡hora de compartir las cosas!",
-        "description": "¿Necesitas taladro, limpiador de vapor, escalera sólida, báscula de equipaje o mega kit de magdalenas? La biblioteca de préstamos de Lili te cubre – ¡todo a un coste simbólico!",
+        "headline": "DEMO · La biblioteca de cosas de Lili",
+        "description": "¿Necesitas taladro, limpiador de vapor, escalera sólida, báscula de equipaje o mega kit de magdalenas? La biblioteca de cosas de Lili te cubre – ¡todo a un coste simbólico!",
     },
     {
         "code": "1u1uC1",
@@ -62,8 +62,8 @@ COLLECTIONS = [
     },
     {
         "code": "1u1uRe",
-        "headline": "DEMO · El taller de Lulu — reserva un sitio",
-        "description": "Reserva un banco o el rincón de reuniones para usarlo aquí, en el taller. Es tuyo por un día (o hasta tres), nada sale de la sala y la reserva se confirma al momento. Abierto de lunes a viernes.",
+        "headline": "DEMO · El espacio de Lulu: salas y máquinas por horas",
+        "description": "Reserva por horas la sala de reuniones, la sala de formación, la impresora 3D o la fresadora CNC portátil. Todo se usa aquí, nada sale del espacio, y la reserva se confirma al momento. Abierto de lunes a viernes, mañana y tarde; la fresadora tiene su propio horario.",
     },
     {
         "code": "N3t0C1",
@@ -72,13 +72,13 @@ COLLECTIONS = [
     },
     {
         "code": "La1aOb",
-        "headline": "DEMO · El obrador de Lala: hecho por encargo",
-        "description": "Tartas, galletas, pan y punto, hechos cuando los encargas. Di cuántos y para qué día, añade una nota si quieres, y Lala responde que sí o que no. El pago se arregla en persona.",
+        "headline": "DEMO · Lala hornea. Tú disfrutas.",
+        "description": "Pasteles caseros y sanos, con fruta de temporada e ingredientes de proximidad. Encarga el tuyo.",
     },
     {
         "code": "l0l0Po",
-        "headline": "DEMO · La furgoneta y el dron de Lolo",
-        "description": "Una furgoneta y un dron que comparte el grupo. Reserva un hueco: si está libre es tuyo al momento; si pisa la reserva de alguien, puedes pedirle que te la ceda, y decide esa persona.",
+        "headline": "DEMO · La furgoneta y el dron de la coopi",
+        "description": "En la coopi tenemos una furgoneta y un dron para todas. Si nos organizamos bien, les daremos buen uso: reserva tu hueco y, si pisa el de alguien, pídele que te lo ceda.",
     },
     {
         "code": "l1l1Sw",
@@ -421,14 +421,24 @@ THINGS = [
         "description": "Nevera portátil con tapa verde y asa gris, ideal para llevar tus bebidas y alimentos frescos a la playa o de picnic. Su diseño es práctico y fácil de transportar.",
     },
     {
-        "code": "1u1uRa",
-        "headline": "El banco de trabajo grande",
-        "description": "El banco de roble macizo, con el tornillo de banco y la buena luz. Resérvalo para un día de trabajo de verdad — pequeña cuota de mantenimiento para hojas y cola. Se queda en el taller.",
+        "code": "1u1uR1",
+        "headline": "La sala de reuniones",
+        "description": "Mesa redonda con pantalla en la pared. Para reuniones de una a cuatro horas; déjala como la encontraste, por favor.",
     },
     {
-        "code": "1u1uRb",
-        "headline": "El rincón de reuniones",
-        "description": "Mesa, seis sillas y una pantalla para una reunión pequeña o una clase. Reservarlo es gratis, hasta tres días. Déjalo como lo encontraste, por favor.",
+        "code": "1u1uR2",
+        "headline": "La sala de formación",
+        "description": "Pupitres para veinte, pizarra y proyector. Para cursos, talleres y presentaciones.",
+    },
+    {
+        "code": "1u1uR6",
+        "headline": "La impresora 3D",
+        "description": "Imprime piezas de hasta 25 × 21 × 22 cm en PLA o PETG, con calibración automática de la primera capa. Trae tu archivo: la primera vez te enseñamos a prepararlo. El filamento se paga aparte.",
+    },
+    {
+        "code": "1u1uR7",
+        "headline": "La fresadora CNC portátil",
+        "description": "Fresadora de mano guiada por ordenador: su cámara lee una cinta marcada sobre la madera y corrige el corte mientras la mueves. Para letras, encajes y piezas grandes sin mesa de CNC, con hasta 43 mm de profundidad. La primera vez, siempre con alguien del equipo.",
     },
     {
         "code": "N3t001",
@@ -462,38 +472,33 @@ THINGS = [
     },
     {
         "code": "N3t007",
-        "headline": "Escalera plegable de 3 metros",
-        "description": "Una escalera de aluminio de tres metros que se pliega sobre sí misma. Tan ligera que la puede llevar una sola persona.",
+        "headline": "Escalera articulada de aluminio",
+        "description": "Una escalera articulada de aluminio que se usa de tijera o estirada, recta contra la pared. Tan ligera que la puede llevar una sola persona.",
     },
     {
         "code": "La1aO1",
-        "headline": "Tarta de queso al horno",
-        "description": "Tarta de queso cremosa al horno para ocho, con base de galleta. Encárgala el día antes; dos como mucho por encargo.",
+        "headline": "Lionesas de nata",
+        "description": "Lionesas rellenas de nata montada, con una cereza encima. Caja de seis; encárgala el día antes.",
     },
     {
         "code": "La1aO2",
-        "headline": "Galletas de mantequilla",
-        "description": "Galletas de mantequilla crujientes, por unidades. Hasta dos docenas por encargo.",
+        "headline": "Rosquillas de azúcar",
+        "description": "Rosquillas esponjosas rebozadas en azúcar, por docenas. Hasta tres docenas por encargo.",
     },
     {
         "code": "La1aO3",
-        "headline": "Jersey de punto a mano",
-        "description": "Tejido a tu medida con la lana que elijas. Lleva tres semanas: encárgalo con tiempo.",
+        "headline": "Bizcocho de limón",
+        "description": "Bizcocho jugoso con ralladura de limones de temporada y un glaseado fino. Para ocho; encárgalo con dos días.",
     },
     {
         "code": "La1aO4",
-        "headline": "Mandala pintado",
-        "description": "Un mandala pintado sobre un disco de madera de 30 cm. Dile los colores en la nota.",
-    },
-    {
-        "code": "La1aO5",
-        "headline": "Pan de masa madre",
-        "description": "Una hogaza de masa madre de un kilo, horneada cada mañana: se puede encargar para el mismo día.",
+        "headline": "Bizcocho de cerezas y ricota",
+        "description": "Ricota fresca y cerezas de la comarca en un bizcocho tierno. Para ocho; encárgalo con tres días.",
     },
     {
         "code": "l0l0A1",
         "headline": "La furgoneta compartida",
-        "description": "Nueve plazas o un maletero grande. Se reserva por horas, con al menos dos horas de margen; la llave está en la caja de la entrada.",
+        "description": "La furgoneta de la coopi: una UAZ de las de antes, robusta y con mucho sitio detrás para mudanzas y excursiones. Devuélvela con el depósito como la encontraste. Se reserva por horas, con dos horas de antelación; la llave está en la caja de la entrada.",
     },
     {
         "code": "l0l0A2",
@@ -518,12 +523,12 @@ THINGS = [
     {
         "code": "l0l0S1",
         "headline": "Jarrón de cristal",
-        "description": "Un jarrón alto de cristal verde, sin desconchones.",
+        "description": "Un jarrón alto de cristal transparente, sin desconchones.",
     },
     {
         "code": "1u1uS1",
-        "headline": "Juego de mesa",
-        "description": "Un juego de mesa cooperativo de dos a cuatro, con todas las piezas.",
+        "headline": "Juego de mesa de pájaros",
+        "description": "Un tablero de naturaleza, cartas de aves y dados. Para jugar en familia, con todas las piezas.",
     },
     {
         "code": "La1aS1",
@@ -532,8 +537,8 @@ THINGS = [
     },
     {
         "code": "l0l0S2",
-        "headline": "Discos de jazz",
-        "description": "Cinco discos de jazz de los setenta, en sus fundas.",
+        "headline": "Jazz fusión japonés de los 70 y los 80",
+        "description": "Una caja de vinilos y CD del jazz fusión que se hacía en Japón en los setenta y ochenta: Jun Fukamachi y su 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka y otros maestros. Bien cuidados; los cambio por algo que emocione igual.",
     },
 ]
 
@@ -606,7 +611,7 @@ NETWORK_POINTS = [
 ORDERS = [
     {
         "code": "ORD001",
-        "note": "Para el cumpleaños de mi abuela: una sin azúcar por encima, por favor.",
+        "note": "Para el cumpleaños de mi abuela: uno sin azúcar glas por encima, por favor.",
     },
     {"code": "ORD002", "note": "Para la parada de la feria del cole."},
 ]

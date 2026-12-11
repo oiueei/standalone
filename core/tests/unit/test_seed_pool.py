@@ -82,3 +82,18 @@ def test_reseeding_gives_the_same_bookings():
     second = sorted(_seeded().values_list("code", "status", "start_date", "start_time"))
 
     assert first == second
+
+
+def test_it_is_the_co_ops_in_every_language_and_carries_no_logo():
+    from core.utils import resolve_localized
+
+    _seeded()
+    pool = Collection.objects.get(code=POOL)
+
+    assert resolve_localized(pool.headline, "es") == "DEMO · La furgoneta y el dron de la coopi"
+    assert resolve_localized(pool.headline, "ca") == "DEMO · La furgoneta i el dron de la coopi"
+    assert resolve_localized(pool.headline, "en") == "DEMO · The co-op's van and drone"
+    assert resolve_localized(pool.description, "es").startswith(
+        "En la coopi tenemos una furgoneta y un dron para todas."
+    )
+    assert pool.thumbnail == ""

@@ -7,6 +7,9 @@ on the page is answered with the **same bytes** as a neutral route, so a private
 collection cannot be told from a code that does not exist.
 """
 
+import json
+import re
+
 import pytest
 from django.test import Client, override_settings
 from django.utils.html import escape
@@ -15,7 +18,10 @@ from core.models import Collection, Thing, User
 from core.services.email_texts import T
 from core.services.link_preview import inject_preview, plain_description
 
-HEAD = "<!doctype html><html><head><title>OIUEEI</title></head><body></body></html>"
+HEAD = (
+    "<!doctype html><html><head><title>OIUEEI</title></head>"
+    '<body><div id="root"></div></body></html>'
+)
 TOKEN = "tok_preview_group_0123"
 MEDIA = "https://media.your-domain.test"
 
@@ -51,6 +57,13 @@ def _thing(owner, collection, code="THG001", **fields):
 
 def _body(path):
     return Client().get(path).content.decode()
+
+
+def _root(path):
+    """What `#root` holds before React mounts: the text a crawler with no JavaScript reads."""
+    body = _body(path)
+    start = body.index('<div id="root">') + len('<div id="root">')
+    return body[start : body.index("</div>", start)]
 
 
 def _neutral():
@@ -154,8 +167,9 @@ class TestEveryOtherPageCarriesTheSitesCard:
         pitch = escape(T("generic_parent_pitch", "en"))
         assert f'<meta property="og:description" content="{pitch}">' in body
         assert f'<meta name="description" content="{pitch}">' in body
-        assert '<meta property="og:title" content="OIUEEI">' in body
-        assert "<title>OIUEEI</title>" in body
+        title = f"OIUEEI · {T('site_tagline', 'en')}"
+        assert f'<meta property="og:title" content="{escape(title)}">' in body
+        assert f"<title>{escape(title)}</title>" in body
         assert "og:image" not in body
 
     def test_a_libraries_donate_page_is_served_with_the_sites_card(self, built, owner):
@@ -203,6 +217,152 @@ class TestEveryOtherPageCarriesTheSitesCard:
 
         assert _body("/things/THG001") == _body("/things/NOPE00")
         assert _body("/share/nope") == _body("/login")
+
+
+class TestTheLanguageOfThePage:
+    """`<html lang>` says the language the card speaks, for a crawler that runs no
+    JavaScript (the browser's `detect-lang.js` still picks a person's own)."""
+
+    @pytest.mark.parametrize("lang", ["en", "es", "ca"])
+    def test_the_sites_card_speaks_the_deployments_language(self, built, db, lang):
+        with override_settings(EMAIL_LANGUAGE=lang):
+            body = _body("/login")
+
+        title = escape(f"OIUEEI · {T('site_tagline', lang)}")
+        assert body.startswith(f'<!doctype html><html lang="{lang}"><head>')
+        assert f"<title>{title}</title>" in body
+        assert f'<meta property="og:title" content="{title}">' in body
+
+    @override_settings(EMAIL_LANGUAGE="en")
+    def test_a_group_in_another_language_says_its_own(self, built, owner):
+        _collection(owner, headline='{"es": "Las calles", "ca": "Els carrers"}', language="ca")
+
+        body = _body("/stall/PUB001")
+
+        assert body.startswith('<!doctype html><html lang="ca"><head>')
+        assert "<title>Els carrers — OIUEEI</title>" in body
+
+    @override_settings(EMAIL_LANGUAGE="en")
+    def test_a_name_read_in_spanish_for_want_of_the_groups_language_says_spanish(
+        self, built, owner
+    ):
+        _collection(owner, headline='{"es": "Las calles", "ca": "Els carrers"}', language="en")
+
+        assert _body("/stall/PUB001").startswith('<!doctype html><html lang="es"><head>')
+
+    @override_settings(EMAIL_LANGUAGE="en")
+    def test_a_plain_name_speaks_the_language_its_group_set(self, built, owner):
+        _collection(owner, headline="El carrer", language="ca")
+
+        assert _body("/stall/PUB001").startswith('<!doctype html><html lang="ca"><head>')
+
+    @override_settings(EMAIL_LANGUAGE="es")
+    def test_a_plain_name_with_no_language_set_speaks_the_deployments(self, built, owner):
+        _collection(owner, language="")
+
+        assert _body("/stall/PUB001").startswith('<!doctype html><html lang="es"><head>')
+
+    def test_the_lang_the_page_was_built_with_is_replaced_not_doubled(self):
+        html = '<html lang="en" class="x"><head><title>OIUEEI</title></head></html>'
+        preview = {"title": "T", "description": "", "image": None, "lang": "ca"}
+
+        out = inject_preview(html, preview, "http://x/")
+
+        assert out.startswith('<html lang="ca" class="x"><head>')
+        assert out.count("lang=") == 1
+
+
+class TestTextForAReaderWithNoJavaScript:
+    """A crawler that runs no JavaScript reads `#root`, empty in the built page: the
+    card's own words go in it, escaped, and React replaces them when it mounts."""
+
+    @override_settings(EMAIL_LANGUAGE="es")
+    def test_the_sites_card_says_what_oiueei_is_and_links_sign_in_and_legal(self, built, db):
+        root = _root("/login")
+
+        assert root == (
+            "<main><h1>OIUEEI</h1>"
+            f"<p>{escape(T('site_tagline', 'es'))}</p>"
+            f"<p>{escape(T('generic_parent_pitch', 'es'))}</p>"
+            f'<p><a href="/login">{escape(T("site_link_login", "es"))}</a> · '
+            f'<a href="/legal">{escape(T("site_link_legal", "es"))}</a></p></main>'
+        )
+
+    def test_a_group_gives_its_name_and_description(self, built, owner):
+        _collection(owner, description="Things **we** share")
+
+        assert _root("/stall/PUB001") == "<main><h1>The street</h1><p>Things we share</p></main>"
+
+    def test_a_thing_gives_its_name_and_description(self, built, owner):
+        _thing(owner, _collection(owner), description="A good one")
+
+        assert _root("/things/THG001") == "<main><h1>Drill</h1><p>A good one</p></main>"
+
+    def test_a_share_link_gives_the_groups_name_and_nothing_more(self, built, owner):
+        _collection(owner, visibility=Collection.Visibility.PRIVATE, share_token=TOKEN)
+
+        assert _root(f"/share/{TOKEN}") == "<main><h1>The street</h1></main>"
+
+    def test_an_owners_markup_is_text_in_the_page(self, built, owner):
+        _collection(owner, headline="<b>Bold</b> & co", description="<img src=x onerror=1>")
+
+        root = _root("/stall/PUB001")
+
+        assert "<b>" not in root and "<img" not in root
+        assert "<h1>&lt;b&gt;Bold&lt;/b&gt; &amp; co</h1>" in root
+
+    def test_a_private_group_and_a_code_that_names_nothing_carry_the_same_text(self, built, owner):
+        _collection(owner, visibility=Collection.Visibility.PRIVATE)
+
+        assert _root("/stall/PUB001") == _root("/stall/NOPE00") == _root("/me")
+        assert "The street" not in _root("/stall/PUB001")
+
+    def test_a_page_without_an_empty_root_keeps_its_body(self):
+        html = '<html><head><title>x</title></head><body><div id="app"></div></body></html>'
+        preview = {"title": "T", "description": "d", "image": None}
+
+        out = inject_preview(html, preview, "http://x/")
+
+        assert out.endswith('<body><div id="app"></div></body></html>')
+
+
+class TestTheAppsStructuredData:
+    """The site's card describes the app as a schema.org `WebApplication`, for a
+    search engine; a data block the browser runs nothing of."""
+
+    @staticmethod
+    def _ld(body):
+        match = re.search(r'<script type="application/ld\+json">(.*?)</script>', body)
+        return json.loads(match.group(1)) if match else None
+
+    @override_settings(EMAIL_LANGUAGE="ca")
+    def test_the_sites_card_says_what_the_app_is(self, built, db):
+        assert self._ld(_body("/login")) == {
+            "@context": "https://schema.org",
+            "@type": "WebApplication",
+            "name": "OIUEEI",
+            "url": "http://testserver/",
+            "description": T("generic_parent_pitch", "ca"),
+            "inLanguage": "ca",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web",
+            "license": "https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12",
+            "isBasedOn": "https://github.com/oiueei/standalone",
+        }
+
+    def test_it_names_no_price(self, built, db):
+        assert "offers" not in self._ld(_body("/")) and "price" not in _body("/")
+
+    def test_a_groups_card_carries_none(self, built, owner):
+        _collection(owner)
+
+        assert self._ld(_body("/stall/PUB001")) is None
+
+    def test_a_private_group_still_gets_the_same_bytes_with_it(self, built, owner):
+        _collection(owner, visibility=Collection.Visibility.PRIVATE)
+
+        assert _body("/stall/PUB001") == _body("/stall/NOPE00") == _neutral()
+        assert self._ld(_body("/stall/PUB001"))["@type"] == "WebApplication"
 
 
 class TestWhatAStrangerCannotSee:

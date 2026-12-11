@@ -142,6 +142,7 @@ class CollectionSerializer(serializers.ModelSerializer):
     email_note = serializers.SerializerMethodField()
     google_calendar_enabled = serializers.SerializerMethodField()
     google_calendar_connected = serializers.SerializerMethodField()
+    search_listed = serializers.SerializerMethodField()
     # The name the collection answers to at ``/c/<name>``, or null. Public like the
     # code: whoever holds the address knows the collection exists.
     slug = serializers.SerializerMethodField()
@@ -205,6 +206,7 @@ class CollectionSerializer(serializers.ModelSerializer):
             "pause_message",
             "is_paused",
             "is_onboarding",
+            "search_listed",
             "things",
             "invites",
             "pending_invites",
@@ -381,6 +383,12 @@ class CollectionSerializer(serializers.ModelSerializer):
         request, like ``pending_invites``.
         """
         return obj.email_note if self._requester_is_curator(obj) else ""
+
+    def get_search_listed(self, obj):
+        """Whether the team turned search engines on for this group — **curators
+        only** (it is a setting of General, read and written by them), ``None``
+        for everyone else. What a stranger can tell is only what the pages say."""
+        return obj.search_listed if self._requester_is_curator(obj) else None
 
     def get_google_calendar_enabled(self, obj):
         """Whether this deployment offers Google Calendar (its own OAuth client is set):
@@ -1030,6 +1038,9 @@ class CollectionUpdateSerializer(serializers.ModelSerializer):
             "thumbnail",
             "welcome_doc",
             "pause_message",
+            # General's switch. Not in CollectionCreateSerializer: a group is born
+            # without search engines (see `Collection.search_listed`).
+            "search_listed",
         ]
 
     def validate_slug(self, value):

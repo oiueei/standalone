@@ -157,6 +157,8 @@ const LIBRARY = {
   status: 'ACTIVE',
   mode: 'PROPRIETARY',
   visibility: 'PRIVATE',
+  // On while private: the page sends the stored value as it stands, shown or not.
+  search_listed: true,
   allow_member_proposals: true,
   allowed_thing_types: ['LEND_THING', 'RENT_THING'],
   digest_frequency: 'WEEKLY',
@@ -196,7 +198,7 @@ async function renderEdit(collection) {
 }
 
 describe('Edit — the body of a library', () => {
-  test('saved untouched, it sends back the eight fields of the page of a library as loaded', async () => {
+  test('saved untouched, it sends back the nine fields of the page of a library as loaded', async () => {
     await renderEdit(LIBRARY);
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -208,6 +210,7 @@ describe('Edit — the body of a library', () => {
       status: 'ACTIVE',
       mode: 'PROPRIETARY',
       visibility: 'PRIVATE',
+      search_listed: true,
       allowed_thing_types: ['LEND_THING', 'RENT_THING'],
       accepts_donations: false,
       donations_info: '',
@@ -232,6 +235,7 @@ describe('Edit — the body of a library', () => {
       status: 'INACTIVE',
       mode: 'COMMUNITY',
       visibility: 'PUBLIC',
+      search_listed: true,
       allowed_thing_types: ['LEND_THING'],
       accepts_donations: false,
       donations_info: '',
@@ -283,6 +287,7 @@ describe('Edit — the body of a shed booked by the day', () => {
       status: 'ACTIVE',
       mode: 'PROPRIETARY',
       visibility: 'PRIVATE',
+      search_listed: true,
       allowed_thing_types: ['RESERVE_THING'],
     });
   });
