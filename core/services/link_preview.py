@@ -152,7 +152,7 @@ def route_for_preview(path):
     if parts[0] in PREVIEW_COLLECTION_PREFIXES and (
         len(parts) == 2 or (len(parts) == 3 and parts[2] == "join")
     ):
-        return "collection", parts[1]
+        return "collection", parts[1], "/join" if len(parts) == 3 else ""
     for pattern in _THING_ROUTES:
         match = pattern.fullmatch(route)
         if match:
@@ -183,13 +183,15 @@ def preview_for_route(route):
         collection = Collection.objects.filter(code=key).first()
         if collection is None or not collection.can_view(None):
             return None
-        return _collection_preview(collection, with_image=True)
+        card = _collection_preview(collection, with_image=True)
+        return _listing(card, collection, lambda: f"{collection.public_path()}{more[0]}")
     if kind == "thing":
         thing = Thing.objects.filter(code=key).first()
         if thing is None or not thing.can_view(None):
             return None
         home = thing.collections.first()
-        return _preview(thing, (home.language if home else "") or None, with_image=True)
+        card = _preview(thing, (home.language if home else "") or None, with_image=True)
+        return _listing(card, home, lambda: f"{home.public_path()}/things/{thing.code}")
     collection = Collection.objects.filter(share_token=key, status=Collection.Status.ACTIVE).first()
     if collection is None:
         return None
@@ -197,6 +199,20 @@ def preview_for_route(route):
     # The page's own text names the group and says nothing more: the join page
     # behind the link is where the rest is read.
     card["body_text"] = ""
+    # An invitation is never a page for search engines, whatever the group says.
+    card["noindex"] = True
+    return card
+
+
+def _listing(card, collection, address):
+    """``card`` with what it tells search engines: a page of a group that counts
+    as listed (``Collection.is_search_listed``) names its own address as canonical
+    (``address()``, built only then: the group's name when it has one); any other
+    says ``noindex``."""
+    if collection is not None and collection.is_search_listed():
+        card["canonical"] = address()
+    else:
+        card["noindex"] = True
     return card
 
 
@@ -208,20 +224,25 @@ def _named_preview(kind, slug, extra):
     if kind == "named_collection":
         card = _collection_preview(collection, with_image=True)
         card["path"] = f"{collection.public_path()}{extra}"
-        return card
+        return _listing(card, collection, lambda: card["path"])
     thing = collection.things.filter(code=extra).first()
     if thing is None or not thing.can_view(None):
         return None
     card = _preview(thing, collection.language or None, with_image=True)
     card["path"] = f"{collection.public_path()}/things/{thing.code}"
-    return card
+    return _listing(card, collection, lambda: card["path"])
 
 
-def inject_preview(html, preview, url):
+def inject_preview(html, preview, url, canonical=None):
     """``html`` with the title and the Open Graph tags of ``preview`` filled in, and
     ``<html lang>`` set to the language the card speaks (``preview["lang"]``; the
     browser's ``detect-lang.js`` still corrects it for a person's own language),
     and an empty ``<div id="root"></div>`` filled with the card's text (``_body``).
+
+    What search engines are told: ``<meta name="robots" content="noindex">`` when
+    the card says ``noindex``; ``<link rel="canonical">`` to ``canonical`` (an
+    absolute address) when one is given, which ``spa_index`` does for the site's
+    card (the root) and for a page of a listed group (its own address).
 
     Every value is escaped: they are an owner's words inside HTML attributes. An
     ``index.html`` without ``<title>`` or ``</head>`` comes back as it was.
@@ -243,6 +264,10 @@ def inject_preview(html, preview, url):
     ]
     if image:
         tags.append(f'<meta property="og:image" content="{escape(image)}">')
+    if preview.get("noindex"):
+        tags.append('<meta name="robots" content="noindex">')
+    if canonical:
+        tags.append(f'<link rel="canonical" href="{escape(canonical)}">')
     tags.append(
         f'<meta name="twitter:card" content="{"summary_large_image" if image else "summary"}">'
     )

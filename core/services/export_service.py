@@ -365,6 +365,7 @@ def _collection_columns(collection):
         "digest_frequency": collection.digest_frequency,
         "allow_member_proposals": collection.allow_member_proposals,
         "is_onboarding": collection.is_onboarding,
+        "search_listed": collection.search_listed,
         "rental_durations": collection.rental_durations,
         "rental_weekdays": collection.rental_weekdays,
         "allowed_thing_types": collection.allowed_thing_types,

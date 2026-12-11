@@ -173,7 +173,7 @@ describe('EditCollectionPage — saving', () => {
     expect(await screen.findByText(/[Tt]oo many/)).toBeInTheDocument();
   });
 
-  test('the PATCH of a library carries exactly the eight fields of this page', async () => {
+  test('the PATCH of a library carries exactly the nine fields of this page', async () => {
     mockApi();
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
@@ -193,6 +193,7 @@ describe('EditCollectionPage — saving', () => {
       'donations_info',
       'headline',
       'mode',
+      'search_listed',
       'status',
       'visibility',
     ]);
@@ -202,6 +203,7 @@ describe('EditCollectionPage — saving', () => {
       status: 'ACTIVE',
       mode: 'PROPRIETARY',
       visibility: 'PRIVATE',
+      search_listed: false,
       allowed_thing_types: ['LEND_THING', 'RENT_THING'],
       accepts_donations: false,
       donations_info: '',
@@ -228,7 +230,7 @@ describe('EditCollectionPage — saving', () => {
     const body = JSON.parse(patch.body);
     expect(body).toMatchObject({ mode: 'PROPRIETARY', allowed_thing_types: ['RESERVE_THING'] });
     expect(body).not.toHaveProperty('reservation_unit');
-    // Donations are a library's: a shed sends the six fields only.
+    // Donations are a library's: a shed sends the seven fields only.
     expect(body).not.toHaveProperty('accepts_donations');
     expect(body).not.toHaveProperty('donations_info');
   });

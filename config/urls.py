@@ -65,6 +65,13 @@ def spa_index(request):
     inactive or unknown target is answered with the site's card, the same as any
     page. The share link carries no photo, like the endpoint behind its join page.
 
+    What search engines are told follows ``Collection.is_search_listed``: a page of
+    a group that counts as listed (and its things') names its own address as
+    canonical; one of any other group carries ``noindex``, and so does every share
+    link. The site's card names the root as canonical — the same bytes on every
+    page that carries it, so a private group still answers like a code that names
+    nothing.
+
     A visit to one of those routes asks the database, so it spends the visitor's
     share of ``ANON_API_RATE`` — the same per-IP count the API uses
     (``core.throttles.spend_anonymous_quota``). Past the ceiling nothing is asked:
@@ -115,11 +122,16 @@ def _serve_index(request, allowed=None):
             preview = preview_for_route(route)
     if preview:
         # A card reached by a collection's name says the address of its current name.
+        canonical = preview.get("canonical")
         html = inject_preview(
-            html, preview, request.build_absolute_uri(preview.get("path") or request.path)
+            html,
+            preview,
+            request.build_absolute_uri(preview.get("path") or request.path),
+            request.build_absolute_uri(canonical) if canonical else None,
         )
     else:
-        html = inject_preview(html, site_preview(), request.build_absolute_uri("/"))
+        root = request.build_absolute_uri("/")
+        html = inject_preview(html, site_preview(), root, root)
     # The app's own palette goes into every page, whatever its card: a collection's
     # page paints over it with its group's colours once it has loaded.
     html = inject_app_palette(html)

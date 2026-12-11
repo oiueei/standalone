@@ -222,6 +222,13 @@ class Collection(models.Model):
     # default for new rows changed.
     allow_member_proposals = models.BooleanField(default=False)
     is_onboarding = models.BooleanField(default=False)
+    # Whether search engines may list this group's pages (`is_search_listed`). A
+    # group is born without it, always: at creation it is too early for such a
+    # decision and the group has nothing to show yet, so neither create path
+    # writes it; its team turns it on in General. Being PUBLIC is for the group's
+    # people, not necessarily for Google. `db_default` for the previous release's
+    # dynos, which insert without naming the column while the release phase runs.
+    search_listed = models.BooleanField(default=False, db_default=False)
     # Rental rules for LEND/RENT things in this collection (#7).
     # rental_durations: allowed rental lengths in DAYS (weeks are normalised to
     #   days, e.g. [1, 3, 7, 14]); the renter picks exactly one. Empty = no fixed
@@ -709,6 +716,17 @@ class Collection(models.Model):
         """True if this is a shed (``kind == SHED``): the collection that holds
         RESERVE_THING things. A shed is always PROPRIETARY and takes only that verb."""
         return self.kind == self.Kind.SHED
+
+    def is_search_listed(self):
+        """Whether search engines may list this group and its things: its team
+        turned it on (``search_listed``) **and** it is PUBLIC, ACTIVE and not a
+        demo. A demo group is never listed, whoever turns it on."""
+        return (
+            self.search_listed
+            and self.visibility == self.Visibility.PUBLIC
+            and self.status == self.Status.ACTIVE
+            and not self.is_onboarding
+        )
 
     def path(self):
         """The SPA route of this collection, ``/{kind}/{code}``."""
