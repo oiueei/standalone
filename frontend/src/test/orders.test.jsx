@@ -272,11 +272,14 @@ describe('placing an order', () => {
     fireEvent.change(container.querySelector('#order-quantity'), { target: { value: '3' } });
 
     expect(await screen.findByText('Price: 3 × €18 = €54')).toBeInTheDocument();
+    // Asking for three reads the calendar again, for three: its answer lands after the price.
+    await settle(apiFetch);
   });
 
   test('never asks for more than fit in one order', async () => {
     const { container } = renderRequest();
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    await settle(apiFetch);
 
     fireEvent.change(container.querySelector('#order-quantity'), { target: { value: '9' } });
 
@@ -289,6 +292,7 @@ describe('placing an order', () => {
   ])('the day picker says how far ahead, with a notice of %i', async (notice, words) => {
     renderRequest({ ...CAKE, order_notice_days: notice });
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    await settle(apiFetch);
 
     expect(screen.getByText(words)).toBeInTheDocument();
     expect(screen.queryByText(/with 0 days|0 days ahead/)).toBeNull();
@@ -297,6 +301,7 @@ describe('placing an order', () => {
   test('with one per order, does not ask how many', async () => {
     const { container } = renderRequest({ ...CAKE, order_max_quantity: 1 });
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    await settle(apiFetch);
 
     expect(container.querySelector('#order-quantity')).toBeNull();
   });
@@ -314,6 +319,7 @@ describe('placing an order', () => {
   test('a day inside the notice is out of the picker’s range', async () => {
     const { container } = renderRequest();
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    await settle(apiFetch);
 
     typeDate(container, 'order-day', '02/06/2026');
 
@@ -325,9 +331,9 @@ describe('placing an order', () => {
       calendar: [{ start_date: '2026-06-10', end_date: '2026-06-11', status: 'ACCEPTED' }],
     });
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
-    await waitFor(() =>
-      expect(apiFetch.mock.calls.some(([url]) => /CAKE01\/calendar\//.test(url))).toBe(true)
-    );
+    // The pause comes with the calendar's answer, not with the request for it.
+    await settle(apiFetch);
+    expect(apiFetch.mock.calls.some(([url]) => /CAKE01\/calendar\//.test(url))).toBe(true);
 
     typeDate(container, 'order-day', '10/06/2026');
 
@@ -393,6 +399,7 @@ describe('the contact phone of an order', () => {
   test('a studio that does not ask has no such field', async () => {
     const { container } = renderRequest(CAKE);
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    await settle(apiFetch);
 
     expect(container.querySelector('#order-phone')).toBeNull();
   });
@@ -400,6 +407,7 @@ describe('the contact phone of an order', () => {
   test('a studio that asks shows it, required, with why and until when', async () => {
     const { container } = renderRequest(ASKING);
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
+    await settle(apiFetch);
 
     const field = container.querySelector('#order-phone');
     expect(field).toBeRequired();
