@@ -366,7 +366,7 @@ describe('the faq link follows faqPath', () => {
   });
 
   test('sits at the foot of the page, after the reading, with nothing after it', async () => {
-    // The link used to float between the alpha warning and the
+    // The link used to float between the beta notice and the
     // footnotes. Questions about the site belong with the other
     // deliberate-lookup links at the foot — not in a group of their own above
     // the reading. "Trouble signing in?" followed it until 2026-10-04, when it

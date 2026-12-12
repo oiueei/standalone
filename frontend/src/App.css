@@ -1613,7 +1613,7 @@ body :focus-visible {
   margin-bottom: var(--spacing-m);
 }
 
-/* The alpha warning on the front door: Body M bold, in brick (HDS "Tiili"),
+/* The beta notice on the front door: Body M bold, in brick (HDS "Tiili"),
    heading the two help links under the door.
    The shade is `brick-dark`, not plain `brick`, and that is a contrast
    decision rather than a taste one: at 16px this is normal text, so it owes
@@ -1623,7 +1623,7 @@ body :focus-visible {
    the size came down. paletteContrast.test.js reads the size, the weight and
    the colour out of this rule and judges them together, so changing any one of
    them back says so. */
-.login-alpha {
+.login-beta {
   font-size: var(--fontsize-body-m);
   font-weight: 700;
   line-height: var(--lineheight-l);

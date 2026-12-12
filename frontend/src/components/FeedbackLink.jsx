@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { externalFormUrl } from '../utils/externalForms';
 import { uiLanguage } from '../utils/uiLanguage';
 
-// Alpha feedback channel. This is service-layer policy, not product: without a form
+// Beta feedback channel. This is service-layer policy, not product: without a form
 // the door simply isn't offered, the same pattern as `popInPath`/`aboutPath` in
 // `src/deployment/` — upstream doesn't point anyone's feedback at the maintainer's own form on
 // their behalf. A deployment that wants the feature either hosts forms of its own

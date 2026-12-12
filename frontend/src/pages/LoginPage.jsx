@@ -170,8 +170,8 @@ export default function LoginPage() {
         {/* The one expectation this screen owes a newcomer, in brick and at a
             size that is read rather than skimmed past — directly under the
             door, so nobody signs in without having met it. Same sentence, word
-            for word, as the FAQ and the legal notice (common.alphaNotice). */}
-        <p className="login-alpha measure">{t('common.alphaNotice')}</p>
+            for word, as the FAQ and the legal notice (common.betaNotice). */}
+        <p className="login-beta measure">{t('common.betaNotice')}</p>
         {/* Everything a newcomer may want to read BEFORE typing an email, below
             the door rather than in front of it: whoever already has an account
             sees only the title and the form. The claims themselves are
