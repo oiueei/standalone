@@ -693,6 +693,33 @@ main > .page-container {
   padding-left: 0;
 }
 
+/* With a FAQ link there are four doors, too many for one line of a phone: under 768px the nav
+   wraps, and the dot before "Privacy & legal" takes a whole row of no height, so the line
+   breaks there with no dot hanging at the end of the first one. The link that opens the
+   second line loses its left padding, like the first. `white-space: pre` keeps the spaces
+   around a dot, which a flex item would otherwise collapse. */
+@media (max-width: 767px) {
+  .site-footer-links--faq {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .site-footer-links--faq > span {
+    white-space: pre;
+  }
+
+  .site-footer-links--faq > .site-footer-break {
+    flex-basis: 100%;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .site-footer-links--faq > .site-footer-break + a {
+    padding-left: 0;
+  }
+}
+
 /* The separator between the doors and the colophon text. It
    exists for the one-line footer, so it is hidden here — on two lines it would
    hang at the end of the first — and shown from 768px below. The padding is the

@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router';
 import { IconArrowUp } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import useTheeeme from '../hooks/useTheeeme';
-import { aboutPath } from '../deployment';
+import { aboutPath, faqPath } from '../deployment';
 import { externalFormUrl } from '../utils/externalForms';
 import { uiLanguage } from '../utils/uiLanguage';
 
@@ -59,6 +59,11 @@ import { uiLanguage } from '../utils/uiLanguage';
  * The about link is conditional because upstream there is no such page —
  * `/welcome` left with the demo, and what OIUEEI is gets told in the README.
  * A deployment that has one supplies it through `frontend/src/deployment/`.
+ * The "FAQ" link after it is conditional the same way (`faqPath`, which `/login`
+ * reads too). Only with it does the nav take the class that, under 768px, lets the
+ * links wrap onto a second line, and the dot before "Privacy & legal" becomes the
+ * break (App.css): "… · FAQ" over "Privacy & legal · Contact us", with no dot
+ * hanging at the end of the first line.
  *
  * **The one line.** The `<nav>` keeps only the links (it is a landmark) and the
  * text stays outside it; between them is a separator `·`, `aria-hidden` like the
@@ -91,7 +96,10 @@ export default function SiteFooter() {
             <Link to="/login">{t('footer.tagline')}</Link>
           </p>
         )}
-        <nav className="site-footer-links" aria-label={t('footer.navLabel')}>
+        <nav
+          className={faqPath ? 'site-footer-links site-footer-links--faq' : 'site-footer-links'}
+          aria-label={t('footer.navLabel')}
+        >
           {/* Only where this deployment has a page saying what it is. Upstream
               there is none, and a footer link to a route that 404s is worse than
               one link fewer. /legal always exists — it is the page the privacy
@@ -100,6 +108,14 @@ export default function SiteFooter() {
             <>
               <Link to={aboutPath}>{t('footer.about')}</Link>
               <span aria-hidden="true"> · </span>
+            </>
+          )}
+          {faqPath && (
+            <>
+              <Link to={faqPath}>{t('footer.faq')}</Link>
+              <span className="site-footer-break" aria-hidden="true">
+                {' · '}
+              </span>
             </>
           )}
           <Link to="/legal">{t('footer.legal')}</Link>

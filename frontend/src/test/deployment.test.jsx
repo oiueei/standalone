@@ -465,6 +465,43 @@ describe('the about link follows aboutPath', () => {
   });
 });
 
+describe('the footer’s FAQ link follows faqPath', () => {
+  const footerHrefs = async (aboutPath, faqPath) => {
+    vi.doMock('../deployment', () => ({
+      deploymentRoutes: [],
+      popInPath: null,
+      aboutPath,
+      faqPath,
+      deploymentI18n: {},
+      externalForms: null,
+      requestAccessPaths: {},
+    }));
+    const { default: SiteFooter } = await import('../components/SiteFooter');
+    localStorage.setItem('userCode', 'ABC123');
+    const { container } = render(
+      <MemoryRouter>
+        <SiteFooter />
+      </MemoryRouter>
+    );
+    return [...container.querySelectorAll('footer nav a')].map((a) => a.getAttribute('href'));
+  };
+
+  test('points where the deployment says, after the about page and before the legal one', async () => {
+    expect(await footerHrefs('/about-us', '/help')).toEqual([
+      '/about-us',
+      '/help',
+      '/legal',
+      '/contact',
+    ]);
+    expect(screen.getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '/help');
+  });
+
+  test('is not there when the deployment has no help page', async () => {
+    expect(await footerHrefs('/about-us', null)).toEqual(['/about-us', '/legal', '/contact']);
+    expect(screen.queryByRole('link', { name: 'FAQ' })).toBeNull();
+  });
+});
+
 describe("the dashboard's second button follows aboutPath", () => {
   /* The first screen a brand-new account sees: no collections yet, so the empty
      state offers "create your first" and — where there is something to read —

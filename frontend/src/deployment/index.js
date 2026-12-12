@@ -29,8 +29,8 @@
  *   deployment.
  * @property {?string} faqPath
  *   Where this deployment's help/FAQ page lives, or `null` for none. Linked
- *   from `/login`, the door with the most traffic — upstream has nowhere to
- *   send that link, since a FAQ answers questions about a *particular*
+ *   from `/login`, the door with the most traffic, and from the site footer —
+ *   upstream has nowhere to send those links, since a FAQ answers questions about a *particular*
  *   deployment: who operates it, what it lets people create, how to ask for
  *   something it holds back. This repository has no answers to give.
  *   Same shape as `aboutPath`: a link to a 404 is worse than one link fewer.
