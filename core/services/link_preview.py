@@ -46,6 +46,10 @@ PREVIEW_COLLECTION_PREFIXES = ("collections", *KIND_PREFIXES)
 
 DESCRIPTION_LIMIT = 200
 SITE_NAME = "OIUEEI"
+# What a deployment's page may say it is written in (``lang``) and, with
+# ``x-default``, the keys of its ``alternates``.
+PAGE_LANGS = ("es", "ca", "en")
+ALTERNATE_KEYS = (*PAGE_LANGS, "x-default")
 # What the site's card says the app is, as structured data (``site_json_ld``): the
 # licence it is published under and the repository of the product it runs.
 LICENSE_URL = "https://interoperable-europe.ec.europa.eu/collection/eupl/eupl-text-eupl-12"
@@ -198,6 +202,75 @@ def deployment_pages():
         return {}
 
 
+def _page_lang(path, page):
+    """The language a deployment's page says it is written in (``lang``), else the
+    instance's; a value outside ``PAGE_LANGS`` is warned about and ignored."""
+    lang = page.get("lang")
+    if lang is None:
+        return _instance_lang()
+    if lang in PAGE_LANGS:
+        return lang
+    logger.warning(
+        "DEPLOYMENT_PAGES %s: %s has lang %r, not one of %s; using the instance's",
+        settings.DEPLOYMENT_PAGES,
+        path,
+        lang,
+        ", ".join(PAGE_LANGS),
+    )
+    return _instance_lang()
+
+
+def _is_site_path(value):
+    """Whether ``value`` is a path on this site: "//host" and "/\\host" are how a
+    browser is sent elsewhere."""
+    return (
+        isinstance(value, str)
+        and value.startswith("/")
+        and not value.startswith("//")
+        and not value.startswith("/\\")
+    )
+
+
+def page_alternates(path, page):
+    """``[(hreflang, path)]`` of the other-language versions a deployment's page at
+    ``path`` names in ``alternates`` (``{lang or "x-default": path}``), in the order
+    it wrote them; ``[]`` when it names none.
+
+    An entry whose key is not in ``ALTERNATE_KEYS`` or whose path is not on this
+    site is warned about and dropped. A page is one of its own versions (search
+    engines require it), so when no entry points at ``path`` it is added, under its
+    own language, or under ``x-default`` when that language already names another
+    path.
+    """
+    alternates = page.get("alternates")
+    if alternates is None:
+        return []
+    path = _page_path(path)
+    setting = settings.DEPLOYMENT_PAGES
+    if not isinstance(alternates, dict):
+        logger.warning("DEPLOYMENT_PAGES %s: %s has alternates that are no dict", setting, path)
+        return []
+    entries = {}
+    for key, target in alternates.items():
+        if key in ALTERNATE_KEYS and _is_site_path(target):
+            entries[key] = _page_path(target)
+        else:
+            logger.warning(
+                "DEPLOYMENT_PAGES %s: %s has an alternate %r: %r that is no language "
+                "and path on this site; dropped",
+                setting,
+                path,
+                key,
+                target,
+            )
+    if entries and path not in entries.values():
+        own = _page_lang(path, page)
+        free = next((key for key in (own, "x-default") if key not in entries), None)
+        if free:
+            entries[free] = path
+    return list(entries.items())
+
+
 def deployment_preview(path):
     """The card of a deployment's own page at ``path`` (with or without its final
     ``/``), or ``None``. It asks the database nothing.
@@ -207,6 +280,8 @@ def deployment_preview(path):
     ``body_html`` goes inside ``#root`` **as it is**: it is the deployment's own HTML,
     not anything a user wrote, and keeping it safe is the deployment's job. Its
     ``json_ld``, when there is one, becomes a ``<script type="application/ld+json">``.
+    Its ``lang`` is the page's own when it names one, and ``alternates`` are the
+    versions of it in other languages (``page_alternates``).
     """
     page = deployment_pages().get(_page_path(path))
     if page is None:
@@ -215,7 +290,8 @@ def deployment_preview(path):
         "title": str(page.get("title") or SITE_NAME),
         "description": str(page.get("description") or ""),
         "image": None,
-        "lang": _instance_lang(),
+        "lang": _page_lang(_page_path(path), page),
+        "alternates": page_alternates(path, page),
         "whole_title": True,
         "body_html": str(page.get("body_html") or ""),
         "json_ld": page.get("json_ld"),
@@ -331,7 +407,7 @@ def _named_preview(kind, slug, extra):
     return _listing(card, collection, lambda: card["path"])
 
 
-def inject_preview(html, preview, url, canonical=None):
+def inject_preview(html, preview, url, canonical=None, alternates=()):
     """``html`` with the title and the Open Graph tags of ``preview`` filled in, and
     ``<html lang>`` set to the language the card speaks (``preview["lang"]``; the
     browser's ``detect-lang.js`` still corrects it for a person's own language),
@@ -340,7 +416,9 @@ def inject_preview(html, preview, url, canonical=None):
     What search engines are told: ``<meta name="robots" content="noindex">`` when
     the card says ``noindex``; ``<link rel="canonical">`` to ``canonical`` (an
     absolute address) when one is given, which ``spa_index`` does for the site's
-    card (the root) and for a page of a listed group (its own address).
+    card (the root) and for a page of a listed group (its own address); one
+    ``<link rel="alternate" hreflang>`` for each ``(lang, absolute address)`` of
+    ``alternates``.
 
     Every value is escaped: they are an owner's words inside HTML attributes. An
     ``index.html`` without ``<title>`` or ``</head>`` comes back as it was.
@@ -366,6 +444,10 @@ def inject_preview(html, preview, url, canonical=None):
         tags.append('<meta name="robots" content="noindex">')
     if canonical:
         tags.append(f'<link rel="canonical" href="{escape(canonical)}">')
+    tags += [
+        f'<link rel="alternate" hreflang="{escape(lang)}" href="{escape(href)}">'
+        for lang, href in alternates
+    ]
     if preview.get("json_ld"):
         tags.append(json_ld_script(preview["json_ld"]))
     tags.append(

@@ -405,6 +405,50 @@ deploy (`core.E007`). If the function raises at run time, or answers with someth
 that is not `{path: {...}}`, the page gets the site's card and the log a warning that
 names the setting — never a 500.
 
+### A page in several languages
+
+A page may also say what language it is written in and where its other versions are,
+so a search engine serves each reader theirs:
+
+- **`lang`** (optional, `es`, `ca` or `en`): the page's `<html lang>`. Without it, the
+  instance's. `pages(lang)` is still called once, with the instance's language: a
+  deployment in three languages answers the three addresses in the same dictionary.
+- **`alternates`** (optional, `{lang: path}`, with `es`, `ca`, `en` or `x-default` as
+  keys): one `<link rel="alternate" hreflang>` per entry, absolute, and the same
+  links inside the page's `<url>` in `/sitemap.xml`. A page that leaves itself out is
+  added, under its `lang` (under `x-default` when that key names another path).
+
+```python
+VERSIONS = {
+    "x-default": "/welcome",
+    "es": "/es/welcome",
+    "ca": "/ca/welcome",
+    "en": "/en/welcome",
+}
+
+
+def pages(lang):
+    return {
+        path: {
+            "title": f"{WELCOME[page_lang]} · My library",
+            "description": "…",
+            "body_html": "…",
+            "lang": page_lang,
+            "alternates": VERSIONS,
+        }
+        for path, page_lang in (
+            ("/welcome", "en"),
+            ("/es/welcome", "es"),
+            ("/ca/welcome", "ca"),
+            ("/en/welcome", "en"),
+        )
+    }
+```
+
+Your routes (section 4) answer the same four paths. A `lang` outside the list, a key
+that is none of the four or a path that does not start with a single `/` is dropped
+with a warning that names the setting and the page.
+
 ---
 
 ## What upstream deliberately does not have
