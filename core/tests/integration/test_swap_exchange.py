@@ -342,6 +342,53 @@ class TestAThingThatIsNoLongerThere:
         assert any("is closed" in m.subject for m in mail.outbox if m.to == [swap["asker"].email])
 
 
+def _three_asks(swap):
+    """Lili asks for three of Lele's things. The codes of the three negotiations, in the
+    order they are locked."""
+    for code, headline in (("SAW001", "Saw"), ("TENT01", "Tent")):
+        thing = Thing.objects.create(
+            code=code, type="SWAP_THING", owner=swap["owner"], headline=headline
+        )
+        swap["collection"].things.add(thing)
+    for code in ("BIKE01", "SAW001", "TENT01"):
+        _client(swap["asker"]).post(f"/api/v1/things/{code}/swap/", format="json")
+    return sorted(SwapRequest.objects.values_list("code", flat=True))
+
+
+class TestOneSettledWhileTheRestAreBeingClosed:
+    """A move can settle a negotiation between the moment it is listed to be closed and
+    the moment its row is locked. It is left as that move made it, and the ones after it
+    are still closed."""
+
+    @pytest.mark.parametrize(
+        "close",
+        [
+            lambda swap: swap_service.close_negotiations_of(["BIKE01", "SAW001", "TENT01"]),
+            lambda swap: swap_service.close_negotiations_with(swap["owner"]),
+        ],
+        ids=["their_things_are_hidden", "an_account_leaves"],
+    )
+    def test_the_others_are_still_closed(self, swap, monkeypatch, close):
+        first, meanwhile, last = _three_asks(swap)
+        original = SwapRequest.save
+
+        def save(negotiation, *args, **kwargs):
+            original(negotiation, *args, **kwargs)
+            if negotiation.code == first:
+                SwapRequest.objects.filter(code=meanwhile).update(status="REJECTED")
+
+        monkeypatch.setattr(SwapRequest, "save", save)
+
+        closed = close(swap)
+
+        assert sorted(s.code for s in closed) == [first, last]
+        assert dict(SwapRequest.objects.values_list("code", "status")) == {
+            first: "CLOSED",
+            meanwhile: "REJECTED",
+            last: "CLOSED",
+        }
+
+
 class TestTheBodyOfARefusal:
     """Every door of a swap answers a refusal the same way: the sentence, the code the
     app says it by, and the status that goes with it."""
