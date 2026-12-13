@@ -17,6 +17,69 @@ def pages(lang):
     }
 
 
+VERSIONS = {
+    "x-default": "/welcome",
+    "es": "/es/welcome",
+    "ca": "/ca/welcome",
+    "en": "/en/welcome/",
+}
+
+
+def multilingual(lang):
+    """A page in three languages and a default one, each naming the four."""
+    calls.append(lang)
+    return {
+        path: {"title": path, "lang": page_lang, "alternates": VERSIONS}
+        for path, page_lang in (
+            ("/welcome", None),
+            ("/es/welcome", "es"),
+            ("/ca/welcome", "ca"),
+            ("/en/welcome", "en"),
+        )
+    }
+
+
+def with_root(lang):
+    """A deployment whose front page is its own too."""
+    return {
+        "/": {
+            "title": "Front page",
+            "description": "What this place is",
+            "body_html": "<main><h1>Front page</h1></main>",
+        }
+    }
+
+
+def only_others(lang):
+    """Pages that leave themselves out of their own ``alternates``."""
+    return {
+        "/bienvenida": {"title": "a", "lang": "es", "alternates": {"ca": "/ca/x"}},
+        "/own-lang-taken": {"title": "b", "lang": "ca", "alternates": {"ca": "/ca/x"}},
+        "/all-taken": {
+            "title": "c",
+            "lang": "ca",
+            "alternates": {"ca": "/ca/x", "x-default": "/x"},
+        },
+    }
+
+
+def bad_values(lang):
+    return {
+        "/welcome": {
+            "title": "Welcome",
+            "lang": "fr",
+            "alternates": {
+                "es": "//evil.example/x",
+                "ca": "/\\evil.example",
+                "en": "https://evil.example/",
+                "de": "/de/welcome",
+                "x-default": '/ok"><script>x</script>',
+            },
+        },
+        "/list": {"title": "List", "alternates": ["/es"]},
+    }
+
+
 def broken(lang):
     raise RuntimeError("the deployment's code failed")
 

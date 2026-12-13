@@ -20,9 +20,9 @@ import re
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 WHITE = "#FFFFFF"
-# `brick-dark` in the HDS colour table: the front door's alpha warning
-# (`.login-alpha`, 16px bold, so normal text) is painted in it on `color_02`.
-LOGIN_ALPHA = "#800E04"
+# `brick-dark` in the HDS colour table: the front door's beta notice
+# (`.login-beta`, 16px bold, so normal text) is painted in it on `color_02`.
+LOGIN_BETA = "#800E04"
 
 AA_NORMAL = 4.5
 
@@ -63,7 +63,7 @@ PAIRINGS = (
     ("primary button (color_06 on color_01)", "color_06", "color_01"),
     ("hero text (color_05 on color_03)", "color_05", "color_03"),
     ("secondary button and links (color_04 on white)", "color_04", WHITE),
-    ("front door warning (brick-dark on color_02)", LOGIN_ALPHA, "color_02"),
+    ("front door warning (brick-dark on color_02)", LOGIN_BETA, "color_02"),
 )
 
 

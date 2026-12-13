@@ -354,7 +354,6 @@ a.account-menu-trigger {
   max-width: calc(100vw - 2 * var(--spacing-s));
   background-color: var(--color-white);
   border: 1px solid var(--color-black-20);
-  border-radius: var(--spacing-2-xs);
   box-shadow: var(--box-shadow-m, 0 2px 8px rgba(0, 0, 0, 0.15));
   padding: var(--spacing-2-xs) 0;
   /* Independent of --hero-text-color: the panel is a white surface on every
@@ -692,6 +691,33 @@ main > .page-container {
    vertical of the column (and of the headings and text above it). */
 .site-footer-links a:first-child {
   padding-left: 0;
+}
+
+/* With a FAQ link there are four doors, too many for one line of a phone: under 768px the nav
+   wraps, and the dot before "Privacy & legal" takes a whole row of no height, so the line
+   breaks there with no dot hanging at the end of the first one. The link that opens the
+   second line loses its left padding, like the first. `white-space: pre` keeps the spaces
+   around a dot, which a flex item would otherwise collapse. */
+@media (max-width: 767px) {
+  .site-footer-links--faq {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .site-footer-links--faq > span {
+    white-space: pre;
+  }
+
+  .site-footer-links--faq > .site-footer-break {
+    flex-basis: 100%;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .site-footer-links--faq > .site-footer-break + a {
+    padding-left: 0;
+  }
 }
 
 /* The separator between the doors and the colophon text. It
@@ -1268,7 +1294,6 @@ body :focus-visible {
      on a dark theeeme included, and must not borrow the colour of what surrounds it. */
   color: var(--color-black-90);
   border: 1px solid var(--color-black-20);
-  border-radius: 4px;
   background: var(--color-black-5);
 }
 
@@ -1613,7 +1638,7 @@ body :focus-visible {
   margin-bottom: var(--spacing-m);
 }
 
-/* The alpha warning on the front door: Body M bold, in brick (HDS "Tiili"),
+/* The beta notice on the front door: Body M bold, in brick (HDS "Tiili"),
    heading the two help links under the door.
    The shade is `brick-dark`, not plain `brick`, and that is a contrast
    decision rather than a taste one: at 16px this is normal text, so it owes
@@ -1623,7 +1648,7 @@ body :focus-visible {
    the size came down. paletteContrast.test.js reads the size, the weight and
    the colour out of this rule and judges them together, so changing any one of
    them back says so. */
-.login-alpha {
+.login-beta {
   font-size: var(--fontsize-body-m);
   font-weight: 700;
   line-height: var(--lineheight-l);
@@ -1646,19 +1671,16 @@ body :focus-visible {
   width: 100%;
   max-height: 300px;
   object-fit: cover;
-  border-radius: 8px;
   margin-bottom: var(--spacing-m);
 }
 
 .detail-image {
   max-width: 400px;
   width: 100%;
-  border-radius: 4px;
 }
 
 .gallery-image {
   max-width: 200px;
-  border-radius: 4px;
 }
 
 .gallery-row {
@@ -1789,7 +1811,6 @@ body :focus-visible {
   width: 96px;
   height: 96px;
   object-fit: cover;
-  border-radius: 4px;
 }
 
 .faq-grid {
@@ -1868,7 +1889,6 @@ figure[class*='Highlight-module_highlight'] {
   width: 100%;
   max-height: 300px;
   object-fit: cover;
-  border-radius: 8px;
 }
 
 .user-avatar {
@@ -1900,7 +1920,6 @@ figure[class*='Highlight-module_highlight'] {
 .booking-card {
   background: var(--color-white);
   padding: var(--spacing-m);
-  border-radius: 8px;
   border: 1px solid var(--color-black-10);
 }
 
@@ -1941,7 +1960,6 @@ figure[class*='Highlight-module_highlight'] {
   max-width: 160px;
   max-height: 160px;
   object-fit: cover;
-  border-radius: 4px;
   border: 1px solid var(--color-black-10);
   display: block;
 }
@@ -1956,7 +1974,6 @@ figure[class*='Highlight-module_highlight'] {
   width: 80px;
   height: 80px;
   object-fit: cover;
-  border-radius: 4px;
   border: 1px solid var(--color-black-10);
 }
 
@@ -1991,7 +2008,6 @@ figure[class*='Highlight-module_highlight'] {
   gap: var(--spacing-2-xs);
   padding: var(--spacing-2-xs) var(--spacing-xs);
   border: 2px solid var(--color-black-20);
-  border-radius: 4px;
   background: var(--color-white);
   cursor: pointer;
   text-align: left;
@@ -2066,7 +2082,6 @@ figure[class*='Highlight-module_highlight'] {
   gap: var(--spacing-xs);
   padding: var(--spacing-2-xs) var(--spacing-xs);
   border: 2px solid var(--color-black-20);
-  border-radius: 4px;
   background: var(--color-white);
   cursor: pointer;
   text-align: left;
@@ -2257,7 +2272,6 @@ figure[class*='Highlight-module_highlight'] {
   gap: var(--spacing-xs);
   background: var(--color-white);
   border: 1px solid var(--color-black-20);
-  border-radius: 4px;
   padding: var(--spacing-s);
 }
 
@@ -2409,7 +2423,6 @@ figure[class*='Highlight-module_highlight'] {
   padding: var(--spacing-2-xs) var(--spacing-s);
   background-color: var(--color-black-90);
   color: var(--color-white);
-  border-radius: 2px;
   text-decoration: none;
 }
 .skip-link:focus {
@@ -2593,7 +2606,6 @@ caption:has(.sr-only:only-child) {
   padding: var(--spacing-2-xs) var(--spacing-xs);
   background-color: var(--color-white);
   border: 1px solid var(--color-black-20);
-  border-radius: 2px;
   font-family: var(--font-mono);
   font-size: var(--fontsize-body-s);
   line-height: 1.5;
@@ -2636,7 +2648,6 @@ caption:has(.sr-only:only-child) {
   padding: var(--spacing-s) var(--spacing-m);
   margin-bottom: var(--spacing-s);
   border: 1px solid var(--color-black-20);
-  border-radius: 4px;
   background: var(--color-black-5);
 }
 
@@ -2661,7 +2672,6 @@ caption:has(.sr-only:only-child) {
   margin-top: var(--spacing-s);
   padding: var(--spacing-s) var(--spacing-m);
   max-width: 32rem;
-  border-radius: 4px;
   background: var(--color-white);
   color: var(--color-black-90);
 }
@@ -2695,7 +2705,6 @@ caption:has(.sr-only:only-child) {
   gap: var(--spacing-xs);
   background: var(--color-white);
   border: 1px solid var(--color-black-20);
-  border-radius: 4px;
   padding: var(--spacing-s);
 }
 

@@ -90,8 +90,9 @@ def spa_index(request):
 
     **A deployment's own pages** (``DEPLOYMENT_PAGES``, a path exactly, with or
     without its final ``/``) get their own title, description, canonical, text in
-    ``#root`` and JSON-LD, in the deployment's language, with no query and no
-    allowance spent; a failure of the deployment's function serves the site's card.
+    ``#root`` and JSON-LD, in the deployment's language unless the page says its
+    own (with ``<link rel="alternate" hreflang>`` to its other versions), with no
+    query and no allowance spent; a failure of the deployment's function serves the site's card.
 
     **Every page also carries the app's own palette** (``core.services.app_palette``):
     the six colours of the ``Braaanding`` row as CSS variables and its koro as a
@@ -136,6 +137,10 @@ def _serve_index(request, allowed=None):
             preview,
             request.build_absolute_uri(preview.get("path") or request.path),
             request.build_absolute_uri(canonical) if canonical else None,
+            [
+                (lang, request.build_absolute_uri(path))
+                for lang, path in preview.get("alternates", ())
+            ],
         )
     else:
         root = request.build_absolute_uri("/")

@@ -9,7 +9,8 @@ app and a 200.
 into the API and the admin. ``sitemap.xml`` lists the front door, ``/legal``, every
 group that counts as listed (``Collection.is_search_listed``) at the address its
 pages name as canonical, and its things a visitor with no account can see, and the
-deployment's own pages (``DEPLOYMENT_PAGES``).
+deployment's own pages (``DEPLOYMENT_PAGES``), each with its versions in other
+languages.
 
 Addresses are absolute and built from the request, as the link previews' canonical
 is, so the sitemap and the pages it lists always name the same host.
@@ -21,7 +22,7 @@ from django.urls import reverse
 from django.utils.html import escape
 
 from core.models import Collection, Thing
-from core.services.link_preview import deployment_pages
+from core.services.link_preview import deployment_pages, page_alternates
 
 
 def robots_txt(request):
@@ -38,12 +39,12 @@ def robots_txt(request):
     return HttpResponse("\n".join(lines), content_type="text/plain; charset=utf-8")
 
 
-def sitemap_paths():
+def sitemap_paths(pages):
     """The paths the sitemap lists, in order: the front door, ``/legal``, the
-    deployment's own pages, then the groups. Three queries whatever the number of
+    deployment's own ``pages``, then the groups. Three queries whatever the number of
     groups: the listed groups, their names and their visible things."""
     paths = ["/", "/legal"]
-    paths += [path for path in deployment_pages() if path not in paths]
+    paths += [path for path in pages if path not in paths]
     listed = (
         Collection.objects.filter(Collection.search_listed_filter())
         .order_by("created", "code")
@@ -64,13 +65,25 @@ def sitemap_paths():
 
 
 def sitemap_xml(request):
-    """The sitemap protocol's ``<urlset>``, one ``<loc>`` per page, escaped."""
-    entries = "".join(
-        f"<url><loc>{escape(request.build_absolute_uri(path))}</loc></url>"
-        for path in sitemap_paths()
-    )
+    """The sitemap protocol's ``<urlset>``, one ``<loc>`` per page, escaped. A
+    deployment's page with versions in other languages lists them as
+    ``<xhtml:link rel="alternate">`` inside its ``<url>``."""
+    pages = deployment_pages()
+    alternates = {path: page_alternates(path, page) for path, page in pages.items()}
+
+    def entry(path):
+        links = "".join(
+            f'<xhtml:link rel="alternate" hreflang="{escape(lang)}" '
+            f'href="{escape(request.build_absolute_uri(target))}"/>'
+            for lang, target in alternates.get(path, ())
+        )
+        return f"<url><loc>{escape(request.build_absolute_uri(path))}</loc>{links}</url>"
+
+    entries = "".join(entry(path) for path in sitemap_paths(pages))
+    # Declared only when something uses it: with no versions the sitemap is as it was.
+    namespace = ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' if any(alternates.values()) else ""
     body = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{entries}</urlset>\n'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"{namespace}>{entries}</urlset>\n'
     )
     return HttpResponse(body, content_type="application/xml; charset=utf-8")

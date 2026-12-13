@@ -20,8 +20,15 @@ import LoadingSpinner from './LoadingSpinner';
  * with `/auth/me/` first (via `apiFetch`, so a merely-expired access token is
  * transparently refreshed from the refresh cookie). On success we re-seed
  * `userCode` and render the route; only a genuine 401 sends them to `/login`.
+ *
+ * `visitorPage` (only `/`, and only where a deployment exports `visitorHome`) is
+ * what a visitor with no session is shown instead of that redirect. The probe is
+ * then `optionalAuth`: without it `apiFetch` would itself leave for `/login` on
+ * the 401, before there was anything to show. That page is also what is painted
+ * while the probe is under way, instead of the spinner; if the probe finds a
+ * session the route takes its place. Without `visitorPage` the spinner stays.
  */
-export default function RequireAuth() {
+export default function RequireAuth({ visitorPage: VisitorPage = null }) {
   const location = useLocation();
   // 'authed' — userCode present (or /auth/me/ confirmed); 'checking' — probing
   // cookies; 'anon' — no valid session, redirect to /login.
@@ -35,7 +42,10 @@ export default function RequireAuth() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await apiFetch('/api/v1/auth/me/', { signal: controller.signal });
+        const res = await apiFetch('/api/v1/auth/me/', {
+          signal: controller.signal,
+          ...(VisitorPage && { optionalAuth: true }),
+        });
         if (cancelled) return;
         if (res.ok) {
           const data = await res.json().catch(() => null);
@@ -54,9 +64,15 @@ export default function RequireAuth() {
       cancelled = true;
       controller.abort();
     };
-  }, [status]);
+  }, [status, VisitorPage]);
 
-  if (status === 'checking') return <LoadingSpinner />;
-  if (status === 'anon') return <Navigate to={loginPathFor(location)} replace />;
+  // With a page for visitors the wait is spent on it: nearly everyone who reaches `/`
+  // with no `userCode` is a visitor, and the probe (a 401 and a failed refresh) would
+  // otherwise keep them on a spinner. A live session replaces it by the route below.
+  if (status === 'checking') return VisitorPage ? <VisitorPage /> : <LoadingSpinner />;
+  if (status === 'anon') {
+    if (VisitorPage) return <VisitorPage />;
+    return <Navigate to={loginPathFor(location)} replace />;
+  }
   return <Outlet />;
 }

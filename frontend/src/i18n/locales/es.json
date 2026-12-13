@@ -162,7 +162,7 @@
     "aMemberInline": "un miembro",
     "quantityTimes": "{{count}} × {{headline}}",
     "closeThisTab": "Ya puedes cerrar esta pestaña — el enlace está de camino a tu bandeja de entrada.",
-    "alphaNotice": "OIUEEI está en fase alfa: nada está terminado y encontrarás bordes sin pulir.",
+    "betaNotice": "OIUEEI está en beta: ya funciona y hay grupos que lo usan, pero aún lo estamos puliendo y encontrarás detalles por arreglar.",
     "colActions": "Acciones"
   },
   "titles": {
@@ -1258,6 +1258,7 @@
     "tagline": "OIUEEI · comparte lo que tienes con la gente que te rodea",
     "navLabel": "Sobre OIUEEI",
     "about": "Qué es OIUEEI",
+    "faq": "Preguntas frecuentes",
     "legal": "Privacidad y aviso legal",
     "backToTop": "Volver arriba",
     "contact": "Contáctanos"

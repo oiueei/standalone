@@ -10,7 +10,7 @@ OIUEEI is designed and led by Carlos Alberto, a designer, and co-written with [C
 
 ## Try it (and tell me what breaks)
 
-OIUEEI is in **alpha**: nothing is finished, nothing is at 100%, and you'll find rough edges. That's exactly why your hands on it would help.
+OIUEEI is in **beta**: it works and groups use it, but we are still polishing it and you'll find rough edges. That's exactly why your hands on it would help.
 
 **To see a populated OIUEEI in about a minute**, run it locally and sign in as one of the seeded people — no signup, no email server:
 

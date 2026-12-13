@@ -16,6 +16,19 @@
  *   Extra SPA routes. `Component` is usually `lazy(() => import(...))` so the
  *   page ships as its own chunk, like every route in `App.jsx`. They mount
  *   **before** the catch-all — see the note there.
+ * @property {?React.ComponentType} visitorHome
+ *   The page a visitor with no session gets at `/`, or `null` for none (upstream).
+ *   `App.jsx` hands it to the guard of that one address: with it, `/` paints this
+ *   component inside the app's frame (skip link, footer) instead of redirecting to
+ *   `/login`; it is also what is painted while the session is being checked (no
+ *   spinner first), so someone with valid cookies but no `userCode` sees it for an
+ *   instant before the dashboard. With a session `/` is the dashboard either way, and every other
+ *   redirect to the login (`?next=`) is unchanged. `null` leaves `/` as it was.
+ *   Usually `lazy(() => import(...))`. It gets no props, sets its own document
+ *   title, and reads the language from the same hooks every component uses (the
+ *   browser's, for a visitor). Anything it asks the API must be a plain `fetch` or
+ *   an `apiFetch` with `optionalAuth`: otherwise a 401 sends the visitor to
+ *   `/login`. What the server says about `/` to a crawler is `DEPLOYMENT_PAGES`.
  * @property {?string} popInPath
  *   Where the "new here?" button on `/login` and `/welcome` goes, or `null` for
  *   no button at all — which is the honest answer for a deployment whose only
@@ -29,8 +42,8 @@
  *   deployment.
  * @property {?string} faqPath
  *   Where this deployment's help/FAQ page lives, or `null` for none. Linked
- *   from `/login`, the door with the most traffic — upstream has nowhere to
- *   send that link, since a FAQ answers questions about a *particular*
+ *   from `/login`, the door with the most traffic, and from the site footer —
+ *   upstream has nowhere to send those links, since a FAQ answers questions about a *particular*
  *   deployment: who operates it, what it lets people create, how to ask for
  *   something it holds back. This repository has no answers to give.
  *   Same shape as `aboutPath`: a link to a 404 is worse than one link fewer.
@@ -77,6 +90,10 @@
  */
 
 export const deploymentRoutes = [];
+
+// No page of its own at `/` for a visitor: the address leads to /login until there is a
+// session. A deployment with a front page exports its component here.
+export const visitorHome = null;
 
 // No open door here: an account arrives by invitation or by a link somebody
 // chose to share, so /login is the whole of the front door and the "new here?"

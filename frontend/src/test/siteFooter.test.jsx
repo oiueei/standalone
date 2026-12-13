@@ -19,6 +19,7 @@ vi.mock('../deployment', async (orig) => ({
   ...(await orig()),
   requestAccessPaths: {},
   aboutPath: null,
+  faqPath: null,
 }));
 
 /**
@@ -53,6 +54,7 @@ describe('SiteFooter', () => {
     vi.resetModules();
     vi.doMock('../deployment', () => ({
       aboutPath: null,
+      faqPath: null,
       externalForms: null,
       requestAccessPaths: {},
     }));
@@ -169,9 +171,14 @@ describe('SiteFooter — one line from 768px', () => {
      both shapes mock the module rather than read it — the same reason as "offers
      no about link" above: read for real, one of them would fail on the branch
      that has the other shape. */
-  const lineWith = async (aboutPath) => {
+  const lineWith = async (aboutPath, faqPath = null) => {
     vi.resetModules();
-    vi.doMock('../deployment', () => ({ aboutPath, externalForms: null, requestAccessPaths: {} }));
+    vi.doMock('../deployment', () => ({
+      aboutPath,
+      faqPath,
+      externalForms: null,
+      requestAccessPaths: {},
+    }));
     // The line of doors and text is the same with or without a session; signed in, the
     // tagline above it (covered below) is not in the way of reading it.
     localStorage.setItem('userCode', 'ABC123');
@@ -196,6 +203,18 @@ describe('SiteFooter — one line from 768px', () => {
   test('a deployment with an about page puts it first, then legal, contact and the text', async () => {
     expect(await lineWith('/about-us')).toMatch(
       /^What OIUEEI is · Privacy & legal · Contact us · Made with .*Zona Franca/
+    );
+  });
+
+  test('a deployment with both pages puts the FAQ between the about page and the legal door', async () => {
+    expect(await lineWith('/about-us', '/help')).toMatch(
+      /^What OIUEEI is · FAQ · Privacy & legal · Contact us · Made with .*Zona Franca/
+    );
+  });
+
+  test('a FAQ page with no about page comes first', async () => {
+    expect(await lineWith(null, '/help')).toMatch(
+      /^FAQ · Privacy & legal · Contact us · Made with .*Zona Franca/
     );
   });
 
@@ -248,6 +267,84 @@ describe('SiteFooter — one line from 768px', () => {
     expect(declarations('.site-footer-sep', 'display')).toEqual(['none', 'inline']);
     expect(declarationsInMedia('(min-width: 768px)', '.site-footer-sep', 'display')).toEqual([
       'inline',
+    ]);
+  });
+});
+
+/* Four doors do not fit one line of a 320px screen. jsdom paints nothing, so this pins the
+   classes the component puts in the DOM and what App.css declares for them under 768px. */
+describe('SiteFooter — where the links break under 768px', () => {
+  const PHONE = '(max-width: 767px)';
+  const footerWith = async (faqPath) => {
+    vi.resetModules();
+    vi.doMock('../deployment', () => ({
+      aboutPath: '/about-us',
+      faqPath,
+      externalForms: null,
+      requestAccessPaths: {},
+    }));
+    try {
+      const { default: Footer } = await import('../components/SiteFooter');
+      const { container } = render(
+        <MemoryRouter>
+          <Footer />
+        </MemoryRouter>
+      );
+      return container.querySelector('footer nav');
+    } finally {
+      vi.doUnmock('../deployment');
+    }
+  };
+
+  test('with a FAQ, the break is the dot between the FAQ and the legal door', async () => {
+    const nav = await footerWith('/help');
+
+    expect(nav).toHaveClass('site-footer-links', 'site-footer-links--faq');
+    const breaks = nav.querySelectorAll('.site-footer-break');
+    expect(breaks).toHaveLength(1);
+    expect(breaks[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(breaks[0].previousSibling).toHaveAttribute('href', '/help');
+    expect(breaks[0].nextSibling).toHaveAttribute('href', '/legal');
+  });
+
+  test('with none, the nav carries neither class', async () => {
+    const nav = await footerWith(null);
+
+    expect(nav.className).toBe('site-footer-links');
+    expect(nav.querySelector('.site-footer-break')).toBeNull();
+  });
+
+  test('the nav wraps and the break takes a row of no height, only under 768px', () => {
+    const nav = '.site-footer-links--faq';
+    const gap = '.site-footer-links--faq > .site-footer-break';
+
+    expect(declarationsInMedia(PHONE, nav, 'display')).toEqual(['flex']);
+    expect(declarationsInMedia(PHONE, nav, 'flex-wrap')).toEqual(['wrap']);
+    expect(declarationsInMedia(PHONE, gap, 'flex-basis')).toEqual(['100%']);
+    expect(declarationsInMedia(PHONE, gap, 'height')).toEqual(['0']);
+    expect(declarationsInMedia(PHONE, gap, 'overflow')).toEqual(['hidden']);
+    // Nowhere else: from 768px it is an ordinary dot.
+    expect(declarations(nav, 'display')).toEqual(['flex']);
+    expect(declarations(gap, 'flex-basis')).toEqual(['100%']);
+  });
+
+  test('the dots keep their spaces and the second line starts on the column’s vertical', () => {
+    expect(declarationsInMedia(PHONE, '.site-footer-links--faq > span', 'white-space')).toEqual([
+      'pre',
+    ]);
+    expect(
+      declarationsInMedia(PHONE, '.site-footer-links--faq > .site-footer-break + a', 'padding-left')
+    ).toEqual(['0']);
+  });
+
+  test('has the link text in the three languages', async () => {
+    const [en, es, ca] = await Promise.all(
+      ['en', 'es', 'ca'].map((l) => import(`../i18n/locales/${l}.json`))
+    );
+    expect([en, es, ca].map((m) => m.default.footer.faq)).toEqual([
+      'FAQ',
+      'Preguntas frecuentes',
+      'Preguntes freqüents',
     ]);
   });
 });
@@ -329,6 +426,7 @@ describe('SiteFooter — the tagline, only without a session', () => {
     vi.resetModules();
     vi.doMock('../deployment', () => ({
       aboutPath: '/about-us',
+      faqPath: null,
       externalForms: null,
       requestAccessPaths: {},
     }));

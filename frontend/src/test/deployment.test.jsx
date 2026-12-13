@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { switchLanguage } from './settle';
+import { settle, switchLanguage } from './settle';
 
 /**
  * `frontend/src/deployment/` — the directory a deployment replaces instead of
@@ -49,7 +49,7 @@ function expectSecondaryButton(link, href) {
 }
 
 describe('the module keeps its contract', () => {
-  test('exports the six values App.jsx and the pages read', async () => {
+  test('exports the values App.jsx and the pages read', async () => {
     /* Asserted as a **shape**, not as this checkout's values.
 
        The obvious version of this test — `deploymentRoutes` is `[]`, both paths
@@ -71,9 +71,12 @@ describe('the module keeps its contract', () => {
       faqPath,
       externalForms,
       requestAccessPaths,
+      visitorHome,
     } = await import('../deployment');
 
     expect(Array.isArray(deploymentRoutes)).toBe(true);
+    // A component (a `lazy` one is an object) or null: the page `/` shows a visitor.
+    expect(visitorHome === null || ['function', 'object'].includes(typeof visitorHome)).toBe(true);
     deploymentRoutes.forEach((route) => {
       expect(typeof route.path).toBe('string');
       expect(route.Component).toBeTruthy();
@@ -110,6 +113,7 @@ describe('a deployment that adds a route', () => {
     vi.doMock('../deployment', () => ({
       deploymentRoutes: [{ path: '/request-access', Component: () => <p>Ask to join</p> }],
       popInPath: null,
+      visitorHome: null,
       aboutPath: null,
       faqPath: null,
       deploymentI18n: {},
@@ -129,6 +133,7 @@ describe('a deployment that adds a route', () => {
     vi.doMock('../deployment', () => ({
       deploymentRoutes: [{ path: '/request-access', Component: () => <p>Ask to join</p> }],
       popInPath: null,
+      visitorHome: null,
       aboutPath: null,
       faqPath: null,
       deploymentI18n: {},
@@ -366,7 +371,7 @@ describe('the faq link follows faqPath', () => {
   });
 
   test('sits at the foot of the page, after the reading, with nothing after it', async () => {
-    // The link used to float between the alpha warning and the
+    // The link used to float between the beta notice and the
     // footnotes. Questions about the site belong with the other
     // deliberate-lookup links at the foot — not in a group of their own above
     // the reading. "Trouble signing in?" followed it until 2026-10-04, when it
@@ -465,6 +470,43 @@ describe('the about link follows aboutPath', () => {
   });
 });
 
+describe('the footer’s FAQ link follows faqPath', () => {
+  const footerHrefs = async (aboutPath, faqPath) => {
+    vi.doMock('../deployment', () => ({
+      deploymentRoutes: [],
+      popInPath: null,
+      aboutPath,
+      faqPath,
+      deploymentI18n: {},
+      externalForms: null,
+      requestAccessPaths: {},
+    }));
+    const { default: SiteFooter } = await import('../components/SiteFooter');
+    localStorage.setItem('userCode', 'ABC123');
+    const { container } = render(
+      <MemoryRouter>
+        <SiteFooter />
+      </MemoryRouter>
+    );
+    return [...container.querySelectorAll('footer nav a')].map((a) => a.getAttribute('href'));
+  };
+
+  test('points where the deployment says, after the about page and before the legal one', async () => {
+    expect(await footerHrefs('/about-us', '/help')).toEqual([
+      '/about-us',
+      '/help',
+      '/legal',
+      '/contact',
+    ]);
+    expect(screen.getByRole('link', { name: 'FAQ' })).toHaveAttribute('href', '/help');
+  });
+
+  test('is not there when the deployment has no help page', async () => {
+    expect(await footerHrefs('/about-us', null)).toEqual(['/about-us', '/legal', '/contact']);
+    expect(screen.queryByRole('link', { name: 'FAQ' })).toBeNull();
+  });
+});
+
 describe("the dashboard's second button follows aboutPath", () => {
   /* The first screen a brand-new account sees: no collections yet, so the empty
      state offers "create your first" and — where there is something to read —
@@ -547,5 +589,195 @@ describe("the dashboard's second button follows aboutPath", () => {
     await renderHome();
 
     await waitFor(() => expect(document.querySelector('a[href="/about-us"]')).not.toBeNull());
+  });
+});
+
+describe('the root follows visitorHome', () => {
+  // The visitor's page says which language it was painted in: it has no language logic
+  // of its own, only the interface's.
+  async function renderRootWith(withHome, path = '/') {
+    const { lazy } = await import('react');
+    const { useTranslation } = await import('react-i18next');
+    function FrontPage() {
+      const { i18n } = useTranslation();
+      return <h1>Our front page ({i18n.language})</h1>;
+    }
+    vi.doMock('../deployment', () => ({
+      deploymentRoutes: [],
+      visitorHome: withHome ? lazy(() => Promise.resolve({ default: FrontPage })) : null,
+      popInPath: null,
+      aboutPath: null,
+      faqPath: null,
+      curatorGuidePath: null,
+      NewCollectionNotice: null,
+      deploymentI18n: {},
+      externalForms: null,
+      requestAccessPaths: {},
+    }));
+    const { default: App } = await import('../App');
+    window.history.pushState({}, '', path);
+    // With a session the dashboard's chunk is asked for at once and can arrive before the
+    // test starts waiting for it: the render is awaited inside `act`.
+    const { act } = await import('react');
+    let view;
+    await act(async () => {
+      view = render(<App />);
+    });
+    return view;
+  }
+
+  // Nobody is signed in: `/auth/me/` and the token refresh both answer 401, which is what
+  // makes `apiFetch` leave for /login on its own unless it is told not to.
+  function answerAsSignedOut() {
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve({ ok: false, status: 401, json: () => Promise.resolve({}) })
+    );
+  }
+
+  function answerAsSignedIn() {
+    globalThis.fetch = vi.fn((url) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () =>
+          Promise.resolve(
+            url.includes('/auth/me/') ? { code: 'ABC123', name: 'Ada', koro: 'basic' } : []
+          ),
+      })
+    );
+  }
+
+  let i18n;
+  beforeEach(async () => {
+    ({ default: i18n } = await import('../i18n'));
+  });
+  afterEach(async () => {
+    await switchLanguage(i18n, 'en');
+  });
+
+  // The dashboard is a lazy chunk and then asks for its data: wait for its own heading
+  // and let those requests land before the test ends.
+  async function dashboard() {
+    await screen.findByRole('heading', { level: 1 });
+    await settle(globalThis.fetch);
+    expect(document.title).toMatch(/^Home/);
+    expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
+  }
+
+  test('a visitor sees the deployment’s page at `/`, inside the app’s frame', async () => {
+    answerAsSignedOut();
+    const forgotten = vi.spyOn(localStorage, 'removeItem');
+    const { container } = await renderRootWith(true);
+
+    const heading = await screen.findByRole('heading', { name: 'Our front page (en)' });
+    expect(heading.closest('main#main')).not.toBeNull();
+    expect(container.querySelector('a.skip-link')).not.toBeNull();
+    expect(container.querySelector('footer')).not.toBeNull();
+    expect(window.location.pathname).toBe('/');
+    // `apiFetch` forgets the session on its way out to /login: it was never asked to leave.
+    expect(forgotten).not.toHaveBeenCalledWith('userCode');
+    forgotten.mockRestore();
+  });
+
+  test('the page is painted in the interface’s language', async () => {
+    answerAsSignedOut();
+    await switchLanguage(i18n, 'ca');
+    await renderRootWith(true);
+
+    expect(await screen.findByRole('heading', { name: 'Our front page (ca)' })).toBeInTheDocument();
+  });
+
+  test('with no page of its own, a visitor goes to /login as before', async () => {
+    answerAsSignedOut();
+    const forgotten = vi.spyOn(localStorage, 'removeItem');
+    await renderRootWith(false);
+
+    await waitFor(() => expect(window.location.pathname).toBe('/login'));
+    expect(window.location.search).toBe('');
+    expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
+    // And it is still `apiFetch` that gives the session up, as it does everywhere else.
+    expect(forgotten).toHaveBeenCalledWith('userCode');
+    forgotten.mockRestore();
+  });
+
+  test.each([
+    ['with', true],
+    ['without', false],
+  ])('a session gets the dashboard %s a page of its own', async (_, withHome) => {
+    answerAsSignedIn();
+    localStorage.setItem('userCode', 'ABC123');
+    await renderRootWith(withHome);
+
+    await dashboard();
+  });
+
+  test('valid cookies with no userCode get the dashboard, not the visitor’s page', async () => {
+    answerAsSignedIn();
+    await renderRootWith(true);
+
+    await dashboard();
+    expect(localStorage.getItem('userCode')).toBe('ABC123');
+  });
+
+  // The session probe never answers: what the visitor sees meanwhile is what is asked.
+  function leaveProbeHanging() {
+    globalThis.fetch = vi.fn(() => new Promise(() => {}));
+  }
+
+  test('a visitor already has the page while the session is being checked', async () => {
+    leaveProbeHanging();
+    await renderRootWith(true);
+
+    expect(await screen.findByRole('heading', { name: 'Our front page (en)' })).toBeInTheDocument();
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/me/'),
+      expect.anything()
+    );
+    expect(document.querySelector('.spinner-container')).toBeNull();
+  });
+
+  test('the page gives way to the dashboard when the probe finds a session', async () => {
+    // The guard's probe waits; once it is answered, so does everything after it.
+    let signedIn = false;
+    const waiting = [];
+    const me = () => ({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ code: 'ABC123', name: 'Ada', koro: 'basic' }),
+    });
+    globalThis.fetch = vi.fn((url) => {
+      if (!url.includes('/auth/me/'))
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+      return signedIn
+        ? Promise.resolve(me())
+        : new Promise((resolve) => waiting.push(() => resolve(me())));
+    });
+    await renderRootWith(true);
+    expect(await screen.findByRole('heading', { name: 'Our front page (en)' })).toBeInTheDocument();
+
+    const { act } = await import('react');
+    await act(async () => {
+      signedIn = true;
+      waiting.forEach((answer) => answer());
+    });
+    await dashboard();
+  });
+
+  test('with no page of its own, the wait is still a spinner and never the page', async () => {
+    leaveProbeHanging();
+    await renderRootWith(false);
+
+    await waitFor(() => expect(document.querySelector('.spinner-container')).not.toBeNull());
+    expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  test('any other page still sends a visitor to /login with the way back', async () => {
+    answerAsSignedOut();
+    await renderRootWith(true, '/my-bookings');
+
+    await waitFor(() => expect(window.location.pathname).toBe('/login'));
+    expect(window.location.search).toBe('?next=%2Fmy-bookings');
+    expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
   });
 });

@@ -168,7 +168,7 @@
     "aMemberInline": "a member",
     "quantityTimes": "{{count}} × {{headline}}",
     "closeThisTab": "You can close this tab now — the link is on its way to your inbox.",
-    "alphaNotice": "OIUEEI is in alpha: nothing is finished and you will find rough edges.",
+    "betaNotice": "OIUEEI is in beta: it works and groups use it, but we are still polishing it and you will find rough edges.",
     "colActions": "Actions"
   },
   "titles": {
@@ -1258,6 +1258,7 @@
     "tagline": "OIUEEI · share what you have with the people around you",
     "navLabel": "About OIUEEI",
     "about": "What OIUEEI is",
+    "faq": "FAQ",
     "legal": "Privacy & legal",
     "backToTop": "Back to top",
     "contact": "Contact us"

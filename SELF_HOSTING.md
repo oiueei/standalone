@@ -175,9 +175,11 @@ export const deploymentRoutes = [
   { path: '/join', Component: lazy(() => import('./JoinPage')) },
 ];
 
+// The page a visitor with no session gets at `/` (`null` upstream: `/` leads to /login).
+export const visitorHome = lazy(() => import('./FrontPage'));
 export const popInPath = '/join';        // the "new here?" button on /login
 export const aboutPath = '/about';       // the footer's "what this is" link
-export const faqPath = '/faq';           // the help link under /login's form
+export const faqPath = '/faq';           // the help link under /login's form and in the footer
 // A guide for whoever runs a group (`curatorGuidePath`, null upstream): when set, a curator's
 // collection menu gets an entry "If you run a group" after the downloads, and the notice
 // that tells a member they were made a co-curator ends with the same link.
@@ -208,10 +210,21 @@ export const deploymentI18n = {
 };
 ```
 
-Upstream exports the empty values: no extra routes, no open door, no about page,
+Upstream exports the empty values: no extra routes, no page at `/` for a visitor, no open door, no about page,
 no FAQ link, no guide for whoever runs a group, no forms of its own, no pages to ask on, no notice on the page that creates a collection, no extra copy. `App.jsx`, `LoginPage.jsx`,
 `SiteFooter.jsx`, `CollectionPage.jsx` and `VerifyPage.jsx` read them and are
 **byte-identical in both**.
+
+`visitorHome` is a component (no props), painted at `/` inside the app's frame (skip
+link, footer) for whoever has no session, and already while the app checks whether there is one (no
+spinner first: someone with valid cookies but nothing in the browser's storage sees it
+for an instant before the dashboard); with a session, `/` is the dashboard as ever, and a
+visitor sent to the login from any other page still goes to `/login?next=…`. It is in
+the browser's language, like the rest of the app for a visitor, and it sets its own
+document title. Ask the API with a plain `fetch` or with `apiFetch(…, { optionalAuth:
+true })`: without it a 401 takes the visitor to `/login`. It is what a browser shows;
+what a search engine or a link preview reads at `/` is the `/` entry of
+`DEPLOYMENT_PAGES` (section 9).
 
 `externalForms` is `{ contact, feedback, requestAccess }`, each `{ es, ca, en }`.
 When a deployment has one, the place that used to lead to the app's own way opens the
@@ -404,6 +417,50 @@ A path that does not import, or names something that cannot be called, stops the
 deploy (`core.E007`). If the function raises at run time, or answers with something
 that is not `{path: {...}}`, the page gets the site's card and the log a warning that
 names the setting — never a 500.
+
+### A page in several languages
+
+A page may also say what language it is written in and where its other versions are,
+so a search engine serves each reader theirs:
+
+- **`lang`** (optional, `es`, `ca` or `en`): the page's `<html lang>`. Without it, the
+  instance's. `pages(lang)` is still called once, with the instance's language: a
+  deployment in three languages answers the three addresses in the same dictionary.
+- **`alternates`** (optional, `{lang: path}`, with `es`, `ca`, `en` or `x-default` as
+  keys): one `<link rel="alternate" hreflang>` per entry, absolute, and the same
+  links inside the page's `<url>` in `/sitemap.xml`. A page that leaves itself out is
+  added, under its `lang` (under `x-default` when that key names another path).
+
+```python
+VERSIONS = {
+    "x-default": "/welcome",
+    "es": "/es/welcome",
+    "ca": "/ca/welcome",
+    "en": "/en/welcome",
+}
+
+
+def pages(lang):
+    return {
+        path: {
+            "title": f"{WELCOME[page_lang]} · My library",
+            "description": "…",
+            "body_html": "…",
+            "lang": page_lang,
+            "alternates": VERSIONS,
+        }
+        for path, page_lang in (
+            ("/welcome", "en"),
+            ("/es/welcome", "es"),
+            ("/ca/welcome", "ca"),
+            ("/en/welcome", "en"),
+        )
+    }
+```
+
+Your routes (section 4) answer the same four paths. A `lang` outside the list, a key
+that is none of the four or a path that does not start with a single `/` is dropped
+with a warning that names the setting and the page.
 
 ---
 

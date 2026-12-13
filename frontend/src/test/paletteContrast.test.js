@@ -253,8 +253,8 @@ function ringBands() {
   };
 }
 
-// ── The alpha warning on the front door ────────────────────────────────
-// `.login-alpha` paints a red on whatever `color_02` the visitor's last
+// ── The beta notice on the front door ────────────────────────────────
+// `.login-beta` paints a red on whatever `color_02` the visitor's last
 // session left in localStorage, so the one sentence /login owes a newcomer has
 // to be legible on all twelve palettes. At Body M it is NORMAL text (16px),
 // which owes 4.5:1 — plain `brick` reaches only 3.94:1 on bus-medium-light,
@@ -272,24 +272,24 @@ const AA_LARGE = 3; // WCAG 1.4.3 — >= 18.66px bold or >= 24px
 // question about the actual value rather than about the token's name.
 const FONTSIZE_PX = { 'body-m': 16, 'body-l': 18, 'body-xl': 20, 'heading-s': 20 };
 
-function loginAlphaRule() {
+function loginBetaRule() {
   const css = readFileSync('src/App.css', 'utf8');
-  const block = /\.login-alpha\s*\{([^}]*)\}/.exec(css);
-  if (!block) throw new Error('no .login-alpha rule in App.css');
+  const block = /\.login-beta\s*\{([^}]*)\}/.exec(css);
+  if (!block) throw new Error('no .login-beta rule in App.css');
   const colour = /color:\s*var\(--color-([a-z0-9-]+)\)/.exec(block[1]);
   const size = /font-size:\s*var\(--fontsize-([a-z0-9-]+)\)/.exec(block[1]);
   const weight = /font-weight:\s*(\d+)/.exec(block[1]);
   if (!colour || !size || !weight) {
-    throw new Error('.login-alpha no longer states its colour, size and weight');
+    throw new Error('.login-beta no longer states its colour, size and weight');
   }
   const px = FONTSIZE_PX[size[1]];
-  if (!px) throw new Error(`unknown font size for .login-alpha: ${size[1]}`);
+  if (!px) throw new Error(`unknown font size for .login-beta: ${size[1]}`);
   return { colour: colour[1], px, weight: Number(weight[1]) };
 }
 
-describe('the /login alpha warning stays readable', () => {
+describe('the /login beta notice stays readable', () => {
   const tokens = loadTokenHexMap();
-  const rule = loginAlphaRule();
+  const rule = loginBetaRule();
   // WCAG 1.4.3's own definition of large text, applied to what the rule says.
   const isLarge = rule.px >= 24 || (rule.px >= 18.66 && rule.weight >= 700);
   const floor = isLarge ? AA_LARGE : AA_NORMAL;

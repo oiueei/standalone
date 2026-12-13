@@ -226,13 +226,13 @@ describe('LoginPage privacy claim (the promise the front door makes)', () => {
     expect(paragraphs.some((p) => p.textContent.trim() === '')).toBe(false);
   });
 
-  test('the front door says out loud that OIUEEI is in alpha, right under the door', () => {
-    // The same sentence the FAQ and the legal notice carry (common.alphaNotice).
+  test('the front door says out loud that OIUEEI is in beta, right under the door', () => {
+    // The same sentence the FAQ and the legal notice carry (common.betaNotice).
     // It sits between the sign-in button and the prose: the
     // whole point of the brick is that nobody signs in without having met it,
     // which a paragraph further down the page cannot promise.
     renderLogin();
-    const notice = screen.getByText(/OIUEEI is in alpha: nothing is finished/i);
+    const notice = screen.getByText(/OIUEEI is in beta: it works and groups use it/i);
     const signIn = screen.getByRole('button', { name: 'Sign in' });
     const licence = screen.getByText(/OIUEEI's code is open source under the EUPL-1.2/i);
     expect(signIn.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

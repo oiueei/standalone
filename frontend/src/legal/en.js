@@ -33,7 +33,7 @@ OIUEEI is open source software (EUPL-1.2 licence). This page describes **one ins
 
 # Basic terms
 
-OIUEEI is in alpha and offered "as is", without warranties, to the extent the law allows. The content you publish is yours and you are responsible for it; don't publish anything illegal or harmful. Exchanges (gifts, sales, loans, rentals, on-site reservations) are agreements between people: the platform is not a party to them and processes no payments — a deposit shown on a listing is information the two people agree between themselves, and OIUEEI never holds it, moves it or guarantees its return. There is a report button, and the operator may remove content that breaks these rules. A library that asks for full contact details when lending is responsible for them, and the platform processes them only on its behalf: to keep them encrypted, show them to whoever lends and delete them on return.
+OIUEEI is in beta and offered "as is", without warranties, to the extent the law allows. The content you publish is yours and you are responsible for it; don't publish anything illegal or harmful. Exchanges (gifts, sales, loans, rentals, on-site reservations) are agreements between people: the platform is not a party to them and processes no payments — a deposit shown on a listing is information the two people agree between themselves, and OIUEEI never holds it, moves it or guarantees its return. There is a report button, and the operator may remove content that breaks these rules. A library that asks for full contact details when lending is responsible for them, and the platform processes them only on its behalf: to keep them encrypted, show them to whoever lends and delete them on return.
 
 # For operators (self-hosting)
 
