@@ -1268,3 +1268,102 @@ class TestTwoAsksForOneSwapThingAtOnce:
         assert was_blocked, "the second ask read straight past the thing's lock"
         assert (opened, refused) == (SwapRequest.Status.OPEN, "swap_already_open")
         assert SwapRequest.objects.filter(thing=bike, requester=lili).count() == 1
+
+
+def _a_swap_of_three(owner, member):
+    """A swap where Lili asks for three of Lele's things, each with a helmet of hers to
+    offer. Returns ``(negotiations, helmet)``, the negotiations in the order asked."""
+    from core.services import swap_service
+
+    lili = User.objects.create(code="LILI01", email="lili@your-domain.test", name="Lili")
+    group = Collection.objects.create(
+        owner=owner,
+        headline="Swap",
+        kind=Collection.Kind.SWAP,
+        mode=Collection.Mode.COMMUNITY,
+        allowed_thing_types=["SWAP_THING"],
+    )
+    group.invites.add(member, lili)
+    helmet = Thing.objects.create(type="SWAP_THING", owner=lili, headline="Helmet")
+    wanted = [
+        Thing.objects.create(type="SWAP_THING", owner=member, headline=headline)
+        for headline in ("Bike", "Saw", "Tent")
+    ]
+    group.things.add(helmet, *wanted)
+    return [swap_service.request_swap(thing, lili) for thing in wanted], helmet
+
+
+class TestASwapThatMovesWhileItIsBeingExpired:
+    def test_it_does_not_lapse_and_the_others_still_do(self, monkeypatch, user, user2):
+        """Three negotiations nobody moved for eight days. The owner offers on the first
+        just as the daily job runs: the job has listed all three, waits for the offer's
+        lock, re-reads that row, finds it moved and leaves it open — and goes on to lapse
+        the other two."""
+        from django.utils import timezone
+
+        from core.models import SwapRequest
+        from core.services import swap_service
+
+        swaps, helmet = _a_swap_of_three(user, user2)
+        SwapRequest.objects.update(moved_at=timezone.now() - timedelta(days=8))
+        moving = swaps[0]
+
+        def first(guard):
+            original_save = SwapRequest.save
+            monkeypatch.setattr(SwapRequest, "save", _one_shot(original_save, guard))
+            try:
+                return swap_service.offer(moving, user2, [helmet.code]).turn
+            finally:
+                monkeypatch.setattr(SwapRequest, "save", original_save)
+
+        turn, lapsed, was_blocked = _run_both(first, swap_service.expire_swaps)
+
+        assert was_blocked, "the job read straight past the offer's lock"
+        assert (turn, lapsed) == ("REQUESTER", 2)
+        assert [SwapRequest.objects.get(code=s.code).status for s in swaps] == [
+            SwapRequest.Status.OPEN,
+            SwapRequest.Status.EXPIRED,
+            SwapRequest.Status.EXPIRED,
+        ]
+
+
+class TestTwoReminderRunsAtOnce:
+    def test_the_turn_is_reminded_once(self, monkeypatch, user, user2):
+        """The daily job runs twice at once over one negotiation due its reminder. Both
+        list it as never reminded; the conditional update lets one claim it, and the
+        other waits for that row and then matches nothing.
+
+        The first run is wrapped in a transaction only so that it can be held with its
+        claim written and not committed while the second reads."""
+        from django.db import transaction
+        from django.utils import timezone
+
+        from core.models import SwapRequest
+        from core.models.notification import InAppNotification
+        from core.services import swap_service
+
+        swaps, _helmet = _a_swap_of_three(user, user2)
+        due = swaps[0]
+        SwapRequest.objects.filter(code=due.code).update(
+            moved_at=timezone.now() - timedelta(days=6, hours=1)
+        )
+        original = swap_service.notify
+
+        def first(guard):
+            monkeypatch.setattr(swap_service, "notify", _one_shot(original, guard))
+            try:
+                with transaction.atomic():
+                    return swap_service.remind_swaps()
+            finally:
+                monkeypatch.setattr(swap_service, "notify", original)
+
+        one, other, was_blocked = _run_both(first, swap_service.remind_swaps)
+
+        assert was_blocked, "the second run claimed the reminder without waiting"
+        assert (one, other) == (1, 0)
+        assert (
+            InAppNotification.objects.filter(
+                type=InAppNotification.Type.SWAP_MOVE, payload__move="remind"
+            ).count()
+            == 1
+        )

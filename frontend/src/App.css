@@ -1667,20 +1667,9 @@ body :focus-visible {
   font-size: var(--fontsize-body-m);
 }
 
-.hero-image {
-  width: 100%;
-  max-height: 300px;
-  object-fit: cover;
-  margin-bottom: var(--spacing-m);
-}
-
 .detail-image {
   max-width: 400px;
   width: 100%;
-}
-
-.gallery-image {
-  max-width: 200px;
 }
 
 .gallery-row {
@@ -1885,22 +1874,6 @@ figure[class*='Highlight-module_highlight'] {
   margin-bottom: var(--spacing-m);
 }
 
-.user-hero-img {
-  width: 100%;
-  max-height: 300px;
-  object-fit: cover;
-}
-
-.user-avatar {
-  width: 80px;
-  height: 80px;
-  object-fit: cover;
-  border-radius: 50%;
-  margin-top: calc(-40px);
-  margin-left: var(--spacing-m);
-  border: 3px solid var(--color-white);
-}
-
 .user-headline {
   color: var(--color-black-60);
   margin-bottom: var(--spacing-s);
@@ -1915,12 +1888,6 @@ figure[class*='Highlight-module_highlight'] {
 .bookings-list {
   display: grid;
   gap: var(--spacing-m);
-}
-
-.booking-card {
-  background: var(--color-white);
-  padding: var(--spacing-m);
-  border: 1px solid var(--color-black-10);
 }
 
 /* Image upload previews */
@@ -1968,13 +1935,6 @@ figure[class*='Highlight-module_highlight'] {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-xs);
-}
-
-.image-upload-gallery-item {
-  width: 80px;
-  height: 80px;
-  object-fit: cover;
-  border: 1px solid var(--color-black-10);
 }
 
 /* ── TheeemeSelector ─────────────────────────────────────────────────────── */
@@ -2396,19 +2356,6 @@ figure[class*='Highlight-module_highlight'] {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-s);
-}
-.share-timeline-entry {
-  position: relative;
-}
-.share-timeline-entry::before {
-  content: '';
-  position: absolute;
-  left: calc(-1 * var(--spacing-m) - 7px);
-  top: 6px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--color-bus);
 }
 .share-original-owner {
   margin-bottom: var(--spacing-2-xs);
