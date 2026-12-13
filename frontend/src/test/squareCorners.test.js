@@ -13,8 +13,6 @@ import { css } from './cssRules';
 const ROUND = [
   // Circles.
   '.image-carousel-arrow: 50%',
-  '.user-avatar: 50%',
-  '.share-timeline-entry::before: 50%',
   '.theeeme-swatch: 20px', // 20 × 20px, so a circle
   // The pill of a tag chip, as the design draws it.
   '.tag-chip: 24px',
