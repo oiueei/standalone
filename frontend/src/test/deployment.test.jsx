@@ -719,6 +719,59 @@ describe('the root follows visitorHome', () => {
     expect(localStorage.getItem('userCode')).toBe('ABC123');
   });
 
+  // The session probe never answers: what the visitor sees meanwhile is what is asked.
+  function leaveProbeHanging() {
+    globalThis.fetch = vi.fn(() => new Promise(() => {}));
+  }
+
+  test('a visitor already has the page while the session is being checked', async () => {
+    leaveProbeHanging();
+    await renderRootWith(true);
+
+    expect(await screen.findByRole('heading', { name: 'Our front page (en)' })).toBeInTheDocument();
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/auth/me/'),
+      expect.anything()
+    );
+    expect(document.querySelector('.spinner-container')).toBeNull();
+  });
+
+  test('the page gives way to the dashboard when the probe finds a session', async () => {
+    // The guard's probe waits; once it is answered, so does everything after it.
+    let signedIn = false;
+    const waiting = [];
+    const me = () => ({
+      ok: true,
+      status: 200,
+      json: () => Promise.resolve({ code: 'ABC123', name: 'Ada', koro: 'basic' }),
+    });
+    globalThis.fetch = vi.fn((url) => {
+      if (!url.includes('/auth/me/'))
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+      return signedIn
+        ? Promise.resolve(me())
+        : new Promise((resolve) => waiting.push(() => resolve(me())));
+    });
+    await renderRootWith(true);
+    expect(await screen.findByRole('heading', { name: 'Our front page (en)' })).toBeInTheDocument();
+
+    const { act } = await import('react');
+    await act(async () => {
+      signedIn = true;
+      waiting.forEach((answer) => answer());
+    });
+    await dashboard();
+  });
+
+  test('with no page of its own, the wait is still a spinner and never the page', async () => {
+    leaveProbeHanging();
+    await renderRootWith(false);
+
+    await waitFor(() => expect(document.querySelector('.spinner-container')).not.toBeNull());
+    expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
+    expect(window.location.pathname).toBe('/');
+  });
+
   test('any other page still sends a visitor to /login with the way back', async () => {
     answerAsSignedOut();
     await renderRootWith(true, '/my-bookings');

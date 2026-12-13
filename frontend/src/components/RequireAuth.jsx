@@ -24,7 +24,9 @@ import LoadingSpinner from './LoadingSpinner';
  * `visitorPage` (only `/`, and only where a deployment exports `visitorHome`) is
  * what a visitor with no session is shown instead of that redirect. The probe is
  * then `optionalAuth`: without it `apiFetch` would itself leave for `/login` on
- * the 401, before there was anything to show.
+ * the 401, before there was anything to show. That page is also what is painted
+ * while the probe is under way, instead of the spinner; if the probe finds a
+ * session the route takes its place. Without `visitorPage` the spinner stays.
  */
 export default function RequireAuth({ visitorPage: VisitorPage = null }) {
   const location = useLocation();
@@ -64,7 +66,10 @@ export default function RequireAuth({ visitorPage: VisitorPage = null }) {
     };
   }, [status, VisitorPage]);
 
-  if (status === 'checking') return <LoadingSpinner />;
+  // With a page for visitors the wait is spent on it: nearly everyone who reaches `/`
+  // with no `userCode` is a visitor, and the probe (a 401 and a failed refresh) would
+  // otherwise keep them on a spinner. A live session replaces it by the route below.
+  if (status === 'checking') return VisitorPage ? <VisitorPage /> : <LoadingSpinner />;
   if (status === 'anon') {
     if (VisitorPage) return <VisitorPage />;
     return <Navigate to={loginPathFor(location)} replace />;

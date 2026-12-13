@@ -216,7 +216,9 @@ no FAQ link, no guide for whoever runs a group, no forms of its own, no pages to
 **byte-identical in both**.
 
 `visitorHome` is a component (no props), painted at `/` inside the app's frame (skip
-link, footer) for whoever has no session; with one, `/` is the dashboard as ever, and a
+link, footer) for whoever has no session, and already while the app checks whether there is one (no
+spinner first: someone with valid cookies but nothing in the browser's storage sees it
+for an instant before the dashboard); with a session, `/` is the dashboard as ever, and a
 visitor sent to the login from any other page still goes to `/login?next=…`. It is in
 the browser's language, like the rest of the app for a visitor, and it sets its own
 document title. Ask the API with a plain `fetch` or with `apiFetch(…, { optionalAuth:

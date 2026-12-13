@@ -20,7 +20,9 @@
  *   The page a visitor with no session gets at `/`, or `null` for none (upstream).
  *   `App.jsx` hands it to the guard of that one address: with it, `/` paints this
  *   component inside the app's frame (skip link, footer) instead of redirecting to
- *   `/login`; with a session `/` is the dashboard either way, and every other
+ *   `/login`; it is also what is painted while the session is being checked (no
+ *   spinner first), so someone with valid cookies but no `userCode` sees it for an
+ *   instant before the dashboard. With a session `/` is the dashboard either way, and every other
  *   redirect to the login (`?next=`) is unchanged. `null` leaves `/` as it was.
  *   Usually `lazy(() => import(...))`. It gets no props, sets its own document
  *   title, and reads the language from the same hooks every component uses (the
