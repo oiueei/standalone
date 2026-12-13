@@ -21,7 +21,7 @@ import RequireAuth from './components/RequireAuth';
 import LoadingSpinner from './components/LoadingSpinner';
 import SiteFooter from './components/SiteFooter';
 import NewVersionNotice from './components/NewVersionNotice';
-import { deploymentRoutes } from './deployment';
+import { deploymentRoutes, visitorHome } from './deployment';
 import { COLLECTION_PREFIXES, COLLECTION_KINDS, isCodeShaped } from './utils/collectionPath';
 import './App.css';
 
@@ -300,9 +300,14 @@ function App() {
             resolver asks the server which collection it is and moves there. */}
             <Route path="/c/:slug/*" element={<CollectionSlugResolver />} />
 
+            {/* `/` has a guard of its own: a deployment may show a visitor a page there
+            (`visitorHome`) instead of sending them to /login. */}
+            <Route element={<RequireAuth visitorPage={visitorHome} />}>
+              <Route path="/" element={<HomePage />} />
+            </Route>
+
             {/* Protected routes — RequireAuth redirects to /login when signed out */}
             <Route element={<RequireAuth />}>
-              <Route path="/" element={<HomePage />} />
               <Route path="/me" element={<UserPage />} />
               <Route path="/me/edit" element={<EditProfilePage />} />
               <Route path="/me/data" element={<DataExportPage />} />

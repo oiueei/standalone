@@ -39,6 +39,17 @@ def multilingual(lang):
     }
 
 
+def with_root(lang):
+    """A deployment whose front page is its own too."""
+    return {
+        "/": {
+            "title": "Front page",
+            "description": "What this place is",
+            "body_html": "<main><h1>Front page</h1></main>",
+        }
+    }
+
+
 def only_others(lang):
     """Pages that leave themselves out of their own ``alternates``."""
     return {

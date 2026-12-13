@@ -17,7 +17,7 @@ from django.core.checks import Error
 from django.test import Client, override_settings
 
 from core.checks import check_deployment_pages
-from core.services.link_preview import json_ld_script
+from core.services.link_preview import deployment_preview, json_ld_script
 from core.tests import sample_deployment_pages as sample
 
 HEAD = (
@@ -243,6 +243,32 @@ class TestAPageThatSaysNothingNew:
             "<url><loc>http://testserver/welcome</loc></url>"
             "<url><loc>http://testserver/faq</loc></url></urlset>\n"
         )
+
+
+class TestTheRoot:
+    """``/`` is a page like any other: the address a visitor's own front page is at."""
+
+    def test_a_deployment_may_give_it_its_own_card_and_text(self, built):
+        with _named("with_root"):
+            preview = deployment_preview("/")
+            body = _body("/")
+            sitemap = Client().get("/sitemap.xml", HTTP_HOST="testserver").content.decode()
+
+        assert preview["title"] == "Front page"
+        assert "<title>Front page</title>" in body
+        assert '<link rel="canonical" href="http://testserver/">' in body
+        assert _root(body) == "<main><h1>Front page</h1></main>"
+        assert sitemap.count("<loc>http://testserver/</loc>") == 1
+
+    def test_the_other_pages_keep_the_sites_card(self, built):
+        with _named("with_root"):
+            assert "Front page" not in _body("/login")
+
+    @pytest.mark.parametrize("pages", ["", PAGES])
+    def test_unnamed_it_gets_the_sites_card_like_any_page(self, built, pages):
+        with override_settings(DEPLOYMENT_PAGES=pages):
+            assert deployment_preview("/") is None
+            assert _body("/") == _body("/login")
 
 
 class TestAFunctionThatFails:
