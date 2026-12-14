@@ -14,13 +14,27 @@ from core.services.storage import SEED_PREFIX
 
 pytestmark = pytest.mark.django_db
 
-# The things of these five groups each have the picture of their own code.
-THING_PHOTOS = {
+# The things of these five groups, each with a picture of its own: under the thing's code,
+# except where ``NEWER_PHOTOS`` says otherwise.
+THINGS_WITH_PHOTOS = {
     "N3t0C1": ["N3t001", "N3t002", "N3t003", "N3t004", "N3t005", "N3t006", "N3t007"],
     "l1l1Sw": ["L3L3S1", "l1l1S1", "l1l1S2", "l0l0S1", "1u1uS1", "La1aS1", "l0l0S2"],
     "l0l0Po": ["l0l0A1", "l0l0A2"],
     "La1aOb": ["La1aO1", "La1aO2", "La1aO3", "La1aO4"],
     "1u1uRe": ["1u1uR1", "1u1uR2", "1u1uR6", "1u1uR7"],
+}
+# A replaced picture takes a new id: a database seeded before still reads the old object.
+NEWER_PHOTOS = {
+    "La1aO1": "La1aB1",
+    "La1aO2": "La1aB2",
+    "La1aO3": "La1aB3",
+    "La1aO4": "La1aB4",
+    "l0l0A1": "l0l0A3",
+    "l0l0A2": "l0l0A4",
+}
+THING_PHOTOS = {
+    group: [NEWER_PHOTOS.get(code, code) for code in codes]
+    for group, codes in THINGS_WITH_PHOTOS.items()
 }
 # A group's logo is its thumbnail; two of them have none, and Lili's library has a new id
 # because the object under its old one is read by databases seeded before.
@@ -49,7 +63,7 @@ def test_the_list_is_the_twenty_nine_objects_of_the_fixture_folder():
 def test_the_structure_wires_only_ids_of_the_list():
     wired = set()
     for row in common.THINGS:
-        if any(c in row.get("collections", []) for c in THING_PHOTOS):
+        if any(c in row.get("collections", []) for c in THINGS_WITH_PHOTOS):
             wired.add(row["thumbnail"])
     for row in common.COLLECTIONS:
         if row["code"] in COLLECTION_LOGOS and row.get("thumbnail"):
@@ -59,14 +73,15 @@ def test_the_structure_wires_only_ids_of_the_list():
     assert wired == THE_LIST
 
 
-def test_every_thing_of_those_groups_has_the_picture_of_its_own_code():
+def test_every_thing_of_those_groups_has_its_own_picture():
     call_command("seed_demo", lang="es", verbosity=0)
 
-    for group, codes in THING_PHOTOS.items():
+    for group, codes in THINGS_WITH_PHOTOS.items():
         things = Thing.objects.filter(collections__code=group)
         assert set(things.values_list("code", flat=True)) == set(codes), group
         for thing in things:
-            assert thing.thumbnail == f"{SEED_PREFIX}{thing.code}", thing.code
+            photo = NEWER_PHOTOS.get(thing.code, thing.code)
+            assert thing.thumbnail == f"{SEED_PREFIX}{photo}", thing.code
 
 
 def test_the_groups_logos_are_the_ones_of_the_list_and_two_groups_have_none():

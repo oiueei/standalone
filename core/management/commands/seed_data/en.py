@@ -70,7 +70,7 @@ COLLECTIONS = [
     {
         "code": "La1aOb",
         "headline": "DEMO · Lala bakes. You enjoy.",
-        "description": "Homemade, wholesome cakes with seasonal fruit and local ingredients. Order yours.",
+        "description": "Healthy homemade cakes made with seasonal fruit and local ingredients. Order yours today.",
     },
     {
         "code": "l0l0Po",
@@ -474,23 +474,23 @@ THINGS = [
     },
     {
         "code": "La1aO1",
-        "headline": "Cream puffs",
-        "description": "Choux puffs filled with whipped cream, with a cherry on top. A box of six; order it the day before.",
+        "headline": "Pistachio cream buns",
+        "description": "Soft cardamom buns filled with whipped cream and roasted pistachios, dusted with icing sugar. A box of three, baked the morning you collect them.",
     },
     {
         "code": "La1aO2",
-        "headline": "Sugar doughnuts",
-        "description": "Fluffy doughnuts rolled in sugar, by the dozen. Up to three dozen per order.",
+        "headline": "Sugar ring doughnuts",
+        "description": "Golden ring doughnuts rolled in sugar, like the ones at a village fair. Sold by the dozen and best on the day they are fried.",
     },
     {
         "code": "La1aO3",
-        "headline": "Lemon sponge cake",
-        "description": "A moist sponge with zest from seasonal lemons and a thin glaze. Serves eight; order it two days ahead.",
+        "headline": "Italian lemon bundt cake",
+        "description": "A light lemon sponge baked in a fluted tin and dusted with icing sugar. Serves ten and keeps for three days under a cloth.",
     },
     {
         "code": "La1aO4",
-        "headline": "Cherry and ricotta cake",
-        "description": "Fresh ricotta and local cherries in a tender sponge. Serves eight; order it three days ahead.",
+        "headline": "Cherry and ricotta tray cake",
+        "description": "Ricotta sponge studded with dark cherries and cut into twelve squares. Fresh cherries in summer, frozen ones the rest of the year.",
     },
     {
         "code": "l0l0A1",

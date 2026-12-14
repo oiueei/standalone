@@ -1184,7 +1184,7 @@ TRANSFERS = [
 ORDER_THINGS = [
     {
         "code": "La1aO1",
-        "thumbnail": "La1aO1",
+        "thumbnail": "La1aB1",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1194,7 +1194,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO2",
-        "thumbnail": "La1aO2",
+        "thumbnail": "La1aB2",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1204,7 +1204,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO3",
-        "thumbnail": "La1aO3",
+        "thumbnail": "La1aB3",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1214,7 +1214,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO4",
-        "thumbnail": "La1aO4",
+        "thumbnail": "La1aB4",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1230,7 +1230,7 @@ THINGS += ORDER_THINGS
 ASSET_THINGS = [
     {
         "code": "l0l0A1",
-        "thumbnail": "l0l0A1",
+        "thumbnail": "l0l0A3",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],
@@ -1242,7 +1242,7 @@ ASSET_THINGS = [
     },
     {
         "code": "l0l0A2",
-        "thumbnail": "l0l0A2",
+        "thumbnail": "l0l0A4",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],

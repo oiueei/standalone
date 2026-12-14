@@ -73,7 +73,7 @@ COLLECTIONS = [
     {
         "code": "La1aOb",
         "headline": "DEMO · Lala hornea. Tú disfrutas.",
-        "description": "Pasteles caseros y sanos, con fruta de temporada e ingredientes de proximidad. Encarga el tuyo.",
+        "description": "Pasteles caseros y sanos con fruta de temporada e ingredientes de proximidad. Encarga el tuyo hoy.",
     },
     {
         "code": "l0l0Po",
@@ -477,23 +477,23 @@ THINGS = [
     },
     {
         "code": "La1aO1",
-        "headline": "Lionesas de nata",
-        "description": "Lionesas rellenas de nata montada, con una cereza encima. Caja de seis; encárgala el día antes.",
+        "headline": "Bollos de crema y pistacho",
+        "description": "Bollos tiernos de cardamomo rellenos de nata montada y pistachos tostados, espolvoreados con azúcar glas. Una caja de tres, horneados la mañana en que los recoges.",
     },
     {
         "code": "La1aO2",
         "headline": "Rosquillas de azúcar",
-        "description": "Rosquillas esponjosas rebozadas en azúcar, por docenas. Hasta tres docenas por encargo.",
+        "description": "Rosquillas doradas rebozadas en azúcar, como las de las fiestas del pueblo. Se venden por docenas y están mejor el día en que se fríen.",
     },
     {
         "code": "La1aO3",
-        "headline": "Bizcocho de limón",
-        "description": "Bizcocho jugoso con ralladura de limones de temporada y un glaseado fino. Para ocho; encárgalo con dos días.",
+        "headline": "Bizcocho italiano de limón",
+        "description": "Un bizcocho ligero de limón horneado en molde de corona y espolvoreado con azúcar glas. Para diez personas; se conserva tres días bajo un paño.",
     },
     {
         "code": "La1aO4",
-        "headline": "Bizcocho de cerezas y ricota",
-        "description": "Ricota fresca y cerezas de la comarca en un bizcocho tierno. Para ocho; encárgalo con tres días.",
+        "headline": "Bizcocho de ricotta y cerezas",
+        "description": "Bizcocho de ricotta salpicado de cerezas oscuras y cortado en doce cuadrados. Cerezas frescas en verano y congeladas el resto del año.",
     },
     {
         "code": "l0l0A1",
