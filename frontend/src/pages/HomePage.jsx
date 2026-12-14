@@ -332,7 +332,7 @@ export default function HomePage() {
           <h1 className="form-hero-title">
             {user.name ? t('home.greeting', { name: user.name }) : t('home.greetingNoName')}
           </h1>
-          {user.headline && <p className="form-hero-text">{user.headline}</p>}
+          {user.headline && <p className="form-hero-text">{L(user.headline)}</p>}
           {/* One button, the one thing only Home offers. "My profile", "My
               requests" and "Requests to me" live in the account menu above (in
               every hero since 2026-09-28): this row used to repeat all three, up

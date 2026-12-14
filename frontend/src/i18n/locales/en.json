@@ -1215,6 +1215,8 @@
     "requestInfoInfoBody": "It works the same way — write it as a small map and each member reads their own.",
     "emailNoteHint": "The email note can hold one text per language too.",
     "emailNoteInfoBody": "It works the same way — write it as a small map and each member reads their own in the email.",
+    "bioHint": "Your bio and About can hold one text per language too.",
+    "bioInfoBody": "It works the same way — write each as a small map and whoever reads your profile sees their own.",
     "infoFallback": "Languages: es (Spanish), ca (Catalan), en (English). Write in one only if you prefer — anything that isn't a map is shown exactly as you typed it.",
     "readAsPlain": "Read as plain text — to write one per language, check the quotes and the codes es, ca, en.",
     "tagsNotice": "Write the tags in one language only if you prefer. But if your collection reads in two or more languages, you can write each tag in all of them.",

@@ -20,6 +20,8 @@ import en from '../i18n/locales/en.json';
 import { apiFetch } from '../services/api';
 import UserPage from '../pages/UserPage';
 import { declaredNow } from '../hooks/useCollectionTheeeme';
+import i18n from '../i18n';
+import { switchLanguage } from './settle';
 
 const ok = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) });
 const settleMicrotasks = () => new Promise((resolve) => setTimeout(resolve, 20));
@@ -358,5 +360,49 @@ describe('UserPage when the address changes to another profile', () => {
 
     expect(screen.queryByText('Lili')).toBeNull();
     expect(screen.getByText('Lala')).toBeInTheDocument();
+  });
+});
+
+describe('a bio written once per language', () => {
+  const profile = (headline, about) => {
+    localStorage.setItem('userCode', 'ME0001');
+    apiFetch.mockImplementation((url) =>
+      url === '/api/v1/users/OTH001/' ? ok({ ...OTHER, headline, about }) : ok([])
+    );
+  };
+
+  const HEADLINE = JSON.stringify({ es: 'Vecina', ca: 'Veïna', en: 'Neighbour' });
+  const ABOUT = JSON.stringify({ es: '## Hola', ca: '## Bon dia', en: '## Hello' });
+
+  test.each([
+    ['es', 'Vecina', 'Hola'],
+    ['ca', 'Veïna', 'Bon dia'],
+    ['en', 'Neighbour', 'Hello'],
+  ])('a reader in %s sees their own, Markdown and all', async (language, headline, about) => {
+    profile(HEADLINE, ABOUT);
+    await switchLanguage(i18n, language);
+
+    renderAt('/OTH001');
+
+    expect(await screen.findByText(headline)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: about })).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('{"es"');
+    await switchLanguage(i18n, 'en');
+  });
+
+  test('a language nobody wrote falls back to Spanish', async () => {
+    profile(JSON.stringify({ es: 'Vecina', ca: 'Veïna' }), '');
+
+    renderAt('/OTH001');
+
+    expect(await screen.findByText('Vecina')).toBeInTheDocument();
+  });
+
+  test('prose that only looks like a map is shown as typed', async () => {
+    profile('{llaves} de la abuela', '');
+
+    renderAt('/OTH001');
+
+    expect(await screen.findByText('{llaves} de la abuela')).toBeInTheDocument();
   });
 });

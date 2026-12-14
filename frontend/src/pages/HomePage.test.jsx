@@ -676,3 +676,17 @@ describe('HomePage — the nudge to give a name', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('HomePage — a bio written once per language', () => {
+  test('shows the reader’s text, not the map', async () => {
+    mockDashboard({
+      user: { ...USER, headline: JSON.stringify({ es: 'Vecina', en: 'Neighbour' }) },
+    });
+
+    renderHome();
+
+    expect(await screen.findByText('Neighbour')).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('{"es"');
+    await settle(apiFetch);
+  });
+});

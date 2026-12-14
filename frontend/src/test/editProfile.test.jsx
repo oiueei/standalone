@@ -21,6 +21,7 @@ vi.mock('../services/api', () => ({
 
 import { apiFetch, extractApiError } from '../services/api';
 import EditProfilePage from '../pages/EditProfilePage';
+import en from '../i18n/locales/en.json';
 
 const PROFILE = {
   name: 'Lili',
@@ -381,5 +382,54 @@ describe('EditProfilePage — the notice for minors under the birth year', () =>
 
     await waitFor(() => expect(putCalls()).toHaveLength(1));
     expect(putBody().age_range).toBe('GEN_A');
+  });
+});
+
+describe('EditProfilePage — one text per language', () => {
+  const map = (length) =>
+    JSON.stringify({ es: 'e'.repeat(length), ca: 'c'.repeat(length), en: 'n'.repeat(length) });
+  const fields = async () => ({
+    bio: await screen.findByLabelText(/bio/i),
+    about: screen.getByLabelText(/about/i),
+  });
+
+  test('says it can be done, and counts each language by itself', async () => {
+    renderPage();
+    const { bio, about } = await fields();
+
+    fireEvent.change(bio, { target: { value: map(10) } });
+    fireEvent.change(about, { target: { value: map(20) } });
+
+    expect(screen.getByText(en.localized.bioHint)).toBeInTheDocument();
+    expect(screen.getByText('es 10/64 · ca 10/64 · en 10/64')).toBeInTheDocument();
+    expect(screen.getByText(/es 20\/2000 · ca 20\/2000 · en 20\/2000/)).toBeInTheDocument();
+  });
+
+  test('three languages at the limit are saved as written', async () => {
+    renderPage();
+    const { bio, about } = await fields();
+
+    fireEvent.change(bio, { target: { value: map(64) } });
+    fireEvent.change(about, { target: { value: map(2000) } });
+    save();
+
+    await waitFor(() => expect(putCalls()).toHaveLength(1));
+    expect(putBody()).toMatchObject({ headline: map(64), about: map(2000) });
+  });
+
+  test.each([
+    ['bio headline', /bio/i, 64, 'Maximum 64 characters.'],
+    ['about text', /about/i, 2000, 'Maximum 2000 characters.'],
+  ])('one language over in the %s blocks the save', async (_label, labelRe, limit, message) => {
+    renderPage();
+    const field = await screen.findByLabelText(labelRe);
+
+    fireEvent.change(field, {
+      target: { value: JSON.stringify({ es: 'bien', ca: 'x'.repeat(limit + 1) }) },
+    });
+    save();
+
+    await waitFor(() => expect(screen.getByText(message)).toBeInTheDocument());
+    expect(putCalls()).toHaveLength(0);
   });
 });
