@@ -89,7 +89,7 @@ def test_the_structure_wires_only_ids_of_the_list():
 
 
 def test_every_thing_of_those_groups_has_its_own_picture():
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     for group, codes in THINGS_WITH_PHOTOS.items():
         things = Thing.objects.filter(collections__code=group)
@@ -100,7 +100,7 @@ def test_every_thing_of_those_groups_has_its_own_picture():
 
 
 def test_the_groups_logos_are_the_ones_of_the_list_and_two_groups_have_none():
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     seeded = {c.code: c.thumbnail for c in Collection.objects.filter(code__in=COLLECTION_LOGOS)}
     assert seeded == {
@@ -109,7 +109,7 @@ def test_the_groups_logos_are_the_ones_of_the_list_and_two_groups_have_none():
 
 
 def test_the_curators_page_logos_are_seeded_and_the_one_without_stays_empty():
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     seeded = {
         (p.collection_id, p.user_id): p.logo
@@ -123,7 +123,7 @@ def test_the_curators_page_logos_are_seeded_and_the_one_without_stays_empty():
 def test_the_van_says_how_it_is_booked():
     from core.utils import resolve_localized
 
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     van = Thing.objects.get(code="l0l0A1").description
 
     assert resolve_localized(van, "es").endswith(
@@ -149,7 +149,7 @@ def test_the_van_says_how_it_is_booked():
 def test_the_words_say_what_the_picture_shows(code, shown, not_shown):
     from core.utils import resolve_localized
 
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     words = resolve_localized(Thing.objects.get(code=code).description, "en")
 
     assert shown in words

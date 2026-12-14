@@ -106,7 +106,7 @@ core/
       set_bucket_cors.py       # Write the object store's CORS rules (uploads fail without them)
       add_totp_device.py       # Bootstrap / replace the admin 2FA device
       backfill_events.py       # One-off: seed the Event log from existing rows
-      seed_demo.py             # Populate demo data (idempotent; --lang=en|es|ca)
+      seed_demo.py             # Populate demo data (idempotent; --reset)
       seed_data/
         common.py         # structure + localized tag constants (non-translatable)
         en.py             # English demo content
@@ -305,15 +305,13 @@ python manage.py migrate
 # 3. Seed demo data — recommended before exploring the app or running the frontend.
 #    Without it the app is empty and there is no account to sign in as.
 #    (Lala, Lele, Lili, Lolo, Lulu and their collections — idempotent.)
-#    Collection/thing text is ALWAYS seeded in all three languages at once
-#    (inline {es,ca,en} maps — every reader sees their own); --lang only picks
-#    the language of the plain-column text (user bios, FAQs).
-python manage.py seed_demo                 # plain-column text in English (default)
-python manage.py seed_demo --lang=es       # … in Spanish (also: --lang=ca)
-python manage.py seed_demo --lang=es --reset   # wipe demos first, then re-seed
-# On Heroku (quote the inner command — the Heroku CLI otherwise grabs inner flags like --lang as its own):
-#   heroku run --app <your-app> "python manage.py seed_demo --lang=es"
-# Pass --reset to wipe existing demo data first (leaves other users/collections untouched).
+#    Bios, collection and thing text are ALWAYS seeded in all three languages at
+#    once (inline {es,ca,en} maps — every reader sees their own). Questions, notes and
+#    pickup hours are each written in one language, as people write them.
+python manage.py seed_demo                 # seed, or bring an earlier seed up to date
+python manage.py seed_demo --reset         # wipe demos first, then re-seed (other data untouched)
+# On Heroku (quote the inner command — the Heroku CLI otherwise grabs inner flags like --reset as its own):
+#   heroku run --app <your-app> "python manage.py seed_demo"
 # Adding a new language: copy core/management/commands/seed_data/en.py to e.g. pt.py,
 # translate the text fields, add the code to SUPPORTED_LANGS in seed_demo.py.
 
@@ -581,7 +579,7 @@ For access, rectification, objection or restriction, write to the operator of yo
 - **Proper FK/M2M**: All relationships use Django ForeignKey and ManyToManyField (migrated from JSONField arrays). This enables `select_related`/`prefetch_related`, cascade deletes, and referential integrity.
 - **Centralized email**: All email HTML composition lives in `email_service.py` with `django.utils.html.escape()` for XSS prevention. Every send is routed through a preference pipeline that filters Cat. 2 (activity) and Cat. 3 (news) based on `User.notify_activity` / `notify_news`; Cat. 1 (magic links, invitations, revokes) is always delivered. Non-mandatory emails carry a footer with a `TimestampSigner`-signed link to `/me/notifications/{token}` so recipients can toggle preferences without logging in (see `NotificationsByTokenView`).
 - **RSVP intermediary**: All email action links use RSVP codes. Real entity codes are never exposed in URLs.
-- **Seed data out of migrations**: Demo fixtures (Lala/Lele/Lili/Lolo/Lulu and their collections) live in `core/management/commands/seed_demo.py` + `seed_data/{lang}.py`, not in migrations. Fresh environments start with a clean DB and only get demo data when `python manage.py seed_demo` is run explicitly. The command is idempotent (`update_or_create` / `get_or_create`). Collection/thing text is always seeded **in all three languages at once** as inline localized maps (`{"es": …, "ca": …, "en": …}` — every reader resolves their own, see the multilingual-content notes); `--lang=en|es|ca` (default English) only selects the language of the plain-column text (user bios, FAQs). The old seed migrations (`0037`–`0076`) are retained as no-ops to preserve migration history.
+- **Seed data out of migrations**: Demo fixtures (Lala/Lele/Lili/Lolo/Lulu and their collections) live in `core/management/commands/seed_demo.py` + `seed_data/{lang}.py`, not in migrations. Fresh environments start with a clean DB and only get demo data when `python manage.py seed_demo` is run explicitly. The command is idempotent (`update_or_create` / `get_or_create`). Bios, collection and thing text are always seeded **in all three languages at once** as inline localized maps (`{"es": …, "ca": …, "en": …}` — every reader resolves their own, see the multilingual-content notes); questions, notes and pickup hours are each written in one language (`seed_data/common.py`). The old seed migrations (`0037`–`0076`) are retained as no-ops to preserve migration history.
 
 ## Default Data
 

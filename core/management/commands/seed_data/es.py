@@ -1,9 +1,10 @@
 """
-Spanish demo-data text. Merged onto the structural skeleton in common.py by
-`seed_demo.load_seed_data`. Use via `python manage.py seed_demo --lang=es`.
+Spanish demo-data text: bios, collections, things and pickup points. Merged onto the
+structural skeleton in common.py by `seed_demo.load_seed_data`, with the other
+languages, into one localized map per text.
 
-Text lengths respect model max_length (headline=64, description=256,
-question=64, answer=256).
+Text lengths respect the per-language limits (headline=64, about and
+description=2000).
 """
 
 USERS = [
@@ -542,41 +543,12 @@ THINGS = [
     },
 ]
 
-FAQS = [
-    {
-        "thing_code": "La1a01",
-        "question": "¿Puedo recogerlo a fin de mes?",
-        "answer": "¡Claro que sí, majo!",
-    },
-    {
-        "thing_code": "La1a02",
-        "question": "¿Puedo recogerlo a fin de mes?",
-        "answer": "¡Claro que sí, majo!",
-    },
-    {
-        "thing_code": "La1a03",
-        "question": "¿Puedo recogerlo a fin de mes?",
-        "answer": "¡Claro que sí, majo!",
-    },
-    {
-        "thing_code": "La1a04",
-        "question": "¿Puedo recogerlo a fin de mes?",
-        "answer": "¡Claro que sí, majo!",
-    },
-    {
-        "thing_code": "La1a05",
-        "question": "¿Puedo recogerlo a fin de mes?",
-        "answer": "¡Claro que sí, majo!",
-    },
-]
-
-# The pickup points of the demo network: the hours (plain text, follows --lang) and the
-# conditions each point writes (localized like every owner text).
+# The pickup points of the demo network: each one's about and the conditions it writes,
+# localized like every owner text.
 NETWORK_POINTS = [
     {
         "code": "N3tP01",
         "about": "Somos una pequeña cooperativa de vecinas y vecinos. Guardamos las herramientas y los juegos de mesa de la calle y los prestamos los martes y los jueves.\n\nDevuelve lo que te lleves **limpio** y avísanos si algo se rompe: pasa.",
-        "hours_note": "Martes y jueves de 18 a 20 h",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
@@ -584,7 +556,6 @@ NETWORK_POINTS = [
     {
         "code": "N3tP02",
         "about": "La asociación del Passatge dels Gats Sords, fundada por gente que nunca se puso de acuerdo en un nombre.\n\nPrestamos desde el sótano, los sábados por la mañana, y siempre hay tiempo para charlar con un café.",
-        "hours_note": "Sábados de 10 a 13 h",
         "deposit_policy": "20 € de fianza por cosa, que se entregan al recoger y se devuelven en cuanto vuelve limpia.",
         "request_info": "Trae el carné de socio. Solo abrimos los sábados; si no puedes venir, pídele a un vecino que la recoja por ti.",
         "email_note": "Llama dos veces al timbre: estamos en el sótano, bajando los escalones de la izquierda.",
@@ -592,7 +563,6 @@ NETWORK_POINTS = [
     {
         "code": "N3tP03",
         "about": "Presto desde mi rincón de la plaza, por las tardes entre semana. Escríbeme y quedamos.",
-        "hours_note": "Tardes entre semana, por acuerdo",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
@@ -600,26 +570,8 @@ NETWORK_POINTS = [
     {
         "code": "1u1uP1",
         "about": "Un grupo de vecinas y vecinos del rellano. Somos quienes mantenemos esta biblioteca en orden y respondemos a tus preguntas.",
-        "hours_note": "",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
-    },
-]
-
-# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
-ORDERS = [
-    {
-        "code": "ORD001",
-        "note": "Para el cumpleaños de mi abuela: uno sin azúcar glas por encima, por favor.",
-    },
-    {"code": "ORD002", "note": "Para la parada de la feria del cole."},
-]
-
-# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
-ASSET_BOOKINGS = [
-    {
-        "code": "ASK001",
-        "note": "Para la mudanza: solo la mañana, la devuelvo con el depósito lleno.",
     },
 ]

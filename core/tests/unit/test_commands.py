@@ -1145,32 +1145,32 @@ class TestSeedDemoCommand:
         assert (User.objects.count(), Collection.objects.count(), Thing.objects.count()) == counts
 
     def test_skeleton_and_locales_stay_in_sync(self):
-        """R17: every structural skeleton row has matching localised text in both
-        languages — no untranslated skeleton row, no orphan text."""
-        from core.management.commands.seed_demo import _MERGE_KEYS, load_seed_data
+        """R17: every structural skeleton row has matching localised text in every
+        language, and the language files hold the same rows."""
+        from importlib import import_module
 
-        en, es = load_seed_data("en"), load_seed_data("es")
+        from core.management.commands.seed_data import common
+        from core.management.commands.seed_demo import _MERGE_KEYS, SUPPORTED_LANGS
+
+        seed_data = "core.management.commands.seed_data"
         for entity, key in _MERGE_KEYS.items():
-            en_rows, es_rows = getattr(en, entity), getattr(es, entity)
-            assert len(en_rows) == len(es_rows) > 0
-            assert {r[key] for r in en_rows} == {r[key] for r in es_rows}
+            wanted = {row[key] for row in getattr(common, entity)}
+            written = [
+                {row[key] for row in getattr(import_module(f"{seed_data}.{lang}"), entity)}
+                for lang in SUPPORTED_LANGS
+            ]
+            assert wanted and all(wanted <= rows for rows in written), entity
+            assert all(rows == written[0] for rows in written), entity
 
     def test_merge_yields_structure_and_text(self):
-        """Merged rows carry skeleton fields plus text. Thing text is
-        now a localized map identical whatever --lang says (every reader gets
-        their language from the same row); --lang still picks the plain-column
-        text, so the FAQ question genuinely differs between languages."""
+        """Merged rows carry skeleton fields plus one map of the three languages."""
         from core.management.commands.seed_demo import load_seed_data
         from core.utils import resolve_localized
 
-        en = load_seed_data("en")
-        es = load_seed_data("es")
-        sample = {t["code"]: t for t in en.THINGS}["La1a01"]
+        sample = {t["code"]: t for t in load_seed_data().THINGS}["La1a01"]
         assert sample["type"] == "SELL_THING" and sample["owner_code"] == "La1aN1"  # skeleton
         headline = sample["headline"]
-        assert headline == {t["code"]: t for t in es.THINGS}["La1a01"]["headline"]  # same map
         assert resolve_localized(headline, "en") != resolve_localized(headline, "es")
-        assert en.FAQS[0]["question"] != es.FAQS[0]["question"]  # --lang still matters
 
 
 @pytest.mark.django_db

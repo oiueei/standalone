@@ -20,7 +20,7 @@ POOL = "l0l0Po"
 
 
 def _seeded():
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     return BookingPeriod.objects.filter(thing_code__collections__code=POOL)
 
 
@@ -65,15 +65,15 @@ def test_last_months_figures_have_something_to_say():
     assert len({row["code"] for thing in used for row in thing["usage"]}) >= 3
 
 
-def test_the_waiting_request_can_still_be_answered_and_follows_the_language():
-    call_command("seed_demo", lang="es", verbosity=0)
+def test_the_waiting_request_can_still_be_answered_and_keeps_its_note():
+    call_command("seed_demo", verbosity=0)
 
     request = BookingPeriod.objects.get(code="ASK001")
     assert request.status == "PENDING"
     assert request.displaces_id == "AST007"
     assert spans_overlap(request.span(), request.displaces.span())
     assert request.is_valid()
-    assert "mudanza" in request.project_note
+    assert "mudança" in request.project_note
 
 
 def test_reseeding_gives_the_same_bookings():

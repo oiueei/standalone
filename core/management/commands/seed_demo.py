@@ -4,19 +4,18 @@ Seed demo data for OIUEEI (Lala, Lele, Lili, Lolo, Lulu and all their things).
 This command is idempotent — run it as many times as you like. The text content
 for each supported language lives in `core/management/commands/seed_data/`.
 
-**Collection and thing text is seeded in every language at once**: each
-headline/description is stored as a localized ``{"es": …, "ca": …, "en": …}``
-map built from all the language files, so every reader sees the demo in their
-own language — one seeding serves every deployment. Tag labels are localized
-too (as constants in ``common.py``). The ``--lang`` flag only chooses the
-language of the **non-localizable** text: user bios, FAQ questions/answers
-and locations (plain columns).
+**Bios, collections and things are seeded in every language at once**: each
+headline, description or about is stored as a localized ``{"es": …, "ca": …,
+"en": …}`` map built from all the language files, so every reader sees the demo
+in their own language — one seeding serves every deployment. Tag labels are
+localized too (as constants in ``common.py``). What one person writes to another
+(a question and its answer, the note with an order or a booking, a pickup point's
+hours) is written in one language, as people do, and lives in ``common.py``.
 
 Usage:
-    python manage.py seed_demo                     # non-localizable text in English
-    python manage.py seed_demo --lang=es           # … in Spanish
-    python manage.py seed_demo --lang=ca --reset   # wipe demos, re-seed, Catalan FAQs
-    heroku run --app … "python manage.py seed_demo --lang=es"
+    python manage.py seed_demo           # seed, or bring an earlier seed up to date
+    python manage.py seed_demo --reset   # wipe the demos first
+    heroku run --app … "python manage.py seed_demo"
 
 To add a new language, copy `seed_data/en.py` to e.g. `seed_data/pt.py`, translate
 the text fields, and add the code to SUPPORTED_LANGS below.
@@ -50,16 +49,13 @@ from .seed_data import common
 SUPPORTED_LANGS = ["en", "es", "ca"]
 
 # Entities whose text every reader should get in their own language, and the
-# fields the {lang: text} maps are built for. Everything else (user bios, FAQs)
-# is plain-column text and follows --lang.
+# fields the {lang: text} maps are built for.
 _LOCALIZED_FIELDS = {
+    "USERS": ("headline", "about"),
     "COLLECTIONS": ("headline", "description"),
     "THINGS": ("headline", "description"),
-    # A pickup point's hours are plain text and follow --lang; its about and the
-    # conditions it writes are owner text like any other.
     "NETWORK_POINTS": ("about", "deposit_policy", "request_info", "email_note"),
 }
-_LOCALIZED_ENTITIES = tuple(_LOCALIZED_FIELDS)
 
 # Key order inside a stored map — es first mirrors resolve_localized's fallback.
 _LANG_ORDER = ["es", "ca", "en"]
@@ -97,10 +93,7 @@ _MERGE_KEYS = {
     "USERS": "code",
     "COLLECTIONS": "code",
     "THINGS": "code",
-    "FAQS": "thing_code",
     "NETWORK_POINTS": "code",
-    "ORDERS": "code",
-    "ASSET_BOOKINGS": "code",
 }
 
 
@@ -125,32 +118,34 @@ def _localize(values_by_lang):
     return json.dumps(present, ensure_ascii=False)
 
 
-def load_seed_data(lang):
-    """Build the seed data: the shared structural skeleton (``common``) with
-    ``lang``'s text merged on top — and, for collections/things, the
-    headline/description rebuilt as localized maps across ALL languages."""
+def load_seed_data():
+    """Build the seed data: the shared structural skeleton (``common``) with every
+    language's text merged on top, as localized maps."""
     texts = {
         code: import_module(f"core.management.commands.seed_data.{code}")
         for code in SUPPORTED_LANGS
     }
-    merged = {
-        entity: _merge_by(key, getattr(common, entity), getattr(texts[lang], entity))
-        for entity, key in _MERGE_KEYS.items()
-    }
-    for entity in _LOCALIZED_ENTITIES:
-        key = _MERGE_KEYS[entity]
+    merged = {}
+    for entity, key in _MERGE_KEYS.items():
         rows_by_lang = {
             code: {row[key]: row for row in getattr(texts[code], entity)}
             for code in SUPPORTED_LANGS
         }
-        for row in merged[entity]:
-            for field in _LOCALIZED_FIELDS[entity]:
-                row[field] = _localize(
-                    {
-                        code: rows_by_lang[code].get(row[key], {}).get(field, "")
-                        for code in SUPPORTED_LANGS
-                    }
-                )
+        merged[entity] = [
+            {
+                **row,
+                **{
+                    field: _localize(
+                        {
+                            code: rows_by_lang[code].get(row[key], {}).get(field, "")
+                            for code in SUPPORTED_LANGS
+                        }
+                    )
+                    for field in _LOCALIZED_FIELDS[entity]
+                },
+            }
+            for row in getattr(common, entity)
+        ]
     return SimpleNamespace(**merged)
 
 
@@ -159,12 +154,6 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--lang",
-            default="en",
-            choices=SUPPORTED_LANGS,
-            help="Language variant for text content (default: en).",
-        )
-        parser.add_argument(
             "--reset",
             action="store_true",
             help="Delete all demo data before seeding (leaves other data intact).",
@@ -172,8 +161,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        lang = options["lang"]
-        data = load_seed_data(lang)
+        data = load_seed_data()
 
         if options["reset"]:
             self._reset()
@@ -185,26 +173,26 @@ class Command(BaseCommand):
         self._seed_invitations(common.PENDING_INVITATIONS)
         self._seed_things(data.THINGS)
         self._retire_things(common.RETIRED_THINGS)
-        self._seed_faqs(data.FAQS)
+        self._seed_faqs(common.FAQS)
         self._seed_bookings(common.BOOKINGS)
         self._seed_reservations(common.RESERVATIONS)
         self._seed_loans(common.LOANS)
-        self._seed_orders(data.ORDERS)
-        self._seed_asset_bookings(data.ASSET_BOOKINGS)
+        self._seed_orders(common.ORDERS)
+        self._seed_asset_bookings(common.ASSET_BOOKINGS)
         self._seed_swaps(common.SWAP_REQUESTS, common.SWAP_TRANSFERS)
         self._seed_transfers(common.TRANSFERS)
         self._seed_transfers(common.COMMUNITY_TRANSFERS)
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Seeded [{lang}] {len(data.USERS)} users, {len(data.COLLECTIONS)} collections, "
+                f"Seeded {len(data.USERS)} users, {len(data.COLLECTIONS)} collections, "
                 f"{len(data.THINGS)} things, {len(data.NETWORK_POINTS)} pickup points, "
-                f"{len(data.FAQS)} FAQs, "
+                f"{len(common.FAQS)} FAQs, "
                 f"{len(common.PENDING_INVITATIONS)} pending invitations, "
                 f"{len(common.BOOKINGS)} bookings, "
                 f"{len(common.RESERVATIONS)} reservations, {len(common.LOANS)} loans ahead, "
-                f"{len(data.ORDERS)} orders, "
-                f"{len(data.ASSET_BOOKINGS)} shared bookings, {len(common.SWAP_REQUESTS)} swaps, "
+                f"{len(common.ORDERS)} orders, "
+                f"{len(common.ASSET_BOOKINGS)} shared bookings, {len(common.SWAP_REQUESTS)} swaps, "
                 f"{len(common.TRANSFERS) + len(common.COMMUNITY_TRANSFERS)} transfers."
             )
         )
@@ -406,13 +394,20 @@ class Command(BaseCommand):
             Thing.objects.filter(code__in=codes, owner_id__in=DEMO_USER_CODES).delete()
 
     def _seed_faqs(self, faqs):
+        seeded = []
         for data in faqs:
-            FAQ.objects.update_or_create(
+            faq, _ = FAQ.objects.update_or_create(
                 thing=Thing.objects.get(code=data["thing_code"]),
                 questioner=User.objects.get(code=data["questioner_code"]),
                 question=data["question"],
                 defaults={"answer": data["answer"], "is_visible": True},
             )
+            seeded.append(faq.pk)
+        # A question the seed no longer asks goes, instead of staying beside the new
+        # ones. Only a character's, on a character's thing: anybody else's stays.
+        FAQ.objects.filter(
+            questioner_id__in=DEMO_USER_CODES, thing__owner_id__in=DEMO_USER_CODES
+        ).exclude(pk__in=seeded).delete()
 
     def _seed_bookings(self, bookings):
         for code, thing_code, owner_code, requester_code, start, end, status in bookings:
