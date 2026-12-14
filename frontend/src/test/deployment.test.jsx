@@ -664,6 +664,14 @@ describe('the root follows visitorHome', () => {
     expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
   }
 
+  // The login page is a lazy chunk too, and the address changes before it has loaded: a
+  // test that ended there would leave it to resolve during a later one, which React then
+  // fails for an update outside `act`.
+  async function loginPage() {
+    await waitFor(() => expect(window.location.pathname).toBe('/login'));
+    await waitFor(() => expect(document.querySelector('.login-pitch')).not.toBeNull());
+  }
+
   test('a visitor sees the deployment’s page at `/`, inside the app’s frame', async () => {
     answerAsSignedOut();
     const forgotten = vi.spyOn(localStorage, 'removeItem');
@@ -692,7 +700,7 @@ describe('the root follows visitorHome', () => {
     const forgotten = vi.spyOn(localStorage, 'removeItem');
     await renderRootWith(false);
 
-    await waitFor(() => expect(window.location.pathname).toBe('/login'));
+    await loginPage();
     expect(window.location.search).toBe('');
     expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
     // And it is still `apiFetch` that gives the session up, as it does everywhere else.
@@ -776,7 +784,7 @@ describe('the root follows visitorHome', () => {
     answerAsSignedOut();
     await renderRootWith(true, '/my-bookings');
 
-    await waitFor(() => expect(window.location.pathname).toBe('/login'));
+    await loginPage();
     expect(window.location.search).toBe('?next=%2Fmy-bookings');
     expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
   });
