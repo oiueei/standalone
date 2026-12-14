@@ -75,7 +75,7 @@ COLLECTIONS = [
     {
         "code": "La1aOb",
         "headline": "DEMO · La Lala forneja. Tu gaudeixes.",
-        "description": "Pastissos casolans i sans, amb fruita de temporada i ingredients de proximitat. Encarrega el teu.",
+        "description": "Pastissos casolans i sans amb fruita de temporada i ingredients de proximitat. Encarrega el teu avui.",
     },
     {
         "code": "l0l0Po",
@@ -479,23 +479,23 @@ THINGS = [
     },
     {
         "code": "La1aO1",
-        "headline": "Lioneses de nata",
-        "description": "Lioneses farcides de nata muntada, amb una cirera a sobre. Capsa de sis; encarrega-la el dia abans.",
+        "headline": "Brioixos de crema i pistatx",
+        "description": "Brioixos tendres de cardamom farcits de nata muntada i pistatxos torrats, empolsinats amb sucre de llustre. Una capsa de tres, fornejats el matí que els reculls.",
     },
     {
         "code": "La1aO2",
         "headline": "Rosquilles de sucre",
-        "description": "Rosquilles esponjoses arrebossades amb sucre, per dotzenes. Fins a tres dotzenes per encàrrec.",
+        "description": "Rosquilles daurades arrebossades amb sucre, com les de la festa major. Es venen per dotzenes i són més bones el dia que es fregeixen.",
     },
     {
         "code": "La1aO3",
-        "headline": "Pa de pessic de llimona",
-        "description": "Pa de pessic sucós amb ratlladura de llimones de temporada i un glacejat fi. Per a vuit; encarrega'l amb dos dies.",
+        "headline": "Pa de pessic italià de llimona",
+        "description": "Un pa de pessic lleuger de llimona fet en motlle de corona i empolsinat amb sucre de llustre. Per a deu persones; es conserva tres dies sota un drap.",
     },
     {
         "code": "La1aO4",
-        "headline": "Pa de pessic de cireres i ricotta",
-        "description": "Ricotta fresca i cireres de la comarca en un pa de pessic tendre. Per a vuit; encarrega'l amb tres dies.",
+        "headline": "Pa de pessic de ricotta i cireres",
+        "description": "Pa de pessic de ricotta esquitxat de cireres fosques i tallat en dotze quadrats. Cireres fresques a l'estiu i congelades la resta de l'any.",
     },
     {
         "code": "l0l0A1",

@@ -153,9 +153,9 @@ USERS = [
     },
 ]
 
-# The demo groups a visitor can look at without an account are PUBLIC: every one except
-# the co-op's pool (l0l0Po) and the swap (l1l1Sw), which stay among their members. None
-# is ever listed for search engines: a demo never counts as listed (``is_onboarding``).
+# Every demo group is PUBLIC, so a visitor can look at all of them without an account
+# and is asked to sign in only to act. None is ever listed for search engines: a demo
+# never counts as listed (``is_onboarding``).
 #
 # Each demo group has a palette of its own (no two share one) and a wave that differs
 # from the groups beside it in this list. Fixed, not drawn at random: a random one would
@@ -340,7 +340,7 @@ COLLECTIONS = [
         "koro": "pulse",
         "owner_code": "l0l0oh",
         "mode": "PROPRIETARY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "L3L3oo", "l1l13S", "1u1ucs"],
         "is_onboarding": True,
         "kind": "POOL",
@@ -354,7 +354,7 @@ COLLECTIONS = [
         "koro": "wave",
         "owner_code": "l1l13S",
         "mode": "COMMUNITY",
-        "visibility": "PRIVATE",
+        "visibility": "PUBLIC",
         "invites": ["La1aN1", "L3L3oo", "l0l0oh", "1u1ucs"],
         "is_onboarding": True,
         "kind": "SWAP",
@@ -1184,7 +1184,7 @@ TRANSFERS = [
 ORDER_THINGS = [
     {
         "code": "La1aO1",
-        "thumbnail": "La1aO1",
+        "thumbnail": "La1aB1",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1194,7 +1194,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO2",
-        "thumbnail": "La1aO2",
+        "thumbnail": "La1aB2",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1204,7 +1204,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO3",
-        "thumbnail": "La1aO3",
+        "thumbnail": "La1aB3",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1214,7 +1214,7 @@ ORDER_THINGS = [
     },
     {
         "code": "La1aO4",
-        "thumbnail": "La1aO4",
+        "thumbnail": "La1aB4",
         "type": "ORDER_THING",
         "owner_code": "La1aN1",
         "collections": ["La1aOb"],
@@ -1230,7 +1230,7 @@ THINGS += ORDER_THINGS
 ASSET_THINGS = [
     {
         "code": "l0l0A1",
-        "thumbnail": "l0l0A1",
+        "thumbnail": "l0l0A3",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],
@@ -1242,7 +1242,7 @@ ASSET_THINGS = [
     },
     {
         "code": "l0l0A2",
-        "thumbnail": "l0l0A2",
+        "thumbnail": "l0l0A4",
         "type": "ASSET_THING",
         "owner_code": "l0l0oh",
         "collections": ["l0l0Po"],
