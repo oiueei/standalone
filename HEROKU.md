@@ -247,15 +247,14 @@ Populates the database with the demo people (Lala/Lele/Lili/Lolo/Lulu) and their
 This is here because it is the fastest way to *see* a populated OIUEEI, which is worth a lot on a local checkout. On a public deployment it puts five fictional people and their things into the same database as your real members, so seed it if you want a guided tour and skip it if you are opening the doors.
 
 ```bash
-heroku run -a your-app-name "python manage.py seed_demo"                  # English (default)
-heroku run -a your-app-name "python manage.py seed_demo --lang=es"        # Spanish
-heroku run -a your-app-name "python manage.py seed_demo --lang=es --reset"  # wipe demos and re-seed
+heroku run -a your-app-name "python manage.py seed_demo"           # seed, or update an earlier seed
+heroku run -a your-app-name "python manage.py seed_demo --reset"   # wipe demos and re-seed
 ```
 
-**Quote the inner command.** Without quotes (or a `--` separator), the Heroku CLI intercepts inner flags such as `--lang` and `--reset` as its own and fails with `Nonexistent flag`. Equivalent forms that also work:
+**Quote the inner command.** Without quotes (or a `--` separator), the Heroku CLI intercepts inner flags such as `--reset` as its own and fails with `Nonexistent flag`. Equivalent forms that also work:
 
 ```bash
-heroku run -a your-app-name -- python manage.py seed_demo --lang=es
+heroku run -a your-app-name -- python manage.py seed_demo --reset
 ```
 
 `--reset` only deletes demo data (the seeded users/collections/things), leaving any other users and content intact.

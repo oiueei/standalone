@@ -1131,26 +1131,51 @@ THINGS = [
     },
 ]
 
+# What one person writes to another is written in one language, the asker's, and answered
+# in it: a question and its answer are never translated. Two in each of the three, each
+# about a thing of a different group and asked by someone who is in it.
 FAQS = [
     {
-        "thing_code": "La1a01",
-        "questioner_code": "L3L3oo",
+        "thing_code": "l1l112",
+        "questioner_code": "La1aN1",
+        "language": "es",
+        "question": "¿Trae brocas para pared o solo las puntas de atornillar?",
+        "answer": "Las de pared no van en la caja, pero tengo un juego en casa y te lo dejo con el taladro.",
     },
     {
-        "thing_code": "La1a02",
-        "questioner_code": "L3L3oo",
+        "thing_code": "La1aO1",
+        "questioner_code": "l1l13S",
+        "language": "es",
+        "question": "¿Se pueden pedir sin pistacho? En casa hay una alergia.",
+        "answer": "Sí, ponlo en la nota del pedido. Ojo: el horno es el mismo y no puedo jurar que no queden trazas.",
     },
     {
-        "thing_code": "La1a03",
+        "thing_code": "l0l0A1",
         "questioner_code": "L3L3oo",
+        "language": "ca",
+        "question": "Hi ha corretges per lligar els mobles al darrere?",
+        "answer": "Sí, n’hi ha quatre a la caixa de sota el seient. Torna-les-hi quan acabis, si us plau.",
     },
     {
-        "thing_code": "La1a04",
-        "questioner_code": "L3L3oo",
+        "thing_code": "1u1uR2",
+        "questioner_code": "l0l0oh",
+        "language": "ca",
+        "question": "El projector té entrada HDMI?",
+        "answer": "Sí, i hi ha un cable a l’armari. Si el teu portàtil no en té, porta l’adaptador.",
     },
     {
-        "thing_code": "La1a05",
-        "questioner_code": "L3L3oo",
+        "thing_code": "L3L308",
+        "questioner_code": "1u1ucs",
+        "language": "en",
+        "question": "Does it work on an ordinary kitchen hob?",
+        "answer": "Only just: at 42 cm one burner leaves the edges cold. It is happiest on a wide ring outdoors.",
+    },
+    {
+        "thing_code": "1u1u20",
+        "questioner_code": "l1l13S",
+        "language": "en",
+        "question": "Could I carry it up four flights on my own?",
+        "answer": "You could, it is aluminium, but it is long for the turns. I would ask a neighbour to take one end.",
     },
 ]
 
@@ -1259,7 +1284,7 @@ THINGS += ASSET_THINGS
 # ``hours``; the van) or by the day (``days``; the drone). One runs across midnight; one
 # was cancelled. ``ASK001`` is Lele asking Lili to give up her night with the van: a
 # request waiting for her answer (``displaces``). Re-seeding moves them all with the
-# calendar. The note is plain text and follows --lang.
+# calendar. A note is written in one language, the asker's, and never translated.
 ASSET_BOOKINGS = [
     {
         "code": "AST001",
@@ -1350,6 +1375,8 @@ ASSET_BOOKINGS = [
     },
     {
         "code": "ASK001",
+        "language": "ca",
+        "note": "Per a la mudança: només el matí, la torno amb el dipòsit ple.",
         "thing_code": "l0l0A1",
         "requester_code": "L3L3oo",
         "month": 1,
@@ -1463,11 +1490,13 @@ SWAP_TRANSFERS = [
 
 # Orders placed with Lala's studio, one waiting for her answer and one she accepted.
 # The day is counted from seed time (like the pending invitations below), so a re-seed
-# always leaves both ahead and inside each thing's notice; the requester's note is
-# plain text and follows --lang (the per-language files).
+# always leaves both ahead and inside each thing's notice; each requester's note is in
+# one language and never translated.
 ORDERS = [
     {
         "code": "ORD001",
+        "language": "ca",
+        "note": "Per a l'aniversari de la meva àvia: un sense sucre de llustre per sobre, si us plau.",
         "thing_code": "La1aO3",
         "requester_code": "L3L3oo",
         "days_ahead": 5,
@@ -1476,6 +1505,8 @@ ORDERS = [
     },
     {
         "code": "ORD002",
+        "language": "en",
+        "note": "For the school fair stall.",
         "thing_code": "La1aO2",
         "requester_code": "l1l13S",
         "days_ahead": 9,
@@ -1685,13 +1716,15 @@ PENDING_INVITATIONS = [
 
 # The pickup points of the demo network (`NetworkPoint`): one per dinamizador, each
 # answering for an entity that does not exist (the names and streets are invented).
-# Structure only; the hours of each point and the conditions it writes (deposit, request
-# note, email note) and the entity's about are text, in the per-language files. Lolo sets
+# The conditions each writes (deposit, request note, email note) and the entity's about are
+# text in every language, in the per-language files; its hours are written once, in one. Lolo sets
 # no entity so the network shows him by his own name; he sets no days either, so the
 # network's apply.
 NETWORK_POINTS = [
     {
         "code": "N3tP01",
+        "hours_note": "Dimarts i dijous de 18 a 20 h",
+        "hours_language": "ca",
         "logo": "N3tP01",
         "collection_code": "N3t0C1",
         "user_code": "1u1ucs",
@@ -1703,6 +1736,8 @@ NETWORK_POINTS = [
     },
     {
         "code": "N3tP02",
+        "hours_note": "Dissabtes de 10 a 13 h",
+        "hours_language": "ca",
         "logo": "N3tP02",
         "collection_code": "N3t0C1",
         "user_code": "L3L3oo",
@@ -1714,6 +1749,8 @@ NETWORK_POINTS = [
     },
     {
         "code": "N3tP03",
+        "hours_note": "Tardes entre semana, por acuerdo",
+        "hours_language": "es",
         "collection_code": "N3t0C1",
         "user_code": "l0l0oh",
         "entity_name": "",
@@ -1726,6 +1763,8 @@ NETWORK_POINTS = [
     # Lala, co-curator of Lulu's library, shows herself in that group under a name of her own.
     {
         "code": "1u1uP1",
+        "hours_note": "",
+        "hours_language": "ca",
         "logo": "1u1uP1",
         "collection_code": "1u1uC1",
         "user_code": "La1aN1",

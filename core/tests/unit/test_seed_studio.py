@@ -21,7 +21,7 @@ STUDIO = "La1aOb"
 
 
 def test_it_is_a_studio_lala_runs_with_things_made_to_order():
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     studio = Collection.objects.get(code=STUDIO)
     assert studio.kind == Collection.Kind.STUDIO
@@ -42,7 +42,7 @@ def test_it_is_a_studio_lala_runs_with_things_made_to_order():
 
 
 def test_it_can_be_looked_at_without_an_account_and_is_still_never_listed():
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     studio = Collection.objects.get(code=STUDIO)
 
     assert studio.visibility == Collection.Visibility.PUBLIC
@@ -53,7 +53,7 @@ def test_it_can_be_looked_at_without_an_account_and_is_still_never_listed():
 def test_its_title_is_the_bakery_s_in_every_language():
     from core.utils import resolve_localized
 
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     headline = Collection.objects.get(code=STUDIO).headline
 
     assert resolve_localized(headline, "es") == "DEMO · Lala hornea. Tú disfrutas."
@@ -62,16 +62,16 @@ def test_its_title_is_the_bakery_s_in_every_language():
 
 
 def test_reseeding_takes_out_the_fifth_thing_it_used_to_have():
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     Thing.objects.create(code="La1aO5", owner_id="La1aN1", headline="Sourdough", type="ORDER_THING")
 
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     assert not Thing.objects.filter(code="La1aO5").exists()
 
 
 def test_its_rules_are_ones_the_form_would_accept():
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     for thing in Thing.objects.filter(collections__code=STUDIO):
         assert 0 <= thing.order_notice_days <= 365, thing.code
@@ -79,7 +79,7 @@ def test_its_rules_are_ones_the_form_would_accept():
 
 
 def test_one_order_waits_and_one_was_accepted_each_by_a_member_within_the_rules():
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     today = timezone.localdate()
 
     orders = BookingPeriod.objects.filter(thing_code__collections__code=STUDIO)
@@ -97,19 +97,19 @@ def test_one_order_waits_and_one_was_accepted_each_by_a_member_within_the_rules(
         assert order.is_valid() or order.status == BookingPeriod.Status.ACCEPTED
 
 
-def test_the_note_follows_the_language_asked_for():
-    call_command("seed_demo", lang="es", verbosity=0)
+def test_the_note_is_as_its_writer_wrote_it():
+    call_command("seed_demo", verbosity=0)
 
-    assert "abuela" in BookingPeriod.objects.get(code="ORD001").project_note
+    assert "àvia" in BookingPeriod.objects.get(code="ORD001").project_note
 
 
 def test_reseeding_keeps_the_orders_ahead_and_does_not_double_them():
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     BookingPeriod.objects.filter(code="ORD002").update(
         start_date=timezone.localdate() - timedelta(days=30)
     )
 
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     assert BookingPeriod.objects.filter(code__in=["ORD001", "ORD002"]).count() == 2
     assert BookingPeriod.objects.get(code="ORD002").start_date > timezone.localdate()

@@ -45,7 +45,8 @@ const loadKey = (code, fromCollection) => `${code}|${fromCollection || ''}`;
 export default function UserPage() {
   const { userCode: paramCode } = useParams();
   const { t, i18n } = useTranslation();
-  // A group's headline may carry one text per language.
+  // A group's headline, and a person's own headline and About, may carry one text per
+  // language.
   const L = useLocalized();
   // What was loaded, and for which address (`key`, below): `user` and `error` are only
   // read while they belong to the profile the address names now (see `loaded.key`).
@@ -201,7 +202,7 @@ export default function UserPage() {
             color: 'var(--hero-text-color, var(--color-black-90))',
           }}
         >
-          {user.headline}
+          {L(user.headline)}
         </p>
       )}
       <h1 className="form-hero-title">{user.name || user.email}</h1>
@@ -254,7 +255,7 @@ export default function UserPage() {
           <>
             <h2>{t('userPage.aboutHeading')}</h2>
             <div className="spacer-s" />
-            <MarkdownText text={user.about} className="about-markdown" />
+            <MarkdownText text={L(user.about)} className="about-markdown" />
             <div className="spacer-l" />
           </>
         )}

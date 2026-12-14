@@ -3,6 +3,7 @@ import { IconArrowUp } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import useTheeeme from '../hooks/useTheeeme';
 import { aboutPath, faqPath } from '../deployment';
+import { deploymentPath, isDeploymentPath } from '../utils/deploymentPath';
 import { externalFormUrl } from '../utils/externalForms';
 import { uiLanguage } from '../utils/uiLanguage';
 
@@ -65,6 +66,14 @@ import { uiLanguage } from '../utils/uiLanguage';
  * break (App.css): "… · FAQ" over "Privacy & legal · Contact us", with no dot
  * hanging at the end of the first line.
  *
+ * **One address, or one per language.** `aboutPath` and `faqPath` may be `{ en, es, ca }`:
+ * the footer links the one of the interface's language (`utils/deploymentPath.js`).
+ *
+ * **The page on screen.** Its link carries `aria-current="page"` and App.css draws it
+ * without the underline and with the arrow cursor, same colour and weight. It stays a link,
+ * focusable and pressable. A deployment's page is on screen under any of its addresses;
+ * `/contact` only counts where the door is the app's own page.
+ *
  * **The one line.** The `<nav>` keeps only the links (it is a landmark) and the
  * text stays outside it; between them is a separator `·`, `aria-hidden` like the
  * one between the links and spaced the same, that App.css shows only from 768px.
@@ -83,7 +92,11 @@ export default function SiteFooter() {
   const { tc } = useTheeeme();
   // Where "Contact us" goes: a form a deployment hosts elsewhere, in the reader's
   // language and in a new tab, or the app's own `/contact`.
-  const contactUrl = externalFormUrl('contact', uiLanguage(i18n));
+  const language = uiLanguage(i18n);
+  const contactUrl = externalFormUrl('contact', language);
+  const about = deploymentPath(aboutPath, language);
+  const faq = deploymentPath(faqPath, language);
+  const currentOn = (path) => (isDeploymentPath(path, pathname) ? 'page' : undefined);
   const showTagline = !localStorage.getItem('userCode') && !aboutPath && pathname !== '/login';
   return (
     <footer
@@ -97,28 +110,34 @@ export default function SiteFooter() {
           </p>
         )}
         <nav
-          className={faqPath ? 'site-footer-links site-footer-links--faq' : 'site-footer-links'}
+          className={faq ? 'site-footer-links site-footer-links--faq' : 'site-footer-links'}
           aria-label={t('footer.navLabel')}
         >
           {/* Only where this deployment has a page saying what it is. Upstream
               there is none, and a footer link to a route that 404s is worse than
               one link fewer. /legal always exists — it is the page the privacy
               claims tell you to go and check — and so does /contact. */}
-          {aboutPath && (
+          {about && (
             <>
-              <Link to={aboutPath}>{t('footer.about')}</Link>
+              <Link to={about} aria-current={currentOn(aboutPath)}>
+                {t('footer.about')}
+              </Link>
               <span aria-hidden="true"> · </span>
             </>
           )}
-          {faqPath && (
+          {faq && (
             <>
-              <Link to={faqPath}>{t('footer.faq')}</Link>
+              <Link to={faq} aria-current={currentOn(faqPath)}>
+                {t('footer.faq')}
+              </Link>
               <span className="site-footer-break" aria-hidden="true">
                 {' · '}
               </span>
             </>
           )}
-          <Link to="/legal">{t('footer.legal')}</Link>
+          <Link to="/legal" aria-current={currentOn('/legal')}>
+            {t('footer.legal')}
+          </Link>
           <span aria-hidden="true"> · </span>
           {contactUrl ? (
             // Opens in a new tab and says so, the way "Ideas and bugs" does: the
@@ -132,7 +151,9 @@ export default function SiteFooter() {
               {t('footer.contact')}
             </a>
           ) : (
-            <Link to="/contact">{t('footer.contact')}</Link>
+            <Link to="/contact" aria-current={currentOn('/contact')}>
+              {t('footer.contact')}
+            </Link>
           )}
         </nav>
         <span className="site-footer-sep" aria-hidden="true">

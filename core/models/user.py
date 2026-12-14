@@ -63,8 +63,12 @@ class User(AbstractBaseUser):
     # stop counting, or returning would not save them — which is the one thing
     # the email promises.
     inactivity_notified = models.DateField(null=True, blank=True, default=None)
-    headline = models.CharField(max_length=64, blank=True, default="")
-    about = models.CharField(max_length=2000, blank=True, default="")
+    # Both may carry one text per language as inline JSON (see
+    # core.utils.parse_localized). The visible limits, 64 and 2000 per language,
+    # are the serializer's: the headline column holds three languages and `about`
+    # has no width.
+    headline = models.CharField(max_length=256, blank=True, default="")
+    about = models.TextField(blank=True, default="")
     photo = models.CharField(max_length=255, blank=True, default="")
 
     # Notification preferences (see core/services/email_service.py categories).

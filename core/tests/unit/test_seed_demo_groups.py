@@ -48,9 +48,9 @@ def test_the_seeded_groups_keep_their_palette_when_seeded_again():
     expected = {c["code"]: (c["theeeme_id"], c["koro"]) for c in common.COLLECTIONS}
     assert Theeeme.objects.filter(code__in=PALETTES).count() == len(PALETTES)
 
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     Collection.objects.filter(code__in=expected).update(theeeme_id="BUU331", koro="basic")
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     seeded = {
         code: (theeeme, koro)
@@ -71,13 +71,13 @@ DEMOS = {
 @pytest.mark.django_db
 class TestTheDemosAVisitorCanSee:
     def test_every_demo_can_be_seen_without_an_account(self):
-        call_command("seed_demo", lang="es", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         demos = Collection.objects.filter(is_onboarding=True)
 
         assert {c.code for c in demos if c.can_view(None)} == DEMOS
 
     def test_none_counts_as_listed_even_if_its_team_turns_listing_on(self):
-        call_command("seed_demo", lang="es", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         demos = Collection.objects.filter(code__in=DEMOS)
         assert demos.count() == len(DEMOS)
         assert not demos.filter(search_listed=True).exists()
@@ -94,7 +94,7 @@ class TestAVisitorInThePoolAndTheSwap:
 
     @pytest.fixture(autouse=True)
     def seeded(self):
-        call_command("seed_demo", lang="es", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
     @pytest.mark.parametrize(("group", "thing"), [("l0l0Po", "l0l0A1"), ("l1l1Sw", "1u1uS1")])
     def test_reads_the_group_and_a_thing_and_can_do_nothing_with_them(self, group, thing):

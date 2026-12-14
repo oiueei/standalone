@@ -7,11 +7,14 @@ import { safeNextPath } from '../utils/nextPath';
 import useTheeeme from '../hooks/useTheeeme';
 import AccountMenu from '../components/AccountMenu';
 import { popInPath, faqPath } from '../deployment';
+import { deploymentPath } from '../utils/deploymentPath';
+import { uiLanguage } from '../utils/uiLanguage';
 import ButtonLink from '../components/ButtonLink';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function LoginPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const faq = deploymentPath(faqPath, uiLanguage(i18n));
   useDocumentTitle(t('titles.login'));
   // Where the reader was going when their session ran out (`?next=`, put there
   // by `apiFetch` / `RequireAuth`). Sent with the request so the magic link comes
@@ -234,9 +237,9 @@ export default function LoginPage() {
               Tell us…", a link to /contact (simpler without it). That way
               out is not gone, it moved: "Contact us" is the third door of the
               site footer, on every page and so on this one. */}
-          {faqPath && (
+          {faq && (
             <div className="measure" style={{ marginTop: 'var(--spacing-m)' }}>
-              <ButtonLink to={faqPath} fullWidth style={btnSecondaryStyle}>
+              <ButtonLink to={faq} fullWidth style={btnSecondaryStyle}>
                 {t('login.faqLink')}
               </ButtonLink>
             </div>

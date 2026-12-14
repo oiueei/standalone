@@ -1,11 +1,10 @@
 """
-Catalan demo-data text. Merged onto the structural skeleton in common.py by
-`seed_demo.load_seed_data`. Collection/thing text is always seeded in every
-language at once (localized {lang: text} maps); `--lang=ca` selects this
-file for the NON-localizable rest: user bios and FAQs.
+Catalan demo-data text: bios, collections, things and pickup points. Merged onto the
+structural skeleton in common.py by `seed_demo.load_seed_data`, with the other
+languages, into one localized map per text.
 
-Text lengths respect model max_length (headline=64, description=256,
-question=64, answer=256) — per language.
+Text lengths respect the per-language limits (headline=64, about and
+description=2000).
 """
 
 USERS = [
@@ -544,41 +543,12 @@ THINGS = [
     },
 ]
 
-FAQS = [
-    {
-        "thing_code": "La1a01",
-        "question": "Puc recollir-ho a final de mes?",
-        "answer": "És clar que sí, maco!",
-    },
-    {
-        "thing_code": "La1a02",
-        "question": "Puc recollir-ho a final de mes?",
-        "answer": "És clar que sí, maco!",
-    },
-    {
-        "thing_code": "La1a03",
-        "question": "Puc recollir-ho a final de mes?",
-        "answer": "És clar que sí, maco!",
-    },
-    {
-        "thing_code": "La1a04",
-        "question": "Puc recollir-ho a final de mes?",
-        "answer": "És clar que sí, maco!",
-    },
-    {
-        "thing_code": "La1a05",
-        "question": "Puc recollir-ho a final de mes?",
-        "answer": "És clar que sí, maco!",
-    },
-]
-
-# The pickup points of the demo network: the hours (plain text, follows --lang) and the
-# conditions each point writes (localized like every owner text).
+# The pickup points of the demo network: each one's about and the conditions it writes,
+# localized like every owner text.
 NETWORK_POINTS = [
     {
         "code": "N3tP01",
         "about": "Som una petita cooperativa de veïnes i veïns. Guardem les eines i els jocs de taula del carrer i els prestem els dimarts i els dijous.\n\nRetorna el que t'emportis **net** i avisa'ns si alguna cosa es trenca: passa.",
-        "hours_note": "Dimarts i dijous de 18 a 20 h",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
@@ -586,7 +556,6 @@ NETWORK_POINTS = [
     {
         "code": "N3tP02",
         "about": "L'associació del Passatge dels Gats Sords, fundada per gent que mai no es va posar d'acord en un nom.\n\nPrestem des del soterrani, els dissabtes al matí, i sempre hi ha temps per xerrar amb un cafè.",
-        "hours_note": "Dissabtes de 10 a 13 h",
         "deposit_policy": "20 € de fiança per cosa, que es lliuren en recollir i es retornen tan bon punt torna neta.",
         "request_info": "Porta el carnet de soci. Només obrim els dissabtes; si no pots venir, demana a un veí que la reculli per tu.",
         "email_note": "Truca dues vegades al timbre: som al soterrani, baixant els esglaons de l'esquerra.",
@@ -594,7 +563,6 @@ NETWORK_POINTS = [
     {
         "code": "N3tP03",
         "about": "Presto des del meu racó de la plaça, a les tardes entre setmana. Escriu-me i quedem.",
-        "hours_note": "Tardes entre setmana, per acord",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
@@ -602,23 +570,8 @@ NETWORK_POINTS = [
     {
         "code": "1u1uP1",
         "about": "Un grup de veïnes i veïns del replà. Som qui mantenim aquesta biblioteca en ordre i responem les teves preguntes.",
-        "hours_note": "",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
     },
-]
-
-# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
-ORDERS = [
-    {
-        "code": "ORD001",
-        "note": "Per a l'aniversari de la meva àvia: un sense sucre de llustre per sobre, si us plau.",
-    },
-    {"code": "ORD002", "note": "Per a la parada de la fira de l'escola."},
-]
-
-# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
-ASSET_BOOKINGS = [
-    {"code": "ASK001", "note": "Per a la mudança: només el matí, la torno amb el dipòsit ple."},
 ]

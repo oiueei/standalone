@@ -17,8 +17,8 @@ from core.services.swap_service import SWAP_EXPIRY_DAYS
 pytestmark = pytest.mark.django_db
 
 
-def _seeded(lang="en"):
-    call_command("seed_demo", lang=lang, verbosity=0)
+def _seeded():
+    call_command("seed_demo", verbosity=0)
 
 
 def test_it_is_a_community_swap_with_the_things_of_four_characters():
@@ -44,7 +44,7 @@ def test_whatever_is_on_the_table_is_the_askers_own_and_the_asked_one_the_owners
 
 
 def test_the_open_one_has_two_rounds_is_the_owners_turn_and_has_not_lapsed():
-    _seeded("es")
+    _seeded()
 
     swap = SwapRequest.objects.get(code="SWP001")
     moves = [entry["move"] for entry in swap.history]

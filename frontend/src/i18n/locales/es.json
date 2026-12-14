@@ -1215,6 +1215,8 @@
     "requestInfoInfoBody": "Funciona igual: escríbelo como un pequeño mapa y cada miembro leerá el suyo.",
     "emailNoteHint": "El aviso del correo también admite un texto por idioma.",
     "emailNoteInfoBody": "Funciona igual: escríbelo como un pequeño mapa y cada miembro leerá el suyo en el correo.",
+    "bioHint": "La presentación y «Acerca de ti» también admiten un texto por idioma.",
+    "bioInfoBody": "Funciona igual: escribe cada una como un pequeño mapa y quien lea tu perfil verá la suya.",
     "infoFallback": "Idiomas: es (español), ca (catalán), en (inglés). Puedes escribir en uno solo si lo prefieres: todo lo que no sea un mapa se muestra tal cual lo escribiste.",
     "readAsPlain": "Se lee como texto normal: para escribir uno por idioma, revisa las comillas y los códigos es, ca, en.",
     "tagsNotice": "Escribe las etiquetas en un solo idioma si lo prefieres. Pero si tu colección se lee en dos o más idiomas, puedes escribir cada etiqueta en todos ellos.",

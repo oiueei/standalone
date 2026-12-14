@@ -1313,3 +1313,61 @@ describe('RequestThingPage — an hourly reservation with a single option', () =
     expect(screen.queryByRole('radio', { name: '12:00' })).toBeNull();
   });
 });
+
+// The thing is on screen before its calendar is, so a day can be chosen in between.
+describe('RequestThingPage — a day chosen before the calendar lands', () => {
+  // Serves the thing at once and holds the calendar back until the test hands it over.
+  function setLateCalendar(thing) {
+    let land;
+    const calendar = new Promise((resolve) => {
+      land = (periods) => act(async () => resolve(mockResponse(periods)));
+    });
+    apiFetch.mockImplementation((url) => {
+      if (/\/things\/[^/]+\/calendar\//.test(url)) return calendar;
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(mockResponse(thing));
+      return Promise.resolve(mockResponse({}));
+    });
+    return land;
+  }
+
+  async function renderBeforeTheCalendar(thing) {
+    const land = setLateCalendar(thing);
+    const { container } = renderPage();
+    await screen.findByText(new RegExp(`Reserve ${thing.headline}`));
+    return { container, land };
+  }
+
+  const booked = (start, end, times = {}) => ({ start_date: start, end_date: end, ...times });
+  const WEDNESDAY = '03/06/2026';
+
+  test('by the hour, a day with a booking and free hours stays chosen', async () => {
+    const { container, land } = await renderBeforeTheCalendar(HOURLY_RESERVE_THING);
+    typeHourlyPickup(container, WEDNESDAY);
+
+    await land([booked('2026-06-03', '2026-06-04', { start_time: '10:00', end_time: '12:00' })]);
+
+    expect(container.querySelector('#reservation-pickup-date-hourly').value).toBe(WEDNESDAY);
+    expect(screen.getByRole('radio', { name: '1 hour' })).toBeInTheDocument();
+  });
+
+  test('by the hour, a day taken whole is dropped', async () => {
+    const { container, land } = await renderBeforeTheCalendar(HOURLY_RESERVE_THING);
+    typeHourlyPickup(container, WEDNESDAY);
+
+    await land([booked('2026-06-03', '2026-06-04')]);
+
+    expect(container.querySelector('#reservation-pickup-date-hourly').value).toBe('');
+  });
+
+  test('by the day, a stretch that runs into a booking is dropped', async () => {
+    const { container, land } = await renderBeforeTheCalendar(RESERVE_THING);
+    fireEvent.click(screen.getByRole('combobox', { name: /How many days/ }));
+    fireEvent.click(await screen.findByRole('option', { name: '3 days' }));
+    typePickup(container, WEDNESDAY);
+
+    // The 3rd itself is free; three days from it reach the 5th, which is not.
+    await land([booked('2026-06-05', '2026-06-06')]);
+
+    expect(container.querySelector('#reservation-pickup-date').value).toBe('');
+  });
+});

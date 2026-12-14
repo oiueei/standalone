@@ -10,14 +10,13 @@ would buy no extra coverage of the thing being tested.
 
 User.about renders as a Textarea, not a single-line input.
 
-A CharField renders in the admin as <input type="text"> by default. Pasting a
-multi-line Markdown bio into that widget silently strips every newline in the
-browser before the value is even submitted — a server-side round-trip test
-can't reproduce the browser's paste-time collapsing (Django never sees the
-pre-paste text), so what's verifiable here is (a) the admin's generated form
-uses a real Textarea for this field, and (b) once Django *does* receive a
-multi-line value, saving it through that form preserves the newlines
-end-to-end. (The full HTTP change-form view sits behind django-otp 2FA —
+Pasting a multi-line Markdown bio into an <input type="text"> silently strips
+every newline in the browser before the value is even submitted — a server-side
+round-trip test can't reproduce the browser's paste-time collapsing (Django never
+sees the pre-paste text), so what's verifiable here is (a) the admin's generated
+form uses a real Textarea for this field (it is a TextField), and (b) once Django
+*does* receive a multi-line value, saving it through that form preserves the
+newlines end-to-end. (The full HTTP change-form view sits behind django-otp 2FA —
 config/urls.py's OTPAdminSite — so these go through the ModelAdmin/form layer
 directly rather than fighting that gate for marginal extra coverage.)
 """

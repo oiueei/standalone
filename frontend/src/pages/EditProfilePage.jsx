@@ -7,11 +7,13 @@ import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
 import ImageUpload from '../components/ImageUpload';
+import LocalizedInfo from '../components/LocalizedInfo';
 import useTheeeme from '../hooks/useTheeeme';
 import { invalidateMe } from '../hooks/useCapabilities';
 import { SUPPORTED_LANGUAGES } from '../i18n';
 import hdsLang from '../utils/hdsLang';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { localizedCounter, localizedHelper } from '../utils/localized';
 
 const AGE_RANGES = ['PRE_1946', 'BOOMER', 'GEN_X', 'GEN_Y', 'GEN_Z', 'GEN_A', 'GEN_B'];
 // The generations whose members are minors; choosing one shows a pointer to the legal
@@ -87,8 +89,9 @@ export default function EditProfilePage() {
   const validate = () => {
     const newErrors = {};
     if (name.length > 32) newErrors.name = t('editProfile.maxName');
-    if (headline.length > 64) newErrors.headline = t('editProfile.maxBio');
-    if (about.length > 2000) newErrors.about = t('editProfile.maxAbout');
+    // The bio and About may hold one text per language, each with the whole limit.
+    if (localizedCounter(headline, 64).over) newErrors.headline = t('editProfile.maxBio');
+    if (localizedCounter(about, 2000).over) newErrors.about = t('editProfile.maxAbout');
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -161,7 +164,7 @@ export default function EditProfilePage() {
           onChange={(e) => setHeadline(e.target.value)}
           invalid={!!errors.headline}
           errorText={errors.headline}
-          helperText={`${headline.length}/64`}
+          helperText={localizedHelper(headline, 64, t)}
         />
         {/* Group the textarea and its Markdown hint in one grid cell so the hint
               hugs the textarea, and the grid gap separates it from the photo field. */}
@@ -173,7 +176,7 @@ export default function EditProfilePage() {
             onChange={(e) => setAbout(e.target.value)}
             invalid={!!errors.about}
             errorText={errors.about}
-            helperText={`${t('editProfile.aboutHelper')} · ${about.length}/2000`}
+            helperText={`${t('editProfile.aboutHelper')} · ${localizedHelper(about, 2000, t)}`}
             style={{ minHeight: '8rem' }}
           />
           <p
@@ -192,6 +195,7 @@ export default function EditProfilePage() {
             />
           </p>
         </div>
+        <LocalizedInfo id="edit-profile-localized-info" variant="bio" />
         <ImageUpload
           id="edit-profile-photo"
           label={t('editProfile.photoLabel')}

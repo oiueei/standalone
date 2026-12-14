@@ -33,20 +33,27 @@
  *   Where the "new here?" button on `/login` and `/welcome` goes, or `null` for
  *   no button at all — which is the honest answer for a deployment whose only
  *   ways in are an invitation and a share link.
- * @property {?string} aboutPath
+ * @property {?(string|Object<string, string>)} aboutPath
  *   Where a page explaining what this deployment *is* lives, or `null` for
  *   none. Two places read it: the site footer links it, and so does the second
  *   button of Home's empty state ("See how it works"), the first screen a
  *   brand-new account sees. Upstream there is no such page: what OIUEEI is
  *   belongs in the README, and a deployment's own answer belongs to the
  *   deployment.
- * @property {?string} faqPath
+ *
+ *   One address (`'/about'`), or one per language
+ *   (`{ en: '/about', es: '/es/about', ca: '/ca/about' }`) where the deployment
+ *   has a page at each: the link follows the interface's language, `en` standing
+ *   in for one the object has not, and the page counts as the one on screen under
+ *   any of them (`utils/deploymentPath.js`).
+ * @property {?(string|Object<string, string>)} faqPath
  *   Where this deployment's help/FAQ page lives, or `null` for none. Linked
  *   from `/login`, the door with the most traffic, and from the site footer —
  *   upstream has nowhere to send those links, since a FAQ answers questions about a *particular*
  *   deployment: who operates it, what it lets people create, how to ask for
  *   something it holds back. This repository has no answers to give.
- *   Same shape as `aboutPath`: a link to a 404 is worse than one link fewer.
+ *   Same shape as `aboutPath`, one address or one per language: a link to a 404
+ *   is worse than one link fewer.
  * @property {?string} curatorGuidePath
  *   Where this deployment's guide for whoever runs a group lives, or `null` for
  *   none. When it is set, two places lead to it, both worded "If you run a group":

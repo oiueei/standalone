@@ -13,13 +13,16 @@ import InboxNotifications from '../components/InboxNotifications';
 import useTheeeme from '../hooks/useTheeeme';
 import AccountMenu from '../components/AccountMenu';
 import { aboutPath } from '../deployment';
+import { deploymentPath } from '../utils/deploymentPath';
+import { uiLanguage } from '../utils/uiLanguage';
 import { useLocalized } from '../utils/localized';
 import ButtonLink from '../components/ButtonLink';
 import StatusRegion from '../components/StatusRegion';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function HomePage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const about = deploymentPath(aboutPath, uiLanguage(i18n));
   // Owner content (invitation headlines) may carry one text per language.
   const L = useLocalized();
   useDocumentTitle(t('titles.home'));
@@ -247,8 +250,8 @@ export default function HomePage() {
                 sits on the first screen a brand-new account sees, so a second
                 button that 404s is worse here than anywhere else in the app.
                 Same rule as the footer's about link: no page, no link. */}
-            {aboutPath && (
-              <ButtonLink to={aboutPath} style={btnSecondaryStyle}>
+            {about && (
+              <ButtonLink to={about} style={btnSecondaryStyle}>
                 {t('userPage.learnHow')}
               </ButtonLink>
             )}
@@ -329,7 +332,7 @@ export default function HomePage() {
           <h1 className="form-hero-title">
             {user.name ? t('home.greeting', { name: user.name }) : t('home.greetingNoName')}
           </h1>
-          {user.headline && <p className="form-hero-text">{user.headline}</p>}
+          {user.headline && <p className="form-hero-text">{L(user.headline)}</p>}
           {/* One button, the one thing only Home offers. "My profile", "My
               requests" and "Requests to me" live in the account menu above (in
               every hero since 2026-09-28): this row used to repeat all three, up

@@ -18,12 +18,13 @@ const EXAMPLE = '{"es": "Las cosas de mamá", "ca": "Les coses de mama"}';
  * the `right: 0`-anchored panel stays inside the viewport).
  *
  * Props: `id` (the popover panel's id), `variant` (`text` | `policy` |
- * `requestInfo` | `emailNote`). `policy` is the deposit policy on
+ * `requestInfo` | `emailNote` | `bio`). `policy` is the deposit policy on
  * the network point's page — its own variant rather than reusing `text`, since that
  * hint specifically names "the title or the description" and a deposit
  * policy is neither. `requestInfo` (Collection.request_info, shown on
  * RequestThingPage for every verb) and `emailNote` (Collection.email_note,
- * the owner's note in the two requester emails) are the same shape again.
+ * the owner's note in the two requester emails) are the same shape again, and so
+ * is `bio`, a person's own headline and About on the profile form.
  */
 
 const VARIANT_KEYS = {
@@ -34,6 +35,7 @@ const VARIANT_KEYS = {
     infoBody: 'localized.requestInfoInfoBody',
     example: EXAMPLE,
   },
+  bio: { hint: 'localized.bioHint', infoBody: 'localized.bioInfoBody', example: EXAMPLE },
   emailNote: {
     hint: 'localized.emailNoteHint',
     infoBody: 'localized.emailNoteInfoBody',

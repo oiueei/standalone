@@ -1,6 +1,10 @@
 """
-English demo-data text (British English). Merged onto the structural
-skeleton in common.py by `seed_demo.load_seed_data`. Default for `seed_demo`.
+English demo-data text (British English): bios, collections, things and pickup
+points. Merged onto the structural skeleton in common.py by
+`seed_demo.load_seed_data`, with the other languages, into one localized map per text.
+
+Text lengths respect the per-language limits (headline=64, about and
+description=2000).
 """
 
 USERS = [
@@ -539,41 +543,12 @@ THINGS = [
     },
 ]
 
-FAQS = [
-    {
-        "thing_code": "La1a01",
-        "question": "Can I pick it up at the end of the month?",
-        "answer": "Abso-bloody-lutely!",
-    },
-    {
-        "thing_code": "La1a02",
-        "question": "Can I pick it up at the end of the month?",
-        "answer": "Abso-bloody-lutely!",
-    },
-    {
-        "thing_code": "La1a03",
-        "question": "Can I pick it up at the end of the month?",
-        "answer": "Abso-bloody-lutely!",
-    },
-    {
-        "thing_code": "La1a04",
-        "question": "Can I pick it up at the end of the month?",
-        "answer": "Abso-bloody-lutely!",
-    },
-    {
-        "thing_code": "La1a05",
-        "question": "Can I pick it up at the end of the month?",
-        "answer": "Abso-bloody-lutely!",
-    },
-]
-
-# The pickup points of the demo network: the hours (plain text, follows --lang) and the
-# conditions each point writes (localized like every owner text).
+# The pickup points of the demo network: each one's about and the conditions it writes,
+# localized like every owner text.
 NETWORK_POINTS = [
     {
         "code": "N3tP01",
         "about": "We are a small cooperative of neighbours. We keep the tools and the board games of the street and lend them out on Tuesdays and Thursdays.\n\nBring back what you borrow **clean**, and tell us if something breaks: it happens.",
-        "hours_note": "Tuesdays and Thursdays, 6 to 8 pm",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
@@ -581,7 +556,6 @@ NETWORK_POINTS = [
     {
         "code": "N3tP02",
         "about": "The association of the Passatge dels Gats Sords, founded by people who never could agree on a name.\n\nWe lend from the basement, on Saturday mornings, and we are always up for a chat over a coffee.",
-        "hours_note": "Saturdays, 10 am to 1 pm",
         "deposit_policy": "A 20 € deposit for each thing, handed over at pickup and given back as soon as it returns clean.",
         "request_info": "Bring your member card. We only open on Saturdays; if you can't come, ask a neighbour to collect it for you.",
         "email_note": "Ring the bell twice: we are in the basement, down the steps on the left.",
@@ -589,7 +563,6 @@ NETWORK_POINTS = [
     {
         "code": "N3tP03",
         "about": "I lend from my own corner of the square, on weekday evenings. Write to me and we will arrange a time.",
-        "hours_note": "Weekday evenings, by arrangement",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
@@ -597,23 +570,8 @@ NETWORK_POINTS = [
     {
         "code": "1u1uP1",
         "about": "A group of neighbours from the landing. We are the ones who keep this library tidy and answer your questions.",
-        "hours_note": "",
         "deposit_policy": "",
         "request_info": "",
         "email_note": "",
     },
-]
-
-# What each requester wrote with their order to Lala's studio (plain text, follows --lang).
-ORDERS = [
-    {
-        "code": "ORD001",
-        "note": "For my grandmother's birthday: one with no icing sugar on top, please.",
-    },
-    {"code": "ORD002", "note": "For the school fair stall."},
-]
-
-# What Lele wrote asking Lili to give up her night with the van (plain text, follows --lang).
-ASSET_BOOKINGS = [
-    {"code": "ASK001", "note": "For the move: only the morning, I'll bring it back full."},
 ]

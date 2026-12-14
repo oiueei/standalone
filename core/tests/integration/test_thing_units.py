@@ -861,7 +861,7 @@ class TestWhatIsServedFreeIsWhatIsAccepted:
 def test_the_demo_has_two_3d_printers_six_yoga_mats_and_one_of_everything_else():
     from django.core.management import call_command
 
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     several = dict(Thing.objects.exclude(units=1).values_list("code", "units"))
     assert several == {"1u1uR6": 2, "l1l117": 6}
@@ -871,7 +871,7 @@ def test_the_seeded_loans_of_the_mats_overlap_and_leave_some_free():
     from django.core.management import call_command
     from django.utils import timezone
 
-    call_command("seed_demo", lang="en", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     mats = Thing.objects.get(code="l1l117")
     library = Collection.objects.get(code="l1l1C1")
     loans = list(BookingPeriod.objects.filter(thing_code=mats, status="ACCEPTED"))
@@ -892,7 +892,7 @@ def test_a_seeded_loan_of_the_mats_never_starts_or_ends_on_a_day_the_library_is_
     from django.core.management import call_command
 
     with time_machine.travel(datetime(2026, 12, 22, 12, 0, tzinfo=dt_timezone.utc), tick=False):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
     library = Collection.objects.get(code="l1l1C1")
     closed = library.closed_date_set()

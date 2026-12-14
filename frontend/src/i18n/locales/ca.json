@@ -1215,6 +1215,8 @@
     "requestInfoInfoBody": "Funciona igual: escriu-lo com un petit mapa i cada membre llegirà el seu.",
     "emailNoteHint": "L'avís del correu també admet un text per idioma.",
     "emailNoteInfoBody": "Funciona igual: escriu-lo com un petit mapa i cada membre llegirà el seu al correu.",
+    "bioHint": "La presentació i «Sobre tu» també admeten un text per idioma.",
+    "bioInfoBody": "Funciona igual: escriu cadascuna com un petit mapa i qui llegeixi el teu perfil veurà la seva.",
     "infoFallback": "Idiomes: es (castellà), ca (català), en (anglès). Pots escriure només en un si ho prefereixes: tot el que no sigui un mapa es mostra tal com ho has escrit.",
     "readAsPlain": "Es llegeix com a text normal: per escriure'n un per idioma, revisa les cometes i els codis es, ca, en.",
     "tagsNotice": "Escriu les etiquetes en un sol idioma si ho prefereixes. Però si la teva col·lecció es llegeix en dos o més idiomes, pots escriure cada etiqueta en tots.",

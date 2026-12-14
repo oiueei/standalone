@@ -1,9 +1,9 @@
 """The multilingual demo seed (one seeding serves every reader).
 
-Collection/thing headlines, descriptions and tag labels are seeded as localized
-``{"es": …, "ca": …, "en": …}`` maps built from ALL the language files;
-``--lang`` only picks the language of the plain-column text (user bios, FAQs).
-These tests pin the merge, the parity between language files
+Bios, collection/thing headlines and descriptions and tag labels are seeded as localized
+``{"es": …, "ca": …, "en": …}`` maps built from ALL the language files. What one person
+writes to another (a question and its answer, a note, a point's hours) is written in one
+language, fixed in ``common``. These tests pin the merge, the parity between language files
 (the seed analogue of ``i18nParity``), the per-language length limits the
 serializers would otherwise enforce, and the raw-string tag consistency the
 subset check depends on.
@@ -12,7 +12,7 @@ subset check depends on.
 from importlib import import_module
 
 import pytest
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import override_settings
 
 from core.management.commands.seed_data import common
@@ -23,7 +23,7 @@ from core.management.commands.seed_demo import (
     _localize,
     load_seed_data,
 )
-from core.models import Collection, Thing, User
+from core.models import FAQ, BookingPeriod, Collection, NetworkPoint, Thing, User
 from core.utils import parse_localized, resolve_localized
 
 LANG_MODULES = {
@@ -70,7 +70,7 @@ class TestDemoCollectionsSayTheyAreDemos:
         assert not any(t["headline"].startswith("DEMO") for t in LANG_MODULES[code].THINGS)
 
     def test_the_seeded_row_carries_it_in_all_three_languages(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         for collection in Collection.objects.filter(is_onboarding=True):
             titles = parse_localized(collection.headline) or {}
@@ -87,10 +87,7 @@ class TestSeedFileParity:
             "USERS",
             "COLLECTIONS",
             "THINGS",
-            "FAQS",
             "NETWORK_POINTS",
-            "ORDERS",
-            "ASSET_BOOKINGS",
         ],
     )
     def test_same_rows_and_fields_in_every_language(self, entity):
@@ -109,10 +106,8 @@ class TestSeedFileParity:
                 assert len(row.get("description", "")) <= DESCRIPTION_LIMIT, (code, row)
             for row in module.USERS:
                 assert len(row.get("headline", "")) <= HEADLINE_LIMIT, (code, row)
-            for row in module.FAQS:
-                assert len(row["question"]) <= 64 and len(row["answer"]) <= 256, (code, row)
+                assert len(row.get("about", "")) <= DESCRIPTION_LIMIT, (code, row)
             for row in module.NETWORK_POINTS:
-                assert len(row["hours_note"]) <= 128, (code, row)
                 assert len(row["about"]) <= DESCRIPTION_LIMIT, (code, row)
                 assert len(row["deposit_policy"]) <= 256, (code, row)
                 assert len(row["request_info"]) <= 512, (code, row)
@@ -121,7 +116,7 @@ class TestSeedFileParity:
 
 class TestMergedSeedData:
     def test_collection_text_resolves_per_reader_language(self):
-        data = load_seed_data("en")
+        data = load_seed_data()
         headline = next(c for c in data.COLLECTIONS if c["code"] == "l1l1C1")["headline"]
         assert parse_localized(headline) is not None
         for code in SUPPORTED_LANGS:
@@ -136,7 +131,7 @@ class TestMergedSeedData:
     # where it actually lives: TestLocalize above, on ``_localize`` itself.
 
     def test_merged_values_fit_the_storage_columns(self):
-        data = load_seed_data("en")
+        data = load_seed_data()
         for row in data.COLLECTIONS:
             assert len(row["headline"]) <= HEADLINE_STORAGE, row["code"]
             assert len(row["description"]) <= DESCRIPTION_STORAGE, row["code"]
@@ -166,8 +161,8 @@ class TestMergedSeedData:
 @pytest.mark.django_db
 class TestSeedCommand:
     def test_seeds_localized_maps_and_is_idempotent(self):
-        call_command("seed_demo", lang="ca", verbosity=0)
-        call_command("seed_demo", lang="ca", verbosity=0)  # idempotent re-run
+        call_command("seed_demo", verbosity=0)
+        call_command("seed_demo", verbosity=0)  # idempotent re-run
 
         collection = Collection.objects.get(code="l1l1C1")
         assert (
@@ -183,10 +178,11 @@ class TestSeedCommand:
         assert parse_localized(thing.headline) is not None
         # The thing's tag is the same raw string as the vocabulary entry.
         assert set(thing.tags) <= set(collection.tags)
+        assert FAQ.objects.count() == len(common.FAQS)
 
-        # Non-localizable text followed --lang=ca.
-        faq = thing.owner.asked_faqs.model.objects.filter(thing_id="La1a01").first()
-        assert faq is not None and faq.question == "Puc recollir-ho a final de mes?"
+    def test_it_takes_no_language(self):
+        with pytest.raises(CommandError):
+            call_command("seed_demo", "--lang=es", verbosity=0)
 
 
 @pytest.mark.django_db
@@ -198,7 +194,7 @@ class TestSeedEmailDomain:
         return set(User.objects.filter(code__in=DEMO_USER_CODES).values_list("email", flat=True))
 
     def test_the_default_is_a_domain_that_cannot_exist(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         assert self._emails() == {
             f"{name}@your-domain.test" for name in ("lala", "lele", "lili", "lolo", "lulu")
@@ -206,18 +202,18 @@ class TestSeedEmailDomain:
 
     @override_settings(SEED_EMAIL_DOMAIN="otra.test")
     def test_a_deployment_names_its_own_domain(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         assert self._emails() == {
             f"{name}@otra.test" for name in ("lala", "lele", "lili", "lolo", "lulu")
         }
 
     def test_running_it_again_with_another_domain_moves_the_five_in_place(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         before = User.objects.count()
 
         with override_settings(SEED_EMAIL_DOMAIN="otra.test"):
-            call_command("seed_demo", lang="en", verbosity=0)
+            call_command("seed_demo", verbosity=0)
 
         assert User.objects.count() == before
         assert self._emails() == {
@@ -246,10 +242,10 @@ class TestRelaunchingTheSeedLeavesEveryoneElseWhereTheyAre:
         return group, member, curator, thing
 
     def test_a_real_member_a_real_curator_and_their_thing_survive_the_relaunch(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         group, member, curator, thing = self._join_real_people()
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         group.refresh_from_db()
         assert {member.code, curator.code} <= self._people(group, "invites")
@@ -258,21 +254,21 @@ class TestRelaunchingTheSeedLeavesEveryoneElseWhereTheyAre:
         assert Thing.objects.filter(code=thing.code).exists()
 
     def test_a_character_the_seed_no_longer_places_there_leaves(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         group = Collection.objects.get(code="La1aC1")
         stray = User.objects.get(code="l0l0oh")
         group.invites.add(stray)
         group.co_owners.add(stray)
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         assert stray.code not in self._people(group, "invites")
         assert stray.code not in self._people(group, "co_owners")
 
     def test_two_runs_in_a_row_give_the_same_groups(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         self._join_real_people()
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         def snapshot():
             return {
@@ -281,7 +277,7 @@ class TestRelaunchingTheSeedLeavesEveryoneElseWhereTheyAre:
             }
 
         first = snapshot()
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         assert snapshot() == first
 
@@ -301,7 +297,7 @@ class TestTheDemoNetwork:
         return {p.user_id: p for p in NetworkPoint.objects.filter(collection_id="N3t0C1")}
 
     def test_it_is_a_network_run_by_three_dinamizadores(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         network = Collection.objects.get(code=self.NETWORK)
         assert network.mode == Collection.Mode.NETWORK
@@ -314,7 +310,7 @@ class TestTheDemoNetwork:
         assert set(self._points()) == {"1u1ucs", "L3L3oo", "l0l0oh"}
 
     def test_every_thing_of_it_belongs_to_a_dinamizador_with_a_point(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         owners = set(
             Collection.objects.get(code=self.NETWORK).things.values_list("owner_id", flat=True)
@@ -322,7 +318,7 @@ class TestTheDemoNetwork:
         assert owners == set(self._points())
 
     def test_the_points_differ_in_their_days_and_one_of_them_closes(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         points = self._points()
 
         assert points["1u1ucs"].weekdays == [1, 3]
@@ -332,7 +328,7 @@ class TestTheDemoNetwork:
         assert points["1u1ucs"].closed_dates
 
     def test_one_point_has_no_entity_and_the_persons_name_shows(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         points = self._points()
 
         assert points["l0l0oh"].entity_name == ""
@@ -340,7 +336,7 @@ class TestTheDemoNetwork:
         assert points["L3L3oo"].display_name == "Associació del Passatge dels Gats Sords"
 
     def test_one_point_has_its_own_deposit_and_contact_and_they_reach_its_things(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         network = Collection.objects.get(code=self.NETWORK)
         lele = self._points()["L3L3oo"]
 
@@ -354,7 +350,7 @@ class TestTheDemoNetwork:
         from rest_framework.test import APIClient
         from rest_framework_simplejwt.tokens import RefreshToken
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         client = APIClient()
         member = User.objects.get(code="l1l13S")
         client.credentials(
@@ -369,8 +365,8 @@ class TestTheDemoNetwork:
         assert mine["network_point"]["display_name"] == "Associació del Passatge dels Gats Sords"
         assert other["deposit_policy"] == ""
 
-    def test_the_hours_follow_the_language_asked_and_the_conditions_carry_all_three(self):
-        call_command("seed_demo", lang="ca", verbosity=0)
+    def test_the_hours_are_in_their_own_language_and_the_conditions_in_all_three(self):
+        call_command("seed_demo", verbosity=0)
         lele = self._points()["L3L3oo"]
 
         assert lele.hours_note == "Dissabtes de 10 a 13 h"
@@ -379,7 +375,7 @@ class TestTheDemoNetwork:
     def test_the_seeded_points_are_what_the_api_would_accept(self):
         from core.serializers.network_point import NetworkPointWriteSerializer
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         for user_code, point in self._points().items():
             serializer = NetworkPointWriteSerializer(
@@ -402,15 +398,15 @@ class TestTheDemoNetwork:
     def test_running_it_again_leaves_the_same_points(self):
         from core.models import NetworkPoint
 
-        call_command("seed_demo", lang="en", verbosity=0)
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         assert NetworkPoint.objects.count() == 4
 
     def test_a_co_curator_outside_the_network_has_an_identity_card_with_an_about(self):
         from core.models import NetworkPoint
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         card = NetworkPoint.objects.get(collection_id="1u1uC1", user_id="La1aN1")
         assert card.entity_name == "Veïnat del Replà"
@@ -423,7 +419,7 @@ class TestTheDemoNetwork:
     def test_a_point_of_a_character_the_seed_no_longer_places_goes_and_a_real_ones_stays(self):
         from core.models import NetworkPoint
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         network = Collection.objects.get(code=self.NETWORK)
         stray = NetworkPoint.objects.create(collection=network, user_id="La1aN1")
         real = User.objects.create(code="REAL01", email="real@your-domain.test", name="Real")
@@ -431,7 +427,7 @@ class TestTheDemoNetwork:
         network.co_owners.add(real)
         kept = NetworkPoint.objects.create(collection=network, user=real, entity_name="Real Co-op")
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         assert not NetworkPoint.objects.filter(pk=stray.pk).exists()
         assert NetworkPoint.objects.filter(pk=kept.pk).exists()
@@ -460,12 +456,12 @@ class TestTheDemoLibraryAcceptsDonations:
 
     @pytest.mark.django_db
     def test_seeding_stores_it_and_a_second_run_changes_nothing(self):
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         first = Collection.objects.filter(accepts_donations=True).values_list(
             "code", "donations_info"
         )
         first = list(first)
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
 
         assert first == [("l1l1C1", common.DONATIONS_INFO_LILI)]
         assert (
@@ -486,7 +482,7 @@ class TestTheDemoLibraryAcceptsDonations:
     def test_it_is_what_the_api_would_accept(self):
         from core.serializers.collection import CollectionUpdateSerializer
 
-        call_command("seed_demo", lang="en", verbosity=0)
+        call_command("seed_demo", verbosity=0)
         library = Collection.objects.get(code="l1l1C1")
 
         serializer = CollectionUpdateSerializer(
@@ -496,3 +492,98 @@ class TestTheDemoLibraryAcceptsDonations:
         )
 
         assert serializer.is_valid(), serializer.errors
+
+
+@pytest.mark.django_db
+class TestTheBios:
+    """Each character's headline and About reach every reader in their language."""
+
+    def test_they_are_stored_with_all_three_languages_and_fit(self):
+        call_command("seed_demo", verbosity=0)
+
+        for user in User.objects.filter(code__in=DEMO_USER_CODES):
+            for value, limit in ((user.headline, HEADLINE_LIMIT), (user.about, DESCRIPTION_LIMIT)):
+                texts = parse_localized(value)
+                assert texts is not None and set(texts) == set(SUPPORTED_LANGS), user.code
+                assert all(len(text) <= limit for text in texts.values()), user.code
+            assert len(user.headline) <= HEADLINE_STORAGE, user.code
+            assert len(user.about) <= DESCRIPTION_STORAGE, user.code
+
+    def test_each_reader_gets_their_own(self):
+        call_command("seed_demo", verbosity=0)
+        lala = User.objects.get(code="La1aN1")
+
+        assert resolve_localized(lala.headline, "es") == "¡Viva la segunda mano!"
+        assert resolve_localized(lala.headline, "ca") == "Visca la segona mà!"
+        assert resolve_localized(lala.headline, "en") == "Three cheers for second-hand!"
+
+
+class TestWhatOnePersonWritesToAnother:
+    """A question and its answer, a note, a point's hours: one language each."""
+
+    def test_six_questions_two_in_each_language(self):
+        languages = [faq["language"] for faq in common.FAQS]
+
+        assert sorted(languages) == ["ca", "ca", "en", "en", "es", "es"]
+
+    def test_each_is_about_a_thing_of_another_group_and_asked_by_someone_in_it(self):
+        things = {t["code"]: t for t in common.THINGS}
+        groups = {c["code"]: c for c in common.COLLECTIONS}
+        asked_in = []
+        for faq in common.FAQS:
+            thing = things[faq["thing_code"]]
+            (group,) = thing["collections"]
+            members = {groups[group]["owner_code"], *groups[group]["invites"]}
+            assert faq["questioner_code"] in members, faq
+            assert faq["questioner_code"] != thing["owner_code"], faq
+            asked_in.append(group)
+
+        assert len(set(asked_in)) == len(common.FAQS)
+        assert len({faq["question"] for faq in common.FAQS}) == len(common.FAQS)
+
+    def test_they_fit_the_columns(self):
+        for faq in common.FAQS:
+            assert 0 < len(faq["question"]) <= 64, faq
+            assert 0 < len(faq["answer"]) <= 256, faq
+        for point in common.NETWORK_POINTS:
+            assert len(point["hours_note"]) <= 128, point
+
+    def test_the_notes_and_hours_are_in_the_three_languages_between_them(self):
+        written = [row["language"] for row in common.ORDERS]
+        written += [row["language"] for row in common.ASSET_BOOKINGS if row.get("note")]
+        written += [p["hours_language"] for p in common.NETWORK_POINTS if p["hours_note"]]
+
+        assert set(written) == set(SUPPORTED_LANGS)
+        # The pickup points are in Barcelona.
+        assert {p["hours_language"] for p in common.NETWORK_POINTS if p["hours_note"]} <= {
+            "ca",
+            "es",
+        }
+
+
+@pytest.mark.django_db
+class TestRelaunchingOverAnOlderSeed:
+    """A database seeded when these texts followed a language keeps none of the old ones."""
+
+    OLD_QUESTION = "¿Puedo recogerlo a fin de mes?"
+
+    def test_the_characters_old_texts_are_replaced_not_added_to(self):
+        call_command("seed_demo", verbosity=0)
+        FAQ.objects.all().delete()
+        for code in ("La1a01", "La1a02"):
+            FAQ.objects.create(thing_id=code, questioner_id="L3L3oo", question=self.OLD_QUESTION)
+        BookingPeriod.objects.filter(code="ORD001").update(project_note="An old note")
+        NetworkPoint.objects.filter(user_id="1u1ucs").update(hours_note="Old hours")
+        real = User.objects.create(code="REAL01", email="real@your-domain.test", name="Real")
+        theirs = FAQ.objects.create(thing_id="La1a01", questioner=real, question=self.OLD_QUESTION)
+
+        call_command("seed_demo", verbosity=0)
+
+        questions = sorted(FAQ.objects.exclude(pk=theirs.pk).values_list("question", flat=True))
+        assert questions == sorted(faq["question"] for faq in common.FAQS)
+        assert FAQ.objects.filter(pk=theirs.pk, question=self.OLD_QUESTION).exists()
+        assert BookingPeriod.objects.get(code="ORD001").project_note == common.ORDERS[0]["note"]
+        assert (
+            NetworkPoint.objects.get(user_id="1u1ucs").hours_note
+            == (common.NETWORK_POINTS[0]["hours_note"])
+        )

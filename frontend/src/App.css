@@ -687,6 +687,13 @@ main > .page-container {
   color: inherit;
 }
 
+/* The link to the page on screen: no underline and no pointer, so it does not read as a way
+   somewhere else. Still a link, so it keeps its place in the tab order. */
+.site-footer-links a[aria-current='page'] {
+  text-decoration: none;
+  cursor: default;
+}
+
 /* The first link has no padding on its left, so its first letter falls on the
    vertical of the column (and of the headings and text above it). */
 .site-footer-links a:first-child {

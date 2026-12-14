@@ -21,7 +21,7 @@ PRINTER = "1u1uR6"
 
 
 def _shed():
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     return Collection.objects.get(code=SHED)
 
 
@@ -109,7 +109,7 @@ def test_the_two_3d_printers_are_both_taken_at_one_moment_so_the_calendar_shows_
 def test_reseeding_moves_the_bookings_ahead_and_takes_out_the_retired_things():
     from datetime import timedelta
 
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     BookingPeriod.objects.filter(code="RSV001").update(
         start_date=timezone.localdate() - timedelta(days=30)
     )
@@ -117,7 +117,7 @@ def test_reseeding_moves_the_bookings_ahead_and_takes_out_the_retired_things():
     for code in ("1u1uRa", "1u1uR3", "1u1uR4", "1u1uR5"):
         Thing.objects.create(code=code, owner=owner, headline="Old", type="RESERVE_THING")
 
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     assert BookingPeriod.objects.get(code="RSV001").start_date > timezone.localdate()
     assert not Thing.objects.filter(code__in=["1u1uRa", "1u1uR3", "1u1uR4", "1u1uR5"]).exists()
@@ -126,10 +126,10 @@ def test_reseeding_moves_the_bookings_ahead_and_takes_out_the_retired_things():
 def test_a_retired_code_someone_else_owns_is_left_alone():
     from core.models import User
 
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
     stranger = User.objects.create(code="REAL01", email="lila@your-domain.test", name="Real")
     Thing.objects.create(code="1u1uRb", owner=stranger, headline="Mine")
 
-    call_command("seed_demo", lang="es", verbosity=0)
+    call_command("seed_demo", verbosity=0)
 
     assert Thing.objects.filter(code="1u1uRb", owner=stranger).exists()
