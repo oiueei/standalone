@@ -717,6 +717,13 @@ describe('asking for a thing in a swap', () => {
     expect(view.result.current.buttonLabel).toBe(en.thingCard.action.SWAP_THING);
   });
 
+  test('a visitor with no session is not told to add something first', async () => {
+    const view = await renderHook({ swap_offerable: false }, { loginToAct: true });
+
+    expect(view.result.current.showButton).toBe(true);
+    expect(view.result.current.disabledReason).toBe('');
+  });
+
   test('otherwise it opens the negotiation and goes to it', async () => {
     apiFetch.mockImplementation(() => Promise.resolve(respond({ code: 'SWP009' }, true, 201)));
     const { act } = await import('@testing-library/react');
