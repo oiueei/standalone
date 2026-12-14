@@ -26,7 +26,7 @@ heroku create oiueei-staging --region eu
 heroku addons:create heroku-postgresql:essential-0 -a oiueei-staging
 heroku config:set DJANGO_SECRET_KEY=$(openssl rand -hex 32) DJANGO_ALLOWED_HOSTS=oiueei-staging-<hash>.herokuapp.com ... -a oiueei-staging
 git push https://git.heroku.com/oiueei-staging.git heroku:main
-heroku run -a oiueei-staging "python manage.py seed_demo --lang=es"
+heroku run -a oiueei-staging "python manage.py seed_demo"
 # …run the tests…
 heroku apps:destroy oiueei-staging --confirm oiueei-staging   # afterwards, always
 ```
