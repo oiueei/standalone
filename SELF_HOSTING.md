@@ -179,7 +179,9 @@ export const deploymentRoutes = [
 export const visitorHome = lazy(() => import('./FrontPage'));
 export const popInPath = '/join';        // the "new here?" button on /login
 export const aboutPath = '/about';       // the footer's "what this is" link
-export const faqPath = '/faq';           // the help link under /login's form and in the footer
+// `aboutPath` and `faqPath` take one address, or one per language: the link follows the
+// interface's language (`en` where the object has not got it).
+export const faqPath = { en: '/faq', es: '/es/faq', ca: '/ca/faq' }; // /login and the footer
 // A guide for whoever runs a group (`curatorGuidePath`, null upstream): when set, a curator's
 // collection menu gets an entry "If you run a group" after the downloads, and the notice
 // that tells a member they were made a co-curator ends with the same link.

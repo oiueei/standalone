@@ -83,8 +83,12 @@ describe('the module keeps its contract', () => {
     });
     expect(typeof deploymentI18n).toBe('object');
     expect(deploymentI18n).not.toBeNull();
-    [popInPath, aboutPath, faqPath].forEach((path) => {
-      expect(path === null || typeof path === 'string').toBe(true);
+    expect(popInPath === null || typeof popInPath === 'string').toBe(true);
+    // One address, or one per language (`utils/deploymentPath.js`).
+    [aboutPath, faqPath].forEach((path) => {
+      if (path === null) return;
+      for (const address of typeof path === 'string' ? [path] : Object.values(path))
+        expect(address).toMatch(/^\//);
     });
     // The forms hosted elsewhere: null for none, else `{ contact, feedback,
     // requestAccess }`, each `{ es, ca, en }` of addresses, or null / absent. Core
@@ -787,5 +791,71 @@ describe('the root follows visitorHome', () => {
     await loginPage();
     expect(window.location.search).toBe('?next=%2Fmy-bookings');
     expect(screen.queryByRole('heading', { name: /Our front page/ })).toBeNull();
+  });
+});
+
+// `aboutPath` and `faqPath` may be one address per language: whoever links to them follows the
+// interface's, and nobody takes the object for an address.
+describe('a deployment with one address per language', () => {
+  const paths = () => ({
+    deploymentRoutes: [],
+    popInPath: null,
+    aboutPath: { en: '/about-us', es: '/es/about-us' },
+    faqPath: { en: '/help', es: '/es/help' },
+    deploymentI18n: {},
+    externalForms: null,
+    requestAccessPaths: {},
+  });
+
+  const inLanguage = async (language) => {
+    vi.doMock('../deployment', paths);
+    const { default: i18n } = await import('i18next');
+    await switchLanguage(i18n, language);
+    return i18n;
+  };
+
+  test.each([
+    ['es', '/es/help'],
+    ['ca', '/help'],
+  ])('/login in %s links to %s', async (language, href) => {
+    const i18n = await inLanguage(language);
+    const { default: LoginPage } = await import('../pages/LoginPage');
+
+    const { container, unmount } = render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect([...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toContain(href);
+    unmount();
+    await switchLanguage(i18n, 'en');
+  });
+
+  test('Home’s "See how it works" goes to the one of the interface’s language', async () => {
+    const ok = (body) => Promise.resolve({ ok: true, status: 200, json: async () => body });
+    vi.doMock('../services/api', () => ({
+      getCsrfToken: () => 'mock-csrf',
+      apiFetch: vi.fn((url) => {
+        if (url.startsWith('/api/v1/auth/me/')) return ok({ code: 'USR001', name: 'Lulu' });
+        if (url.startsWith('/api/v1/collections/')) return ok({ results: [] });
+        return ok([]);
+      }),
+    }));
+    localStorage.setItem('userCode', 'USR001');
+    const i18n = await inLanguage('es');
+    const { default: HomePage } = await import('../pages/HomePage');
+    const { apiFetch } = await import('../services/api');
+
+    const { container, unmount } = render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(container.querySelector('a[href="/es/about-us"]')).not.toBeNull());
+    await settle(apiFetch);
+    unmount();
+    await switchLanguage(i18n, 'en');
   });
 });

@@ -5,6 +5,7 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 
 import SiteFooter from '../components/SiteFooter';
 import { declarations, declarationsInMedia, rulesFor, declared } from './cssRules';
+import { switchLanguage } from './settle';
 
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
@@ -513,5 +514,84 @@ describe('SiteFooter back to top', () => {
       'Volver arriba',
       'Torna amunt',
     ]);
+  });
+});
+
+/**
+ * The link to the page on screen says so, and stays a link: a dead one would confuse whoever
+ * uses a keyboard or a screen reader.
+ */
+describe('SiteFooter — the page on screen', () => {
+  const PER_LANGUAGE = {
+    aboutPath: { en: '/about-us', es: '/es/about-us', ca: '/ca/about-us' },
+    faqPath: { en: '/help', es: '/es/help', ca: '/ca/help' },
+  };
+
+  const footerAt = async (path, paths, language = 'en') => {
+    vi.resetModules();
+    vi.doMock('../deployment', () => ({ ...paths, externalForms: null, requestAccessPaths: {} }));
+    const { default: i18n } = await import('i18next');
+    await switchLanguage(i18n, language);
+    const { default: Footer } = await import('../components/SiteFooter');
+    const { container, unmount } = render(
+      <MemoryRouter initialEntries={[path]}>
+        <Footer />
+      </MemoryRouter>
+    );
+    const links = [...container.querySelectorAll('footer nav a')];
+    const read = {
+      hrefs: links.map((link) => link.getAttribute('href')),
+      current: links
+        .filter((link) => link.getAttribute('aria-current') === 'page')
+        .map((link) => link.getAttribute('href')),
+      disabled: links.filter((link) => link.getAttribute('aria-disabled') !== null),
+    };
+    unmount();
+    vi.doUnmock('../deployment');
+    await switchLanguage(i18n, 'en');
+    return read;
+  };
+
+  const AS_TEXT = { aboutPath: '/about-us', faqPath: '/help' };
+
+  test.each(['/about-us', '/help', '/legal', '/contact'])(
+    'on %s only its own link is marked, and it is still a link',
+    async (path) => {
+      const { hrefs, current, disabled } = await footerAt(path, AS_TEXT);
+
+      expect(hrefs).toEqual(['/about-us', '/help', '/legal', '/contact']);
+      expect(current).toEqual([path]);
+      expect(disabled).toEqual([]);
+    }
+  );
+
+  test('elsewhere none is', async () => {
+    expect((await footerAt('/stall/ABC123', AS_TEXT)).current).toEqual([]);
+  });
+
+  test.each([
+    ['es', '/es/about-us', '/es/help'],
+    ['ca', '/ca/about-us', '/ca/help'],
+    ['en', '/about-us', '/help'],
+  ])('with an address per language, the %s footer links to its own', async (language, ...own) => {
+    const { hrefs } = await footerAt('/legal', PER_LANGUAGE, language);
+
+    expect(hrefs.slice(0, 2)).toEqual(own);
+  });
+
+  test('a page open in another language of it is still the one on screen', async () => {
+    const { current } = await footerAt('/es/help', PER_LANGUAGE, 'ca');
+
+    expect(current).toEqual(['/ca/help']);
+  });
+
+  test('App.css marks it without taking the link away: no underline, the arrow cursor', () => {
+    const selector = ".site-footer-links a[aria-current='page']";
+
+    expect(declarations(selector, 'text-decoration')).toEqual(['none']);
+    expect(declarations(selector, 'cursor')).toEqual(['default']);
+    // The same colour and weight as the others, and still pressable.
+    for (const property of ['color', 'font-weight', 'pointer-events'])
+      expect(declarations(selector, property)).toEqual([]);
   });
 });
