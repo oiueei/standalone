@@ -22,6 +22,7 @@ import {
   formatDate,
   formatRequestedWhen,
   reservationMaxDays,
+  parseLocalDate,
 } from '../utils/rental';
 import { apiFetch, apiErrorMessage, codedErrorMessage } from '../services/api';
 import { assetLengthError } from '../utils/assetRules';
@@ -266,24 +267,25 @@ export default function RequestThingPage() {
       closedDates,
     });
 
-  // How the dates are judged, kept where the calendar effect above can read it: a
-  // change of quantity brings a new calendar, and the dates chosen under the old one are
-  // dropped if they no longer fit.
+  // How the dates are judged, kept where the calendar effect above can read it: a new
+  // calendar (the first one, or a change of quantity) drops the dates that no longer
+  // fit, each flow by the rule its own picker follows.
   useEffect(() => {
     datesRef.current = {
       startDate,
       endDate,
       rules: {
         constrained: isConstrainedRental,
-        pickupBlocked: (iso, periods) =>
-          isConstrainedRental
-            ? isPickupDisabled(iso, {
-                rentalWeekdays,
-                blockedPeriods: periods,
-                duration: chosenDuration,
-                closedDates,
-              })
-            : freePickupDisabled(iso, { rentalWeekdays, blockedPeriods: periods, closedDates }),
+        pickupBlocked: (iso, periods) => {
+          if (hourly.isHourly) return hourly.pickupDisabled(parseLocalDate(iso), periods);
+          const rules = { rentalWeekdays, blockedPeriods: periods, closedDates };
+          if (isReservation) {
+            return reservationPickupDisabled(iso, { ...rules, duration: chosenDuration });
+          }
+          return isConstrainedRental
+            ? isPickupDisabled(iso, { ...rules, duration: chosenDuration })
+            : freePickupDisabled(iso, rules);
+        },
         returnBlocked: (iso, pickup, periods) =>
           freeReturnDisabled(iso, { pickup, rentalWeekdays, blockedPeriods: periods, closedDates }),
       },

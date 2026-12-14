@@ -39,8 +39,15 @@ export default function useHourlyReservation({ thing, startDate, blockedPeriods 
   const openingHours = thing?.opening_hours || {};
   const minMinutes = thing?.reservation_min_minutes || 60;
   const maxMinutes = thing?.reservation_max_minutes || 180;
-  const pickupDisabled = (date) =>
-    isHourlyPickupDisabled(date, { openingHours, closedDates, blockedPeriods, minMinutes });
+  // `periods` is for judging a day against a calendar that has just arrived, before it
+  // is the one in state.
+  const pickupDisabled = (date, periods = blockedPeriods) =>
+    isHourlyPickupDisabled(date, {
+      openingHours,
+      closedDates,
+      blockedPeriods: periods,
+      minMinutes,
+    });
   const selectedIso = displayToIso(startDate);
   const blocksForSelectedDay =
     isHourly && selectedIso ? dayBlocks(openingHours, parseLocalDate(selectedIso)) : [];
