@@ -1025,7 +1025,7 @@ THINGS = [
     # someone from the team is in.
     {
         "code": "1u1uR1",
-        "thumbnail": "1u1uR1",
+        "thumbnail": "1u1uX1",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1033,7 +1033,7 @@ THINGS = [
     },
     {
         "code": "1u1uR2",
-        "thumbnail": "1u1uR2",
+        "thumbnail": "1u1uX2",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1041,7 +1041,7 @@ THINGS = [
     },
     {
         "code": "1u1uR6",
-        "thumbnail": "1u1uR6",
+        "thumbnail": "1u1uX6",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1052,7 +1052,7 @@ THINGS = [
     },
     {
         "code": "1u1uR7",
-        "thumbnail": "1u1uR7",
+        "thumbnail": "1u1uX7",
         "type": "RESERVE_THING",
         "owner_code": "1u1ucs",
         "collections": ["1u1uRe"],
@@ -1063,7 +1063,7 @@ THINGS = [
     },
     {
         "code": "N3t001",
-        "thumbnail": "N3t001",
+        "thumbnail": "N3tX01",
         "type": "LEND_THING",
         "owner_code": "1u1ucs",
         "collections": ["N3t0C1"],
@@ -1072,7 +1072,7 @@ THINGS = [
     },
     {
         "code": "N3t002",
-        "thumbnail": "N3t002",
+        "thumbnail": "N3tX02",
         "type": "RENT_THING",
         "owner_code": "1u1ucs",
         "collections": ["N3t0C1"],
@@ -1082,7 +1082,7 @@ THINGS = [
     },
     {
         "code": "N3t003",
-        "thumbnail": "N3t003",
+        "thumbnail": "N3tX03",
         "type": "LEND_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1092,7 +1092,7 @@ THINGS = [
     },
     {
         "code": "N3t004",
-        "thumbnail": "N3t004",
+        "thumbnail": "N3tX04",
         "type": "RENT_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1103,7 +1103,7 @@ THINGS = [
     },
     {
         "code": "N3t005",
-        "thumbnail": "N3t005",
+        "thumbnail": "N3tX05",
         "type": "LEND_THING",
         "owner_code": "L3L3oo",
         "collections": ["N3t0C1"],
@@ -1113,7 +1113,7 @@ THINGS = [
     },
     {
         "code": "N3t006",
-        "thumbnail": "N3t006",
+        "thumbnail": "N3tX06",
         "type": "LEND_THING",
         "owner_code": "l0l0oh",
         "collections": ["N3t0C1"],
@@ -1122,7 +1122,7 @@ THINGS = [
     },
     {
         "code": "N3t007",
-        "thumbnail": "N3t007",
+        "thumbnail": "N3tX07",
         "type": "LEND_THING",
         "owner_code": "l0l0oh",
         "collections": ["N3t0C1"],
@@ -1367,7 +1367,7 @@ ASSET_BOOKINGS = [
 SWAP_THINGS = [
     {
         "code": "L3L3S1",
-        "thumbnail": "L3L3S1",
+        "thumbnail": "L3L3X1",
         "type": "SWAP_THING",
         "owner_code": "L3L3oo",
         "collections": ["l1l1Sw"],
@@ -1381,14 +1381,14 @@ SWAP_THINGS = [
     },
     {
         "code": "l1l1S2",
-        "thumbnail": "l1l1S2",
+        "thumbnail": "l1l1X2",
         "type": "SWAP_THING",
         "owner_code": "l1l13S",
         "collections": ["l1l1Sw"],
     },
     {
         "code": "l0l0S1",
-        "thumbnail": "l0l0S1",
+        "thumbnail": "l0l0X1",
         "type": "SWAP_THING",
         "owner_code": "l0l0oh",
         "collections": ["l1l1Sw"],
@@ -1410,7 +1410,7 @@ SWAP_THINGS = [
     },
     {
         "code": "l0l0S2",
-        "thumbnail": "l0l0S2",
+        "thumbnail": "l0l0X2",
         "type": "SWAP_THING",
         "owner_code": "La1aN1",
         "collections": ["l1l1Sw"],

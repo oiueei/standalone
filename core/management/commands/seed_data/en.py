@@ -420,12 +420,12 @@ THINGS = [
     {
         "code": "1u1uR1",
         "headline": "The meeting room",
-        "description": "A round table with a screen on the wall. For meetings of one to four hours; please leave it as you found it.",
+        "description": "A round table for five behind frosted glass walls. For meetings of one to four hours; please leave it as you found it.",
     },
     {
         "code": "1u1uR2",
         "headline": "The training room",
-        "description": "Desks for twenty, a blackboard and a projector. For courses, workshops and presentations.",
+        "description": "Desks for twenty, a flip chart and a projector. For courses, workshops and presentations.",
     },
     {
         "code": "1u1uR6",
@@ -439,13 +439,13 @@ THINGS = [
     },
     {
         "code": "N3t001",
-        "headline": "Cordless drill with a set of bits",
-        "description": "A light cordless drill with its charger and a case of bits for wood, wall and metal. Handy for shelves and curtain rails.",
+        "headline": "Cordless drill and tool case",
+        "description": "A light cordless drill with its charger, in a case with bits, a hammer, pliers, a spanner, a level and a tape measure. Handy for shelves and curtain rails.",
     },
     {
         "code": "N3t002",
         "headline": "Steam cleaner for floors and windows",
-        "description": "Steam cleaner with the three nozzles: floors, windows and corners. Fill it with tap water and leave it to heat for five minutes.",
+        "description": "Steam cleaner with its floor brush, extension tubes and small nozzles for corners and joints. Fill it with tap water and leave it to heat for five minutes.",
     },
     {
         "code": "N3t003",
@@ -459,13 +459,13 @@ THINGS = [
     },
     {
         "code": "N3t005",
-        "headline": "Garden hose with sprayers",
-        "description": "Twenty metres of hose with a spray gun and three fittings. Please empty it before bringing it back.",
+        "headline": "Garden hose with spray gun",
+        "description": "Twenty metres of hose with a spray gun and two quick connectors. Please empty it before bringing it back.",
     },
     {
         "code": "N3t006",
-        "headline": "Stand mixer with dough hook",
-        "description": "A stand mixer with whisk, paddle and dough hook. Bread, cakes and meringues without the sore arms.",
+        "headline": "Stand mixer with whisk",
+        "description": "A stand mixer with its steel bowl, splash lid and whisk. Sponges, cream and meringues without the sore arms.",
     },
     {
         "code": "N3t007",
@@ -515,12 +515,12 @@ THINGS = [
     {
         "code": "l1l1S2",
         "headline": "Reading lamp",
-        "description": "A desk lamp with a warm bulb and a long arm.",
+        "description": "A clamp-on desk lamp with an LED bar and a long jointed arm.",
     },
     {
         "code": "l0l0S1",
         "headline": "Glass vase",
-        "description": "A tall clear glass vase, no chips.",
+        "description": "A tall mottled green glass vase, no chips.",
     },
     {
         "code": "1u1uS1",
@@ -535,7 +535,7 @@ THINGS = [
     {
         "code": "l0l0S2",
         "headline": "Japanese jazz fusion of the 70s and 80s",
-        "description": "A box of vinyl and CDs of the jazz fusion made in Japan in the seventies and eighties: Jun Fukamachi and his 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka and other masters. Well looked after; I'll swap them for something just as moving.",
+        "description": "Nine vinyl records of the jazz fusion made in Japan in the seventies and eighties: Jun Fukamachi and his 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka, Masahiko Satoh and other masters. Well looked after; I'll swap them for something just as moving.",
     },
 ]
 
