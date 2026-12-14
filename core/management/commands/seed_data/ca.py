@@ -425,12 +425,12 @@ THINGS = [
     {
         "code": "1u1uR1",
         "headline": "La sala de reunions",
-        "description": "Taula rodona amb pantalla a la paret. Per a reunions d'una a quatre hores; deixa-la com la vas trobar, si us plau.",
+        "description": "Taula rodona per a cinc, entre parets de vidre glaçat. Per a reunions d'una a quatre hores; deixa-la com la vas trobar, si us plau.",
     },
     {
         "code": "1u1uR2",
         "headline": "La sala de formació",
-        "description": "Pupitres per a vint, pissarra i projector. Per a cursos, tallers i presentacions.",
+        "description": "Pupitres per a vint, paperògraf i projector. Per a cursos, tallers i presentacions.",
     },
     {
         "code": "1u1uR6",
@@ -444,13 +444,13 @@ THINGS = [
     },
     {
         "code": "N3t001",
-        "headline": "Trepant sense cable amb joc de broques",
-        "description": "Un trepant lleuger amb el seu carregador i un estoig de broques per a fusta, paret i metall. Va bé per a prestatges i barres de cortina.",
+        "headline": "Trepant sense cable amb maletí d'eines",
+        "description": "Un trepant lleuger amb el carregador, en un maletí amb broques, martell, alicates, clau anglesa, nivell i cinta mètrica. Va bé per a prestatges i barres de cortina.",
     },
     {
         "code": "N3t002",
         "headline": "Vaporeta per a terres i vidres",
-        "description": "Vaporeta amb les tres boquilles: terres, vidres i racons. S'omple amb aigua de l'aixeta i es deixa escalfar cinc minuts.",
+        "description": "Vaporeta amb raspall per a terres, tubs allargadors i boquilles petites per a racons i juntes. S'omple amb aigua de l'aixeta i es deixa escalfar cinc minuts.",
     },
     {
         "code": "N3t003",
@@ -464,13 +464,13 @@ THINGS = [
     },
     {
         "code": "N3t005",
-        "headline": "Mànega de jardí amb pistoles",
-        "description": "Vint metres de mànega amb pistola de reg i tres connectors. Si us plau, buida-la abans de tornar-la.",
+        "headline": "Mànega de jardí amb pistola",
+        "description": "Vint metres de mànega amb pistola de reg i dos connectors ràpids. Si us plau, buida-la abans de tornar-la.",
     },
     {
         "code": "N3t006",
-        "headline": "Batedora de peu amb ganxo de pastar",
-        "description": "Una batedora de peu amb vareta, pala i ganxo de pastar. Pa, pastissos i merengues sense mal de braços.",
+        "headline": "Batedora de peu amb vareta",
+        "description": "Una batedora de peu amb el bol d'acer, tapa antiesquitxos i vareta. Pastissos, nata i merengues sense mal de braços.",
     },
     {
         "code": "N3t007",
@@ -520,12 +520,12 @@ THINGS = [
     {
         "code": "l1l1S2",
         "headline": "Làmpada de lectura",
-        "description": "Una làmpada de taula amb llum càlida i braç llarg.",
+        "description": "Una làmpada de taula amb pinça, barra de LED i un braç llarg articulat.",
     },
     {
         "code": "l0l0S1",
         "headline": "Gerro de vidre",
-        "description": "Un gerro alt de vidre transparent, sense escantonar.",
+        "description": "Un gerro alt de vidre verd jaspiat, sense escantonar.",
     },
     {
         "code": "1u1uS1",
@@ -540,7 +540,7 @@ THINGS = [
     {
         "code": "l0l0S2",
         "headline": "Jazz fusió japonès dels 70 i els 80",
-        "description": "Una capsa de vinils i CD del jazz fusió que es feia al Japó als setanta i vuitanta: Jun Fukamachi i la seva 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka i altres mestres. Ben cuidats; els canvio per alguna cosa que emocioni igual.",
+        "description": "Nou vinils del jazz fusió que es feia al Japó als setanta i vuitanta: Jun Fukamachi i la seva 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka, Masahiko Satoh i altres mestres. Ben cuidats; els canvio per alguna cosa que emocioni igual.",
     },
 ]
 

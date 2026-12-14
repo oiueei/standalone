@@ -31,6 +31,21 @@ NEWER_PHOTOS = {
     "La1aO4": "La1aB4",
     "l0l0A1": "l0l0A3",
     "l0l0A2": "l0l0A4",
+    "1u1uR1": "1u1uX1",
+    "1u1uR2": "1u1uX2",
+    "1u1uR6": "1u1uX6",
+    "1u1uR7": "1u1uX7",
+    "l0l0S1": "l0l0X1",
+    "l0l0S2": "l0l0X2",
+    "l1l1S2": "l1l1X2",
+    "L3L3S1": "L3L3X1",
+    "N3t001": "N3tX01",
+    "N3t002": "N3tX02",
+    "N3t003": "N3tX03",
+    "N3t004": "N3tX04",
+    "N3t005": "N3tX05",
+    "N3t006": "N3tX06",
+    "N3t007": "N3tX07",
 }
 THING_PHOTOS = {
     group: [NEWER_PHOTOS.get(code, code) for code in codes]
@@ -105,12 +120,11 @@ def test_the_curators_page_logos_are_seeded_and_the_one_without_stays_empty():
     }
 
 
-def test_the_van_says_how_it_is_booked_and_the_training_room_has_a_blackboard_in_english():
+def test_the_van_says_how_it_is_booked():
     from core.utils import resolve_localized
 
     call_command("seed_demo", lang="es", verbosity=0)
     van = Thing.objects.get(code="l0l0A1").description
-    room = Thing.objects.get(code="1u1uR2").description
 
     assert resolve_localized(van, "es").endswith(
         "Se reserva por horas, con dos horas de antelación; la llave está en la caja de la entrada."
@@ -121,5 +135,22 @@ def test_the_van_says_how_it_is_booked_and_the_training_room_has_a_blackboard_in
     assert resolve_localized(van, "en").endswith(
         "Booked by the hour, two hours ahead; the key is in the box by the door."
     )
-    assert "a blackboard" in resolve_localized(room, "en")
-    assert "whiteboard" not in resolve_localized(room, "en")
+
+
+@pytest.mark.parametrize(
+    "code, shown, not_shown",
+    [
+        ("1u1uR1", "frosted glass", "screen"),
+        ("1u1uR2", "flip chart", "board"),
+        ("l0l0S1", "green glass", "clear"),
+        ("l0l0S2", "vinyl records", "CDs"),
+    ],
+)
+def test_the_words_say_what_the_picture_shows(code, shown, not_shown):
+    from core.utils import resolve_localized
+
+    call_command("seed_demo", lang="es", verbosity=0)
+    words = resolve_localized(Thing.objects.get(code=code).description, "en")
+
+    assert shown in words
+    assert not_shown not in words

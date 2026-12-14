@@ -423,12 +423,12 @@ THINGS = [
     {
         "code": "1u1uR1",
         "headline": "La sala de reuniones",
-        "description": "Mesa redonda con pantalla en la pared. Para reuniones de una a cuatro horas; déjala como la encontraste, por favor.",
+        "description": "Mesa redonda para cinco, entre paredes de cristal esmerilado. Para reuniones de una a cuatro horas; déjala como la encontraste, por favor.",
     },
     {
         "code": "1u1uR2",
         "headline": "La sala de formación",
-        "description": "Pupitres para veinte, pizarra y proyector. Para cursos, talleres y presentaciones.",
+        "description": "Pupitres para veinte, rotafolios y proyector. Para cursos, talleres y presentaciones.",
     },
     {
         "code": "1u1uR6",
@@ -442,13 +442,13 @@ THINGS = [
     },
     {
         "code": "N3t001",
-        "headline": "Taladro inalámbrico con juego de brocas",
-        "description": "Un taladro ligero con su cargador y un estuche de brocas para madera, pared y metal. Útil para estantes y barras de cortina.",
+        "headline": "Taladro inalámbrico con maletín de herramientas",
+        "description": "Un taladro ligero con su cargador, en un maletín con brocas, martillo, alicates, llave inglesa, nivel y cinta métrica. Útil para estantes y barras de cortina.",
     },
     {
         "code": "N3t002",
         "headline": "Vaporeta para suelos y cristales",
-        "description": "Vaporeta con las tres boquillas: suelos, cristales y rincones. Se llena con agua del grifo y se deja calentar cinco minutos.",
+        "description": "Vaporeta con cepillo para suelos, tubos alargadores y boquillas pequeñas para rincones y juntas. Se llena con agua del grifo y se deja calentar cinco minutos.",
     },
     {
         "code": "N3t003",
@@ -462,13 +462,13 @@ THINGS = [
     },
     {
         "code": "N3t005",
-        "headline": "Manguera de jardín con pistolas",
-        "description": "Veinte metros de manguera con pistola de riego y tres conectores. Por favor, vacíala antes de devolverla.",
+        "headline": "Manguera de jardín con pistola",
+        "description": "Veinte metros de manguera con pistola de riego y dos conectores rápidos. Por favor, vacíala antes de devolverla.",
     },
     {
         "code": "N3t006",
-        "headline": "Batidora de pie con gancho de amasar",
-        "description": "Una batidora de pie con varillas, pala y gancho de amasar. Pan, bizcochos y merengues sin dolor de brazos.",
+        "headline": "Batidora de pie con varillas",
+        "description": "Una batidora de pie con su bol de acero, tapa antisalpicaduras y varillas. Bizcochos, nata y merengues sin dolor de brazos.",
     },
     {
         "code": "N3t007",
@@ -518,12 +518,12 @@ THINGS = [
     {
         "code": "l1l1S2",
         "headline": "Lámpara de lectura",
-        "description": "Una lámpara de mesa con luz cálida y brazo largo.",
+        "description": "Una lámpara de mesa con pinza, barra de LED y un brazo largo articulado.",
     },
     {
         "code": "l0l0S1",
         "headline": "Jarrón de cristal",
-        "description": "Un jarrón alto de cristal transparente, sin desconchones.",
+        "description": "Un jarrón alto de cristal verde jaspeado, sin desconchones.",
     },
     {
         "code": "1u1uS1",
@@ -538,7 +538,7 @@ THINGS = [
     {
         "code": "l0l0S2",
         "headline": "Jazz fusión japonés de los 70 y los 80",
-        "description": "Una caja de vinilos y CD del jazz fusión que se hacía en Japón en los setenta y ochenta: Jun Fukamachi y su 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka y otros maestros. Bien cuidados; los cambio por algo que emocione igual.",
+        "description": "Nueve vinilos del jazz fusión que se hacía en Japón en los setenta y ochenta: Jun Fukamachi y su 21st Century Band, Casiopea, Hiromasa Suzuki, Masayoshi Takanaka, Masahiko Satoh y otros maestros. Bien cuidados; los cambio por algo que emocione igual.",
     },
 ]
 
