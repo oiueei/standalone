@@ -438,6 +438,9 @@ describe('RequestThingPage — interactive a11y', () => {
     setRequestApi(HOUR_RESERVE_THING);
     const { container } = renderRequest('RSV02');
     await screen.findByText('Reserve Sala amb hores');
+    // The calendar first: the page drops a day chosen before it has landed, and on a
+    // loaded machine the title is on screen before the calendar is.
+    await settle(apiFetch);
 
     const pickup = container.querySelector('#reservation-pickup-date-hourly');
     fireEvent.change(pickup, { target: { value: '03/06/2026' } }); // Wednesday
@@ -466,12 +469,17 @@ describe('RequestThingPage — interactive a11y', () => {
     ]);
     const { container } = renderRequest('RSV02');
     await screen.findByText('Reserve Sala amb hores');
+    // The calendar first: the page drops a day chosen before it has landed, and on a
+    // loaded machine the title is on screen before the calendar is.
+    await settle(apiFetch);
 
     const pickup = container.querySelector('#reservation-pickup-date-hourly');
     fireEvent.change(pickup, { target: { value: '03/06/2026' } });
     fireEvent.blur(pickup);
     fireEvent.click(await screen.findByRole('radio', { name: '2 hours' }));
     await screen.findByText('No times available');
+    // With the day still there: the notice outlives a day the page has dropped.
+    expect(pickup.value).toBe('03/06/2026');
 
     await settle(apiFetch);
     expect(await axe(container)).toHaveNoViolations();
