@@ -46,7 +46,7 @@ def _get(path, **extra):
 
 
 def _site_card():
-    return _get("/login").content.decode()
+    return _get("/nowhere/at-all").content.decode()
 
 
 # --- the page ----------------------------------------------------------------------

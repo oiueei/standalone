@@ -15,8 +15,11 @@ from core.models import Collection
 from core.models.collection import KIND_PREFIXES
 from core.services.app_palette import inject_app_palette
 from core.services.link_preview import (
+    account_preview,
+    app_page_preview,
     deployment_preview,
     inject_preview,
+    is_account_route,
     preview_for_route,
     route_for_preview,
     site_preview,
@@ -124,6 +127,14 @@ def _serve_index(request, allowed=None):
     route = route_for_preview(request.path)
     # A deployment's own page (`DEPLOYMENT_PAGES`) asks no database and spends nothing.
     preview = deployment_preview(request.path)
+    if preview is None and is_account_route(request.path):
+        # A step of signing in or a page that needs a session: no search engine takes it
+        # for the front door, and nothing is asked of the database.
+        preview, route = account_preview(), None
+    elif preview is None:
+        preview = app_page_preview(request.path)
+        if preview:
+            route = None
     if preview is None and route:
         if allowed is None:
             allowed = spend_anonymous_quota(request) is None
@@ -132,6 +143,8 @@ def _serve_index(request, allowed=None):
     if preview:
         # A card reached by a collection's name says the address of its current name.
         canonical = preview.get("canonical")
+        if preview.get("image_meta") and preview["image"].startswith("/"):
+            preview["image"] = request.build_absolute_uri(preview["image"])
         html = inject_preview(
             html,
             preview,

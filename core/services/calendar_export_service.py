@@ -259,7 +259,11 @@ def event_fields(booking, texts, lang, collection_headline):
     headline = resolve_localized(thing.headline, lang)
     if booking.quantity > 1:
         headline = f"{booking.quantity} × {headline}"
-    person = (booking.requester_code.name or "").strip() or texts["a_member"]
+    # Whoever receives the calendar manages the reservation and already holds the requester's
+    # address (the request email, "Requests to me"), so with no name it says who it is
+    # rather than "a member"; only an erased account is left with neither.
+    requester = booking.requester_code
+    person = (requester.name or "").strip() or (requester.email or "").strip() or texts["a_member"]
     summary = texts[f"subject_{booking.thing_type}"].format(thing=headline, person=person)
 
     # The kind of reservation leads the description: the title no longer carries it,

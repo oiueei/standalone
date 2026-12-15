@@ -29,6 +29,7 @@ from core.services.calendar_export_service import (
     CALENDAR_TEXTS,
     build_calendar_export,
     calendar_filename,
+    event_fields,
 )
 from core.tests.factories import also_in
 
@@ -721,9 +722,19 @@ class TestLanguage:
 
 
 class TestMemberIdentity:
-    def test_a_member_with_no_display_name_is_a_member_not_a_blank_or_an_email(
+    def test_a_requester_with_a_name_is_shown_by_it_and_not_by_their_email(
         self, group, owner, member
     ):
+        thing = _thing(owner)
+        group.things.add(thing)
+        _booking(thing, member, owner)
+
+        (event,) = _events(build_calendar_export(group)[0])
+
+        assert event["SUMMARY"].endswith(member.name)
+        assert member.email not in event["SUMMARY"]
+
+    def test_a_requester_with_no_name_is_shown_by_their_email(self, group, owner, member):
         member.name = ""
         member.save()
         thing = _thing(owner)
@@ -732,8 +743,19 @@ class TestMemberIdentity:
 
         (event,) = _events(build_calendar_export(group)[0])
 
-        assert event["SUMMARY"].endswith("un miembro")
-        assert member.email not in event["SUMMARY"]
+        assert event["SUMMARY"].endswith(member.email)
+        assert "un miembro" not in event["SUMMARY"]
+
+    def test_a_requester_with_neither_is_a_member(self, group, owner, member):
+        member.name = ""
+        member.email = ""
+        thing = _thing(owner)
+        group.things.add(thing)
+        booking = _booking(thing, member, owner)
+
+        fields = event_fields(booking, CALENDAR_TEXTS["es"], "es", group.headline)
+
+        assert fields["summary"].endswith("un miembro")
 
 
 class TestTheKindOfReservationLeadsTheDescription:

@@ -31,3 +31,11 @@ def test_the_cards_links_are_named_as_the_app_names_them(lang):
 
     assert T("site_link_login", lang) == app["login"]["signIn"]
     assert T("site_link_legal", lang) == app["footer"]["legal"]
+
+
+@pytest.mark.parametrize("lang", ["en", "es", "ca"])
+def test_the_head_of_legal_and_contact_is_titled_as_the_app_titles_them(lang):
+    app = json.loads((LOCALES / f"{lang}.json").read_text())
+
+    assert T("legal_page_title", lang) == app["legal"]["pageTitle"]
+    assert T("contact_page_title", lang) == app["contact"]["pageTitle"]

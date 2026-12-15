@@ -68,7 +68,7 @@ def _root(path):
 
 def _neutral():
     """The site's card: what a page with no preview of its own is answered with."""
-    return _body("/me")
+    return _body("/nowhere/at-all")
 
 
 class TestACollection:
@@ -195,13 +195,13 @@ class TestEveryOtherPageCarriesTheSitesCard:
 
     @override_settings(EMAIL_LANGUAGE="es")
     def test_it_speaks_the_deployments_language(self, built, db):
-        body = _body("/login")
+        body = _body("/nowhere/at-all")
 
         assert f'content="{escape(T("generic_parent_pitch", "es"))}"' in body
 
     def test_it_asks_the_database_nothing(self, built, django_assert_num_queries):
         with django_assert_num_queries(0):
-            Client().get("/login")
+            Client().get("/nowhere/at-all")
 
     def test_a_private_collection_and_a_code_that_names_nothing_are_the_same_answer(
         self, built, owner
@@ -216,7 +216,7 @@ class TestEveryOtherPageCarriesTheSitesCard:
         _thing(owner, group)
 
         assert _body("/things/THG001") == _body("/things/NOPE00")
-        assert _body("/share/nope") == _body("/login")
+        assert _body("/share/nope") == _body("/nowhere/at-all")
 
 
 class TestTheLanguageOfThePage:
@@ -226,7 +226,7 @@ class TestTheLanguageOfThePage:
     @pytest.mark.parametrize("lang", ["en", "es", "ca"])
     def test_the_sites_card_speaks_the_deployments_language(self, built, db, lang):
         with override_settings(EMAIL_LANGUAGE=lang):
-            body = _body("/login")
+            body = _body("/nowhere/at-all")
 
         title = escape(f"OIUEEI · {T('site_tagline', lang)}")
         assert body.startswith(f'<!doctype html><html lang="{lang}"><head>')
@@ -278,7 +278,7 @@ class TestTextForAReaderWithNoJavaScript:
 
     @override_settings(EMAIL_LANGUAGE="es")
     def test_the_sites_card_says_what_oiueei_is_and_links_sign_in_and_legal(self, built, db):
-        root = _root("/login")
+        root = _root("/nowhere/at-all")
 
         assert root == (
             "<main><h1>OIUEEI</h1>"
@@ -337,7 +337,7 @@ class TestTheAppsStructuredData:
 
     @override_settings(EMAIL_LANGUAGE="ca")
     def test_the_sites_card_says_what_the_app_is(self, built, db):
-        assert self._ld(_body("/login")) == {
+        assert self._ld(_body("/nowhere/at-all")) == {
             "@context": "https://schema.org",
             "@type": "WebApplication",
             "name": "OIUEEI",
@@ -440,7 +440,8 @@ class TestAThing:
     def test_the_things_other_pages_are_not_previewed(self, built, owner):
         _thing(owner, _collection(owner))
 
-        assert _body("/things/THG001/request") == _neutral()
+        # Its request page needs a session: the site's text, and no index.
+        assert _body("/things/THG001/request") == _body("/me")
 
 
 class TestAShareLink:

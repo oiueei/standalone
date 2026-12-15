@@ -271,6 +271,55 @@ def page_alternates(path, page):
     return list(entries.items())
 
 
+def page_canonical(path, page):
+    """The address a deployment's page at ``path`` names as its canonical
+    (``canonical``: another path on this site), or ``None`` when it names none, names
+    itself, or names something that is no path on this site (warned about and
+    ignored). A page with one is a copy of that address: the sitemap leaves it out."""
+    canonical = page.get("canonical")
+    if canonical is None:
+        return None
+    if not _is_site_path(canonical):
+        logger.warning(
+            "DEPLOYMENT_PAGES %s: %s has a canonical %r that is no path on this site; ignored",
+            settings.DEPLOYMENT_PAGES,
+            _page_path(path),
+            canonical,
+        )
+        return None
+    canonical = _page_path(canonical)
+    return None if canonical == _page_path(path) else canonical
+
+
+def page_image(path, page):
+    """The image a deployment's page names for its card (``image``), or ``None``:
+    ``{"url", "width", "height", "alt"}``, the last three only when valid (positive
+    whole numbers, a non-empty string). ``url`` is an absolute http(s) address or a path
+    on this site (made absolute where the page is served); anything else drops the
+    whole image, with a warning."""
+    image = page.get("image")
+    if image is None:
+        return None
+    url = image.get("url") if isinstance(image, dict) else None
+    absolute = isinstance(url, str) and url.startswith(("https://", "http://"))
+    if not (absolute or _is_site_path(url)):
+        logger.warning(
+            "DEPLOYMENT_PAGES %s: %s has an image with no https/http address or site path; ignored",
+            settings.DEPLOYMENT_PAGES,
+            _page_path(path),
+        )
+        return None
+    card = {"url": url}
+    for key in ("width", "height"):
+        value = image.get(key)
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+            card[key] = value
+    alt = image.get("alt")
+    if isinstance(alt, str) and alt.strip():
+        card["alt"] = alt.strip()
+    return card
+
+
 def deployment_preview(path):
     """The card of a deployment's own page at ``path`` (with or without its final
     ``/``), or ``None``. It asks the database nothing.
@@ -286,15 +335,112 @@ def deployment_preview(path):
     page = deployment_pages().get(_page_path(path))
     if page is None:
         return None
+    image = page_image(path, page)
     return {
         "title": str(page.get("title") or SITE_NAME),
         "description": str(page.get("description") or ""),
-        "image": None,
+        "image": image["url"] if image else None,
+        "image_meta": image,
         "lang": _page_lang(_page_path(path), page),
         "alternates": page_alternates(path, page),
         "whole_title": True,
         "body_html": str(page.get("body_html") or ""),
         "json_ld": page.get("json_ld"),
+        "canonical": page_canonical(path, page) or _page_path(path),
+        "path": _page_path(path),
+    }
+
+
+_APP_PAGES = {"/legal": "legal", "/contact": "contact"}
+_ACCOUNT_ROOTS = frozenset(
+    {
+        "login",
+        "logout",
+        "verify",
+        "rsvp",
+        "magic-link",
+        "me",
+        "new",
+        "my-bookings",
+        "owner-bookings",
+        "swaps",
+        "digest",
+    }
+)
+# The pages under `/{kind}/{code}` and `/c/{name}` that only mean something with a
+# session (the SPA's protected routes), and a thing's own three.
+_ACCOUNT_GROUP_PAGES = frozenset(
+    {
+        "edit",
+        "settings",
+        "google-calendar",
+        "stats",
+        "delete",
+        "invites",
+        "leave",
+        "add",
+        "import",
+        "point",
+    }
+)
+_ACCOUNT_THING_PAGES = frozenset({"edit", "request", "delete"})
+
+
+def is_account_route(path):
+    """Whether ``path`` is a page that only means something with a session or is a
+    step of signing in — without touching the database. It is the SPA's own list:
+    the doors (``/login``, ``/logout``, ``/verify/…`` and its aliases, the digest
+    and notification links), ``/me…``, ``/my-bookings``, ``/owner-bookings``,
+    ``/swaps/…``, ``/new`` and ``/{kind}/new``, a group's settings, members, import
+    and delete pages and a thing's edit, request and delete pages (under a kind's
+    address, ``/collections``, ``/c/{name}`` or ``/things``), and any single
+    segment that is neither ``/legal`` nor ``/contact`` (a profile, or an address
+    nobody has).
+
+    It looks at the shape only, never at whether a group exists, so every code gets
+    the same answer."""
+    parts = path.strip("/").split("/")
+    first = parts[0]
+    if first == "":
+        return False
+    if len(parts) == 1:
+        return f"/{first}" not in _APP_PAGES
+    if first in _ACCOUNT_ROOTS:
+        return True
+    if first == "things":
+        return len(parts) == 3 and parts[2] in _ACCOUNT_THING_PAGES
+    if first not in (*PREVIEW_COLLECTION_PREFIXES, "c"):
+        return False
+    if len(parts) == 2:
+        return parts[1] == "new" and first != "c"
+    if parts[2] in _ACCOUNT_GROUP_PAGES or (parts[2] == "organisation" and len(parts) == 3):
+        return True
+    return len(parts) == 5 and parts[2] == "things" and parts[4] in _ACCOUNT_THING_PAGES
+
+
+def account_preview():
+    """The card of the pages ``is_account_route`` names: the site's own text and
+    nothing of the page, with ``noindex`` and no canonical (a search engine must not
+    take them for the front door). No database, the same bytes for every one."""
+    card = site_preview()
+    card["noindex"] = True
+    card["path"] = "/"
+    return card
+
+
+def app_page_preview(path):
+    """The head of the app's own public pages, ``/legal`` and ``/contact`` (title and
+    description in the deployment's language, their own address as canonical), or
+    ``None``. The text of ``/legal`` is not here: it lives in the app's bundle, and a
+    second copy on the server could drift from it."""
+    key = _APP_PAGES.get(_page_path(path))
+    if key is None:
+        return None
+    return {
+        "title": T(f"{key}_page_title"),
+        "description": T(f"{key}_page_description"),
+        "image": None,
+        "lang": _instance_lang(),
         "canonical": _page_path(path),
         "path": _page_path(path),
     }
@@ -440,6 +586,10 @@ def inject_preview(html, preview, url, canonical=None, alternates=()):
     ]
     if image:
         tags.append(f'<meta property="og:image" content="{escape(image)}">')
+        meta = preview.get("image_meta") or {}
+        for key in ("width", "height", "alt"):
+            if key in meta:
+                tags.append(f'<meta property="og:image:{key}" content="{escape(str(meta[key]))}">')
     if preview.get("noindex"):
         tags.append('<meta name="robots" content="noindex">')
     if canonical:

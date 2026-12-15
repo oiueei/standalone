@@ -93,3 +93,35 @@ not_callable = "pages"
 
 def not_pages(lang):
     return {"/welcome": "Welcome"}
+
+
+def with_image_and_canonical(lang):
+    """Pages that name a card image and, one of them, another address as canonical."""
+    return {
+        "/welcome": {
+            "title": "Welcome",
+            "image": {
+                "url": "/static/share.png",
+                "width": 1200,
+                "height": 630,
+                "alt": 'A "street" of things',
+            },
+        },
+        "/elsewhere": {
+            "title": "Elsewhere",
+            "image": {"url": "https://cdn.your-domain.test/x.png"},
+            "canonical": "/welcome",
+        },
+        "/own": {"title": "Own", "canonical": "/own"},
+        "/foreign": {"title": "Foreign", "canonical": "https://other.test/x"},
+        "/bad-image": {"title": "Bad", "image": {"url": "javascript:alert(1)", "width": 5}},
+        "/bad-sizes": {
+            "title": "Sizes",
+            "image": {"url": "/static/a.png", "width": 0, "height": "tall", "alt": "  "},
+        },
+    }
+
+
+def legal_too(lang):
+    """A deployment that writes the head of ``/legal`` itself."""
+    return {"/legal": {"title": "Our legal", "whole_title_unused": True}}
