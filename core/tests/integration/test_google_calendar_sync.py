@@ -186,6 +186,36 @@ class TestAPass:
         assert event_code == gc.event_id(link.code, bookings[1].code)
         assert fields["cancelled"] is True
 
+    def test_a_requester_with_no_name_is_sent_to_google_by_their_email(self, google):
+        shed, room = _shed()
+        nameless = User.objects.create(code="GSNONM", email="nameless@your-domain.test", name="")
+        _reserve(room, nameless, 1, "GSBK10")
+
+        gc.sync_link(_link(shed))
+
+        (call,) = google.put.call_args_list
+        assert call.args[3]["summary"].endswith("nameless@your-domain.test")
+        assert "a member" not in call.args[3]["summary"].lower()
+
+    def test_an_event_already_in_google_as_a_member_is_updated_to_the_email(self, google):
+        shed, room = _shed()
+        nameless = User.objects.create(code="GSNONM", email="nameless@your-domain.test", name="")
+        booking = _reserve(room, nameless, 1, "GSBK10")
+        link = _link(shed)
+        gc.sync_link(link)
+        # What the ledger holds for it is the event as it used to be titled.
+        (sent,) = [call.args[3] for call in google.put.call_args_list]
+        old = {**sent, "summary": "Room — a member"}
+        GoogleCalendarEvent.objects.filter(link=link, booking_code=booking.code).update(
+            fingerprint=gc.fingerprint(old)
+        )
+        google.put.reset_mock()
+
+        result = gc.sync_link(link)
+
+        assert result["put"] == 1
+        assert google.put.call_args.args[3]["summary"].endswith("nameless@your-domain.test")
+
     def test_a_reservation_that_disappears_is_deleted(self, google, three_reservations):
         _shed_, bookings, link = three_reservations
         gc.sync_link(link)
