@@ -136,7 +136,7 @@ class TestWhatAPageTellsSearchEngines:
 
         body = _body(path)
 
-        assert body == _body("/stall/NOPE00") == _body("/login")
+        assert body == _body("/stall/NOPE00") == _body("/nowhere/at-all")
         assert _canonical("/") in body
         assert NOINDEX not in body
 
@@ -148,7 +148,7 @@ class TestWhatAPageTellsSearchEngines:
         assert NOINDEX in body
         assert 'rel="canonical"' not in body
 
-    @pytest.mark.parametrize("path", ["/", "/login", "/me"])
+    @pytest.mark.parametrize("path", ["/", "/nowhere/at-all"])
     def test_the_sites_card_names_the_root_as_canonical(self, built, db, path):
         body = _body(path)
 

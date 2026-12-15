@@ -300,6 +300,83 @@ def deployment_preview(path):
     }
 
 
+_APP_PAGES = {"/legal": "legal", "/contact": "contact"}
+_ACCOUNT_ROOTS = frozenset(
+    {
+        "login",
+        "logout",
+        "verify",
+        "rsvp",
+        "magic-link",
+        "me",
+        "new",
+        "my-bookings",
+        "owner-bookings",
+        "swaps",
+        "digest",
+    }
+)
+# The pages under `/{kind}/{code}` and `/c/{name}` that only mean something with a
+# session (the SPA's protected routes), and a thing's own three.
+_ACCOUNT_GROUP_PAGES = frozenset(
+    {
+        "edit",
+        "settings",
+        "google-calendar",
+        "stats",
+        "delete",
+        "invites",
+        "leave",
+        "add",
+        "import",
+        "point",
+    }
+)
+_ACCOUNT_THING_PAGES = frozenset({"edit", "request", "delete"})
+
+
+def is_account_route(path):
+    """Whether ``path`` is a page that only means something with a session or is a
+    step of signing in — without touching the database. It is the SPA's own list:
+    the doors (``/login``, ``/logout``, ``/verify/…`` and its aliases, the digest
+    and notification links), ``/me…``, ``/my-bookings``, ``/owner-bookings``,
+    ``/swaps/…``, ``/new`` and ``/{kind}/new``, a group's settings, members, import
+    and delete pages and a thing's edit, request and delete pages (under a kind's
+    address, ``/collections``, ``/c/{name}`` or ``/things``), and any single
+    segment that is neither ``/legal`` nor ``/contact`` (a profile, or an address
+    nobody has).
+
+    It looks at the shape only, never at whether a group exists, so every code gets
+    the same answer."""
+    parts = path.strip("/").split("/")
+    first = parts[0]
+    if first == "":
+        return False
+    if len(parts) == 1:
+        return f"/{first}" not in _APP_PAGES
+    if first in _ACCOUNT_ROOTS:
+        return True
+    if first == "things":
+        return len(parts) == 3 and parts[2] in _ACCOUNT_THING_PAGES
+    if first not in (*PREVIEW_COLLECTION_PREFIXES, "c"):
+        return False
+    if len(parts) == 2:
+        return parts[1] == "new" and first != "c"
+    if parts[2] in _ACCOUNT_GROUP_PAGES or (parts[2] == "organisation" and len(parts) == 3):
+        return True
+    return len(parts) == 5 and parts[2] == "things" and parts[4] in _ACCOUNT_THING_PAGES
+
+
+def account_preview():
+    """The card of the pages ``is_account_route`` names: the site's own text and
+    nothing of the page, with ``noindex`` and no canonical (a search engine must not
+    take them for the front door). No database, the same bytes for every one."""
+    card = site_preview()
+    card["noindex"] = True
+    card["path"] = "/"
+    return card
+
+
 def json_ld_script(data):
     """``data`` as a ``<script type="application/ld+json">`` that cannot end early:
     ``<``, ``>`` and ``&`` are written as JSON escapes, so no ``</script>`` (nor

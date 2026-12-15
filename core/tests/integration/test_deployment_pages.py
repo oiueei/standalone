@@ -76,7 +76,7 @@ class TestADeploymentsPage:
         assert "<title>FAQ</title>" in _body("/faq")
 
     def test_only_the_exact_path_is_its_page(self, built):
-        assert _body("/welcome/more") == _body("/login")
+        assert _body("/welcome/more") == _body("/nowhere/at-all")
 
     def test_it_asks_the_database_nothing(self, built, django_assert_num_queries):
         with django_assert_num_queries(0):
@@ -262,13 +262,13 @@ class TestTheRoot:
 
     def test_the_other_pages_keep_the_sites_card(self, built):
         with _named("with_root"):
-            assert "Front page" not in _body("/login")
+            assert "Front page" not in _body("/nowhere/at-all")
 
     @pytest.mark.parametrize("pages", ["", PAGES])
     def test_unnamed_it_gets_the_sites_card_like_any_page(self, built, pages):
         with override_settings(DEPLOYMENT_PAGES=pages):
             assert deployment_preview("/") is None
-            assert _body("/") == _body("/login")
+            assert _body("/") == _body("/nowhere/at-all")
 
 
 class TestAFunctionThatFails:
@@ -279,8 +279,9 @@ class TestAFunctionThatFails:
                 body = _body("/welcome")
                 sitemap = Client().get("/sitemap.xml").content
 
+        # What is left is a single segment no page names: the card of an address nobody has.
         with override_settings(DEPLOYMENT_PAGES=""):
-            assert body == _body("/login")
+            assert body == _body("/me")
         assert b"/welcome" not in sitemap
         assert any("DEPLOYMENT_PAGES" in r.getMessage() for r in caplog.records)
 
@@ -288,7 +289,7 @@ class TestAFunctionThatFails:
 class TestTheStandalone:
     def test_with_none_named_a_path_is_the_sites_card(self, built):
         with override_settings(DEPLOYMENT_PAGES=""):
-            assert _body("/welcome") == _body("/login")
+            assert _body("/welcome") == _body("/me")
 
 
 class TestTheCheck:

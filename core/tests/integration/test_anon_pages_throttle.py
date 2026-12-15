@@ -60,7 +60,7 @@ def group(db):
 
 def _site_card():
     """What a page with no card of its own (or one that may not be asked for) gets."""
-    return Client().get("/login").content.decode()
+    return Client().get("/nowhere/at-all").content.decode()
 
 
 def _mine(path="/library/THRGRP"):
