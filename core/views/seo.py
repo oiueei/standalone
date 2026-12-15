@@ -9,7 +9,8 @@ app and a 200.
 into the API and the admin. ``sitemap.xml`` lists the front door, ``/legal``, every
 group that counts as listed (``Collection.is_search_listed``) at the address its
 pages name as canonical, and its things a visitor with no account can see, and the
-deployment's own pages (``DEPLOYMENT_PAGES``), each with its versions in other
+deployment's own pages (``DEPLOYMENT_PAGES``, bar one that names another address as its
+canonical), each with its versions in other
 languages.
 
 Addresses are absolute and built from the request, as the link previews' canonical
@@ -22,7 +23,7 @@ from django.urls import reverse
 from django.utils.html import escape
 
 from core.models import Collection, Thing
-from core.services.link_preview import deployment_pages, page_alternates
+from core.services.link_preview import deployment_pages, page_alternates, page_canonical
 
 
 def robots_txt(request):
@@ -44,7 +45,8 @@ def sitemap_paths(pages):
     deployment's own ``pages``, then the groups. Three queries whatever the number of
     groups: the listed groups, their names and their visible things."""
     paths = ["/", "/legal"]
-    paths += [path for path in pages if path not in paths]
+    # A page that names another address as its canonical is a copy of it: not listed.
+    paths += [path for path in pages if path not in paths and not page_canonical(path, pages[path])]
     listed = (
         Collection.objects.filter(Collection.search_listed_filter())
         .order_by("created", "code")

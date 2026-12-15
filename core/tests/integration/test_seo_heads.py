@@ -6,6 +6,9 @@ them for the front door; ``/legal`` and ``/contact`` have a head of their own; a
 deployment's page may name a card image and another address as its canonical.
 """
 
+import logging
+import re
+
 import pytest
 from django.test import Client, override_settings
 from django.utils.html import escape
@@ -188,3 +191,74 @@ class TestLegalAndContactHaveAHeadOfTheirOwn:
             body = _body("/legal")
 
         assert "<title>Our legal</title>" in body
+
+
+@pytest.fixture
+def imaged(built, settings):
+    settings.DEPLOYMENT_PAGES = "core.tests.sample_deployment_pages.with_image_and_canonical"
+
+
+def _metas(body):
+    return dict(re.findall(r'<meta property="(og:image[^"]*)" content="([^"]*)">', body))
+
+
+@pytest.mark.usefixtures("imaged")
+class TestADeploymentsPageMayNameAnImageAndACanonical:
+    def test_a_site_path_becomes_an_absolute_og_image_with_its_size_and_alt(self, built):
+        body = _body("/welcome")
+
+        assert _metas(body) == {
+            "og:image": "http://testserver/static/share.png",
+            "og:image:width": "1200",
+            "og:image:height": "630",
+            "og:image:alt": "A &quot;street&quot; of things",
+        }
+        assert '<meta name="twitter:card" content="summary_large_image">' in body
+
+    def test_an_absolute_address_is_kept_and_needs_no_size(self, built):
+        body = _body("/elsewhere")
+
+        assert _metas(body) == {"og:image": "https://cdn.your-domain.test/x.png"}
+
+    def test_a_page_with_no_image_is_as_before(self, built):
+        body = _body("/own")
+
+        assert "og:image" not in body
+        assert '<meta name="twitter:card" content="summary">' in body
+
+    def test_an_image_that_is_no_web_address_is_dropped_with_a_warning(self, built, caplog):
+        with caplog.at_level(logging.WARNING, logger="core.services.link_preview"):
+            body = _body("/bad-image")
+
+        assert "og:image" not in body
+        assert any("/bad-image" in r.getMessage() for r in caplog.records)
+
+    def test_a_size_that_is_not_a_positive_number_and_a_blank_alt_are_left_out(self, built):
+        assert _metas(_body("/bad-sizes")) == {"og:image": "http://testserver/static/a.png"}
+
+    def test_the_canonical_replaces_the_pages_own(self, built):
+        body = _body("/elsewhere")
+
+        assert '<link rel="canonical" href="http://testserver/welcome">' in body
+        assert 'href="http://testserver/elsewhere"' not in body
+
+    def test_a_canonical_that_names_the_page_itself_is_just_its_own(self, built):
+        assert '<link rel="canonical" href="http://testserver/own">' in _body("/own")
+
+    def test_a_canonical_off_the_site_is_ignored_with_a_warning(self, built, caplog):
+        with caplog.at_level(logging.WARNING, logger="core.services.link_preview"):
+            body = _body("/foreign")
+
+        assert '<link rel="canonical" href="http://testserver/foreign">' in body
+        assert any("/foreign" in r.getMessage() for r in caplog.records)
+
+    def test_the_sitemap_leaves_out_a_page_that_is_a_copy_of_another(self, built):
+        listed = re.findall(
+            r"<loc>([^<]*)</loc>",
+            Client().get("/sitemap.xml", HTTP_HOST="testserver").content.decode(),
+        )
+
+        assert "http://testserver/welcome" in listed
+        assert "http://testserver/own" in listed
+        assert "http://testserver/foreign" in listed
+        assert "http://testserver/elsewhere" not in listed

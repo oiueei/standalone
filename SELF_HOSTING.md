@@ -464,6 +464,23 @@ Your routes (section 4) answer the same four paths. A `lang` outside the list, a
 that is none of the four or a path that does not start with a single `/` is dropped
 with a warning that names the setting and the page.
 
+### A card image, and a page that is a copy of another
+
+- **`image`** (optional, `{url, width, height, alt}`): the picture a chat app or a
+  search result shows for the page. `url` is an absolute `https://` or `http://`
+  address, or a path on this site (`/static/share.png`, made absolute from the
+  request); `width` and `height` are whole numbers above 0 and `alt` a non-empty
+  string, and each is written only when it is valid. The page gets `og:image`,
+  `og:image:width`, `og:image:height`, `og:image:alt` and `twitter:card`
+  `summary_large_image`. An image whose `url` is neither is dropped, with a warning
+  that names the setting and the page. Without `image` the page is as it was: no
+  picture and `twitter:card` `summary`.
+- **`canonical`** (optional, a path on this site): the address search engines should
+  index instead of this one. The page's `<link rel="canonical">` and nothing else
+  changes (`og:url` stays its own), and **the page is left out of `/sitemap.xml`**.
+  A path that is the page itself is no change; one that is not a path on this site
+  (`https://…`, `//host`) is ignored, with a warning.
+
 ---
 
 ## What upstream deliberately does not have

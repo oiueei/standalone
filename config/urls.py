@@ -143,6 +143,8 @@ def _serve_index(request, allowed=None):
     if preview:
         # A card reached by a collection's name says the address of its current name.
         canonical = preview.get("canonical")
+        if preview.get("image_meta") and preview["image"].startswith("/"):
+            preview["image"] = request.build_absolute_uri(preview["image"])
         html = inject_preview(
             html,
             preview,
