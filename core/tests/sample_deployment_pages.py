@@ -93,3 +93,8 @@ not_callable = "pages"
 
 def not_pages(lang):
     return {"/welcome": "Welcome"}
+
+
+def legal_too(lang):
+    """A deployment that writes the head of ``/legal`` itself."""
+    return {"/legal": {"title": "Our legal", "whole_title_unused": True}}

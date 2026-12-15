@@ -1,6 +1,6 @@
 """What a search engine that runs no JavaScript is told by each kind of page.
 
-The pages that only mean something with a session (the doors, the
+Three things: the pages that only mean something with a session (the doors, the
 account, a group's settings) say ``noindex`` and name no canonical, so nobody takes
 them for the front door; ``/legal`` and ``/contact`` have a head of their own; and a
 deployment's page may name a card image and another address as its canonical.
@@ -8,6 +8,7 @@ deployment's page may name a card image and another address as its canonical.
 
 import pytest
 from django.test import Client, override_settings
+from django.utils.html import escape
 
 from core.models import Collection, User
 from core.services.email_texts import T
@@ -152,3 +153,38 @@ class TestTheDoorsAndTheAccountAreNotIndexed:
 
         assert NOINDEX not in body
         assert '<link rel="canonical" href="http://testserver/welcome">' in body
+
+
+class TestLegalAndContactHaveAHeadOfTheirOwn:
+    @pytest.mark.parametrize("path,key", [("/legal", "legal"), ("/contact", "contact")])
+    @pytest.mark.parametrize("lang", ["en", "es", "ca"])
+    def test_each_has_its_title_description_and_canonical_in_the_sites_language(
+        self, built, path, key, lang
+    ):
+        with override_settings(EMAIL_LANGUAGE=lang):
+            body = _body(path)
+
+        title = escape(T(f"{key}_page_title", lang))
+        description = escape(T(f"{key}_page_description", lang))
+        assert f"<title>{title} — OIUEEI</title>" in body
+        assert f'<meta name="description" content="{description}">' in body
+        assert f'<link rel="canonical" href="http://testserver{path}">' in body
+        assert f'<meta property="og:url" content="http://testserver{path}">' in body
+        assert NOINDEX not in body
+
+    def test_the_text_of_legal_is_not_copied_into_the_server(self, built):
+        body = _body("/legal")
+
+        assert '<div id="root"><main><h1>' in body
+        assert len(body) < 1500
+
+    def test_it_asks_the_database_nothing(self, built, django_assert_num_queries):
+        with django_assert_num_queries(0):
+            Client().get("/legal")
+            Client().get("/contact/")
+
+    def test_a_deployment_that_names_legal_itself_is_the_one_answered(self, built):
+        with override_settings(DEPLOYMENT_PAGES="core.tests.sample_deployment_pages.legal_too"):
+            body = _body("/legal")
+
+        assert "<title>Our legal</title>" in body

@@ -64,6 +64,14 @@ TEXTS = {
     # JavaScript: the same words as `login.signIn` and `footer.legal` in the app.
     "site_link_login": "Sign in",
     "site_link_legal": "Privacy & legal",
+    # The head of `/legal` and `/contact` in the site's language: the titles are
+    # `legal.pageTitle` and `contact.pageTitle` in the app (`test_site_tagline_parity.py`).
+    "legal_page_title": "Legal & privacy",
+    "legal_page_description": (
+        "The commitment, legal notice, privacy and basic terms of this OIUEEI site."
+    ),
+    "contact_page_title": "Contact us",
+    "contact_page_description": "Write to us with a comment, a problem or an idea.",
     # What a kind of collection is, one sentence each. The same words as
     # `kinds.<K>.what` in the frontend's locale files (the kind chooser): a shared
     # link's card uses them for a collection with no description of its own.

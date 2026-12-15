@@ -16,6 +16,7 @@ from core.models.collection import KIND_PREFIXES
 from core.services.app_palette import inject_app_palette
 from core.services.link_preview import (
     account_preview,
+    app_page_preview,
     deployment_preview,
     inject_preview,
     is_account_route,
@@ -90,10 +91,6 @@ def spa_index(request):
     which is what keeps a private collection indistinguishable from a code that
     names nothing, and it costs no query and spends no allowance.
 
-    **Pages that need a session** (the doors, the account, a group's settings; the list
-    is ``core.services.link_preview.is_account_route``) get the site's text with
-    ``noindex`` and no canonical, without asking the database.
-
     **A deployment's own pages** (``DEPLOYMENT_PAGES``, a path exactly, with or
     without its final ``/``) get their own title, description, canonical, text in
     ``#root`` and JSON-LD, in the deployment's language unless the page says its
@@ -134,6 +131,10 @@ def _serve_index(request, allowed=None):
         # A step of signing in or a page that needs a session: no search engine takes it
         # for the front door, and nothing is asked of the database.
         preview, route = account_preview(), None
+    elif preview is None:
+        preview = app_page_preview(request.path)
+        if preview:
+            route = None
     if preview is None and route:
         if allowed is None:
             allowed = spend_anonymous_quota(request) is None

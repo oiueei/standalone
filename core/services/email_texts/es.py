@@ -55,6 +55,15 @@ TEXTS = {
     "site_tagline": "comparte lo que tienes con la gente que te rodea",
     "site_link_login": "Entrar",
     "site_link_legal": "Privacidad y aviso legal",
+    # The head of `/legal` and `/contact` in the site's language: the titles are
+    # `legal.pageTitle` and `contact.pageTitle` in the app (`test_site_tagline_parity.py`).
+    "legal_page_title": "Legal y privacidad",
+    "legal_page_description": (
+        "El compromiso, el aviso legal, la privacidad y las "
+        "condiciones básicas de este sitio de OIUEEI."
+    ),
+    "contact_page_title": "Contáctanos",
+    "contact_page_description": "Escríbenos con un comentario, un problema o una idea.",
     # What a kind of collection is, one sentence each. The same words as
     # `kinds.<K>.what` in the frontend's locale files (the kind chooser): a shared
     # link's card uses them for a collection with no description of its own.

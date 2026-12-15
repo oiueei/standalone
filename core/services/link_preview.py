@@ -377,6 +377,24 @@ def account_preview():
     return card
 
 
+def app_page_preview(path):
+    """The head of the app's own public pages, ``/legal`` and ``/contact`` (title and
+    description in the deployment's language, their own address as canonical), or
+    ``None``. The text of ``/legal`` is not here: it lives in the app's bundle, and a
+    second copy on the server could drift from it."""
+    key = _APP_PAGES.get(_page_path(path))
+    if key is None:
+        return None
+    return {
+        "title": T(f"{key}_page_title"),
+        "description": T(f"{key}_page_description"),
+        "image": None,
+        "lang": _instance_lang(),
+        "canonical": _page_path(path),
+        "path": _page_path(path),
+    }
+
+
 def json_ld_script(data):
     """``data`` as a ``<script type="application/ld+json">`` that cannot end early:
     ``<``, ``>`` and ``&`` are written as JSON escapes, so no ``</script>`` (nor
