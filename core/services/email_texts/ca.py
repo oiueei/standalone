@@ -62,7 +62,7 @@ TEXTS = {
     "site_link_legal": "Privacitat i avís legal",
     # The head of `/legal` and `/contact` in the site's language: the titles are
     # `legal.pageTitle` and `contact.pageTitle` in the app (`test_site_tagline_parity.py`).
-    "legal_page_title": "Legal i privadesa",
+    "legal_page_title": "Avís legal, privadesa i condicions d'ús",
     "legal_page_description": (
         "El compromís, l'avís legal, la privadesa i les condicions bàsiques d'aquest lloc d'OIUEEI."
     ),

@@ -200,7 +200,7 @@
     "shareNamed": "Únete a {{name}} — OIUEEI",
     "notifications": "Preferencias de email — OIUEEI",
     "deleteAccount": "Borrar cuenta — OIUEEI",
-    "legal": "Legal y privacidad — OIUEEI",
+    "legal": "Aviso legal, privacidad y condiciones de uso — OIUEEI",
     "contact": "Contacto — OIUEEI",
     "ownerBookings": "Solicitudes para mí — OIUEEI",
     "dataExport": "Exportar datos — OIUEEI",
@@ -1243,7 +1243,7 @@
     "error": "No hemos podido enviar el correo. Inténtalo de nuevo."
   },
   "legal": {
-    "pageTitle": "Legal y privacidad"
+    "pageTitle": "Aviso legal, privacidad y condiciones de uso"
   },
   "contact": {
     "pageTitle": "Contáctanos",
