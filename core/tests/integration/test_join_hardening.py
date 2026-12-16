@@ -161,6 +161,7 @@ class TestOneCollectionCannotBeUsedAsAMailRelay:
     def _join(client, collection, email):
         return client.post(URL, {"email": email, "collection_code": collection.code}, format="json")
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA_SETTINGS, COLLECTION_JOINS_PER_DAY=2)
     def test_a_collection_stops_admitting_people_once_its_day_is_spent(
         self, api_client, public_collection
@@ -178,6 +179,7 @@ class TestOneCollectionCannotBeUsedAsAMailRelay:
         assert not User.objects.filter(email="lolo@your-domain.test").exists()
         assert not RSVP.objects.filter(user_email="lolo@your-domain.test").exists()
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA_SETTINGS, COLLECTION_JOINS_PER_DAY=1)
     def test_the_refusal_is_indistinguishable_from_a_join(self, api_client, public_collection):
         """It has to be, or the cap becomes the oracle the endpoint avoids.
@@ -194,6 +196,7 @@ class TestOneCollectionCannotBeUsedAsAMailRelay:
         assert refused.status_code == joined.status_code
         assert refused.data == joined.data
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA_SETTINGS, COLLECTION_JOINS_PER_DAY=1)
     def test_one_collection_running_out_does_not_close_another(self, api_client, user):
         """Why the counter is keyed per collection and not per deployment.
@@ -229,6 +232,7 @@ class TestOneCollectionCannotBeUsedAsAMailRelay:
         public_collection.co_owners.add(co_curator)
         return {"founder": public_collection.owner, "co_curator": co_curator, "member": member}
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA_SETTINGS, COLLECTION_JOINS_PER_DAY=1)
     def test_those_already_in_the_group_still_get_their_link_on_a_spent_day(
         self, api_client, public_collection, team
@@ -254,6 +258,7 @@ class TestOneCollectionCannotBeUsedAsAMailRelay:
         assert not User.objects.filter(email="lolo9@your-domain.test").exists()
         assert len(mail.outbox) == 3
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA_SETTINGS, COLLECTION_JOINS_PER_DAY=1)
     def test_a_link_sent_to_a_member_does_not_spend_the_day(
         self, api_client, public_collection, team
@@ -268,6 +273,7 @@ class TestOneCollectionCannotBeUsedAsAMailRelay:
             user_email="lele9@your-domain.test", target_code=public_collection.code
         ).exists()
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA_SETTINGS, COLLECTION_JOINS_PER_DAY=1)
     def test_member_stranger_and_refused_get_byte_identical_answers(
         self, api_client, public_collection, team
@@ -331,6 +337,7 @@ class TestOneCollectionCannotBeUsedAsAMailRelay:
         assert len(mail.outbox) == 3
 
 
+@pytest.mark.usefixtures("still_clock")
 def test_a_deployment_that_never_defines_the_layer_switch_keeps_the_join_cap_on(settings):
     """`getattr(settings, "RATELIMIT_ENABLE", True)`: a settings module that does
     not name the switch at all has the limits ON, not silently off."""

@@ -7,10 +7,12 @@ past its limit through the full DRF stack, exercising the custom exception
 handler (`core.exceptions.api_exception_handler`).
 """
 
+import pytest
 from django.core.cache import caches
 from django.test import override_settings
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(
     RATELIMIT_ENABLE=True,
     CACHES={
@@ -34,6 +36,7 @@ def test_rate_limited_endpoint_returns_429(db, api_client):
     assert "detail" in responses[-1].data
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(
     RATELIMIT_ENABLE=True,
     CACHES={

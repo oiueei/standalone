@@ -6,9 +6,10 @@ ask what, the shape of each answer, and that a closed collection shows nothing b
 the fact that a name exists.
 """
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
+import time_machine
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
@@ -18,6 +19,10 @@ from core.services.collection_slugs import set_slug
 from core.tests.factories import CollectionFactory, UserFactory
 
 pytestmark = pytest.mark.django_db
+
+# The limits count in fixed windows: a run that crossed the edge of one would find
+# the counter back at zero, so the tests that count stand still in time.
+FROZEN = datetime(2026, 10, 26, 10, 0, tzinfo=UTC)
 
 
 def _client_for(api_client, user):
@@ -238,6 +243,7 @@ def test_with_a_collection_the_limit_shows_up_in_the_answer(client_of):
     assert response.data["reason"] == "limit"
 
 
+@time_machine.travel(FROZEN, tick=False)
 def test_the_availability_check_is_limited_per_user(client_of, settings):
     settings.RATELIMIT_ENABLE = True
     from django.core.cache import caches
@@ -312,6 +318,7 @@ def test_a_name_nobody_has_is_a_404(api_client):
     assert _by_slug(api_client, "no_good").status_code == 404
 
 
+@time_machine.travel(FROZEN, tick=False)
 def test_a_visitor_who_asks_spends_the_anonymous_allowance(api_client, settings):
     settings.RATELIMIT_ENABLE = True
     settings.ANON_API_RATE = "3/m"
@@ -322,6 +329,7 @@ def test_a_visitor_who_asks_spends_the_anonymous_allowance(api_client, settings)
     assert statuses[3] == 429
 
 
+@time_machine.travel(FROZEN, tick=False)
 def test_a_signed_in_reader_has_a_limit_of_their_own(client_of, settings):
     settings.RATELIMIT_ENABLE = True
     from django.core.cache import caches

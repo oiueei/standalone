@@ -148,6 +148,7 @@ class TestExportRateLimit:
     and a cap is what keeps "download my data" from being a way to walk a server
     out one file at a time."""
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**RATELIMIT_SETTINGS)
     def test_the_eleventh_account_export_of_the_day_is_refused(self, authenticated_client):
         caches["default"].clear()
@@ -157,6 +158,7 @@ class TestExportRateLimit:
         assert statuses[0] == 200
         assert statuses[-1] == 429  # not 403 — see core.exceptions.api_exception_handler
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**RATELIMIT_SETTINGS)
     def test_the_collection_copy_is_capped_too(self, authenticated_client, collection):
         caches["default"].clear()

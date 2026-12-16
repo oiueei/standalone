@@ -481,6 +481,7 @@ class TestPromotingAndDemotingHaveAnHourlyCeiling:
     firing a notice. django-ratelimit counts `post` and `delete` in separate
     groups, so each verb has its own thirty."""
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={
