@@ -200,7 +200,7 @@
     "shareNamed": "Uneix-te a {{name}} — OIUEEI",
     "notifications": "Preferències d'email — OIUEEI",
     "deleteAccount": "Esborrar el compte — OIUEEI",
-    "legal": "Legal i privadesa — OIUEEI",
+    "legal": "Avís legal, privadesa i condicions d'ús — OIUEEI",
     "contact": "Contacte — OIUEEI",
     "ownerBookings": "Sol·licituds per a mi — OIUEEI",
     "dataExport": "Exportar dades — OIUEEI",
@@ -1243,7 +1243,7 @@
     "error": "No hem pogut enviar el correu. Torna-ho a provar."
   },
   "legal": {
-    "pageTitle": "Legal i privadesa"
+    "pageTitle": "Avís legal, privadesa i condicions d'ús"
   },
   "contact": {
     "pageTitle": "Contacta'ns",

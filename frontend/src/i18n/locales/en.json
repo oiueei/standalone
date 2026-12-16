@@ -206,7 +206,7 @@
     "share": "Join — OIUEEI",
     "shareNamed": "Join {{name}} — OIUEEI",
     "deleteAccount": "Delete account — OIUEEI",
-    "legal": "Legal & privacy — OIUEEI",
+    "legal": "Legal notice, privacy and terms of use — OIUEEI",
     "contact": "Contact — OIUEEI",
     "ownerBookings": "Requests to me — OIUEEI",
     "dataExport": "Data export — OIUEEI",
@@ -1243,7 +1243,7 @@
     "error": "We couldn't send the email. Please try again."
   },
   "legal": {
-    "pageTitle": "Legal & privacy"
+    "pageTitle": "Legal notice, privacy and terms of use"
   },
   "contact": {
     "pageTitle": "Contact us",
