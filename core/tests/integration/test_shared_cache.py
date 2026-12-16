@@ -13,13 +13,19 @@ These tests run on the cache **as configured** (no `CACHES` override): what they
 guard is the setting in `config/settings/base.py`.
 """
 
+from datetime import UTC, datetime
+
 import pytest
+import time_machine
 
 from core.services.invitation_service import _consume_invite_quota, _invite_quota_left
 from core.services.join_quota import consume_join_quota, join_quota_exhausted
 
 # More live keys than Django's default MAX_ENTRIES (300), one per client address.
 BURST = 420
+# The daily quotas are keyed by the date: a run that crossed midnight would read a
+# fresh one, so these tests stand still in time.
+FROZEN = datetime(2026, 10, 26, 10, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -40,6 +46,7 @@ def burst_of_limiter_windows(client):
 
 
 @pytest.mark.django_db
+@time_machine.travel(FROZEN, tick=False)
 def test_a_burst_of_client_addresses_leaves_a_day_of_invitations_spent(quotas_on, api_client, user):
     _consume_invite_quota(user.code, 149)
     assert _invite_quota_left(user.code) == 1
@@ -51,6 +58,7 @@ def test_a_burst_of_client_addresses_leaves_a_day_of_invitations_spent(quotas_on
 
 
 @pytest.mark.django_db
+@time_machine.travel(FROZEN, tick=False)
 def test_a_burst_of_client_addresses_leaves_a_full_collection_full(
     quotas_on, api_client, public_collection
 ):
