@@ -3,8 +3,10 @@ Pytest fixtures for OIUEEI tests.
 """
 
 import logging
+from datetime import UTC, datetime
 
 import pytest
+import time_machine
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
@@ -106,6 +108,18 @@ def default_theeeme(db):
         },
     )
     return hds
+
+
+@pytest.fixture
+def still_clock():
+    """Hold the clock still for a test that counts against a limit or a daily quota.
+
+    The limiter counts in fixed windows and the quotas are keyed by date: a run
+    that crossed the edge of one would find the count back at zero. Ask for it with
+    ``usefixtures``, so it is in place before a client fixture signs its token.
+    """
+    with time_machine.travel(datetime(2026, 10, 26, 10, 0, tzinfo=UTC), tick=False):
+        yield
 
 
 @pytest.fixture

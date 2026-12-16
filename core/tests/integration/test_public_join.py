@@ -536,6 +536,7 @@ class TestSignedInJoin:
             kind=Event.Kind.MEMBER_JOINED, actor_code=owner.code
         ).exists()
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={
@@ -566,6 +567,7 @@ class TestSignedInJoin:
         assert res.status_code == 429
         assert not public.invites.filter(code=user2.code).exists()
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={
@@ -665,6 +667,7 @@ class TestTheSecurityLogOfTheSignedInDoor:
 
         assert _records(security_log) == []
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA)
     def test_a_refusal_for_the_daily_ceiling_is_a_warning_naming_the_collection(
         self, user, user2, join_setup, security_log

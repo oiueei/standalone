@@ -103,6 +103,7 @@ def test_the_things_ceiling_refusal_carries_its_code(collection, user):
     assert (refusal.code, refusal.params) == ("things_limit", {"max": 1})
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=1)
 @patch("core.services.invitation_service.send_collection_invite_email")
 def test_the_daily_invitation_quota_is_coded(_mail, authenticated_client, collection):

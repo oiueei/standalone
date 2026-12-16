@@ -11,6 +11,7 @@ test_ratelimit.py does.
 
 from unittest.mock import patch
 
+import pytest
 from django.core.cache import caches
 from django.test import override_settings
 
@@ -51,6 +52,7 @@ def _invite_rsvp_count(collection):
     ).count()
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=2)
 @patch("core.views.collections.send_collection_invite_email")  # bulk fan-out
 @patch("core.services.invitation_service.send_collection_invite_email")  # single invite
@@ -75,6 +77,7 @@ def test_single_invite_blocks_after_daily_cap(
     assert not User.objects.filter(email="lolo3@your-domain.test").exists()
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=3)
 @patch("core.views.collections.send_collection_invite_email")  # bulk fan-out
 @patch("core.services.invitation_service.send_collection_invite_email")  # single invite
@@ -99,6 +102,7 @@ def test_bulk_invite_caps_batch_and_reports_daily_limit(
     assert not User.objects.filter(email="lele@your-domain.test").exists()
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=2)
 @patch("core.views.collections.send_collection_invite_email")  # bulk fan-out
 @patch("core.services.invitation_service.send_collection_invite_email")  # single invite
@@ -121,6 +125,7 @@ def test_quota_is_shared_between_single_and_bulk(
     assert _emails_sent(mock_single, mock_bulk) == 2
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=1)
 @patch("core.views.collections.send_collection_invite_email")  # bulk fan-out
 @patch("core.services.invitation_service.send_collection_invite_email")  # single invite
@@ -209,6 +214,7 @@ def test_zero_is_the_explicit_way_to_turn_the_quota_off(
     assert _emails_sent(mock_single, mock_bulk) == 3
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=2)
 @patch("core.views.collections.send_collection_invite_email")  # bulk fan-out
 @patch("core.services.invitation_service.send_collection_invite_email")  # single invite
@@ -226,6 +232,7 @@ def test_bulk_respects_a_configured_cap(mock_single, mock_bulk, authenticated_cl
     assert [s["reason"] for s in res.data["skipped"]] == ["daily_limit", "daily_limit"]
 
 
+@pytest.mark.usefixtures("still_clock")
 @override_settings(**QUOTA_SETTINGS)
 def test_an_unset_cap_records_no_bookkeeping_at_all():
     """Off means off, down to the cache.
@@ -253,6 +260,7 @@ def test_an_unset_cap_records_no_bookkeeping_at_all():
         assert caches["default"].get(_invite_quota_key(QUOTA_USER)) == 2
 
 
+@pytest.mark.usefixtures("still_clock")
 def test_a_deployment_that_never_defines_the_layer_switch_keeps_the_quota_on(settings):
     """`getattr(settings, "RATELIMIT_ENABLE", True)`: a settings module that does
     not name the switch at all has the limits ON, not silently off."""

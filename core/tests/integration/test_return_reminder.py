@@ -426,6 +426,7 @@ class TestRemindReturnEndpoint:
             }
         },
     )
+    @time_machine.travel(datetime(2026, 10, 7, 12, 0, tzinfo=UTC), tick=False)
     def test_it_is_rate_limited_per_user(self, owner, borrower, group):
         from django.core.cache import caches
 

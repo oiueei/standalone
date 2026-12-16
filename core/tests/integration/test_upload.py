@@ -325,6 +325,7 @@ class TestTicketsAreRationedPerUser:
     """A ZIP import asks for one ticket per photo, so the hourly allowance has to cover a
     whole one: up to a hundred things, a photo each, with room to spare."""
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={
@@ -349,6 +350,7 @@ class TestTicketsAreRationedPerUser:
 
         assert refused.status_code == 429
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={

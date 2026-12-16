@@ -612,6 +612,7 @@ class TestHowOftenOnePersonMayAct:
     """Each request to swap and each move mails the other side: an hourly cap per
     person, counted whatever the answer, as for a request to borrow."""
 
+    @pytest.mark.usefixtures("still_clock")
     def test_the_twenty_fifth_request_to_swap_in_an_hour_is_refused(self, swap, rate_limited):
         client = _client(swap["asker"])
 
@@ -620,6 +621,7 @@ class TestHowOftenOnePersonMayAct:
         assert 429 not in [r.status_code for r in answers[:24]]
         assert answers[24].status_code == 429
 
+    @pytest.mark.usefixtures("still_clock")
     def test_the_forty_ninth_move_in_an_hour_is_refused(self, swap, rate_limited):
         code = _ask(swap)["code"]
         client = _client(swap["asker"])

@@ -204,6 +204,7 @@ class TestWhatTheTokenDoesNotOpen:
 
 @pytest.mark.django_db
 class TestTheOperatorsCeiling:
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={
@@ -233,6 +234,7 @@ class TestTheOperatorsCeiling:
         assert not shared.invites.filter(code=user2.code).exists()
         assert not _member_joined(shared, user2).exists()
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={
@@ -276,6 +278,7 @@ class TestTheOperatorsCeiling:
         assert _member_joined(shared, user).count() == 1
         assert not shared.invites.filter(code=user2.code).exists()
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(
         RATELIMIT_ENABLE=True,
         CACHES={
@@ -342,6 +345,7 @@ class TestTheSecurityLog:
 
         assert _records(security_log) == []
 
+    @pytest.mark.usefixtures("still_clock")
     @override_settings(**QUOTA)
     def test_a_refusal_for_the_daily_ceiling_is_a_warning_naming_the_collection(
         self, user, user2, shared, security_log

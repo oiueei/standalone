@@ -139,6 +139,7 @@ class TestHealthCheck:
             mock_connection.cursor.side_effect = Exception("db down")
             assert api_client.head(HEALTH_URL).status_code == 503
 
+    @pytest.mark.usefixtures("still_clock")
     @_LIMITED
     def test_a_flood_is_capped(self, api_client):
         """This is the one anonymous endpoint that touches the database on every
@@ -148,6 +149,7 @@ class TestHealthCheck:
         assert statuses[0] == 200
         assert statuses[-1] == 429
 
+    @pytest.mark.usefixtures("still_clock")
     @_LIMITED
     def test_the_cap_counts_head_probes_too(self, api_client):
         """Monitors probe with HEAD, so a limiter scoped to GET alone would leave

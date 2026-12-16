@@ -474,6 +474,7 @@ BOTH_DOORS = [
 ]
 
 
+@pytest.mark.usefixtures("still_clock")
 @pytest.mark.django_db
 @pytest.mark.parametrize("approve", BOTH_DOORS)
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=1)
@@ -511,6 +512,7 @@ def test_an_exhausted_daily_quota_refuses_the_approval(approve, group, member):
     assert mail.outbox == [], "nothing may reach the proposed address"
 
 
+@pytest.mark.usefixtures("still_clock")
 @pytest.mark.django_db
 @pytest.mark.parametrize("approve", BOTH_DOORS)
 @override_settings(**QUOTA_SETTINGS, INVITE_EMAILS_PER_DAY=1)
