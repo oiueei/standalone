@@ -66,10 +66,16 @@ def _rows(model, codes):
     }
 
 
+# 0194 later moved Tiili from 5BC8W6 to T11171: against the live database it is
+# read under the new code, while the historical states below keep the old one.
+LIVE_TIILI = "T11171"
+
+
 @pytest.mark.django_db
 class TestAfterTheMigrations:
     def test_each_changed_palette_has_exactly_its_six_colours_and_tiili_its_name(self):
-        assert _rows(Theeeme, AFTER) == AFTER
+        live = _rows(Theeeme, [LIVE_TIILI, *(c for c in AFTER if c != "5BC8W6")])
+        assert {("5BC8W6" if c == LIVE_TIILI else c): v for c, v in live.items()} == AFTER
 
     def test_engel_and_spara_stay_as_they_were(self):
         assert _rows(Theeeme, UNTOUCHED) == UNTOUCHED
@@ -84,7 +90,7 @@ class TestAfterTheMigrations:
 
     def test_tiili_whatever_its_name_was(self):
         migration = importlib.import_module("core.migrations.0185_theeemes_to_figma_palette")
-        Theeeme.objects.filter(code="5BC8W6").update(name="M&amp;V")
+        Theeeme.objects.filter(code=LIVE_TIILI).update(name="M&amp;V", code="5BC8W6")
 
         migration.to_figma(django_apps, None)
 
