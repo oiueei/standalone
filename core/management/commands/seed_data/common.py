@@ -318,7 +318,7 @@ COLLECTIONS = [
         # thing for a day, with a note, and Lala accepts or declines. Always PROPRIETARY;
         # public, so it can be looked at without an account (a demo is never indexed).
         "code": "La1aOb",
-        "theeeme_id": "5BC8W6",
+        "theeeme_id": "3NNG31",
         "koro": "basic",
         "owner_code": "La1aN1",
         "mode": "PROPRIETARY",
