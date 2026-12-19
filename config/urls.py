@@ -14,6 +14,7 @@ from django_ratelimit.decorators import ratelimit
 from core.models import Collection
 from core.models.collection import KIND_PREFIXES
 from core.services.app_palette import inject_app_palette
+from core.services.brand_font import inject_brand_font_preload
 from core.services.link_preview import (
     account_preview,
     app_page_preview,
@@ -101,6 +102,11 @@ def spa_index(request):
     the six colours of the ``Braaanding`` row as CSS variables and its koro as a
     ``<meta>``, so the first paint is right with no request. It costs no query in
     steady state: a worker remembers the palette for a minute.
+
+    **The brand typeface is preloaded** when the build holds it
+    (``core.services.brand_font``): a ``<link rel="preload" as="font">`` before
+    ``</head>``, so the font is asked for with the page and not once the stylesheet
+    has arrived. The file is not in the repository; without it the HTML is unchanged.
     """
     return _serve_index(request)
 
@@ -161,6 +167,8 @@ def _serve_index(request, allowed=None):
     # The app's own palette goes into every page, whatever its card: a collection's
     # page paints over it with its group's colours once it has loaded.
     html = inject_app_palette(html)
+    # The brand typeface starts downloading with the page when the build holds it.
+    html = inject_brand_font_preload(html)
     response = HttpResponse(html, content_type="text/html")
     response["Cache-Control"] = "no-cache"
     return response

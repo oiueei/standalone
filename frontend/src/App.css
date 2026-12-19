@@ -4,6 +4,33 @@
   box-sizing: border-box;
 }
 
+/* The server writes a plain-text version of the page into #root (a <main> with no
+   id) for crawlers and for anyone whose script never runs. It carries no classes,
+   so a visitor who will get the app anyway would see it unstyled until React
+   replaces it. `detect-lang.js` marks <html> with `js`, and that visitor does not
+   see it: hidden, with no height, so it leaves no scrollbar. The text stays in the
+   HTML for everyone else.
+
+   The app's own <main id="main"> is also a direct child of #root. `:not(#main)` is
+   what keeps it visible: without it this rule would hide the whole app.
+
+   If the main script never arrives, the animation shows the text again after 4s
+   (never a blank page); once React mounts, the node is gone and the animation with it. */
+.js #root > main:not(#main) {
+  visibility: hidden;
+  max-height: 0;
+  overflow: hidden;
+  animation: crawler-text-fallback 0s 4s forwards;
+}
+
+@keyframes crawler-text-fallback {
+  to {
+    visibility: visible;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
 /* The page's side margin, the "G" every vertical rhythm in a hero and a grid is
    measured in: 16px below 768px, 24px from it (the Breakpoints table in
    frontend/CLAUDE.md). One variable so the content column, the hero's, the
@@ -1843,10 +1870,30 @@ figure[class*='Highlight-module_highlight'] {
   margin: 0;
 }
 
+/* Invisible for the first 400ms: a page that loads quickly goes from an empty
+   background to its content without a flash of spinner, and a slow one shows it
+   as before. It stays in the layout and in the accessibility tree meanwhile, so a
+   screen reader hears "Loading" at once. */
 .spinner-container {
   display: flex;
   justify-content: center;
   padding: var(--spacing-2-xl) 0;
+  opacity: 0;
+  animation: spinner-appear 0.2s ease-out 400ms forwards;
+}
+
+@keyframes spinner-appear {
+  to {
+    opacity: 1;
+  }
+}
+
+/* No fade for those who ask for less motion, but the same wait: the delay is not
+   movement. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner-container {
+    animation-duration: 0s;
+  }
 }
 
 /* Image upload previews */

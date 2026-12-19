@@ -5,7 +5,8 @@
 // not the global en default; pt and every other language land on en — so this
 // and i18next never disagree about
 // which language a given browser gets. Kept dependency-free and framework-free
-// on purpose: it runs before any bundle has loaded.
+// on purpose: it runs before any bundle has loaded. It also adds the `js` class
+// to <html>, which App.css uses to keep the server's crawler text from flashing.
 (function () {
   var SUPPORTED = ['en', 'es', 'ca'];
   var RETIRED_TO_ES = { eu: 'es', gl: 'es' };
@@ -36,4 +37,8 @@
   }
   if (!lang) lang = resolve(navigator.language);
   document.documentElement.lang = lang || 'en';
+  // Marks the page as one that runs script: the CSS hides the crawler text the
+  // server puts in #root (see App.css) only for a visitor who will get the app
+  // in its place. `className +=` keeps whatever class is already there.
+  document.documentElement.className += ' js';
 })();

@@ -13,8 +13,11 @@ import vm from 'node:vm';
  */
 const SOURCE = fs.readFileSync('public/detect-lang.js', 'utf8');
 
-function run({ storedLang, navigatorLanguage, navigatorLanguages, storageThrows } = {}) {
-  const documentElement = { lang: 'en' };
+function run(
+  { storedLang, navigatorLanguage, navigatorLanguages, storageThrows, htmlClass } = {},
+  { full = false } = {}
+) {
+  const documentElement = { lang: 'en', className: htmlClass ?? '' };
   const sandbox = {
     document: { documentElement },
     window: {
@@ -32,7 +35,7 @@ function run({ storedLang, navigatorLanguage, navigatorLanguages, storageThrows 
   };
   vm.createContext(sandbox);
   vm.runInContext(SOURCE, sandbox);
-  return documentElement.lang;
+  return full ? documentElement : documentElement.lang;
 }
 
 describe('detect-lang.js', () => {
@@ -86,5 +89,38 @@ describe('detect-lang.js', () => {
 
   test('nothing usable at all still leaves a valid lang, not empty or undefined', () => {
     expect(run({})).toBe('en');
+  });
+
+  test('marks <html> with the js class so the crawler text can be hidden', () => {
+    expect(run({ navigatorLanguage: 'es' }, { full: true }).className.split(' ')).toContain('js');
+  });
+
+  test('keeps a class <html> already had when it adds js', () => {
+    const classes = run({ htmlClass: 'dark' }, { full: true }).className.split(' ');
+    expect(classes).toContain('dark');
+    expect(classes).toContain('js');
+  });
+
+  test('adds js even when localStorage is locked down', () => {
+    expect(run({ storageThrows: true }, { full: true }).className.split(' ')).toContain('js');
+  });
+});
+
+describe('the crawler text in #root (App.css)', () => {
+  const CSS = fs.readFileSync('src/App.css', 'utf8');
+
+  test('is hidden only for a page that runs script, and never the app\'s own <main id="main">', () => {
+    // The app paints <main id="main"> as a direct child of #root too: a rule
+    // simplified to `#root > main` would hide the whole app.
+    expect(CSS).toMatch(/\.js #root > main:not\(#main\)\s*\{[^}]*visibility:\s*hidden/);
+    expect(CSS).toMatch(/\.js #root > main:not\(#main\)\s*\{[^}]*max-height:\s*0/);
+  });
+
+  test('comes back after a few seconds if the main script never arrives', () => {
+    const rule = CSS.match(/\.js #root > main:not\(#main\)\s*\{([^}]*)\}/)[1];
+    expect(rule).toMatch(/animation:\s*crawler-text-fallback 0s 4s forwards/);
+    expect(CSS).toMatch(
+      /@keyframes crawler-text-fallback\s*\{\s*to\s*\{[^}]*visibility:\s*visible/
+    );
   });
 });
