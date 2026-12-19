@@ -26,7 +26,7 @@ Runtime (single gunicorn process):
 
 ## Font Notice
 
-OIUEEI's display typeface is **Curiosa** (by [Fabio Haag Type](https://fabiohaagtype.com)). Its licence **does not permit redistribution**, so the binary (`frontend/public/fonts/curiosa/Curiosa-Variable.woff2`) is **not in this repository** and the folder is listed in `.gitignore`. The app works without it — browsers fall back to a system sans, and only the visual appearance changes.
+OIUEEI's display typeface is **Curiosa** (by [Fabio Haag Type](https://fabiohaagtype.com)). Its licence **does not permit redistribution**, so the binary (`frontend/public/fonts/curiosa/Curiosa-Variable.woff2`) is **not in this repository** and the folder is listed in `.gitignore`. The app works without it — browsers fall back to a system sans, and only the visual appearance changes. When the file is in the build (`frontend/dist/fonts/curiosa/`), the server adds a `<link rel="preload" as="font">` for it to every page's `<head>` by itself, at the address the stylesheet asks for (`core/services/brand_font.py`); without the file nothing is added, and there is no failed request on any visit.
 
 Vite needs the file at `frontend/public/fonts/curiosa/` **when the build runs** for it to reach `frontend/dist/`. Heroku builds from git and rebuilds on every deploy, so it has to be there each time — **without committing it**. Two ways:
 
