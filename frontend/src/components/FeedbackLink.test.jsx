@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, test, expect, afterEach, vi } from 'vitest';
+import { resetModules } from '../test/resetModules';
 
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
@@ -24,9 +25,9 @@ async function loadWith(url) {
 }
 
 describe('FeedbackLink', () => {
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllEnvs();
-    vi.resetModules();
+    await resetModules();
   });
 
   test('upstream (no VITE_FEEDBACK_URL) renders nothing', async () => {

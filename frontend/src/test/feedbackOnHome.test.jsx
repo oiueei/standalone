@@ -11,6 +11,7 @@ vi.mock('../services/api', () => ({
 }));
 
 import { apiFetch } from '../services/api';
+import { resetModules } from './resetModules';
 
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
@@ -42,9 +43,9 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => {
+afterEach(async () => {
   vi.unstubAllEnvs();
-  vi.resetModules();
+  await resetModules();
 });
 
 async function renderHome(feedbackUrl) {

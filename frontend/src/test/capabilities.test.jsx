@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `useCapabilities` / `loadCapabilities` — what this deployment lets the
@@ -38,8 +39,8 @@ function answerWith(capabilities) {
   );
 }
 
-beforeEach(() => {
-  vi.resetModules();
+beforeEach(async () => {
+  await resetModules();
   localStorage.clear();
   localStorage.setItem('userCode', 'AAA111');
 });

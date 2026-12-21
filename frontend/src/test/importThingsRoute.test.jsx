@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `/collections/:code/import` is a route of the app, protected like `/add`. The page's own tests render the page; only the whole App can say the
@@ -16,10 +17,10 @@ globalThis.fetch = vi.fn((url) => {
 });
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
   window.history.pushState({}, '', '/collections/COL001/import');
 });
 

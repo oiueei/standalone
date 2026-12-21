@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `/collections/:code/invites/import` is a route of the app, protected like
@@ -18,10 +19,10 @@ globalThis.fetch = vi.fn((url) => {
 });
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
   window.history.pushState({}, '', '/collections/COL001/invites/import');
 });
 

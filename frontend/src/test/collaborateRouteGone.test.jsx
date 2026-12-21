@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `/collaborate` left the front end (the app is simpler without it; to be rethought). The only way in was a link under `/contact`'s
@@ -22,12 +23,12 @@ globalThis.fetch = vi.fn((url) => {
 });
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('userCode', 'USR001');
   asked.length = 0;
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
   window.history.pushState({}, '', '/collaborate');
 });
 

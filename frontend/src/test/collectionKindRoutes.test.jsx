@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { COLLECTION_PREFIXES } from '../utils/collectionPath';
+import { resetModules } from './resetModules';
 
 /**
  * A collection's pages are mounted once per prefix — `/stall`, `/library`, `/shed`
@@ -35,11 +36,11 @@ globalThis.fetch = vi.fn((url) => {
 });
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('userCode', 'USR001');
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
 });
 
 afterEach(() => {

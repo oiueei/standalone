@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `/shared` ("Shared with me") left the front end. There is no redirect and no route of its own: the path is a single
@@ -20,12 +21,12 @@ globalThis.fetch = vi.fn((url) => {
 });
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   localStorage.setItem('userCode', 'USR001');
   asked.length = 0;
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
   window.history.pushState({}, '', '/shared');
 });
 

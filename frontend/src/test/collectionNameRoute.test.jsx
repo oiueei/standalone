@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `/c/<name>` is a public route of the app: a visitor with no session reaches the
@@ -52,10 +53,10 @@ async function openApp(path) {
   render(<App />);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
 });
 
 afterEach(() => {

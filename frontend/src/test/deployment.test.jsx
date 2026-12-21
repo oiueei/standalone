@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { settle, switchLanguage } from './settle';
+import { resetModules } from './resetModules';
 
 /**
  * `frontend/src/deployment/` — the directory a deployment replaces instead of
@@ -24,10 +25,10 @@ globalThis.fetch = vi.fn(() =>
   Promise.resolve({ ok: false, status: 400, json: () => Promise.resolve({}) })
 );
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
 });
 
 afterEach(() => {

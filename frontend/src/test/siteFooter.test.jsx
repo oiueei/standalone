@@ -6,6 +6,7 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import SiteFooter from '../components/SiteFooter';
 import { declarations, declarationsInMedia, rulesFor, declared } from './cssRules';
 import { switchLanguage } from './settle';
+import { resetModules } from './resetModules';
 
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
@@ -52,7 +53,7 @@ describe('SiteFooter', () => {
     /* The module is mocked rather than read, so this holds on a deployment that
        *does* have an about page — where the real export is a path and asserting
        its absence would fail on the branch this indirection exists to serve. */
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({
       aboutPath: null,
       faqPath: null,
@@ -173,7 +174,7 @@ describe('SiteFooter — one line from 768px', () => {
      no about link" above: read for real, one of them would fail on the branch
      that has the other shape. */
   const lineWith = async (aboutPath, faqPath = null) => {
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({
       aboutPath,
       faqPath,
@@ -277,7 +278,7 @@ describe('SiteFooter — one line from 768px', () => {
 describe('SiteFooter — where the links break under 768px', () => {
   const PHONE = '(max-width: 767px)';
   const footerWith = async (faqPath) => {
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({
       aboutPath: '/about-us',
       faqPath,
@@ -424,7 +425,7 @@ describe('SiteFooter — the tagline, only without a session', () => {
     // That page is already in this footer ("What OIUEEI is"); the deployment's own
     // pages may not want a link to /login. The module is mocked, as above, so this
     // holds whatever `deployment/` really holds.
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({
       aboutPath: '/about-us',
       faqPath: null,
@@ -528,7 +529,7 @@ describe('SiteFooter — the page on screen', () => {
   };
 
   const footerAt = async (path, paths, language = 'en') => {
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({ ...paths, externalForms: null, requestAccessPaths: {} }));
     const { default: i18n } = await import('i18next');
     await switchLanguage(i18n, language);

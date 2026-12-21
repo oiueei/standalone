@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * A code is six letters and digits, and two sub-routes of a collection are six
@@ -86,10 +87,10 @@ async function openApp(path) {
   render(<App />);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
 });
 
 afterEach(() => {

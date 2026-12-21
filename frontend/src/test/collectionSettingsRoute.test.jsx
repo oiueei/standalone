@@ -1,5 +1,6 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `/{kind}/:code/settings/appearance` is a route of the app, protected like the other
@@ -31,10 +32,10 @@ function defaultFetch(url) {
 }
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
   // A new one for every test: a test that swaps it for its own does not hand it to the next.
   globalThis.fetch = vi.fn(defaultFetch);
 });

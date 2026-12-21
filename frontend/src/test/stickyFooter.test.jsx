@@ -3,6 +3,7 @@ import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { css, rulesFor, declared, declarations } from './cssRules';
+import { resetModules } from './resetModules';
 
 /**
  * The footer at the bottom of the visible screen, with no scroll to spare.
@@ -24,10 +25,10 @@ globalThis.fetch = vi.fn(() =>
 );
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
   window.history.pushState({}, '', '/legal');
 });
 afterEach(() => {

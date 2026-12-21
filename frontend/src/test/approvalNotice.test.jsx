@@ -8,6 +8,7 @@ expect.extend(toHaveNoViolations);
 import ApprovalNotice from '../components/ApprovalNotice';
 import { isOfferable } from '../hooks/useCapabilities';
 import declarePalette from './declarePalette';
+import { resetModules } from './resetModules';
 
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
@@ -44,8 +45,8 @@ function mockCapabilities(capabilities) {
   );
 }
 
-beforeEach(() => {
-  vi.resetModules();
+beforeEach(async () => {
+  await resetModules();
   localStorage.clear();
   // The hook caches one request per signed-in account; a fresh code per test
   // keeps them independent without exporting a reset nobody would call in prod.
@@ -225,7 +226,7 @@ describe('a deployment that has a page of its own to ask on', () => {
   const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 
   async function setUp({ paths, form = null, requestUrl = null, held = ['LIBRARY', 'SHED'] }) {
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({
       deploymentRoutes: [],
       popInPath: null,

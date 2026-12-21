@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { resetModules } from '../test/resetModules';
 
 /**
  * `externalFormUrl(kind, language)` — the address of a form a deployment hosts
@@ -25,12 +26,12 @@ const FORMS = {
 };
 
 async function helperWith(externalForms) {
-  vi.resetModules();
+  await resetModules();
   vi.doMock('../deployment', () => ({ externalForms, requestAccessPaths: {} }));
   return (await import('./externalForms')).externalFormUrl;
 }
 
-beforeEach(() => vi.resetModules());
+beforeEach(resetModules);
 afterEach(() => vi.doUnmock('../deployment'));
 
 describe('externalFormUrl', () => {
@@ -123,7 +124,7 @@ describe('externalFormUrl', () => {
   });
 
   test('a deployment module that lacks the export altogether is the same as null', async () => {
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({ externalForms: undefined, requestAccessPaths: {} }));
     const { externalFormUrl } = await import('./externalForms');
 
