@@ -1,6 +1,7 @@
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { settle, switchLanguage } from './settle';
+import { resetModules } from './resetModules';
 
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
@@ -36,10 +37,10 @@ globalThis.fetch = vi.fn(() =>
 );
 window.scrollTo = vi.fn();
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
   vi.clearAllMocks();
-  vi.resetModules();
+  await resetModules();
   window.history.pushState({}, '', '/legal');
 });
 

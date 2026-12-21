@@ -107,6 +107,16 @@ describe('VerifyPage auto-commit', () => {
     expect(exit.parentElement).toHaveClass('button-row-wide');
   });
 
+  test('the way out takes the whole width of its column at every width, not only on a phone', async () => {
+    globalThis.fetch = vi.fn(() => Promise.resolve(mockResponse({ error: 'expired' }, false, 400)));
+
+    renderVerify();
+
+    expect(await screen.findByRole('link', { name: 'Go to login' })).toHaveClass(
+      'button-link--full'
+    );
+  });
+
   test('never commits when the GET preview is non-OK (expired link)', async () => {
     globalThis.fetch = vi.fn(() => Promise.resolve(mockResponse({ error: 'expired' }, false, 400)));
 

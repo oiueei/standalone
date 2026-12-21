@@ -45,6 +45,13 @@ describe('ThingReportFooter (the anonymous report flow)', () => {
     expect(trigger.querySelector('svg')).toBeNull();
   });
 
+  test('the trigger takes the whole width of its column', () => {
+    render(<ThingReportFooter thingCode="THG001" onToast={vi.fn()} />);
+
+    const trigger = screen.getByRole('button', { name: 'Report', expanded: false });
+    expect([...trigger.classList].some((name) => /fullWidth/i.test(name))).toBe(true);
+  });
+
   test('opening the confirm states the anonymity promise and sends nothing yet', () => {
     globalThis.fetch = vi.fn();
     render(<ThingReportFooter thingCode="THG001" onToast={vi.fn()} />);

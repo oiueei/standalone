@@ -240,9 +240,10 @@ export default function ThingFaqSection({ thingCode, isOwner, isAuthenticated, o
             placeholder={t('thingPage.faqPlaceholder')}
           />
           <Button
+            fullWidth
             disabled={faqSubmitting || !faqQuestion.trim()}
             onClick={handleAskQuestion}
-            style={{ ...btnStyle, width: '100%' }}
+            style={btnStyle}
           >
             {faqSubmitting ? t('common.sending') : t('thingPage.sendQuestion')}
           </Button>

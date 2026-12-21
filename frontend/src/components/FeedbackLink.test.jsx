@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, test, expect, afterEach, vi } from 'vitest';
+import { resetModules } from '../test/resetModules';
 
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
@@ -24,9 +25,9 @@ async function loadWith(url) {
 }
 
 describe('FeedbackLink', () => {
-  afterEach(() => {
+  afterEach(async () => {
     vi.unstubAllEnvs();
-    vi.resetModules();
+    await resetModules();
   });
 
   test('upstream (no VITE_FEEDBACK_URL) renders nothing', async () => {
@@ -46,6 +47,14 @@ describe('FeedbackLink', () => {
     expect(link).toHaveAttribute('href', URL);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link.getAttribute('rel')).toMatch(/noopener/);
+  });
+
+  test('it takes the whole width of its column', async () => {
+    const FeedbackLink = await loadWith(URL);
+
+    render(<FeedbackLink />);
+
+    expect(screen.getByRole('link', { name: /^Ideas and bugs/ })).toHaveClass('button-link--full');
   });
 
   test('the button says only "Ideas and bugs"; the new tab is announced, not printed', async () => {

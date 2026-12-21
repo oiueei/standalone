@@ -653,6 +653,17 @@ describe('answering a request to give up a booking', () => {
       expect(posts()).toHaveLength(0);
     });
 
+    test('the two buttons are one under the other, each the whole width of the notice', async () => {
+      const trigger = await renderInbox(ASKED());
+      const keep = screen.getByRole('button', { name: en.cede.keep });
+      const wide = (el) => [...el.classList].some((name) => /fullWidth/i.test(name));
+
+      expect(trigger.parentElement).toHaveClass('button-stack');
+      expect(keep.parentElement).toBe(trigger.parentElement);
+      expect(wide(trigger)).toBe(true);
+      expect(wide(keep)).toBe(true);
+    });
+
     test('the box opens under both buttons, on a line of its own', async () => {
       const trigger = await renderInbox(ASKED());
       fireEvent.click(trigger);
@@ -660,7 +671,8 @@ describe('answering a request to give up a booking', () => {
 
       expect(box.parentElement).toHaveClass('confirm-actions', 'inbox-actions');
       expect(box.parentElement).not.toHaveAttribute('style');
-      expect(declarations('.inbox-actions', 'margin-top')).toEqual(['var(--spacing-xs)']);
+      // The same 16px a notice has under it before the next one.
+      expect(declarations('.inbox-actions', 'margin-top')).toEqual(['var(--spacing-s)']);
       const panel = '.confirm-actions > .thing-report-confirm';
       expect(declarations('.confirm-actions', 'flex-wrap')).toEqual(['wrap']);
       expect(declarations(panel, 'order')).toEqual(['1']);

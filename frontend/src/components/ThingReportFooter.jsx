@@ -49,7 +49,7 @@ export default function ThingReportFooter({ thingCode, onToast }) {
         onTriggerClick={() => setOpen((o) => !o)}
         onClose={() => setOpen(false)}
         triggerLabel={t('thingPage.report')}
-        triggerProps={{ variant: 'secondary', style: btnSecondaryStyle }}
+        triggerProps={{ variant: 'secondary', fullWidth: true, style: btnSecondaryStyle }}
         title={t('thingPage.reportConfirmTitle')}
         body={t('thingPage.reportConfirmBody')}
         confirmLabel={t('thingPage.reportConfirm')}

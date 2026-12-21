@@ -1,4 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { resetModules } from './resetModules';
 
 /**
  * `src/i18n/index.js` — the two pieces of real logic in the i18n bootstrap.
@@ -31,7 +32,7 @@ const KEY = 'stats.downloadStats';
 const SPANISH = 'Descargar las estadísticas (CSV)';
 
 async function loadI18n(deploymentI18n = {}) {
-  vi.resetModules();
+  await resetModules();
   vi.doMock('../deployment', () => ({
     deploymentRoutes: [],
     popInPath: null,

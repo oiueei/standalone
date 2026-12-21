@@ -204,7 +204,7 @@ export default function VerifyPage() {
 
   // Both the success and error heroes offer the same way out.
   const exitAction = (
-    <ButtonLink to={isLoggedIn ? '/' : '/login'} style={btnStyle}>
+    <ButtonLink to={isLoggedIn ? '/' : '/login'} fullWidth style={btnStyle}>
       {isLoggedIn ? t('verify.goToHomepage') : t('verify.goToLogin')}
     </ButtonLink>
   );

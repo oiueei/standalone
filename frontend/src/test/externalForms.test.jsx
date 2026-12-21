@@ -4,6 +4,7 @@ import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import en from '../i18n/locales/en.json';
 import es from '../i18n/locales/es.json';
 import ca from '../i18n/locales/ca.json';
+import { resetModules } from './resetModules';
 
 /**
  * The forms a deployment hosts elsewhere in the place of the app's own ways of writing
@@ -42,7 +43,7 @@ window.scrollTo = vi.fn();
 let i18n;
 
 async function setUp({ externalForms = FORMS, language = 'en', feedbackEnv = '' } = {}) {
-  vi.resetModules();
+  await resetModules();
   vi.stubEnv('VITE_FEEDBACK_URL', feedbackEnv);
   // The whole of the module, since `../i18n` reads `deploymentI18n` from it too.
   vi.doMock('../deployment', () => ({

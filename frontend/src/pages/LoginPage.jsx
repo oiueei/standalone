@@ -92,12 +92,12 @@ export default function LoginPage() {
             hero's own <h1> is the logo, so this is the first thing with words
             in it. Level 2 keeps the outline whole (h1 → h2); how big it looks
             (Body XL bold) lives in .login-pitch. */}
-        <h2 className="login-pitch measure">{t('login.pitch')}</h2>
+        <h2 className="login-pitch">{t('login.pitch')}</h2>
         {/* Why they are here, when they arrive with somewhere to go back to: the
             page they were opening. It says nothing about a session having
             expired — for someone who never had one (a stranger who opened a
             private page) that would be false. */}
-        {next && <p className="measure text-muted">{t('login.nextNotice')}</p>}
+        {next && <p className="text-muted">{t('login.nextNotice')}</p>}
         {status ? (
           <>
             <Notification
@@ -115,7 +115,7 @@ export default function LoginPage() {
             </Notification>
             {/* The column and the full width of the form it replaces, so it is as wide as
                 "New here?" under it (it used to hug its own text). */}
-            <div className="measure" style={{ marginTop: 'var(--spacing-s)' }}>
+            <div style={{ marginTop: 'var(--spacing-s)' }}>
               <Button
                 variant="secondary"
                 fullWidth
@@ -130,11 +130,7 @@ export default function LoginPage() {
             </div>
           </>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="measure"
-            style={{ marginTop: 'var(--spacing-s)' }}
-          >
+          <form onSubmit={handleSubmit} style={{ marginTop: 'var(--spacing-s)' }}>
             <TextInput
               id="login-email"
               label={t('login.emailLabel')}
@@ -160,13 +156,13 @@ export default function LoginPage() {
             an unknown address exactly as it answers a known one and nothing will
             arrive. */}
         {popInPath ? (
-          <div className="measure" style={{ marginTop: 'var(--spacing-s)' }}>
+          <div style={{ marginTop: 'var(--spacing-s)' }}>
             <ButtonLink to={popInPath} fullWidth style={btnSecondaryStyle}>
               {t('login.popIn')}
             </ButtonLink>
           </div>
         ) : (
-          <p className="measure text-muted" style={{ marginTop: 'var(--spacing-s)' }}>
+          <p className="text-muted" style={{ marginTop: 'var(--spacing-s)' }}>
             {t('login.inviteOnly')}
           </p>
         )}
@@ -174,7 +170,7 @@ export default function LoginPage() {
             size that is read rather than skimmed past — directly under the
             door, so nobody signs in without having met it. Same sentence, word
             for word, as the FAQ and the legal notice (common.betaNotice). */}
-        <p className="login-beta measure">{t('common.betaNotice')}</p>
+        <p className="login-beta">{t('common.betaNotice')}</p>
         {/* Everything a newcomer may want to read BEFORE typing an email, below
             the door rather than in front of it: whoever already has an account
             sees only the title and the form. The claims themselves are
@@ -182,7 +178,7 @@ export default function LoginPage() {
             size (.login-footnotes), so a checkable claim never reads as small
             print next to the licence. */}
         <div className="login-footnotes">
-          <p className="measure">
+          <p>
             <Trans
               i18nKey="login.licence"
               components={[
@@ -197,10 +193,7 @@ export default function LoginPage() {
               ]}
             />
           </p>
-          <p
-            className="measure"
-            style={{ marginTop: 'var(--spacing-s)', color: 'var(--color-black-60)' }}
-          >
+          <p style={{ marginTop: 'var(--spacing-s)', color: 'var(--color-black-60)' }}>
             <Trans
               i18nKey="login.noBanner"
               components={[
@@ -219,10 +212,7 @@ export default function LoginPage() {
               the standalone repo, filled on the deploy branch — the same split as
               src/legal/. Only rendered when the operator has actually written one. */}
           {t('login.operator') ? (
-            <p
-              className="measure"
-              style={{ marginTop: 'var(--spacing-2-xs)', color: 'var(--color-black-60)' }}
-            >
+            <p style={{ marginTop: 'var(--spacing-2-xs)', color: 'var(--color-black-60)' }}>
               {t('login.operator')}
             </p>
           ) : null}
@@ -238,7 +228,7 @@ export default function LoginPage() {
               out is not gone, it moved: "Contact us" is the third door of the
               site footer, on every page and so on this one. */}
           {faq && (
-            <div className="measure" style={{ marginTop: 'var(--spacing-m)' }}>
+            <div style={{ marginTop: 'var(--spacing-m)' }}>
               <ButtonLink to={faq} fullWidth style={btnSecondaryStyle}>
                 {t('login.faqLink')}
               </ButtonLink>

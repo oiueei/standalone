@@ -129,6 +129,15 @@ describe('EntityPage — in a network', () => {
     expect(screen.getByText('small').tagName).toBe('STRONG');
   });
 
+  test('"See what they lend" takes the whole width of its column', async () => {
+    renderPage();
+    await heading();
+
+    expect(screen.getByRole('link', { name: 'See what they lend' })).toHaveClass(
+      'button-link--full'
+    );
+  });
+
   test('offers what they lend: the network filtered by them', async () => {
     renderPage();
     await heading();

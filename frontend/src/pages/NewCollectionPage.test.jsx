@@ -22,6 +22,7 @@ globalThis.fetch = vi.fn(() =>
 
 import NewCollectionPage from './NewCollectionPage';
 import { settle } from '../test/settle';
+import { resetModules } from '../test/resetModules';
 
 const OPEN = {
   collection_modes: ['PROPRIETARY', 'COMMUNITY'],
@@ -30,8 +31,8 @@ const OPEN = {
   request_url: null,
 };
 
-beforeEach(() => {
-  vi.resetModules();
+beforeEach(async () => {
+  await resetModules();
   localStorage.clear();
   // One cached `/auth/me/` per account; a fresh code per test keeps them apart.
   localStorage.setItem('userCode', `U${Math.random()}`);
@@ -274,7 +275,7 @@ describe('a deployment with a page to ask on for what it withholds', () => {
   afterEach(() => vi.doUnmock('../deployment'));
 
   async function renderWith(paths, request_url = 'https://example.test/ask/') {
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', () => ({
       deploymentRoutes: [],
       popInPath: null,
@@ -342,7 +343,7 @@ describe('a notice of the deployment on the page', () => {
   afterEach(() => vi.doUnmock('../deployment'));
 
   async function renderWithNotice(NewCollectionNotice) {
-    vi.resetModules();
+    await resetModules();
     vi.doMock('../deployment', async (orig) => ({
       ...(await orig()),
       requestAccessPaths: {},
