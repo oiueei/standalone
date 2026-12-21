@@ -241,8 +241,8 @@ export default function HomePage() {
           <p>{t('userPage.noCollectionsYet')}</p>
           <p className="text-muted">{t('userPage.collectionExplainer')}</p>
           <div className="spacer-m" />
-          <div className="button-row-wide">
-            <ButtonLink to="/new" style={btnStyle}>
+          <div className="button-stack">
+            <ButtonLink to="/new" fullWidth style={btnStyle}>
               {t('userPage.createFirst')}
             </ButtonLink>
             {/* Only where this deployment has a page saying what it is.
@@ -251,7 +251,7 @@ export default function HomePage() {
                 button that 404s is worse here than anywhere else in the app.
                 Same rule as the footer's about link: no page, no link. */}
             {about && (
-              <ButtonLink to={about} style={btnSecondaryStyle}>
+              <ButtonLink to={about} fullWidth style={btnSecondaryStyle}>
                 {t('userPage.learnHow')}
               </ButtonLink>
             )}

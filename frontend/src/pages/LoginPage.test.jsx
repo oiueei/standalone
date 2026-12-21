@@ -67,7 +67,12 @@ describe('LoginPage magic-link request (the front door)', () => {
 
     const tryAnother = await screen.findByRole('button', { name: 'Try another email' });
     expect(fullWidth(tryAnother)).toEqual(reference);
-    expect(tryAnother.closest('.measure')).not.toBeNull();
+  });
+
+  test('nothing on the page keeps the 400px reading measure: it all takes the column', () => {
+    const { container } = renderLogin();
+
+    expect(container.querySelector('.measure')).toBeNull();
   });
 
   test('a login that came from a page carries where it was going, so the link can return there', async () => {

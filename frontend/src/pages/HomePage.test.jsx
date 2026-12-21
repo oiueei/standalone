@@ -119,6 +119,15 @@ describe('HomePage — which section leads', () => {
     expect(screen.getByRole('link', { name: 'Create your first collection' })).toBeInTheDocument();
   });
 
+  test('the empty state offers its buttons one under the other, each the whole width of the column', async () => {
+    mockDashboard({ mine: [], invited: [] });
+    renderHome();
+
+    const create = await screen.findByRole('link', { name: 'Create your first collection' });
+    expect(create).toHaveClass('button-link--full');
+    expect(create.parentElement).toHaveClass('button-stack');
+  });
+
   test('a new account is told what a collection is, including that it can be public', async () => {
     mockDashboard({ mine: [], invited: [] });
     renderHome();

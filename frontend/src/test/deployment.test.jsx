@@ -594,6 +594,7 @@ describe("the dashboard's second button follows aboutPath", () => {
     await renderHome();
 
     await waitFor(() => expect(document.querySelector('a[href="/about-us"]')).not.toBeNull());
+    expect(document.querySelector('a[href="/about-us"]')).toHaveClass('button-link--full');
   });
 });
 

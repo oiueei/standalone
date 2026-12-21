@@ -806,6 +806,7 @@ describe('the inbox about swaps', () => {
 
     const putBack = await screen.findByRole('button', { name: en.swap.putBack });
     expect(putBack.parentElement).toHaveClass('button-row-wide', 'inbox-actions');
+    expect([...putBack.classList].some((name) => /fullWidth/i.test(name))).toBe(true);
     expect(putBack.parentElement).not.toHaveAttribute('style');
     fireEvent.click(putBack);
 

@@ -160,7 +160,7 @@ export default function EntityPage() {
       )}
       {isNetwork && (
         <div className="button-row-wide">
-          <ButtonLink to={`${base}/${userCode}`} style={btnStyle}>
+          <ButtonLink to={`${base}/${userCode}`} fullWidth style={btnStyle}>
             {t('organisation.seeWhatTheyLend')}
           </ButtonLink>
         </div>

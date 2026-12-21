@@ -81,6 +81,14 @@ describe('ThingFaqSection — the theeeme', () => {
     expect(send.getAttribute('style')).toContain('--background-color: var(--color-copper)');
     localStorage.clear();
   });
+
+  test('"Send question" is HDS full width, not a width written on the button', async () => {
+    renderFaq();
+
+    const send = await screen.findByRole('button', { name: 'Send question' });
+    expect([...send.classList].some((name) => /fullWidth/i.test(name))).toBe(true);
+    expect(send.style.width).toBe('');
+  });
 });
 
 describe('ThingFaqSection — asking a question', () => {

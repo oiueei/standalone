@@ -46,6 +46,7 @@ export default function FeedbackLink({ style }) {
     <HdsLink
       href={url}
       useButtonStyles
+      className="button-link--full"
       style={style}
       target="_blank"
       rel="noopener noreferrer"

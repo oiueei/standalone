@@ -728,6 +728,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
               {n.type === 'SWAP_YOURS' && (
                 <div className="button-row-wide inbox-actions">
                   <Button
+                    fullWidth
                     style={btnStyle}
                     disabled={answering === n.code}
                     onClick={() => putBack(n)}
@@ -737,10 +738,14 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                 </div>
               )}
               {n.type === 'CEDE_REQUESTED' && (
-                <div className="button-row-wide confirm-actions inbox-actions">
+                <div className="button-stack confirm-actions inbox-actions">
                   <InlineConfirm
                     triggerLabel={t('cede.give')}
-                    triggerProps={{ style: btnStyle, disabled: answering === n.code }}
+                    triggerProps={{
+                      fullWidth: true,
+                      style: btnStyle,
+                      disabled: answering === n.code,
+                    }}
                     title={t('cede.confirmTitle')}
                     body={t('cede.confirmBody', {
                       name: n.payload?.requester_name || t('common.aMemberInline'),
@@ -752,6 +757,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
                   />
                   <Button
                     variant="secondary"
+                    fullWidth
                     style={btnSecondaryStyle}
                     disabled={answering === n.code}
                     onClick={() => answerCede(n, 'keep')}

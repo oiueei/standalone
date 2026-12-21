@@ -49,6 +49,14 @@ describe('FeedbackLink', () => {
     expect(link.getAttribute('rel')).toMatch(/noopener/);
   });
 
+  test('it takes the whole width of its column', async () => {
+    const FeedbackLink = await loadWith(URL);
+
+    render(<FeedbackLink />);
+
+    expect(screen.getByRole('link', { name: /^Ideas and bugs/ })).toHaveClass('button-link--full');
+  });
+
   test('the button says only "Ideas and bugs"; the new tab is announced, not printed', async () => {
     // HDS's own `openInNewTab` appends "(Opens in a new tab.)" to the visible
     // text — not the short label asked for — so the announcement lives in the
