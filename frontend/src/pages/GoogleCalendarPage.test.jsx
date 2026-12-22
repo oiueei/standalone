@@ -201,7 +201,7 @@ describe('GoogleCalendarPage — connected', () => {
     expect(screen.getByText(GC.disconnectBody)).toBeInTheDocument();
     expect(calls(/\/google-calendar\/$/, 'DELETE')).toHaveLength(0);
 
-    const confirm = screen.getByText(GC.disconnectBody).closest('.thing-report-confirm');
+    const confirm = screen.getByRole('dialog');
     fireEvent.click(within(confirm).getByRole('button', { name: GC.disconnect }));
     await settle(apiFetch);
 

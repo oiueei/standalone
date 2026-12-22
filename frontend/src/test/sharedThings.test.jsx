@@ -30,7 +30,6 @@ import { formatBookingWhen } from '../utils/rental';
 import { bookingSpan, stretchMeets } from '../utils/assetStretch';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
-import { declarations, declarationsInMedia } from './cssRules';
 
 /**
  * A pool's shared things: their rules on the form, booking a stretch (by days, or by
@@ -574,8 +573,7 @@ describe('answering a request to give up a booking', () => {
     ).toBeInTheDocument();
     const trigger = screen.getByRole('button', { name: en.cede.give });
     fireEvent.click(trigger);
-    const box = document.getElementById(trigger.getAttribute('aria-controls'));
-    fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give }));
 
     await waitFor(() => expect(screen.queryByText(/Lele asks you/)).toBeNull());
     expect(
@@ -642,12 +640,13 @@ describe('answering a request to give up a booking', () => {
       ).toBeInTheDocument();
     });
 
-    test('in the inbox, Cancel closes the box and sends nothing', async () => {
+    test('in the inbox, Cancel closes the dialog and sends nothing', async () => {
       const trigger = await renderInbox(ASKED());
       fireEvent.click(trigger);
-      const box = document.getElementById(trigger.getAttribute('aria-controls'));
 
-      fireEvent.click(within(box).getByRole('button', { name: en.common.cancel }));
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: en.common.cancel })
+      );
 
       expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
       expect(posts()).toHaveLength(0);
@@ -662,22 +661,6 @@ describe('answering a request to give up a booking', () => {
       expect(keep.parentElement).toBe(trigger.parentElement);
       expect(wide(trigger)).toBe(true);
       expect(wide(keep)).toBe(true);
-    });
-
-    test('the box opens under both buttons, on a line of its own', async () => {
-      const trigger = await renderInbox(ASKED());
-      fireEvent.click(trigger);
-      const box = document.getElementById(trigger.getAttribute('aria-controls'));
-
-      expect(box.parentElement).toHaveClass('confirm-actions', 'inbox-actions');
-      expect(box.parentElement).not.toHaveAttribute('style');
-      // The same 16px a notice has under it before the next one.
-      expect(declarations('.inbox-actions', 'margin-top')).toEqual(['var(--spacing-s)']);
-      const panel = '.confirm-actions > .thing-report-confirm';
-      expect(declarations('.confirm-actions', 'flex-wrap')).toEqual(['wrap']);
-      expect(declarations(panel, 'order')).toEqual(['1']);
-      expect(declarations(panel, 'align-self')).toEqual(['stretch']);
-      expect(declarationsInMedia('(min-width: 768px)', panel, 'flex')).toEqual(['1 1 100%']);
     });
 
     test('in the inbox, Keep it still answers at the first press', async () => {
@@ -1022,37 +1005,30 @@ describe('answering a request to give up a booking', () => {
       expect(posts()).toHaveLength(0);
     });
 
-    test('only one box is open at a time', async () => {
-      const [first, second] = await renderMine();
-
-      fireEvent.click(first);
+    test('Escape closes the dialog and the focus goes back to the button that opened it', async () => {
+      const [, second] = await renderMine();
+      second.focus();
       fireEvent.click(second);
-
-      expect(screen.getAllByText(en.cede.confirmTitle)).toHaveLength(1);
-      expect(first).toHaveAttribute('aria-expanded', 'false');
-      expect(second).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
       expect(screen.getByText(/goes to Lulu/)).toBeInTheDocument();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(second).toHaveFocus();
     });
 
     test('confirming gives it up: the answer goes to that request and the row says so', async () => {
       const [first] = await renderMine();
       fireEvent.click(first);
-      const box = document.getElementById(first.getAttribute('aria-controls'));
 
-      fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give })
+      );
 
       expect(await screen.findByText(en.myBookings.ceded)).toBeInTheDocument();
       expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK001/cede/']);
       expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
-    });
-
-    test('the box opens under both buttons, as in the inbox', async () => {
-      const [first] = await renderMine();
-      fireEvent.click(first);
-
-      expect(
-        document.getElementById(first.getAttribute('aria-controls')).parentElement
-      ).toHaveClass('confirm-actions');
     });
 
     test('Keep it still answers at the first press', async () => {

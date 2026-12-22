@@ -6,7 +6,7 @@ import { apiFetch, codedErrorMessage } from '../services/api';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
-import InlineConfirm from '../components/InlineConfirm';
+import ConfirmDialog from '../components/ConfirmDialog';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
@@ -235,7 +235,7 @@ export default function SwapPage() {
             )}
             {swap.my_turn && !choosingNow && (
               <>
-                <InlineConfirm
+                <ConfirmDialog
                   triggerLabel={t('swap.accept')}
                   triggerProps={{ style: btnStyle, disabled: busy }}
                   title={t('swap.acceptConfirmTitle')}
@@ -256,7 +256,7 @@ export default function SwapPage() {
               </>
             )}
             {mine === 'OWNER' && swap.my_turn && !choosing && (
-              <InlineConfirm
+              <ConfirmDialog
                 triggerLabel={t('swap.reject')}
                 triggerProps={{ variant: 'secondary', style: btnSecondaryStyle, disabled: busy }}
                 title={t('swap.rejectConfirmTitle')}
@@ -268,7 +268,7 @@ export default function SwapPage() {
               />
             )}
             {mine === 'REQUESTER' && (
-              <InlineConfirm
+              <ConfirmDialog
                 triggerLabel={t('swap.withdraw')}
                 triggerProps={{ variant: 'secondary', style: btnSecondaryStyle, disabled: busy }}
                 title={t('swap.withdrawConfirmTitle')}

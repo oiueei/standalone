@@ -6,7 +6,7 @@ vi.mock('../services/api', () => ({ apiFetch: vi.fn() }));
 import { apiFetch } from '../services/api';
 import { press, settle } from '../test/settle';
 import PageLayout from './PageLayout';
-import { declarations, declarationsInMedia, rulesFor } from '../test/cssRules';
+import { declarations, rulesFor } from '../test/cssRules';
 
 /**
  * `heroActions`: buttons in the hero, after the title and the
@@ -172,19 +172,9 @@ describe('the request hero title stylesheet', () => {
 describe('the hero actions stylesheet', () => {
   const DESKTOP = '(min-width: 768px)';
 
-  test('the row wraps and keeps its buttons at the top, so a panel can take a line of its own', () => {
+  test('the row wraps and keeps its buttons at the top, so the buttons can take lines of their own', () => {
     expect(declarations('.hero-actions', 'flex-wrap')).toEqual(['wrap']);
     expect(declarations('.hero-actions', 'align-items')).toEqual(['flex-start']);
-  });
-
-  test('an opened InlineConfirm goes last, under the buttons, the whole width of the row from 768px', () => {
-    const panel = '.hero-actions > .thing-report-confirm';
-    expect(declarations(panel, 'order')).toEqual(['1']);
-    // A flex-basis of the whole line means something in a row only; in the column
-    // of a phone `align-self` is what gives it the width.
-    expect(declarations(panel, 'align-self')).toEqual(['stretch']);
-    expect(declarations(panel, 'flex')).toEqual(declarationsInMedia(DESKTOP, panel, 'flex'));
-    expect(declarationsInMedia(DESKTOP, panel, 'flex')).toEqual(['1 1 100%']);
   });
 
   test('the confirm panel has its own text colour, not the hero text colour', () => {

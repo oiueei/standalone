@@ -5,7 +5,7 @@ import { Button, Notification } from 'hds-react';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
-import InlineConfirm from '../components/InlineConfirm';
+import ConfirmDialog from '../components/ConfirmDialog';
 import StatusRegion from '../components/StatusRegion';
 import NotFoundPage from './NotFoundPage';
 import useCollectionForm from '../hooks/useCollectionForm';
@@ -206,7 +206,7 @@ export default function GoogleCalendarPage() {
               {busy === 'sync' ? t('googleCalendar.syncing') : t('googleCalendar.syncNow')}
             </Button>
           </div>
-          <InlineConfirm
+          <ConfirmDialog
             triggerLabel={t('googleCalendar.disconnect')}
             triggerProps={{ style: btnSecondaryStyle, variant: 'secondary' }}
             title={t('googleCalendar.disconnectTitle')}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
 import { apiFetch, codedErrorMessage } from '../services/api';
 import { answerCede as answerCedeRequest } from '../services/cede';
+import ConfirmDialog from './ConfirmDialog';
 import InlineConfirm from './InlineConfirm';
 import useTheeeme from '../hooks/useTheeeme';
 import { curatorGuidePath } from '../deployment';
@@ -739,7 +740,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
               )}
               {n.type === 'CEDE_REQUESTED' && (
                 <div className="button-stack confirm-actions inbox-actions">
-                  <InlineConfirm
+                  <ConfirmDialog
                     triggerLabel={t('cede.give')}
                     triggerProps={{
                       fullWidth: true,

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiFetch } from '../services/api';
 import useTheeeme from '../hooks/useTheeeme';
-import InlineConfirm from './InlineConfirm';
+import ConfirmDialog from './ConfirmDialog';
 
 /**
  * The "report this listing" footer on ThingPage, shown to logged-in non-owners:
@@ -44,7 +44,7 @@ export default function ThingReportFooter({ thingCode, onToast }) {
 
   return (
     <div className="thing-report-footer">
-      <InlineConfirm
+      <ConfirmDialog
         open={open}
         onTriggerClick={() => setOpen((o) => !o)}
         onClose={() => setOpen(false)}

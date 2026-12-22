@@ -28,10 +28,8 @@ import useTheeeme from '../hooks/useTheeeme';
  *   of a thing's page). Rendered in a `.button-row-wide.hero-actions` — on a phone
  *   each one the width of the screen, above it the width of its own text — so
  *   the caller passes the buttons and nothing around them. One primary at most:
- *   any hero has two or three buttons, one of them primary. A
- *   panel the buttons open (an `InlineConfirm`) goes on a line of its own under
- *   the row (`.hero-actions > .thing-report-confirm`). No page but a thing's
- *   uses it yet.
+ *   any hero has two or three buttons, one of them primary. No
+ *   page but a thing's uses it yet.
  * - `collectionMenu`: optional node for the corner, after the account menu
  *   (`.hero-corners`: account · collection menu · …). A thing's page, read through
  *   a collection, passes the collection's menu. When it is

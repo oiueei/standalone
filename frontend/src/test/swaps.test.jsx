@@ -81,12 +81,11 @@ afterEach(() => vi.restoreAllMocks());
 const posted = (pattern) =>
   apiFetch.mock.calls.find(([url, o]) => o?.method === 'POST' && pattern.test(url));
 
-// A move that asks first: its trigger opens a box right under it, and the box's own
+// A move that asks first: its trigger opens a modal dialog, and the dialog's own
 // button is what sends it.
 const openConfirm = (name) => {
-  const trigger = screen.getByRole('button', { name });
-  fireEvent.click(trigger);
-  return document.getElementById(trigger.getAttribute('aria-controls'));
+  fireEvent.click(screen.getByRole('button', { name }));
+  return screen.getByRole('dialog');
 };
 const confirmMove = (name, confirmName = name) =>
   fireEvent.click(within(openConfirm(name)).getByRole('button', { name: confirmName }));
@@ -405,11 +404,9 @@ describe('the moves that cannot be undone ask first', () => {
     renderSwap(asSide(move));
     await screen.findByText(en.swap.onTheTable);
 
-    const trigger = screen.getByRole('button', { name });
-    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('button', { name }));
 
-    expect(screen.getByText(title)).toBeInTheDocument();
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
     expect(anyPost()).toBe(false);
   });
 
@@ -434,7 +431,7 @@ describe('the moves that cannot be undone ask first', () => {
     const box = openConfirm(en.swap.reject);
     fireEvent.click(within(box).getByRole('button', { name: en.common.cancel }));
 
-    expect(screen.queryByText(en.swap.rejectConfirmTitle)).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(anyPost()).toBe(false);
   });
 

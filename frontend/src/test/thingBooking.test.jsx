@@ -549,12 +549,12 @@ describe('ThingPage — the decision about a request sits in the hero', () => {
 
     fireEvent.click(confirm);
 
-    // The panel is a sibling of the trigger, so it opens inside the row — the
-    // stylesheet then gives it a line of its own — and never in the content.
-    const panel = (await screen.findByText(/transfers the item/i)).closest('.thing-report-confirm');
-    expect(row).toContainElement(panel);
-    expect(content(container).querySelector('.thing-report-confirm')).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Confirm request' })).toHaveLength(1);
+    // The transfer is confirmed in a modal dialog, never in the row or the content.
+    const dialog = await screen.findByRole('dialog', { name: 'Transfer ownership?' });
+    expect(dialog).toHaveTextContent(/transfers the item/i);
+    expect(row).not.toContainElement(dialog);
+    expect(content(container)).not.toContainElement(dialog);
+    expect(row.querySelector('.thing-report-confirm')).toBeNull();
   });
 
   test.each([

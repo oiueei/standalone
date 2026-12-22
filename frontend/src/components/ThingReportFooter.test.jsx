@@ -1,15 +1,15 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, test, expect, vi, afterEach, beforeEach } from 'vitest';
 import ThingReportFooter from './ThingReportFooter';
 import declarePalette from '../test/declarePalette';
 
-// The trigger carries aria-expanded; the confirm button inside the panel does
-// not — that distinction keeps the two same-labelled "Report" buttons apart.
+// The confirm is a modal dialog: its "Report" is told apart from the trigger's by
+// looking inside the dialog.
 const openConfirm = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Report', expanded: false }));
+  fireEvent.click(screen.getByRole('button', { name: 'Report' }));
 };
 const confirmButton = () =>
-  screen.getAllByRole('button', { name: 'Report' }).find((b) => !b.hasAttribute('aria-expanded'));
+  within(screen.getByRole('dialog')).getByRole('button', { name: 'Report' });
 
 describe('ThingReportFooter (the anonymous report flow)', () => {
   beforeEach(() => {
@@ -35,7 +35,7 @@ describe('ThingReportFooter (the anonymous report flow)', () => {
     globalThis.fetch = vi.fn();
     render(<ThingReportFooter thingCode="THG001" onToast={vi.fn()} />);
 
-    const trigger = screen.getByRole('button', { name: 'Report', expanded: false });
+    const trigger = screen.getByRole('button', { name: 'Report' });
 
     expect(trigger.style.getPropertyValue('--background-color')).toBe('var(--color-white)');
     expect(trigger.style.getPropertyValue('--border-color')).toBe('var(--color-bus)');
@@ -48,7 +48,7 @@ describe('ThingReportFooter (the anonymous report flow)', () => {
   test('the trigger takes the whole width of its column', () => {
     render(<ThingReportFooter thingCode="THG001" onToast={vi.fn()} />);
 
-    const trigger = screen.getByRole('button', { name: 'Report', expanded: false });
+    const trigger = screen.getByRole('button', { name: 'Report' });
     expect([...trigger.classList].some((name) => /fullWidth/i.test(name))).toBe(true);
   });
 
@@ -68,9 +68,9 @@ describe('ThingReportFooter (the anonymous report flow)', () => {
     render(<ThingReportFooter thingCode="THG001" onToast={vi.fn()} />);
 
     openConfirm();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
 
-    expect(screen.queryByText('Report this listing?')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
@@ -96,7 +96,7 @@ describe('ThingReportFooter (the anonymous report flow)', () => {
     expect(url).toBe('/api/v1/things/THG001/report/');
     expect(options.method).toBe('POST');
     // The confirm collapses once the report is in.
-    expect(screen.queryByText('Report this listing?')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   test('a rate-limited report says "wait", not "broken"', async () => {

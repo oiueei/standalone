@@ -15,7 +15,7 @@ import { formatDate, formatBookingWhen, toISODate } from '../utils/rental';
 import { markMixedVerbs } from '../utils/bookingRows';
 import ButtonLink from '../components/ButtonLink';
 import CancelReservationDialog from '../components/CancelReservationDialog';
-import InlineConfirm from '../components/InlineConfirm';
+import ConfirmDialog from '../components/ConfirmDialog';
 import ResponsiveTable from '../components/ResponsiveTable';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
@@ -300,7 +300,7 @@ export default function MyBookingsPage() {
                 <p>{t('reservation.noteFrom', { note: row._cedeRequest.note })}</p>
               )}
               <div className="button-row-wide confirm-actions">
-                <InlineConfirm
+                <ConfirmDialog
                   open={cedeConfirmFor === row._cedeRequest.code}
                   onTriggerClick={() =>
                     setCedeConfirmFor((open) =>
