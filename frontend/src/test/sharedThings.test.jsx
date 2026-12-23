@@ -458,6 +458,31 @@ describe('booking a shared thing', () => {
     expect(await screen.findByText(/We've asked Lili to give it to you/)).toBeInTheDocument();
   });
 
+  test('the overlap notice stands before the note, in a live region that was there from the start', async () => {
+    const { container } = renderRequest(VAN, {
+      calendar: [LILIS_NIGHT],
+      response: { status: 'PENDING' },
+    });
+    await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+    await waitFor(() =>
+      expect(apiFetch.mock.calls.some(([url]) => /VAN001\/calendar\//.test(url))).toBe(true)
+    );
+    const note = container.querySelector('#asset-note');
+    const region = note.closest('.summary-grid').querySelector('[role="status"]');
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+    expect(region.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    typeDate(container, 'asset-start-date', '09/01/2027');
+    await pickOption(en.request.assetStartTimeLabel, '08:00');
+    typeDate(container, 'asset-end-date', '09/01/2027');
+    await pickOption(en.request.assetEndTimeLabel, '12:00');
+
+    const notice = await screen.findByText(/This stretch overlaps Lili's booking/);
+    expect(region).toContainElement(notice);
+    expect(container.querySelectorAll('[role="status"]')).toContain(region);
+  });
+
   test('axe finds nothing wrong with the form, the overlap notice on it', async () => {
     const { container } = renderRequest(VAN, { calendar: [LILIS_NIGHT] });
     await screen.findByLabelText(en.request.assetStartLabel, { exact: false });

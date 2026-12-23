@@ -1,3 +1,5 @@
+import StatusRegion from '../StatusRegion';
+import AssetOverlapNotice from './AssetOverlapNotice';
 import { useTranslation } from 'react-i18next';
 import { DateInput, Select, TextArea } from 'hds-react';
 import BoundedNumberInput from '../BoundedNumberInput';
@@ -24,6 +26,7 @@ export default function AssetFields({
   durationHours,
   note,
   onNote,
+  overlap,
 }) {
   const { t, i18n } = useTranslation();
   const byHour = thing.asset_unit === 'HOUR';
@@ -109,6 +112,9 @@ export default function AssetFields({
       )}
       {/* The thing's rules, as its page says them, so they are not learnt from refusals. */}
       <p className="text-muted text-muted--flush">{assetRuleTexts(t, thing).join(' · ')}</p>
+      {/* What the stretch meets, right under the hours that cause it and before the note. The
+          region is there from the first paint, so the notice is announced when it arrives. */}
+      <StatusRegion>{overlap && <AssetOverlapNotice {...overlap} />}</StatusRegion>
       <div className="spacer-xxxs" />
       <TextArea
         id="asset-note"

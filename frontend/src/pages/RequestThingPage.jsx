@@ -54,7 +54,6 @@ import LendingContactFields from '../components/request/LendingContactFields';
 import LendingTermsCheckbox from '../components/request/LendingTermsCheckbox';
 import OrderFields from '../components/request/OrderFields';
 import AssetFields from '../components/request/AssetFields';
-import AssetOverlapNotice from '../components/request/AssetOverlapNotice';
 import useAssetRequest from '../hooks/useAssetRequest';
 
 export default function RequestThingPage() {
@@ -814,13 +813,7 @@ export default function RequestThingPage() {
                 durationHours={asset.durationHours}
                 note={projectNote}
                 onNote={setProjectNote}
-              />
-            )}
-            {isAsset && (
-              <AssetOverlapNotice
-                meets={asset.meets}
-                blocked={asset.blocked}
-                holder={asset.holder}
+                overlap={{ meets: asset.meets, blocked: asset.blocked, holder: asset.holder }}
               />
             )}
             {isDateBased && !isConstrainedRental && !isReservation && !isAsset && (
