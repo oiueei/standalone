@@ -733,6 +733,7 @@
     "colThing": "Cosa",
     "colWhen": "Quan",
     "colStatus": "Estat",
+    "colWith": "Amb",
     "noBookings": "Encara no tens sol·licituds ni reserves.",
     "goHome": "Explorar col·leccions",
     "noPending": "Sense sol·licituds pendents.",
@@ -764,7 +765,15 @@
     "ceded": "Reserva cedida.",
     "kept": "Et quedes la teva reserva.",
     "swapsHeading": "Bescanvis",
-    "swapWith": "amb {{name}}"
+    "swapYourTurn": "Et toca",
+    "swapTheirTurn": "Li toca a {{name}}",
+    "swapState": {
+      "AGREED": "Acordat",
+      "REJECTED": "Rebutjat",
+      "WITHDRAWN": "Retirat",
+      "EXPIRED": "Caducat",
+      "CLOSED": "Tancat"
+    }
   },
   "ownerBookings": {
     "pageTitle": "Sol·licituds per a mi",
@@ -856,7 +865,6 @@
       "AGREED": "Cada cosa queda amagada per a qui la té ara, que decideix si torna a l'intercanvi."
     },
     "theirTurn": "Li toca a {{name}}.",
-    "yourTurn": "Et toca",
     "accept": "Acceptar",
     "counter": "Contraproposar",
     "reject": "Rebutjar",

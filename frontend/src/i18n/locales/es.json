@@ -733,6 +733,7 @@
     "colThing": "Cosa",
     "colWhen": "Cuándo",
     "colStatus": "Estado",
+    "colWith": "Con",
     "noBookings": "Todavía no tienes solicitudes ni reservas.",
     "goHome": "Explorar colecciones",
     "noPending": "Sin solicitudes pendientes.",
@@ -764,7 +765,15 @@
     "ceded": "Reserva cedida.",
     "kept": "Te quedas tu reserva.",
     "swapsHeading": "Trueques",
-    "swapWith": "con {{name}}"
+    "swapYourTurn": "Te toca",
+    "swapTheirTurn": "Le toca a {{name}}",
+    "swapState": {
+      "AGREED": "Acordado",
+      "REJECTED": "Rechazado",
+      "WITHDRAWN": "Retirado",
+      "EXPIRED": "Caducado",
+      "CLOSED": "Cerrado"
+    }
   },
   "ownerBookings": {
     "pageTitle": "Solicitudes para mí",
@@ -856,7 +865,6 @@
       "AGREED": "Cada cosa queda oculta para quien la tiene ahora, que decide si vuelve al trueque."
     },
     "theirTurn": "Le toca a {{name}}.",
-    "yourTurn": "Te toca",
     "accept": "Aceptar",
     "counter": "Contraproponer",
     "reject": "Rechazar",

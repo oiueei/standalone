@@ -739,6 +739,7 @@
     "colThing": "Thing",
     "colWhen": "When",
     "colStatus": "Status",
+    "colWith": "With",
     "noBookings": "You have no booking requests yet.",
     "goHome": "Browse collections",
     "noPending": "No pending requests.",
@@ -770,7 +771,15 @@
     "ceded": "Booking given up.",
     "kept": "You're keeping your booking.",
     "swapsHeading": "Swaps",
-    "swapWith": "with {{name}}"
+    "swapYourTurn": "Your turn",
+    "swapTheirTurn": "{{name}}'s turn",
+    "swapState": {
+      "AGREED": "Agreed",
+      "REJECTED": "Turned down",
+      "WITHDRAWN": "Withdrawn",
+      "EXPIRED": "Lapsed",
+      "CLOSED": "Closed"
+    }
   },
   "ownerBookings": {
     "pageTitle": "Requests to me",
@@ -862,7 +871,6 @@
       "AGREED": "Each thing is now hidden for its new owner, who decides whether it goes back in the swap."
     },
     "theirTurn": "It's {{name}}'s turn.",
-    "yourTurn": "It's your turn",
     "accept": "Accept",
     "counter": "Counter",
     "reject": "Turn it down",

@@ -25,6 +25,9 @@ import { collectionThingPath } from '../utils/collectionPath';
 
 // Booking status is a semantic state — HDS StatusLabel owns this (no hardcoded
 // green/red hex). The thing *type* stays a plain Tag (it's a category, not a state).
+// A swap's closed states, as labels: agreed is the one good ending.
+const SWAP_STATE_TYPES = { AGREED: 'success', REJECTED: 'error' };
+
 const STATUS_TYPES = {
   PENDING: 'alert',
   ACCEPTED: 'success',
@@ -204,27 +207,53 @@ export default function MyBookingsPage() {
   const swapRank = (swap) => (swap.status !== 'OPEN' ? 2 : swap.my_turn ? 0 : 1);
   const orderedSwaps = [...swaps].sort((a, b) => swapRank(a) - swapRank(b));
   const swapsFirst = swaps.some((swap) => swap.status === 'OPEN');
+  const swapRows = orderedSwaps.map((swap) => {
+    const other = swap.my_side === 'OWNER' ? swap.requester : swap.owner;
+    const name = other.name || t('common.aMember');
+    const closed = swap.status !== 'OPEN';
+    return {
+      _id: swap.code,
+      _code: swap.code,
+      _thing: L(swap.thing.headline),
+      _with: name,
+      _state: closed
+        ? t(`myBookings.swapState.${swap.status}`)
+        : swap.my_turn
+          ? t('myBookings.swapYourTurn')
+          : t('myBookings.swapTheirTurn', { name }),
+      _stateType: closed
+        ? SWAP_STATE_TYPES[swap.status] || 'neutral'
+        : swap.my_turn
+          ? 'alert'
+          : 'neutral',
+    };
+  });
+  const swapCols = [
+    {
+      key: '_thing',
+      headerName: t('myBookings.colThing'),
+      transform: (row) => <Link to={`/swaps/${row._code}`}>{row._thing}</Link>,
+    },
+    { key: '_with', headerName: t('myBookings.colWith') },
+    {
+      key: '_state',
+      headerName: t('myBookings.colStatus'),
+      transform: (row) => <StatusLabel type={row._stateType}>{row._state}</StatusLabel>,
+    },
+  ];
   const swapSection = swaps.length > 0 && (
     <section aria-labelledby="my-swaps-title">
       <h2 id="my-swaps-title">{t('myBookings.swapsHeading')}</h2>
-      <ul>
-        {orderedSwaps.map((swap) => {
-          const other = swap.my_side === 'OWNER' ? swap.requester : swap.owner;
-          const state =
-            swap.status !== 'OPEN'
-              ? t(`swap.status.${swap.status}`)
-              : swap.my_turn
-                ? t('swap.yourTurn')
-                : t('swap.theirTurn', { name: other.name || t('common.aMember') });
-          return (
-            <li key={swap.code}>
-              <Link to={`/swaps/${swap.code}`}>{L(swap.thing.headline)}</Link>
-              {' — '}
-              {t('myBookings.swapWith', { name: other.name || t('common.aMember') })} · {state}
-            </li>
-          );
-        })}
-      </ul>
+      <div className="spacer-s" />
+      <ResponsiveTable
+        cols={swapCols}
+        caption={<span className="sr-only">{t('myBookings.swapsHeading')}</span>}
+        rows={swapRows}
+        indexKey="_id"
+        renderIndexCol={false}
+        dense
+        theme={tableTheme}
+      />
     </section>
   );
 

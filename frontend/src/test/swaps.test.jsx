@@ -928,18 +928,29 @@ describe('the reader’s swaps in My bookings', () => {
     );
 
     const section = await screen.findByRole('region', { name: en.myBookings.swapsHeading });
-    const rows = within(section)
-      .getAllByRole('listitem')
-      .map((li) => li.textContent);
+    const table = within(section).getByRole('table');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((th) => th.textContent)
+    ).toEqual([en.myBookings.colThing, en.myBookings.colWith, en.myBookings.colStatus]);
+    const rows = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((tr) => [...tr.querySelectorAll('td')].map((td) => td.textContent));
     expect(rows).toEqual([
-      'Bike — with Lili · ' + en.swap.yourTurn,
-      "Vase — with Lili · It's Lili's turn.",
-      'Lamp — with Lili · ' + en.swap.status.AGREED,
+      ['Bike', 'Lili', en.myBookings.swapYourTurn],
+      ['Vase', 'Lili', "Lili's turn"],
+      ['Lamp', 'Lili', en.myBookings.swapState.AGREED],
     ]);
     expect(within(section).getByRole('link', { name: 'Bike' })).toHaveAttribute(
       'href',
       '/swaps/SWP001'
     );
+    // The state is a label like «Confirmed» / «Cancelled» in the requests' tables.
+    const label = within(table).getByText(en.myBookings.swapYourTurn);
+    expect(label.className).toMatch(/statusLabel/i);
+    expect(within(section).queryAllByRole('listitem')).toHaveLength(0);
   });
 });
 
@@ -980,8 +991,9 @@ describe('where the swaps sit in My bookings', () => {
     await renderMyBookings({ swaps: [CLOSED, THEIRS, SWAP], bookings: [] });
 
     const rows = within(swapsSection())
-      .getAllByRole('listitem')
-      .map((li) => li.querySelector('a').textContent);
+      .getAllByRole('row')
+      .slice(1)
+      .map((tr) => tr.querySelector('a').textContent);
     expect(rows).toEqual(['Bike', 'Vase', 'Lamp']);
   });
 
