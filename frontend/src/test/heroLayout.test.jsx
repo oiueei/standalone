@@ -89,12 +89,36 @@ describe('the hero’s text', () => {
   });
 
   test('every block after the first one is one margin under the one before', () => {
-    const rhythm = '.form-hero-content > :not(.hero-corners):not(.back-link) ~ *';
+    const rhythm =
+      '.form-hero-content > :not(.hero-corners):not(.back-link) ~ :where(:not(.hero-corners))';
     expect(declarations(rhythm, 'margin-top')).toEqual(['var(--page-margin)']);
     // A live region with nothing in it adds none.
     expect(declarations('.form-hero-content > .status-region:empty', 'margin-top')).toEqual(['0']);
     // And the rule that used to space the buttons of a hero apart is gone.
     expect(declarations('.hero-actions', 'margin-top')).toEqual([]);
+  });
+
+  // The corner row is absolute, with a `top` of its own: a margin would push the icons
+  // down. It sits behind the way back or the title in the markup, so the rule must
+  // never reach it, nor give the title that follows it a margin it does not have.
+  test('the corner row takes none of it, behind the title or behind the way back', () => {
+    const rhythm =
+      '.form-hero-content > :not(.hero-corners):not(.back-link) ~ :where(:not(.hero-corners))';
+    const heroes = [
+      ['<h1>Title</h1><span class="hero-corners"></span><p>Text</p>', { h1: false, p: true }],
+      [
+        '<a class="back-link">Home</a><span class="hero-corners"></span><h1>Title</h1><p>Text</p>',
+        { h1: false, p: true },
+      ],
+    ];
+    for (const [markup, expected] of heroes) {
+      document.body.innerHTML = `<div class="form-hero-content">${markup}</div>`;
+      const content = document.querySelector('.form-hero-content');
+      expect(content.querySelector('.hero-corners').matches(rhythm)).toBe(false);
+      expect(content.querySelector('h1').matches(rhythm)).toBe(expected.h1);
+      expect(content.querySelector('p').matches(rhythm)).toBe(expected.p);
+    }
+    document.body.innerHTML = '';
   });
 });
 

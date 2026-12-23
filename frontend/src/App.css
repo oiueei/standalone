@@ -242,7 +242,10 @@ h3 {
    navigation band — title, description, who runs it, the buttons — is G below
    the one before it, and none of them carries a padding or a spacer of its own.
    A live region with nothing in it takes no room. */
-.form-hero-content > :not(.hero-corners):not(.back-link) ~ * {
+/* The corner row is out of the flow (absolute, with its own `top`), so it takes no part
+   in the rhythm wherever it stands in the markup: a margin on it would push the icons
+   down. `:where` keeps the selector as light as it was. */
+.form-hero-content > :not(.hero-corners):not(.back-link) ~ :where(:not(.hero-corners)) {
   margin-top: var(--page-margin);
 }
 

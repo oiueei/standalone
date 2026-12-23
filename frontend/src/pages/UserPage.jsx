@@ -184,14 +184,14 @@ export default function UserPage() {
       className="form-hero-content"
       style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
     >
-      <span className="hero-corners">
-        <AccountMenu />
-      </span>
       {context ? (
         <BackLink to={collectionPath(context.code, context.kind)} label={L(context.headline)} />
       ) : (
         <BackLink to="/" label={t('common.home')} />
       )}
+      <span className="hero-corners">
+        <AccountMenu />
+      </span>
       {user.headline && (
         <p
           style={{

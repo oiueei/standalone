@@ -66,6 +66,15 @@ export default function PageLayout({
   children,
 }) {
   const { tc, koro } = useTheeeme();
+  // The corner row is drawn at the top right (`position: absolute`), so where it stands in
+  // the markup moves nothing on screen; a keyboard meets it after the way back, or after
+  // the title where there is none, in the order the page reads.
+  const corners = (
+    <span className="hero-corners">
+      <AccountMenu requestsInCollectionMenu={!!collectionMenu} offerSignIn={offerSignIn} />
+      {collectionMenu}
+    </span>
+  );
   return (
     <NoticeSlotProvider>
       <div
@@ -80,17 +89,15 @@ export default function PageLayout({
             className="form-hero-content"
             style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
           >
-            <span className="hero-corners">
-              <AccountMenu requestsInCollectionMenu={!!collectionMenu} offerSignIn={offerSignIn} />
-              {collectionMenu}
-            </span>
             {backTo && <BackLink to={backTo} label={backLabel} />}
+            {backTo && corners}
             {logoUrl && <img className="hero-logo" src={logoUrl} alt="" />}
             {title && (
               <h1 className="form-hero-title" id={titleId} tabIndex={titleId ? -1 : undefined}>
                 {title}
               </h1>
             )}
+            {!backTo && corners}
             {description && <div className="form-hero-text">{description}</div>}
             {heroActions && <div className="button-row-wide hero-actions">{heroActions}</div>}
           </div>

@@ -324,14 +324,14 @@ export default function HomePage() {
           className="form-hero-content"
           style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
         >
-          <span className="hero-corners">
-            <AccountMenu />
-          </span>
           {/* The address is never the greeting: someone who arrived by invitation and
               never set a name is just greeted. */}
           <h1 className="form-hero-title">
             {user.name ? t('home.greeting', { name: user.name }) : t('home.greetingNoName')}
           </h1>
+          <span className="hero-corners">
+            <AccountMenu />
+          </span>
           {user.headline && <p className="form-hero-text">{L(user.headline)}</p>}
           {/* One button, the one thing only Home offers. "My profile", "My
               requests" and "Requests to me" live in the account menu above (in

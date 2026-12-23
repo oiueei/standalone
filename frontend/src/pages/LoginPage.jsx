@@ -74,12 +74,12 @@ export default function LoginPage() {
           className="form-hero-content"
           style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
         >
-          <span className="hero-corners">
-            <AccountMenu />
-          </span>
           <h1 className="form-hero-title" aria-label={t('login.title')}>
             <span className="form-hero-title-logo" aria-hidden="true" />
           </h1>
+          <span className="hero-corners">
+            <AccountMenu />
+          </span>
         </div>
         <Koros
           className="form-hero-koros"

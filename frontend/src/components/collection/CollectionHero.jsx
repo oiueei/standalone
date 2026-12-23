@@ -187,6 +187,11 @@ export default function CollectionHero({
           className="form-hero-content form-hero-content--settings"
           style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
         >
+          {/* Says "← Home" whatever it points at: the group's own
+                `home_page` when it has one, the app's home otherwise. It used to be
+                worded "The group's site" with an external-link icon; the wording
+                and the icon went, the destination stayed. */}
+          <BackLink to="/" href={backHref} label={t('common.home')} />
           <span className="hero-corners">
             {/* "Requests to me" is the collection menu's first entry where this page
                   has one: the account menu then leaves it out. */}
@@ -232,11 +237,6 @@ export default function CollectionHero({
               />
             )}
           </span>
-          {/* Says "← Home" whatever it points at: the group's own
-                `home_page` when it has one, the app's home otherwise. It used to be
-                worded "The group's site" with an external-link icon; the wording
-                and the icon went, the destination stayed. */}
-          <BackLink to="/" href={backHref} label={t('common.home')} />
           {/* The collection's image is its logo, not a backdrop: an ordinary image
               in the column of one card, as tall as its own proportion makes it
               (App.css puts it above the title under 992px and in the last column
