@@ -1207,25 +1207,16 @@
     "helper": "La llengua en què s’escriuen els correus del grup. Qui hagi triat la seva pròpia llengua els rep en la seva."
   },
   "localized": {
-    "hint": "Col·lecció bilingüe? Pots escriure un text per idioma.",
-    "infoTitle": "Un text per idioma",
-    "infoBody": "Si la teva col·lecció es llegeix en dos idiomes, escriu el títol o la descripció com un petit mapa: copia això i canvia les paraules. Cadascú ho llegirà en el seu idioma, al web i als seus correus.",
-    "policyHint": "La política de fiances també admet un text per idioma.",
-    "policyInfoBody": "Funciona igual: escriu-la com un petit mapa i cada membre llegirà la seva.",
-    "requestInfoHint": "L'avís de la pàgina de sol·licitud també admet un text per idioma.",
-    "requestInfoInfoBody": "Funciona igual: escriu-lo com un petit mapa i cada membre llegirà el seu.",
-    "emailNoteHint": "L'avís del correu també admet un text per idioma.",
-    "emailNoteInfoBody": "Funciona igual: escriu-lo com un petit mapa i cada membre llegirà el seu al correu.",
-    "bioHint": "La presentació i «Sobre tu» també admeten un text per idioma.",
-    "bioInfoBody": "Funciona igual: escriu cadascuna com un petit mapa i qui llegeixi el teu perfil veurà la seva.",
-    "infoFallback": "Idiomes: es (castellà), ca (català), en (anglès). Pots escriure només en un si ho prefereixes: tot el que no sigui un mapa es mostra tal com ho has escrit.",
     "readAsPlain": "Es llegeix com a text normal: per escriure'n un per idioma, revisa les cometes i els codis es, ca, en.",
     "tagsNotice": "Escriu les etiquetes en un sol idioma si ho prefereixes. Però si la teva col·lecció es llegeix en dos o més idiomes, pots escriure cada etiqueta en tots.",
     "emailNoteNotice": "L'avís del correu també admet un text per idioma: es (castellà), ca (català), en (anglès).",
     "requestInfoNotice": "L'avís de la pàgina de sol·licitud també admet un text per idioma: es (castellà), ca (català), en (anglès).",
     "policyNotice": "La política de fiances també admet un text per idioma: es (castellà), ca (català), en (anglès).",
     "textNotice": "Escriu en un sol idioma si ho prefereixes. Però si la teva col·lecció es llegeix en dos idiomes, escriu el títol o la descripció com un petit mapa: copia això i canvia les paraules.",
-    "textNoticeAfter": "Cadascú ho llegirà en el seu idioma, al web i als seus correus. Idiomes: es (castellà), ca (català), en (anglès)."
+    "textNoticeAfter": "Cadascú ho llegirà en el seu idioma, al web i als seus correus. Idiomes: es (castellà), ca (català), en (anglès).",
+    "infoTitle": "Un text per idioma",
+    "bioNotice": "Escriu en un sol idioma si ho prefereixes. Però si el teu perfil es llegeix en dos idiomes, escriu la presentació o el «Sobre tu» com un petit mapa: copia això i canvia les paraules.",
+    "bioNoticeAfter": "Qui llegeixi el teu perfil ho veurà en el seu idioma. Idiomes: es (castellà), ca (català), en (anglès)."
   },
   "deleteAccount": {
     "pageTitle": "Esborrar el teu compte",

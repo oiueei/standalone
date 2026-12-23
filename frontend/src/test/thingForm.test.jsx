@@ -1091,14 +1091,28 @@ describe('ThingForm — a machine’s own schedule', () => {
 });
 
 describe('the one-text-per-language notice on the thing form', () => {
-  test('is on the page, and the headline and the description point at it', async () => {
+  test('is the same short notice as the collection forms, above the title', async () => {
     await renderAdd();
 
-    expect(screen.getByText(en.localized.infoBody)).toBeInTheDocument();
+    const notice = screen.getByText(en.localized.textNotice);
+    expect(screen.getByText(en.localized.textNoticeAfter)).toBeInTheDocument();
+    expect(screen.getByText(/"es": "Las cosas de mamá"/).tagName).toBe('CODE');
+    // Above the title it covers, not under the description.
+    const title = document.getElementById('add-thing-headline');
+    expect(notice.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('the title and the description point at it', async () => {
+    await renderAdd();
+
     for (const id of ['add-thing-headline', 'add-thing-description']) {
       expect(document.getElementById(id).getAttribute('aria-describedby')).toContain(
         'add-thing-localized-info'
       );
     }
+  });
+
+  test('the component that held the long one is gone', () => {
+    expect(Object.keys(import.meta.glob('../components/LocalizedInfo*'))).toEqual([]);
   });
 });

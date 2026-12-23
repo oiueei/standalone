@@ -7,7 +7,7 @@ import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
 import ImageUpload from '../components/ImageUpload';
-import LocalizedInfo from '../components/LocalizedInfo';
+import FieldNotice from '../components/FieldNotice';
 import useTheeeme from '../hooks/useTheeeme';
 import { invalidateMe } from '../hooks/useCapabilities';
 import { SUPPORTED_LANGUAGES } from '../i18n';
@@ -19,6 +19,9 @@ const AGE_RANGES = ['PRE_1946', 'BOOMER', 'GEN_X', 'GEN_Y', 'GEN_Z', 'GEN_A', 'G
 // The generations whose members are minors; choosing one shows a pointer to the legal
 // page (the age of consent differs by country, so no number is hard-coded).
 const MINOR_AGE_RANGES = ['GEN_A', 'GEN_B'];
+
+// A code sample, not UI copy: the keys are the language codes the server accepts.
+const BIO_EXAMPLE = '{"es": "Las cosas de mamá", "ca": "Les coses de mama"}';
 
 export default function EditProfilePage() {
   const { t, i18n } = useTranslation();
@@ -157,6 +160,15 @@ export default function EditProfilePage() {
           errorText={errors.name}
           helperText={`${t('editProfile.nameHelper')} ${name.length}/32`}
         />
+        <FieldNotice
+          id="edit-profile-localized-info"
+          fieldId="edit-profile-headline"
+          label={t('localized.infoTitle')}
+          example={BIO_EXAMPLE}
+          after={t('localized.bioNoticeAfter')}
+        >
+          {t('localized.bioNotice')}
+        </FieldNotice>
         <TextInput
           id="edit-profile-headline"
           label={t('editProfile.bioLabel')}
@@ -197,11 +209,6 @@ export default function EditProfilePage() {
             />
           </p>
         </div>
-        <LocalizedInfo
-          id="edit-profile-localized-info"
-          fieldId="edit-profile-about"
-          variant="bio"
-        />
         <ImageUpload
           id="edit-profile-photo"
           label={t('editProfile.photoLabel')}

@@ -1207,25 +1207,16 @@
     "helper": "El idioma en el que se escriben los correos del grupo. Quien haya elegido su propio idioma los recibe en el suyo."
   },
   "localized": {
-    "hint": "¿Colección bilingüe? Puedes escribir un texto por idioma.",
-    "infoTitle": "Un texto por idioma",
-    "infoBody": "Si tu colección se lee en dos idiomas, escribe el título o la descripción como un pequeño mapa: copia esto y cambia las palabras. Cada persona lo leerá en su idioma, en la web y en sus correos.",
-    "policyHint": "La política de fianzas también admite un texto por idioma.",
-    "policyInfoBody": "Funciona igual: escríbela como un pequeño mapa y cada miembro leerá la suya.",
-    "requestInfoHint": "El aviso de la página de solicitud también admite un texto por idioma.",
-    "requestInfoInfoBody": "Funciona igual: escríbelo como un pequeño mapa y cada miembro leerá el suyo.",
-    "emailNoteHint": "El aviso del correo también admite un texto por idioma.",
-    "emailNoteInfoBody": "Funciona igual: escríbelo como un pequeño mapa y cada miembro leerá el suyo en el correo.",
-    "bioHint": "La presentación y «Acerca de ti» también admiten un texto por idioma.",
-    "bioInfoBody": "Funciona igual: escribe cada una como un pequeño mapa y quien lea tu perfil verá la suya.",
-    "infoFallback": "Idiomas: es (español), ca (catalán), en (inglés). Puedes escribir en uno solo si lo prefieres: todo lo que no sea un mapa se muestra tal cual lo escribiste.",
     "readAsPlain": "Se lee como texto normal: para escribir uno por idioma, revisa las comillas y los códigos es, ca, en.",
     "tagsNotice": "Escribe las etiquetas en un solo idioma si lo prefieres. Pero si tu colección se lee en dos o más idiomas, puedes escribir cada etiqueta en todos ellos.",
     "emailNoteNotice": "El aviso del correo también admite un texto por idioma: es (español), ca (catalán), en (inglés).",
     "requestInfoNotice": "El aviso de la página de solicitud también admite un texto por idioma: es (español), ca (catalán), en (inglés).",
     "policyNotice": "La política de fianzas también admite un texto por idioma: es (español), ca (catalán), en (inglés).",
     "textNotice": "Escribe en un solo idioma si lo prefieres. Pero si tu colección se lee en dos idiomas, escribe el título o la descripción como un pequeño mapa: copia esto y cambia las palabras.",
-    "textNoticeAfter": "Cada persona lo leerá en su idioma, en la web y en sus correos. Idiomas: es (español), ca (catalán), en (inglés)."
+    "textNoticeAfter": "Cada persona lo leerá en su idioma, en la web y en sus correos. Idiomas: es (español), ca (catalán), en (inglés).",
+    "infoTitle": "Un texto por idioma",
+    "bioNotice": "Escribe en un solo idioma si lo prefieres. Pero si tu perfil se lee en dos idiomas, escribe la presentación o el «Acerca de ti» como un pequeño mapa: copia esto y cambia las palabras.",
+    "bioNoticeAfter": "Quien lea tu perfil lo verá en su idioma. Idiomas: es (español), ca (catalán), en (inglés)."
   },
   "deleteAccount": {
     "pageTitle": "Borrar tu cuenta",

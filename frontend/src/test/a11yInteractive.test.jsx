@@ -3,7 +3,7 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import { nestedTabStops } from './nestedInteractive';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
-import LocalizedInfo from '../components/LocalizedInfo';
+import FieldNotice from '../components/FieldNotice';
 import InlineConfirm from '../components/InlineConfirm';
 import { settle } from './settle';
 
@@ -289,7 +289,11 @@ describe('CollectionPage (owner, populated) — interactive a11y', () => {
  */
 describe('shared disclosure widgets — opened-state a11y', () => {
   test('the one-text-per-language notice has no axe violations', async () => {
-    const { container } = render(<LocalizedInfo id="localized-info" />);
+    const { container } = render(
+      <FieldNotice id="localized-info" label="Title" example='{"es": "Hola"}' after="Languages.">
+        Write in one language only if you prefer.
+      </FieldNotice>
+    );
 
     expect(await axe(container, NO_REGION)).toHaveNoViolations();
   });

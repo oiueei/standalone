@@ -18,7 +18,6 @@ import BoundedNumberInput from './BoundedNumberInput';
 import ImageUpload from './ImageUpload';
 import GalleryUpload from './GalleryUpload';
 import PdfUpload from './PdfUpload';
-import LocalizedInfo from './LocalizedInfo';
 import FieldNotice from './FieldNotice';
 import OpeningHoursField from './OpeningHoursField';
 import WeekdayChips from './WeekdayChips';
@@ -26,6 +25,9 @@ import { OPENING_HOURS_EXAMPLE } from '../utils/rental';
 import ApprovalNotice from './ApprovalNotice';
 import { useLocalized, localizedHelper } from '../utils/localized';
 import hdsLang from '../utils/hdsLang';
+
+// A code sample, not UI copy: the keys are the language codes the server accepts.
+const TEXT_EXAMPLE = '{"es": "Las cosas de mamá", "ca": "Les coses de mama"}';
 
 /**
  * The shared field cluster of the Add and Edit thing forms: the endless toggle,
@@ -185,6 +187,15 @@ export default function ThingForm({
           theme={toggleTheme}
         />
       )}
+      <FieldNotice
+        id={`${idPrefix}-localized-info`}
+        fieldId={`${idPrefix}-headline`}
+        label={t('localized.infoTitle')}
+        example={TEXT_EXAMPLE}
+        after={t('localized.textNoticeAfter')}
+      >
+        {t('localized.textNotice')}
+      </FieldNotice>
       <TextInput
         id={`${idPrefix}-headline`}
         label={t('addThing.titleLabel')}
@@ -207,7 +218,6 @@ export default function ThingForm({
         helperText={localizedHelper(description, 2000, t)}
         aria-describedby={`${idPrefix}-localized-info`}
       />
-      <LocalizedInfo id={`${idPrefix}-localized-info`} fieldId={`${idPrefix}-description`} />
       {showFee && (
         <NumberInput
           id={`${idPrefix}-fee`}
