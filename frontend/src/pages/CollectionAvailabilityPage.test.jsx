@@ -945,8 +945,11 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
 
     expect(terms()).toBeDisabled();
     expect(terms()).toHaveAttribute('aria-pressed', 'false');
+    // Said in a visible notice under the switch, and read with it.
     const why = screen.getByText(/Upload a welcome document in/);
-    expect(why).toHaveClass('text-muted');
+    expect(why).not.toHaveClass('text-muted');
+    expect(why.closest('section')).toHaveAttribute('id', 'availability-terms-wait');
+    expect(terms()).toHaveAccessibleDescription(/Upload a welcome document in Notifications/);
     fireEvent.click(terms());
     expect(terms()).toHaveAttribute('aria-pressed', 'false');
   });
@@ -958,7 +961,7 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
 
     const link = screen.getByRole('link', { name: 'Notifications' });
     expect(link).toHaveAttribute('href', '/library/COL001/settings/notifications');
-    expect(link.closest('p')).toHaveClass('text-muted');
+    expect(link.closest('section')).toHaveAttribute('id', 'availability-terms-wait');
   });
 
   test.each([

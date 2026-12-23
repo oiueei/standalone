@@ -1451,6 +1451,8 @@
     "maxLength": "Máximo 512 caracteres por idioma.",
     "testButton": "Envíame un correo de prueba",
     "testSent": "Enviado a tu correo: es justo como lo recibirán.",
+    "testNeedsNote": "Escribe primero una nota para enviarte una prueba.",
+    "testTooLong": "La nota pasa del límite (512 caracteres por idioma): acórtala para enviarte una prueba.",
     "testError": "No se ha podido enviar el correo de prueba. Inténtalo de nuevo."
   },
   "donations": {

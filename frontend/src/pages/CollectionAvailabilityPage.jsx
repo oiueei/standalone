@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { Trans, useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { TextArea, Select, Button, Notification, ToggleButton } from 'hds-react';
 import PageLayout from '../components/PageLayout';
 import FieldNotice from '../components/FieldNotice';
@@ -239,16 +239,16 @@ export default function CollectionAvailabilityPage() {
               label={t('lendingTerms.switchLabel')}
               checked={hasWelcomeDoc && lendingAsksTerms}
               disabled={!hasWelcomeDoc}
+              aria-describedby={!hasWelcomeDoc ? 'availability-terms-wait' : undefined}
               onChange={(val) => setLendingAsksTerms(!val)}
               theme={toggleTheme}
             />
             {!hasWelcomeDoc && (
-              <p className="text-muted">
-                <Trans
-                  i18nKey="lendingTerms.needsWelcomeDoc"
-                  components={[<Link key="0" to={`${base}/settings/notifications`} />]}
-                />
-              </p>
+              <ButtonWaitReason
+                id="availability-terms-wait"
+                reasonKey="lendingTerms.needsWelcomeDoc"
+                addPath={`${base}/settings/notifications`}
+              />
             )}
             <Select
               multiSelect

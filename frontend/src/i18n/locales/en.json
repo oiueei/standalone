@@ -1451,6 +1451,8 @@
     "maxLength": "Maximum 512 characters per language.",
     "testButton": "Send me a test email",
     "testSent": "Sent to your inbox — this is exactly how members will get it.",
+    "testNeedsNote": "Write a note first to send yourself a test.",
+    "testTooLong": "The note is over the limit (512 characters per language): shorten it to send a test.",
     "testError": "Couldn't send the test email. Please try again."
   },
   "donations": {

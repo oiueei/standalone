@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
 import { apiFetch, extractApiError } from '../services/api';
 import { localizedCounter } from '../utils/localized';
 import StatusRegion from './StatusRegion';
+import ButtonWaitReason from './ButtonWaitReason';
 
 /**
  * "Send me a test email" under a collection's email note.
@@ -24,6 +25,10 @@ export default function EmailNoteTest({ collectionCode, note, buttonStyle }) {
   const [result, setResult] = useState(null);
   const empty = !note.trim();
   const over = localizedCounter(note, 512).over;
+  const reasonId = useId();
+  // Why the button waits, when it does: an empty note has nothing to send, a long one
+  // would be refused. Not while it is sending: the button says so itself.
+  const reason = empty ? t('emailNote.testNeedsNote') : over ? t('emailNote.testTooLong') : '';
 
   const send = async () => {
     setSending(true);
@@ -51,11 +56,13 @@ export default function EmailNoteTest({ collectionCode, note, buttonStyle }) {
 
   return (
     <div>
+      {reason && <ButtonWaitReason id={reasonId} text={reason} />}
       <Button
         variant="secondary"
         size="small"
         style={buttonStyle}
         disabled={sending || empty || over}
+        aria-describedby={reason ? reasonId : undefined}
         onClick={send}
       >
         {sending ? t('common.sending') : t('emailNote.testButton')}

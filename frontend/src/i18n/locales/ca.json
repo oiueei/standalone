@@ -1451,6 +1451,8 @@
     "maxLength": "Màxim 512 caràcters per idioma.",
     "testButton": "Envia'm un correu de prova",
     "testSent": "Enviat al teu correu: és exactament com el rebran.",
+    "testNeedsNote": "Escriu primer una nota per enviar-te una prova.",
+    "testTooLong": "La nota passa del límit (512 caràcters per idioma): escurça-la per enviar-te una prova.",
     "testError": "No s'ha pogut enviar el correu de prova. Torna-ho a provar."
   },
   "donations": {
