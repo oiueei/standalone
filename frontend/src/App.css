@@ -148,8 +148,13 @@ h3 {
   }
 }
 
+/* The title of a page of forms: room above it, and G under it — the hero's rhythm, every block
+   after the first one G below the one before — so what follows (a notice, a line of text, the
+   form) is never glued to it. A margin here, not one on each box that comes next; where the box
+   has a bigger one of its own (the form's 48px) the two collapse into the bigger. */
 .page-title-xl {
   padding-top: var(--spacing-l);
+  margin-bottom: var(--page-margin);
 }
 
 .form-hero {
