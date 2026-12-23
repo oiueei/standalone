@@ -405,6 +405,7 @@
     "demotedNetworkBody_other": "Tornes a ser un membre normal de “{{collection_headline}}”. Les teves {{count}} coses d'allà s'han esborrat."
   },
   "collectionPage": {
+    "saved": "Canvis desats.",
     "addThing": "Afegir cosa",
     "manageGuests": "Gestionar membres",
     "inviteYourPeople": "Convida la teva gent",

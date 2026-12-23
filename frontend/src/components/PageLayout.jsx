@@ -1,6 +1,7 @@
 import { Koros } from 'hds-react';
 import AccountMenu from './AccountMenu';
 import BackLink from './BackLink';
+import { NoticeSlotProvider, NoticeSlotRegion } from './NoticeSlot';
 import useTheeeme from '../hooks/useTheeeme';
 
 /**
@@ -47,7 +48,9 @@ import useTheeeme from '../hooks/useTheeeme';
  *   since the title already names whoever it belongs to.
  * - `heroClassName`: optional extra class for the `.form-hero`, for a page whose hero
  *   needs a rule of its own (a collection's hero: `form-hero--collection`).
- * - `children`: page-container content.
+ * - `children`: page-container content, under a live region (`StatusRegion`) that is always
+ *   there, first in the container: a `Toast` anywhere below paints into it, so a notice sits
+ *   under the wave, before the content (`NoticeSlotProvider`).
  */
 export default function PageLayout({
   title,
@@ -64,39 +67,44 @@ export default function PageLayout({
 }) {
   const { tc, koro } = useTheeeme();
   return (
-    <div
-      className="form-page"
-      style={tc.color_02 ? { backgroundColor: `var(--color-${tc.color_02})` } : undefined}
-    >
+    <NoticeSlotProvider>
       <div
-        className={heroClassName ? `form-hero ${heroClassName}` : 'form-hero'}
-        style={tc.color_03 ? { backgroundColor: `var(--color-${tc.color_03})` } : undefined}
+        className="form-page"
+        style={tc.color_02 ? { backgroundColor: `var(--color-${tc.color_02})` } : undefined}
       >
         <div
-          className="form-hero-content"
-          style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
+          className={heroClassName ? `form-hero ${heroClassName}` : 'form-hero'}
+          style={tc.color_03 ? { backgroundColor: `var(--color-${tc.color_03})` } : undefined}
         >
-          <span className="hero-corners">
-            <AccountMenu requestsInCollectionMenu={!!collectionMenu} offerSignIn={offerSignIn} />
-            {collectionMenu}
-          </span>
-          {backTo && <BackLink to={backTo} label={backLabel} />}
-          {logoUrl && <img className="hero-logo" src={logoUrl} alt="" />}
-          {title && (
-            <h1 className="form-hero-title" id={titleId} tabIndex={titleId ? -1 : undefined}>
-              {title}
-            </h1>
-          )}
-          {description && <div className="form-hero-text">{description}</div>}
-          {heroActions && <div className="button-row-wide hero-actions">{heroActions}</div>}
+          <div
+            className="form-hero-content"
+            style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
+          >
+            <span className="hero-corners">
+              <AccountMenu requestsInCollectionMenu={!!collectionMenu} offerSignIn={offerSignIn} />
+              {collectionMenu}
+            </span>
+            {backTo && <BackLink to={backTo} label={backLabel} />}
+            {logoUrl && <img className="hero-logo" src={logoUrl} alt="" />}
+            {title && (
+              <h1 className="form-hero-title" id={titleId} tabIndex={titleId ? -1 : undefined}>
+                {title}
+              </h1>
+            )}
+            {description && <div className="form-hero-text">{description}</div>}
+            {heroActions && <div className="button-row-wide hero-actions">{heroActions}</div>}
+          </div>
+          <Koros
+            className="form-hero-koros"
+            type={koro}
+            style={tc.color_02 ? { fill: `var(--color-${tc.color_02})` } : undefined}
+          />
         </div>
-        <Koros
-          className="form-hero-koros"
-          type={koro}
-          style={tc.color_02 ? { fill: `var(--color-${tc.color_02})` } : undefined}
-        />
+        <div className="page-container">
+          <NoticeSlotRegion />
+          {children}
+        </div>
       </div>
-      <div className="page-container">{children}</div>
-    </div>
+    </NoticeSlotProvider>
   );
 }

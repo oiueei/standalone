@@ -132,7 +132,9 @@ describe('CollectionAvailabilityPage — a library', () => {
 
     await save();
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/library/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/library/COL001', { state: { saved: true } })
+    );
     expect(keys()).toEqual([
       'closed_dates',
       'deposit_policy',
@@ -226,7 +228,9 @@ describe('CollectionAvailabilityPage — a shed by day', () => {
 
     await save();
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/shed/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/shed/COL001', { state: { saved: true } })
+    );
     expect(keys()).toEqual([
       'closed_dates',
       'rental_weekdays',

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { mockMatchMedia, PHONE, REDUCED_MOTION } from './matchMedia';
@@ -251,5 +251,46 @@ describe('CollectionPage after adding a thing, on a desktop', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(document.querySelector('.thing-card--just-added')).toBeNull();
     expect(within(cardOf('NEW123')).getByRole('link', { name: 'Blue chair' })).not.toHaveFocus();
+  });
+});
+
+describe('CollectionPage after saving a setting', () => {
+  test.each([
+    ['on a phone', { [PHONE]: true }],
+    ['on a desktop', {}],
+  ])(
+    'says the changes were saved, %s, and keeps saying it until it is closed',
+    async (_, queries) => {
+      media.restore();
+      media = mockMatchMedia(queries);
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      renderArriving({ saved: true });
+
+      expect(await screen.findByText('Changes saved.')).toBeInTheDocument();
+      await effectHasRun();
+      act(() => vi.advanceTimersByTime(30000));
+      expect(screen.getByText('Changes saved.')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      act(() => vi.advanceTimersByTime(1000)); // HDS lets its closing animation run first
+      expect(screen.queryByText('Changes saved.')).toBeNull();
+      vi.useRealTimers();
+    }
+  );
+
+  test('clears the state it arrived with and does not take the focus from the page', async () => {
+    renderArriving({ saved: true });
+
+    await screen.findByText('Changes saved.');
+    await effectHasRun();
+
+    expect(document.querySelector('.toast-notice')).not.toHaveFocus();
+  });
+
+  test('says nothing when the collection is opened any other way', async () => {
+    renderArriving(null);
+    await screen.findByText('Kitchen Collection');
+
+    expect(screen.queryByText('Changes saved.')).toBeNull();
   });
 });

@@ -310,7 +310,7 @@ export default function ShareCollectionMenu({
           </ThemedDialog.ActionButtons>
         </ThemedDialog>
       )}
-      {toast && <Toast toast={toast} onClose={() => setToast(null)} />}
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </>
   );
 }

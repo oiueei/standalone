@@ -437,6 +437,27 @@ describe('EditCollectionPage — load + pause + submit', () => {
     }
   );
 
+  test('saving the general settings goes to the collection, which is told that it saved', async () => {
+    function Arrived() {
+      return <output data-testid="arrived">{JSON.stringify(useLocation().state)}</output>;
+    }
+    setApi({ collection: withKind({ headline: 'Comm', mode: 'PROPRIETARY' }) });
+    render(
+      <MemoryRouter initialEntries={['/collections/COL001/edit']}>
+        <Routes>
+          <Route path="/collections/:code/edit" element={<EditCollectionPage />} />
+          <Route path="*" element={<Arrived />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+    await screen.findByDisplayValue('Comm');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByTestId('arrived')).toHaveTextContent('{"saved":true}');
+  });
+
   test('pause section shows the message field + "Pause collection" when not paused', async () => {
     const { container } = await renderEdit({
       headline: 'Comm',

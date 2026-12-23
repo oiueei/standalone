@@ -131,7 +131,9 @@ describe('CollectionNotificationsPage', () => {
     renderPage();
     await save();
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/library/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/library/COL001', { state: { saved: true } })
+    );
     const body = patchBody();
     // The page's boundary: a copy of the edit form's body would add `mode`, `koro`,
     // `thumbnail`, `allowed_thing_types`…

@@ -405,6 +405,7 @@
     "demotedNetworkBody_other": "Vuelves a ser un miembro normal de “{{collection_headline}}”. Tus {{count}} cosas de allí se han borrado."
   },
   "collectionPage": {
+    "saved": "Cambios guardados.",
     "addThing": "Añadir cosa",
     "manageGuests": "Gestionar miembros",
     "inviteYourPeople": "Invita a tu gente",

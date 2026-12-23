@@ -419,6 +419,6 @@ describe('RequestThingPage — the terms box on every route a loan is asked from
 
     fireEvent.click(borrow());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(en.requestErrors.terms_required);
+    expect(await screen.findByText(en.requestErrors.terms_required)).toBeInTheDocument();
   });
 });

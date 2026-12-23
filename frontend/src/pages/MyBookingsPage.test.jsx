@@ -919,6 +919,30 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
     expect(screen.getByRole('heading', { name: 'Pending' })).toHaveFocus();
   });
 
+  test('a cancel, then the notice, then closing it: the focus ends on the neighbouring row', async () => {
+    // The notice is above the table, out of sight from the cancel button of a long
+    // list: it takes the focus; closing it gives back what the removal had placed.
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      return this.classList?.contains('toast-notice')
+        ? { top: -400, bottom: -300, left: 0, right: 0, width: 0, height: 0 }
+        : { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 };
+    });
+    setup([pending(1), pending(2), pending(3)]);
+    const buttons = await cancelButtons();
+    act(() => buttons[1].focus());
+
+    fireEvent.click(buttons[1]);
+
+    await screen.findByText('Request cancelled.');
+    expect(document.querySelector('.toast-notice')).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Drill 3' })).toHaveFocus());
+    expect(screen.queryByText('Request cancelled.')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
   test('a cancel the server refuses leaves the focus on the button that was pressed', async () => {
     setup([pending(1), pending(2)], false);
     const buttons = await cancelButtons();

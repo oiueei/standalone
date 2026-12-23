@@ -6,6 +6,7 @@ vi.mock('../services/api', () => ({ apiFetch: vi.fn() }));
 import { apiFetch } from '../services/api';
 import { press, settle } from '../test/settle';
 import PageLayout from './PageLayout';
+import Toast from './Toast';
 import { declarations, rulesFor } from '../test/cssRules';
 
 /**
@@ -224,5 +225,52 @@ describe('PageLayout — titleId', () => {
     const plain = screen.getByRole('heading', { level: 1, name: 'A title' });
     expect(plain).not.toHaveAttribute('tabindex');
     expect(plain).not.toHaveAttribute('id');
+  });
+});
+
+describe('PageLayout — the place of a notice', () => {
+  test('a Toast under the layout is painted first in the page, under the wave, before the content', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PageLayout title="A title">
+          <p>content</p>
+          <Toast toast={{ type: 'error', message: 'Could not save.' }} />
+        </PageLayout>
+      </MemoryRouter>
+    );
+
+    const body = container.querySelector('.page-container');
+    const notice = screen.getByText('Could not save.');
+    expect(body.firstElementChild).toHaveAttribute('role', 'status');
+    expect(body.firstElementChild).toContainElement(notice);
+    expect(notice.compareDocumentPosition(screen.getByText('content'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    const koros = container.querySelector('.form-hero-koros');
+    expect(koros.compareDocumentPosition(notice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  test('the live region is there before the message, so it is announced when it comes', () => {
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <PageLayout title="A title">
+          <Toast toast={null} />
+        </PageLayout>
+      </MemoryRouter>
+    );
+    const region = container.querySelector('.page-container > [role="status"]');
+    expect(region).toBeInTheDocument();
+    expect(region).toBeEmptyDOMElement();
+
+    rerender(
+      <MemoryRouter>
+        <PageLayout title="A title">
+          <Toast toast={{ type: 'error', message: 'Could not save.' }} />
+        </PageLayout>
+      </MemoryRouter>
+    );
+
+    expect(container.querySelector('.page-container > [role="status"]')).toBe(region);
+    expect(region).toHaveTextContent('Could not save.');
   });
 });

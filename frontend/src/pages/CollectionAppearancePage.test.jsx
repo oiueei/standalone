@@ -166,7 +166,9 @@ describe('CollectionAppearancePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/stall/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/stall/COL001', { state: { saved: true } })
+    );
     const body = patchBody();
     // The page's boundary: every key it may send, and no other. A copy of the edit
     // form's body would add `allowed_thing_types`, `welcome_doc` and `language`.

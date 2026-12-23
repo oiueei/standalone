@@ -411,6 +411,7 @@
     "demotedNetworkBody_other": "You're a regular member of “{{collection_headline}}” again. Your {{count}} things there were deleted."
   },
   "collectionPage": {
+    "saved": "Changes saved.",
     "addThing": "Add thing",
     "manageGuests": "Manage members",
     "inviteYourPeople": "Invite your people",
