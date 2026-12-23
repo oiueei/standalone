@@ -3372,6 +3372,21 @@ def send_join_summary_email(collection, curator, names):
     )
 
 
+def _operator_recipients():
+    """Who ops mail reaches: the superusers with an address.
+
+    Falls back to ``CONTACT_EMAIL`` / ``DEFAULT_FROM_EMAIL`` when none has one,
+    because an abuse signal that silently goes nowhere is worse than no signal.
+    """
+    import os
+
+    from core.models import User
+
+    return list(
+        User.objects.filter(is_superuser=True).exclude(email="").values_list("email", flat=True)
+    ) or [os.environ.get("CONTACT_EMAIL", "") or settings.DEFAULT_FROM_EMAIL]
+
+
 def send_collection_capacity_alarm(collection, counter, count, threshold):
     """Alert the operator that a collection crossed the mass-upload alarm line.
 
@@ -3391,13 +3406,7 @@ def send_collection_capacity_alarm(collection, counter, count, threshold):
     endpoint must not be told where the line sits. Only the hard ceiling
     (``COLLECTION_THINGS_BLOCK``) is user-visible, and only once it bites.
     """
-    import os
-
-    from core.models import User
-
-    recipients = list(
-        User.objects.filter(is_superuser=True).exclude(email="").values_list("email", flat=True)
-    ) or [os.environ.get("CONTACT_EMAIL", "") or settings.DEFAULT_FROM_EMAIL]
+    recipients = _operator_recipients()
     owner = collection.owner
     headline = resolve_localized(collection.headline)
     noun = "things" if counter == "things" else "members"
@@ -3444,6 +3453,68 @@ def send_collection_capacity_alarm(collection, counter, count, threshold):
     # No lang var here on purpose (see the docstring): this is operator-only
     # ops mail with no i18n catalogue, so the legal footer speaks the deployment
     # default rather than any particular recipient's preference.
+    html = _render_email(blocks, lang=None, header=header)
+    for recipient in recipients:
+        _send(
+            recipient,
+            subject,
+            plain,
+            html,
+            CATEGORY_MANDATORY,
+            include_viral=False,
+            header=header,
+        )
+
+
+def send_collection_joins_alarm(collection, count, threshold, cap):
+    """Alert the operator that a collection passed the daily joins alarm line.
+
+    Same kind of mail as ``send_collection_capacity_alarm`` — operator-only, no
+    i18n catalogue, no footer, no viral CTA, the superusers as recipients and the
+    owner never copied — but about a *day's* worth of ``POST /auth/join/`` requests
+    rather than a standing count. ``cap`` is the daily ceiling in force, or
+    ``None`` when there is none.
+
+    The count is **requests**, not people who ended up inside: each one mails a
+    magic link to an address somebody typed, and the person only joins on
+    clicking it. So the text never says "members".
+    """
+    recipients = _operator_recipients()
+    owner = collection.owner
+    headline = resolve_localized(collection.headline)
+    subject = f"[OIUEEI] Collection {collection.code} passed {threshold} joins today"
+    header = (
+        "A collection has passed its daily joins alarm threshold. This is "
+        "informational — nothing has been blocked and the owner has not been "
+        "notified. Review it if the volume looks wrong for this collection."
+    )
+    advice = (
+        "Join requests counted today, not people who have joined: each one mails a "
+        "link to the address typed, and the person only joins on clicking it. "
+        "If this looks like abuse you can change or revoke the collection's share "
+        "link, close the collection if it is public, or lower "
+        "COLLECTION_JOINS_PER_DAY."
+    )
+    rows = [
+        ("Collection", f"{headline} ({collection.code})"),
+        ("Joins today", str(count)),
+        ("Alarm threshold", str(threshold)),
+        ("Daily cap", str(cap) if cap else "none"),
+    ]
+    blocks = []
+    plain_lines = []
+    for label, value in rows:
+        blocks.append(_field(label, value))
+        plain_lines.append(f"  {label}: {value}")
+    if owner:
+        blocks.append(_named_email_field("Owner", owner.display_name, owner.email))
+        plain_lines.append(f"  Owner: {owner.display_name} ({owner.email})")
+    else:
+        blocks.append(_field("Owner", "-"))
+        plain_lines.append("  Owner: -")
+    blocks.append(_para(advice))
+    plain_lines.extend(["", advice])
+    plain = "\n".join(plain_lines)
     html = _render_email(blocks, lang=None, header=header)
     for recipient in recipients:
         _send(

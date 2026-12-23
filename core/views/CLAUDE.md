@@ -182,6 +182,11 @@ same shape as the capacity alarms, where the tripwire reports to whoever set it
 and never to whoever tripped it. Off by default; see
 [`join_quota`](../services/CLAUDE.md).
 
+`COLLECTION_JOINS_ALARM` rides on the same `consume_join_quota()` call, so the three
+places that call it did not change: once the joins counted for a collection reach the
+threshold in a day the superusers get one email, and nothing about the response or the
+owner's view differs. It counts with or without the cap.
+
 **The unified response is the anti-enumeration guarantee.** The refusal and the
 success are byte-for-byte identical, which is what stops the endpoint answering
 "does this address / token / collection code exist?". `test_join_hardening.py`
@@ -1462,7 +1467,7 @@ Enforcement points: things — `ThingViewSet.create` (before the row is created)
 ### Service Layer
 
 Business logic is extracted into `core/services/`:
-- `join_quota.py` — The per-collection daily cap on `POST /auth/join/` (`COLLECTION_JOINS_PER_DAY`), the one door that needs no account. Off by default.
+- `join_quota.py` — The per-collection daily cap on `POST /auth/join/` (`COLLECTION_JOINS_PER_DAY`), the one door that needs no account, and the alarm beside it (`COLLECTION_JOINS_ALARM`). Both off by default.
 - `creator_policy.py` — Whether this deployment lets an account open a collection in a given mode or offer a thing under a given verb (`CREATOR_POLICY`; open to everyone in the standalone). Enforced at five doors — collection create/update, thing create/update, bulk import — and served to the SPA as `capabilities` on `GET /auth/me/`. Gates *initiating*, not a member *contributing* an owner-allow-listed type to a COMMUNITY collection they were invited to (`community_contribution_types`).
 - `email_service.py` — All email HTML composition and sending (every `send_*` function; `send_test_emails` keeps a sample of each). Uses `django.utils.html.escape()`.
 - `booking_service.py` — `accept_booking()`, `reject_booking()`, and `cancel_booking()` handle status transitions for Thing and BookingPeriod, wrapped in `transaction.atomic()`; both decision paths (`BookingActionView` and `VerifyLinkView`) go through `finalize_booking_decision()`, which calls the first two. The reservation-**request** side lives here too: `request_date_based_booking()`, `request_standard_booking()` and `request_reservation()` (plus `require_a_seat()`, `resolve_rental_collection()`, `resolve_request_collection()` and the notification helpers). They raise `BookingRequestError(message, status_code, code=None, params=None)` on a rule violation; `ThingRequestView` catches it and returns `exc.as_body()`.
