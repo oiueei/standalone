@@ -106,7 +106,7 @@ export default function CollectionMenu({
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
   const buttonRef = useRef(null);
-  useDismissable({ open, setOpen, wrapperRef, buttonRef });
+  const { onBlur } = useDismissable({ open, setOpen, wrapperRef, buttonRef });
   // "Requests to me" is the first entry, for whoever receives requests, on the
   // collection's page and on a thing's: moved from the account
   // menu, with the same question asked the same way when this panel opens.
@@ -137,7 +137,10 @@ export default function CollectionMenu({
   );
 
   return (
-    <span className="collection-menu" ref={wrapperRef}>
+    // Focus leaving the whole menu (Tab past its last entry) closes it, as the account and
+    // share menus do; the wrapper is no control, the trigger and the entries are.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <span className="collection-menu" ref={wrapperRef} onBlur={onBlur}>
       <button
         type="button"
         ref={buttonRef}
