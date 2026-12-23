@@ -876,6 +876,11 @@ def _(w):
     es.send_collection_capacity_alarm(w.collection, "things", 5000, 4000)
 
 
+@sample("joins_alarm", "send_collection_joins_alarm")
+def _(w):
+    es.send_collection_joins_alarm(w.collection, 520, 500, 2000)
+
+
 class Command(BaseCommand):
     help = "Send one sample of every email to an address you choose (see the module docstring)."
 

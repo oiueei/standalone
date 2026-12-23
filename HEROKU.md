@@ -140,6 +140,13 @@ heroku config:set \
 > collection working. A refusal looks exactly like a success to the caller (the endpoint's unified
 > response is what stops it being used to probe which codes are real); you see it in the `security`
 > log — `grep` your dyno logs for `COLLECTION_JOINS_PER_DAY` if joins go quiet.
+>
+> **Optional — a joins alarm:** `COLLECTION_JOINS_ALARM` (e.g. `heroku config:set
+> COLLECTION_JOINS_ALARM=500 -a your-app-name`) emails your superusers **once per collection and
+> day** when the joins counted for a collection reach that number. It blocks nothing and the owner
+> is never told, so you can set the cap above high, or leave it off, and still hear about a group
+> that grows suddenly. It counts requests to join, not people who have clicked the link, and works
+> with or without the cap. **Unset or `0` is off.**
 
 > **Leave alone — anonymous read ceiling:** `ANON_API_RATE` (default `300/m`) caps how many API
 > requests one IP may make per minute **while not signed in**, so a script cannot scrape a PUBLIC

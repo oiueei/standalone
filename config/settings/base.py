@@ -307,6 +307,14 @@ INVITE_EMAILS_PER_DAY = int(os.environ.get("INVITE_EMAILS_PER_DAY", "0"))
 # evening. Also gated by RATELIMIT_ENABLE. See `core/services/join_quota.py`.
 COLLECTION_JOINS_PER_DAY = int(os.environ.get("COLLECTION_JOINS_PER_DAY", "0"))
 
+# One email to the superusers, once per collection and day, when the joins that
+# `POST /auth/join/` and the two signed-in doors counted for a collection reach
+# this number. Changes nothing and the owner is never told: it lets the cap above
+# be set high, or not at all, and still have somebody notice a collection that
+# suddenly grows. 0 (or unset) is off, the default. Counts independently of the
+# cap and is gated by RATELIMIT_ENABLE too. See `core/services/join_quota.py`.
+COLLECTION_JOINS_ALARM = int(os.environ.get("COLLECTION_JOINS_ALARM", "0"))
+
 # Per-collection capacity guards against mass upload. Same reasoning as the
 # invitation cap above: this is the operator protecting their own storage bill
 # and moderation load, so the standalone default is **off** and each deployment
