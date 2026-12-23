@@ -170,7 +170,7 @@ export default function useThingActions(
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.code) {
-        navigate(`/swaps/${data.code}`);
+        navigate(`/swaps/${data.code}`, { state: { asked: true } });
       } else {
         setToast({ type: 'error', message: codedErrorMessage(data) || t('request.errorSending') });
       }

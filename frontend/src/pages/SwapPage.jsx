@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Checkbox, Notification } from 'hds-react';
 import { apiFetch, codedErrorMessage } from '../services/api';
@@ -13,18 +13,14 @@ import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLocalized } from '../utils/localized';
 import { formatDate } from '../utils/rental';
-import { useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import { collectionPath, collectionThingPath } from '../utils/collectionPath';
 import { onImageError } from '../utils/imageFallback';
 import placeholder from '../assets/image-m.png';
 
 const MAX_OFFERED = 3;
 
-// A move rebuilds the page and takes the control that was pressed with it. Where the
-// focus goes then is decided here and nowhere else: the page's title, until the page
-// has a notice that says what happened and what comes next.
+// The page's title: the way back for a notice that is closed with nothing else to return to.
 const TITLE_ID = 'swap-title';
-const AFTER_A_MOVE = [TITLE_ID];
 
 /**
  * `/swaps/:code`: one swap, for its two sides. At the top the thing asked for and the
@@ -38,6 +34,8 @@ const AFTER_A_MOVE = [TITLE_ID];
  */
 export default function SwapPage() {
   const { code } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const L = useLocalized();
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
@@ -48,7 +46,11 @@ export default function SwapPage() {
   const [chosen, setChosen] = useState([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
-  const focusAfter = useFocusAfterRemoval();
+  // Arriving from asking for the thing: the notice that says so is an arrival message, so it
+  // does not take the focus from the page the reader has just opened.
+  const [arrived] = useState(!!location.state?.asked);
+  const [arrivalNotice, setArrivalNotice] = useState(false);
+  const arrivalHandled = useRef(false);
   useCollectionLanguage(swap?.collection_language, [swap?.collection_headline]);
   useCollectionTheeeme(swap?.collection_theeeme_colors, swap?.collection_koro);
 
@@ -63,9 +65,25 @@ export default function SwapPage() {
     };
   }, [code]);
 
-  const move = async (name, body) => {
+  useEffect(() => {
+    if (!arrived || !swap || arrivalHandled.current) return;
+    arrivalHandled.current = true;
+    const owner = swap.owner.name || t('common.aMember');
+    setArrivalNotice(true);
+    setToast({
+      type: 'success',
+      message: t('swap.moved.ask', { name: owner, thing: L(swap.thing.headline) }),
+    });
+    // Said once: a reload or a step back must not say it again.
+    navigate(location.pathname, { replace: true, state: null });
+  }, [arrived, swap, t, L, navigate, location.pathname]);
+
+  // `said` is the key of what the move did, under `swap.moved`; the notice names the other
+  // side where it needs to.
+  const move = async (name, body, said = name) => {
     setBusy(true);
     setToast(null);
+    setArrivalNotice(false);
     try {
       const res = await apiFetch(`/api/v1/swaps/${code}/${name}/`, {
         method: 'POST',
@@ -73,10 +91,10 @@ export default function SwapPage() {
       });
       const data = await res.json().catch(() => null);
       if (res.ok) {
-        focusAfter(AFTER_A_MOVE);
         setSwap(data);
         setChoosing(false);
         setChosen([]);
+        setToast({ type: 'success', message: t(`swap.moved.${said}`, { name: otherName }) });
       } else {
         setToast({ type: 'error', message: codedErrorMessage(data) || t('common.error') });
       }
@@ -226,7 +244,9 @@ export default function SwapPage() {
               <Button
                 style={btnStyle}
                 disabled={busy || chosen.length === 0}
-                onClick={() => move('offer', { things: chosen })}
+                onClick={() =>
+                  move('offer', { things: chosen }, firstOffer ? 'proposed' : 'countered')
+                }
               >
                 {t('swap.propose')}
               </Button>
@@ -309,7 +329,7 @@ export default function SwapPage() {
         </section>
       </div>
 
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <Toast toast={toast} focus={!arrivalNotice} onClose={() => setToast(null)} />
     </PageLayout>
   );
 }

@@ -876,6 +876,14 @@
     "reject": "Turn it down",
     "withdraw": "Withdraw",
     "history": "What has happened",
+    "moved": {
+      "ask": "You've asked {{name}} for '{{thing}}'. It's their turn: they'll choose what they'd like in exchange, and we'll let you know.",
+      "proposed": "Proposal sent to {{name}}. It's their turn now: we'll let you know when they answer.",
+      "countered": "Counter-proposal sent to {{name}}. It's their turn now: we'll let you know when they answer.",
+      "accept": "Swap agreed: the things have changed hands. What you receive stays hidden until you put it back in the swap.",
+      "reject": "You turned the swap down; it's closed. We've let {{name}} know.",
+      "withdraw": "You withdrew your request; the swap is closed. We've let {{name}} know."
+    },
     "moves": {
       "ask": "{{who}} asked for it",
       "offer": "{{who}} proposed: {{things}}",

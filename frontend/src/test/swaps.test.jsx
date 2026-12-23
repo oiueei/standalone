@@ -1068,11 +1068,11 @@ describe('creating a swap', () => {
   });
 });
 
-// A move rebuilds the page: the control that was pressed goes with the old one. The
-// focus goes to the page's title, until the page has a notice that says what happened.
-describe('the negotiation page keeps the focus after a move', () => {
+// A move rebuilds the page and the control that was pressed goes with the old one. A notice
+// in the page says what happened and what comes next, and takes the focus.
+describe('after a move the page says what happened, and the notice has the focus', () => {
   // Turning it down is the owner's; withdrawing, the asker's.
-  const asSideForFocus = (move) => {
+  const asSide = (move) => {
     if (move === 'withdraw') localStorage.setItem('userCode', 'LILI01');
     return move === 'withdraw'
       ? {
@@ -1083,7 +1083,10 @@ describe('the negotiation page keeps the focus after a move', () => {
         }
       : { ...SWAP, offered: [brief('HELM01', 'Helmet')] };
   };
-  const title = () => screen.getByRole('heading', { level: 1, name: en.swap.title });
+  const notice = (text) => {
+    const words = screen.getByText(text);
+    return words.closest('[role="group"]');
+  };
 
   test('proposing, the first move of the owner', async () => {
     renderSwap(SWAP, (s) => ({ ...s, offered: [brief('KETL01', 'Kettle')], my_turn: false }));
@@ -1094,8 +1097,8 @@ describe('the negotiation page keeps the focus after a move', () => {
 
     fireEvent.click(propose);
 
-    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull());
-    expect(title()).toHaveFocus();
+    const text = en.swap.moved.proposed.replace('{{name}}', 'Lili');
+    await waitFor(() => expect(notice(text)).toHaveFocus());
   });
 
   test('countering', async () => {
@@ -1111,25 +1114,29 @@ describe('the negotiation page keeps the focus after a move', () => {
 
     fireEvent.click(propose);
 
-    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull());
-    expect(title()).toHaveFocus();
+    const text = en.swap.moved.countered.replace('{{name}}', 'Lili');
+    await waitFor(() => expect(notice(text)).toHaveFocus());
   });
 
   test.each([
-    ['accept', en.swap.accept, en.swap.acceptConfirm],
-    ['reject', en.swap.reject, en.swap.reject],
-    ['withdraw', en.swap.withdraw, en.swap.withdraw],
-  ])('%s, confirmed in its dialog', async (move, name, confirmName) => {
-    renderSwap(asSideForFocus(move), (s) => ({ ...s, status: 'AGREED', my_turn: false }));
+    ['accept', en.swap.accept, en.swap.acceptConfirm, en.swap.moved.accept],
+    ['reject', en.swap.reject, en.swap.reject, en.swap.moved.reject.replace('{{name}}', 'Lili')],
+    [
+      'withdraw',
+      en.swap.withdraw,
+      en.swap.withdraw,
+      en.swap.moved.withdraw.replace('{{name}}', 'Lele'),
+    ],
+  ])('%s, confirmed in its dialog', async (move, name, confirmName, text) => {
+    renderSwap(asSide(move), (s) => ({ ...s, status: 'AGREED', my_turn: false }));
     await screen.findByText(en.swap.onTheTable);
 
     confirmMove(name, confirmName);
 
-    await waitFor(() => expect(screen.getByText(en.swap.status.AGREED)).toBeInTheDocument());
-    await waitFor(() => expect(title()).toHaveFocus());
+    await waitFor(() => expect(notice(text)).toHaveFocus());
   });
 
-  test('a move the server refuses leaves the page, and the focus, where they were', async () => {
+  test('a move the server refuses says why, in the same place', async () => {
     apiFetch.mockImplementation((url, opts = {}) =>
       Promise.resolve(
         opts.method === 'POST'
@@ -1149,6 +1156,49 @@ describe('the negotiation page keeps the focus after a move', () => {
     confirmMove(en.swap.reject);
 
     await waitFor(() => expect(screen.getAllByText(en.common.error).length).toBeGreaterThan(0));
-    expect(title()).not.toHaveFocus();
+    expect(screen.queryByText(en.swap.moved.reject.replace('{{name}}', 'Lili'))).toBeNull();
+  });
+});
+
+describe('asking for a thing says so on the page it arrives at', () => {
+  let here;
+  function Probe() {
+    here = useLocation();
+    return null;
+  }
+  const arrive = (state) => {
+    localStorage.setItem('userCode', 'LILI01');
+    const swap = { ...SWAP, my_side: 'REQUESTER', turn: 'OWNER', my_turn: false };
+    apiFetch.mockImplementation(() => Promise.resolve(respond(swap)));
+    return render(
+      <MemoryRouter initialEntries={[{ pathname: '/swaps/SWP001', state }]}>
+        <Probe />
+        <Routes>
+          <Route path="/swaps/:code" element={<SwapPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  };
+
+  test('the notice is there, and it does not take the focus from the page', async () => {
+    arrive({ asked: true });
+
+    const text = en.swap.moved.ask.replace('{{name}}', 'Lele').replace('{{thing}}', 'Bike');
+    const words = await screen.findByText(text);
+    expect(words.closest('[role="group"]')).not.toHaveFocus();
+  });
+
+  test('the navigation state is cleared, so a reload does not say it again', async () => {
+    arrive({ asked: true });
+    await screen.findByText(/You've asked Lele/);
+
+    await waitFor(() => expect(here.state).toBeNull());
+  });
+
+  test('arriving any other way says nothing of the kind', async () => {
+    arrive(null);
+    await screen.findByText(en.swap.onTheTable);
+
+    expect(screen.queryByText(/You've asked/)).toBeNull();
   });
 });

@@ -870,6 +870,14 @@
     "reject": "Rechazar",
     "withdraw": "Retirar",
     "history": "Lo que ha pasado",
+    "moved": {
+      "ask": "Le has pedido '{{thing}}' a {{name}}. Ahora es su turno: elegirá qué quiere a cambio y te avisaremos.",
+      "proposed": "Propuesta enviada a {{name}}. Ahora es su turno: te avisaremos cuando responda.",
+      "countered": "Contrapropuesta enviada a {{name}}. Ahora es su turno: te avisaremos cuando responda.",
+      "accept": "Intercambio acordado: las cosas han cambiado de manos. Lo que recibes queda oculto hasta que lo vuelvas a poner en el intercambio.",
+      "reject": "Has rechazado el intercambio; queda cerrado. Se lo hemos dicho a {{name}}.",
+      "withdraw": "Has retirado tu petición; el intercambio queda cerrado. Se lo hemos dicho a {{name}}."
+    },
     "moves": {
       "ask": "{{who}} la pidió",
       "offer": "{{who}} propuso: {{things}}",

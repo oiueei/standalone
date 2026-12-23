@@ -870,6 +870,14 @@
     "reject": "Rebutjar",
     "withdraw": "Retirar",
     "history": "El que ha passat",
+    "moved": {
+      "ask": "Has demanat '{{thing}}' a {{name}}. Ara és el seu torn: triarà què vol a canvi i t'avisarem.",
+      "proposed": "Proposta enviada a {{name}}. Ara és el seu torn: t'avisarem quan respongui.",
+      "countered": "Contraproposta enviada a {{name}}. Ara és el seu torn: t'avisarem quan respongui.",
+      "accept": "Intercanvi acordat: les coses han canviat de mans. El que reps queda amagat fins que ho tornis a posar a l'intercanvi.",
+      "reject": "Has rebutjat l'intercanvi; queda tancat. Ho hem dit a {{name}}.",
+      "withdraw": "Has retirat la teva petició; l'intercanvi queda tancat. Ho hem dit a {{name}}."
+    },
     "moves": {
       "ask": "{{who}} la va demanar",
       "offer": "{{who}} va proposar: {{things}}",
