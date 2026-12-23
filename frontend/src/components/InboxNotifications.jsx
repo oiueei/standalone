@@ -674,24 +674,27 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
           notificationAriaLabel={t('inbox.info.summary', { count: infoCount })}
           style={{ marginBottom: 'var(--spacing-s)' }}
         >
-          <Button
-            variant="supplementary"
-            size="small"
-            aria-expanded={infoOpen}
-            aria-controls={infoOpen ? infoNoticeIds : undefined}
-            onClick={() => setInfoOpen((open) => !open)}
-          >
-            {infoOpen ? t('inbox.info.hide') : t('inbox.info.show')}
-          </Button>{' '}
-          <InlineConfirm
-            triggerLabel={t('inbox.info.dismissAll')}
-            triggerProps={{ variant: 'supplementary', size: 'small' }}
-            title={t('inbox.info.dismissConfirmTitle', { count: infoCount })}
-            body={t('inbox.info.dismissConfirmBody')}
-            confirmLabel={t('inbox.info.dismissAll')}
-            onConfirm={dismissInfo}
-            confirmProps={{ size: 'small', style: btnStyle }}
-          />
+          <div className="button-stack inbox-actions">
+            <Button
+              variant="secondary"
+              fullWidth
+              style={btnSecondaryStyle}
+              aria-expanded={infoOpen}
+              aria-controls={infoOpen ? infoNoticeIds : undefined}
+              onClick={() => setInfoOpen((open) => !open)}
+            >
+              {infoOpen ? t('inbox.info.hide') : t('inbox.info.show')}
+            </Button>
+            <InlineConfirm
+              triggerLabel={t('inbox.info.dismissAll')}
+              triggerProps={{ variant: 'secondary', fullWidth: true, style: btnSecondaryStyle }}
+              title={t('inbox.info.dismissConfirmTitle', { count: infoCount })}
+              body={t('inbox.info.dismissConfirmBody')}
+              confirmLabel={t('inbox.info.dismissAll')}
+              onConfirm={dismissInfo}
+              confirmProps={{ style: btnStyle }}
+            />
+          </div>
         </Notification>
       )}
       {notifications

@@ -382,14 +382,14 @@ export default function HomePage() {
                 {/* The answer is two buttons, as everywhere else something is decided
                     (a thing's hero, the invitation email): accepting is the primary
                     and comes first, declining the secondary. They
-                    used to be two text links side by side. In a `.button-row-wide`, so on a
-                    phone each is the width of the screen; the destinations are the same
+                    used to be two text links side by side. In a `.button-stack`: one under
+                    the other, each the width of the card at every size; the destinations are the same
                     `/verify/` links as ever. */}
-                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
-                  <ButtonLink to={`/verify/${inv.accept_code}`} style={btnStyle}>
+                <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
+                  <ButtonLink to={`/verify/${inv.accept_code}`} fullWidth style={btnStyle}>
                     {t('home.acceptInvitation')}
                   </ButtonLink>
-                  <ButtonLink to={`/verify/${inv.reject_code}`} style={btnSecondaryStyle}>
+                  <ButtonLink to={`/verify/${inv.reject_code}`} fullWidth style={btnSecondaryStyle}>
                     {t('home.declineInvitation')}
                   </ButtonLink>
                 </div>

@@ -26,6 +26,9 @@ import useTheeeme from '../hooks/useTheeeme';
  * scrolls it into view; Escape or Cancel closes it and the focus goes back to the
  * trigger.
  *
+ * Mobile first: the confirm button and Cancel are one under the other, each the whole
+ * width of the column, at every width (`.button-stack`); Cancel is a secondary button.
+ *
  * Required: triggerLabel, title, body, confirmLabel, onConfirm. Controlled also
  * needs: open, onTriggerClick, onClose. Optional: triggerProps, confirming,
  * confirmProps.
@@ -103,8 +106,9 @@ export default function InlineConfirm({
             <strong>{title}</strong>
           </p>
           <p>{body}</p>
-          <div className="button-row">
+          <div className="button-stack">
             <Button
+              fullWidth
               {...confirmProps}
               disabled={confirming}
               isLoading={confirming}
@@ -112,12 +116,7 @@ export default function InlineConfirm({
             >
               {confirmLabel}
             </Button>
-            <Button
-              variant="secondary"
-              size="small"
-              style={btnSecondaryStyle}
-              onClick={handleClose}
-            >
+            <Button variant="secondary" fullWidth style={btnSecondaryStyle} onClick={handleClose}>
               {t('common.cancel')}
             </Button>
           </div>

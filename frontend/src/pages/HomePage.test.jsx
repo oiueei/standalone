@@ -507,15 +507,17 @@ describe('HomePage — invitations waiting for an answer', () => {
       expect(decline(inCard).className).toMatch(/hds-button/);
     });
 
-    test('both sit in one wide row, so on a phone each is the width of the screen', async () => {
+    test('both sit in one stack, one under the other, each the whole width at every size', async () => {
       mockDashboard({ mine: [MINE], invitations: [TOOLS], user: WITH_THEEEME });
       renderHome();
       await screen.findByText('Tools');
 
       const inCard = within(card('Tools'));
       const row = accept(inCard).parentElement;
-      expect(row).toHaveClass('button-row-wide');
+      expect(row).toHaveClass('button-stack');
       expect(decline(inCard).parentElement).toBe(row);
+      expect(accept(inCard)).toHaveClass('button-link--full');
+      expect(decline(inCard)).toHaveClass('button-link--full');
     });
 
     test('with two invitations each card has its own pair, to its own codes', async () => {

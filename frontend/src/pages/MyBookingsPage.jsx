@@ -352,7 +352,7 @@ export default function MyBookingsPage() {
               {row._cedeRequest.note && (
                 <p>{t('reservation.noteFrom', { note: row._cedeRequest.note })}</p>
               )}
-              <div className="button-row-wide confirm-actions">
+              <div className="button-stack confirm-actions">
                 <ConfirmDialog
                   open={cedeConfirmFor === row._cedeRequest.code}
                   onTriggerClick={() =>
@@ -363,7 +363,7 @@ export default function MyBookingsPage() {
                   onClose={() => setCedeConfirmFor(null)}
                   triggerLabel={t('cede.give')}
                   triggerProps={{
-                    size: 'small',
+                    fullWidth: true,
                     style: btnStyle,
                     disabled: cancelling === row._cedeRequest.code,
                   }}
@@ -372,7 +372,7 @@ export default function MyBookingsPage() {
                     name: row._cedeRequest.requester_name || t('common.aMemberInline'),
                   })}
                   confirmLabel={t('cede.give')}
-                  confirmProps={{ size: 'small', style: btnStyle }}
+                  confirmProps={{ style: btnStyle }}
                   confirming={cancelling === row._cedeRequest.code}
                   onConfirm={async () => {
                     await answerCede(row._cedeRequest.code, 'cede');
@@ -380,8 +380,8 @@ export default function MyBookingsPage() {
                   }}
                 />
                 <Button
-                  size="small"
                   variant="secondary"
+                  fullWidth
                   style={btnSecondaryStyle}
                   disabled={cancelling === row._cedeRequest.code}
                   onClick={() => answerCede(row._cedeRequest.code, 'keep')}
