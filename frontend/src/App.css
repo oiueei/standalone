@@ -2385,6 +2385,13 @@ main:focus {
   box-shadow: none;
 }
 
+/* The start of a page's content (the skip link's destination) is a mark, not a control:
+   it takes the focus and draws no ring around the nothing it is. */
+.content-start:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 /* The wrapper StatusRegion always renders, so it is a box even with nothing in
    it. In normal flow that is invisible; inside `.form-grid` an empty one would
    still take a row and so add one `gap`. `display: contents` is deliberately NOT

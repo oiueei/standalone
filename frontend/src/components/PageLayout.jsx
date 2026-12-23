@@ -1,3 +1,4 @@
+import ContentStart from './ContentStart';
 import { Koros } from 'hds-react';
 import AccountMenu from './AccountMenu';
 import BackLink from './BackLink';
@@ -108,6 +109,7 @@ export default function PageLayout({
           />
         </div>
         <div className="page-container">
+          <ContentStart />
           <NoticeSlotRegion />
           {children}
         </div>

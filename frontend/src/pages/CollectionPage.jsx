@@ -1,3 +1,4 @@
+import ContentStart from '../components/ContentStart';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { learnCollectionNames } from '../utils/collectionNames';
 import { useParams, useNavigate, useLocation } from 'react-router';
@@ -225,6 +226,7 @@ export default function CollectionPage() {
           digestPref={digestPref}
         />
         <div className="page-container">
+          <ContentStart />
           <NoticeSlotRegion />
           {collection.is_onboarding && <DemoNotice />}
           {/* Each viewer's own notifications for this collection — a hold request or a

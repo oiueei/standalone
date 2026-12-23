@@ -241,8 +241,11 @@ describe('PageLayout — the place of a notice', () => {
 
     const body = container.querySelector('.page-container');
     const notice = screen.getByText('Could not save.');
-    expect(body.firstElementChild).toHaveAttribute('role', 'status');
-    expect(body.firstElementChild).toContainElement(notice);
+    // The mark the skip link leads to comes first; the notice's region right after it.
+    expect(body.firstElementChild).toHaveAttribute('id', 'content-start');
+    const region = body.children[1];
+    expect(region).toHaveAttribute('role', 'status');
+    expect(region).toContainElement(notice);
     expect(notice.compareDocumentPosition(screen.getByText('content'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );

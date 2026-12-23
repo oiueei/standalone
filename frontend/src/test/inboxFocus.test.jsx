@@ -34,13 +34,14 @@ const asked = (n) => ({
   },
 });
 
-const renderInbox = async (notices) => {
+const renderInbox = async (notices, { withStart = false } = {}) => {
   apiFetch.mockImplementation((url, opts = {}) =>
     opts.method === 'POST' ? ok({ status: 'ok', outcome: 'kept' }) : ok(notices)
   );
   render(
     <MemoryRouter>
       <main id="main" tabIndex={-1}>
+        {withStart && <div id="content-start" tabIndex={-1} />}
         <InboxNotifications />
       </main>
     </MemoryRouter>
@@ -97,6 +98,15 @@ describe('the inbox keeps the focus when a notice is answered', () => {
 
     await waitFor(() => expect(notice(1)).toBeNull());
     expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  test('the only notice leaves the focus on the start of the content when the page has one', async () => {
+    await renderInbox([asked(1)], { withStart: true });
+
+    press(keepOf(1));
+
+    await waitFor(() => expect(notice(1)).toBeNull());
+    expect(document.getElementById('content-start')).toHaveFocus();
   });
 
   test('the x of a notice hands the focus on as well', async () => {

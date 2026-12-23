@@ -218,6 +218,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   const noticeLeaves = (code) =>
     focusAfter([
       ...neighbourIds(document.getElementById(`inbox-notice-${code}`), '[id^="inbox-notice-"]'),
+      'content-start',
       'main',
     ]);
   const removeNotice = (code) => {

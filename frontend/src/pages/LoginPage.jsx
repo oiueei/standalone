@@ -1,3 +1,4 @@
+import ContentStart from '../components/ContentStart';
 import { useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -88,6 +89,7 @@ export default function LoginPage() {
         />
       </div>
       <div className="page-container">
+        <ContentStart />
         {/* What this page is, as a heading rather than a bold paragraph — the
             hero's own <h1> is the logo, so this is the first thing with words
             in it. Level 2 keeps the outline whole (h1 → h2); how big it looks

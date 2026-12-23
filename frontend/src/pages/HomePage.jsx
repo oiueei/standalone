@@ -1,3 +1,4 @@
+import ContentStart from '../components/ContentStart';
 import { useCallback, useEffect, useState } from 'react';
 import { learnCollectionNames } from '../utils/collectionNames';
 import { Link } from 'react-router';
@@ -357,6 +358,7 @@ export default function HomePage() {
         />
       </div>
       <div className="page-container">
+        <ContentStart />
         <StatusRegion>{offline && offlineBanner}</StatusRegion>
 
         <InboxNotifications reloadKey={inboxReloads} onNetworkError={handleNetworkError} />

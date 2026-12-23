@@ -1,3 +1,4 @@
+import SkipLink from './components/SkipLink';
 import './i18n';
 import 'hds-design-tokens';
 import 'hds-core/lib/base.css';
@@ -271,9 +272,7 @@ function App() {
 
   return (
     <HistoryRouter history={history}>
-      <a href="#main" className="skip-link">
-        {t('common.skipToContent')}
-      </a>
+      <SkipLink>{t('common.skipToContent')}</SkipLink>
       <RouteFocusReset />
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<LoadingSpinner />}>
