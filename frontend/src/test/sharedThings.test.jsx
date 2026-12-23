@@ -255,7 +255,7 @@ describe('booking a shared thing', () => {
     typeDate(container, 'asset-start-date', '10/01/2027');
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
 
-    await screen.findByText(en.request.successLabel);
+    await screen.findByText(en.reservation.successLabel);
     expect(sent('POST', /\/request\/$/)).toMatchObject({ start: '2027-01-10' });
   });
 
@@ -278,6 +278,22 @@ describe('booking a shared thing', () => {
     expect(document.getElementById('request-wait')).toBeNull();
   });
 
+  test('a free stretch says it is reserved, not that the people who run it will get back', async () => {
+    const { container } = renderRequest(DRONE);
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
+
+    typeDate(container, 'asset-start-date', '10/01/2027');
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+
+    expect(await screen.findByText(en.reservation.successLabel)).toBeInTheDocument();
+    expect(screen.getByText(en.reservation.successMessage)).toBeInTheDocument();
+    expect(screen.queryByText(en.request.successLabel)).toBeNull();
+    expect(screen.queryByText(/they'll get back to you/)).toBeNull();
+  });
+
   test('by days: the first day and how many make the stretch sent', async () => {
     const { container } = renderRequest(DRONE);
     await screen.findByLabelText(en.request.assetFirstDayLabel, {
@@ -289,7 +305,7 @@ describe('booking a shared thing', () => {
     fireEvent.change(container.querySelector('#asset-days'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
 
-    await screen.findByText(en.request.successLabel);
+    await screen.findByText(en.reservation.successLabel);
     expect(sent('POST', /\/request\/$/)).toEqual({
       start: '2027-01-10',
       end: '2027-01-12',
@@ -323,7 +339,7 @@ describe('booking a shared thing', () => {
     expect(screen.getByText('16 h')).toHaveClass('text-muted', 'text-muted--flush');
     expect(screen.getByText('16 h')).not.toHaveAttribute('style');
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
-    await screen.findByText(en.request.successLabel);
+    await screen.findByText(en.reservation.successLabel);
     expect(sent('POST', /\/request\/$/)).toMatchObject({
       start: '2027-01-08T18:00',
       end: '2027-01-09T10:00',
@@ -409,7 +425,7 @@ describe('booking a shared thing', () => {
         await fill[missing](container);
         expect(screen.queryByText(error)).toBeNull();
         fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
-        await screen.findByText(en.request.successLabel);
+        await screen.findByText(en.reservation.successLabel);
         expect(sent('POST', /\/request\/$/)).toMatchObject({
           start: '2027-01-08T18:00',
           end: '2027-01-09T10:00',

@@ -670,7 +670,9 @@ export default function RequestThingPage() {
       </StatusRegion>
       {success ? (
         <RequestSuccess
-          isReservation={isReservation}
+          // A pool's stretch with nobody ahead is booked on the spot, like a shed's; one that
+          // asks a holder to give theirs up is only a request, and keeps the sent wording.
+          isReservation={isReservation || (isAsset && !asset.holder)}
           message={successMessage}
           headline={headline}
           bookedWhen={bookedWhen}
