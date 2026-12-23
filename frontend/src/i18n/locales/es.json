@@ -1182,6 +1182,7 @@
   },
   "tags": {
     "add": "Añadir",
+    "maxReached": "Has llegado al máximo de {{max}} etiquetas. Quita una para añadir otra.",
     "tooLong": "Una etiqueta supera los {{limit}} caracteres (por idioma).",
     "remove": "Quitar {{tag}}"
   },

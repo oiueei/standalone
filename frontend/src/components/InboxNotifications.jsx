@@ -184,6 +184,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   // The summary card's X: every notice it stands for goes in one call, scoped like
   // the list was.
   const dismissGroup = async () => {
+    cardLeaves();
     setNotifications((prev) => prev.filter((n) => !isTeamBookingNotice(n)));
     try {
       const scope = collection ? `&collection=${encodeURIComponent(collection)}` : '';
@@ -194,6 +195,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   };
 
   const dismissInfo = async () => {
+    cardLeaves();
     setNotifications((prev) => prev.filter((n) => !isInformativeNotice(n)));
     try {
       const scope = collection ? `&collection=${encodeURIComponent(collection)}` : '';
@@ -211,6 +213,13 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   const [answerErrors, setAnswerErrors] = useState({});
   const setAnswerError = (code, message) =>
     setAnswerErrors((prev) => ({ ...prev, [code]: message }));
+  // A summary card that goes takes its own button with it: the focus goes to the first
+  // notice still on the page after it (the ones that go with it are not there to take it),
+  // else the one before, else the start of the content, else the page's main area.
+  const cardLeaves = () => {
+    const ids = [...document.querySelectorAll('[id^="inbox-notice-"]')].map((el) => el.id);
+    focusAfter([...ids, 'content-start', 'main']);
+  };
   // A notice that goes takes the button that answered it with it. The focus goes to
   // the next notice, else the previous one, else the page's main area (the inbox is
   // gone then, and has no title of its own), read before the notice leaves.
@@ -644,6 +653,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
     <>
       {folded && (
         <Notification
+          id="inbox-summary"
           type="info"
           label={t('inbox.summary.label')}
           dismissible
@@ -658,6 +668,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
       )}
       {infoFolded && (
         <Notification
+          id="inbox-info-summary"
           type="info"
           label={t('inbox.info.summary', { count: infoCount })}
           notificationAriaLabel={t('inbox.info.summary', { count: infoCount })}

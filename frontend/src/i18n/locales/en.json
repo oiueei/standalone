@@ -1188,6 +1188,7 @@
   },
   "tags": {
     "add": "Add",
+    "maxReached": "You have reached the maximum of {{max}} tags. Remove one to add another.",
     "tooLong": "One label is over {{limit}} characters (per language).",
     "remove": "Remove {{tag}}"
   },

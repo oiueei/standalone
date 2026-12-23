@@ -1182,6 +1182,7 @@
   },
   "tags": {
     "add": "Afegeix",
+    "maxReached": "Has arribat al màxim de {{max}} etiquetes. Treu-ne una per afegir-ne una altra.",
     "tooLong": "Una etiqueta supera els {{limit}} caràcters (per idioma).",
     "remove": "Treu {{tag}}"
   },

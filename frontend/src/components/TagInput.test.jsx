@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { describe, test, expect, vi } from 'vitest';
 import TagInput from './TagInput';
 
@@ -146,5 +146,58 @@ describe('TagInput keeps the focus where the next label is typed', () => {
 
     expect(screen.queryByRole('button', { name: 'Remove uno' })).toBeNull();
     expect(screen.getByLabelText('Tags')).toHaveFocus();
+  });
+});
+
+describe('TagInput at its maximum says so, and the focus goes there', () => {
+  const full = (n) => Array.from({ length: n }, (_, i) => `tag-${i}`);
+
+  test('only at the maximum, a phrase says so and is joined to the field', () => {
+    render(<Stateful start={full(11)} />);
+    expect(screen.queryByText(/reached the maximum/)).toBeNull();
+
+    cleanup();
+    render(<Stateful start={full(12)} />);
+    const phrase = screen.getByText(
+      'You have reached the maximum of 12 tags. Remove one to add another.'
+    );
+    expect(phrase).toHaveAttribute('id');
+    expect(screen.getByLabelText('Tags').getAttribute('aria-describedby')).toContain(phrase.id);
+  });
+
+  test('adding the last label disables the field and the focus goes to the phrase', () => {
+    render(<Stateful start={full(11)} />);
+    const field = screen.getByLabelText('Tags');
+    field.focus();
+    fireEvent.change(field, { target: { value: 'last' } });
+
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    expect(field).toBeDisabled();
+    expect(screen.getByText(/reached the maximum/)).toHaveFocus();
+  });
+
+  test('the Add button pressed for the last label does the same', () => {
+    render(<Stateful start={full(11)} />);
+    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'last' } });
+    const add = screen.getByRole('button', { name: 'Add' });
+    add.focus();
+
+    fireEvent.click(add);
+
+    expect(screen.getByText(/reached the maximum/)).toHaveFocus();
+  });
+
+  test('removing a label from the maximum puts the focus in the field, enabled again', () => {
+    render(<Stateful start={full(12)} />);
+    const chip = screen.getByRole('button', { name: 'Remove tag-0' });
+    chip.focus();
+
+    fireEvent.click(chip);
+
+    const field = screen.getByLabelText('Tags');
+    expect(field).toBeEnabled();
+    expect(field).toHaveFocus();
+    expect(screen.queryByText(/reached the maximum/)).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { TextInput, Button, Tag } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import { parseLocalized, useLocalized, localizedCounter } from '../utils/localized';
@@ -36,10 +36,23 @@ export default function TagInput({
   const [error, setError] = useState('');
   const atMax = tags.length >= max;
   const fieldRef = useRef(null);
+  const maxRef = useRef(null);
+  const maxId = useId();
   // Adding clears the field, which disables the Add button the keyboard may be on;
   // removing takes the pressed chip away. Either way the focus goes where the next
-  // label is typed, instead of falling to the top of the page.
-  const focusField = () => fieldRef.current?.focus();
+  // label is typed, instead of falling to the top of the page. It is decided after the
+  // render: the last label disables the field (the focus goes to the phrase that says the
+  // maximum is reached) and removing one from the maximum enables it again.
+  const wantsFocus = useRef(null); // 'field' | 'max'
+  const focusField = () => {
+    wantsFocus.current = 'field';
+  };
+  useLayoutEffect(() => {
+    const want = wantsFocus.current;
+    if (!want) return;
+    wantsFocus.current = null;
+    (atMax ? maxRef.current : fieldRef.current)?.focus();
+  });
 
   const addTag = () => {
     const value = input.trim();
@@ -82,7 +95,13 @@ export default function TagInput({
           }
         }}
         disabled={atMax}
+        aria-describedby={atMax ? maxId : undefined}
       />
+      {atMax && (
+        <p id={maxId} ref={maxRef} tabIndex={-1} className="text-muted">
+          {t('tags.maxReached', { max })}
+        </p>
+      )}
       <Button
         variant="secondary"
         size="small"
