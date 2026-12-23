@@ -1302,6 +1302,7 @@
     "pickupLabel": "From",
     "pickupLabelSingle": "Day",
     "pickupHelper": "Closed days and days already booked are greyed out. A reservation can't run across a closed day.",
+    "pickupNeedsDuration": "Choose how many days first; then pick the first day.",
     "projectNoteLabel": "What do you need it for? (optional)",
     "projectNoteHelper": "{{remaining}} characters left",
     "successLabel": "Reserved",

@@ -1302,6 +1302,7 @@
     "pickupLabel": "A partir del",
     "pickupLabelSingle": "Día",
     "pickupHelper": "Los días cerrados o ya reservados aparecen en gris. Una reserva no puede abarcar un día cerrado.",
+    "pickupNeedsDuration": "Elige primero cuántos días; después, el primer día.",
     "projectNoteLabel": "¿Para qué lo necesitas? (opcional)",
     "projectNoteHelper": "Quedan {{remaining}} caracteres",
     "successLabel": "Reservado",

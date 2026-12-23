@@ -1302,6 +1302,7 @@
     "pickupLabel": "A partir del",
     "pickupLabelSingle": "Dia",
     "pickupHelper": "Els dies tancats o ja reservats apareixen en gris. Una reserva no pot abastar un dia tancat.",
+    "pickupNeedsDuration": "Tria primer quants dies; després, el primer dia.",
     "projectNoteLabel": "Per a què ho necessites? (opcional)",
     "projectNoteHelper": "Queden {{remaining}} caràcters",
     "successLabel": "Reservat",

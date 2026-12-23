@@ -1,8 +1,9 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import i18n from 'i18next';
 import es from '../i18n/locales/es.json';
+import en from '../i18n/locales/en.json';
 
 window.scrollTo = vi.fn();
 
@@ -107,7 +108,7 @@ describe('RequestThingPage — RESERVE_THING', () => {
     setApi({ thing: { ...RESERVE_THING, reservation_max_days: 1 } });
     renderPage();
     await requestPageReady(apiFetch, /Reserve Sala polivalent/);
-    expect(screen.queryByRole('combobox', { name: /How many days/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: /How many days/ })).toBeNull();
     expect(screen.getByLabelText(/What do you need it for/)).toBeInTheDocument();
   });
 
@@ -128,10 +129,61 @@ describe('RequestThingPage — RESERVE_THING', () => {
     expect(label.textContent).toMatch(/^From\b/);
   });
 
-  test('with a longer cap the duration select is offered', async () => {
+  test('with a longer cap the lengths are radios, as the hourly flow’s are', async () => {
     renderPage();
     await requestPageReady(apiFetch, /Reserve Sala polivalent/);
-    expect(screen.getByRole('combobox', { name: /How many days/ })).toBeInTheDocument();
+
+    const group = screen.getByRole('group', { name: /How many days/ });
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((r) => r.value)
+    ).toEqual(['1', '2', '3']);
+    expect(screen.queryByRole('combobox', { name: /How many days/ })).toBeNull();
+  });
+
+  test('until the length is chosen, the first day says to choose it first', async () => {
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala polivalent/);
+
+    const input = container.querySelector('#reservation-pickup-date');
+    expect(input).toBeDisabled();
+    expect(screen.getByText(en.reservation.pickupNeedsDuration)).toBeInTheDocument();
+    expect(screen.queryByText(/greyed out/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: '2 days' }));
+
+    expect(input).toBeEnabled();
+    expect(screen.queryByText(en.reservation.pickupNeedsDuration)).toBeNull();
+    expect(screen.getByText(/greyed out/i)).toBeInTheDocument();
+  });
+
+  test('moving between the lengths with the arrows says nothing is missing', async () => {
+    renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala polivalent/);
+
+    const [first, second] = screen.getAllByRole('radio');
+    first.focus();
+    fireEvent.blur(first, { relatedTarget: second });
+    second.focus();
+
+    expect(screen.queryByText(en.rental.durationRequired)).toBeNull();
+  });
+
+  test('the span it will book is in a live region that was there before it', async () => {
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala polivalent/);
+    const region = container
+      .querySelector('#reservation-pickup-date')
+      .closest('.summary-grid')
+      .querySelector('[role="status"]');
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    fireEvent.click(screen.getByRole('radio', { name: '3 days' }));
+    typePickup(container, '03/06/2026');
+
+    expect(await within(region).findByText(/03\/06\/2026 to 05\/06\/2026/)).toBeInTheDocument();
   });
 
   test('the date picker stops at the collection horizon, not the fixed 90', async () => {
@@ -165,8 +217,7 @@ describe('RequestThingPage — RESERVE_THING', () => {
     const { container } = renderPage();
     await requestPageReady(apiFetch, /Reserve Sala polivalent/);
 
-    fireEvent.click(screen.getByRole('combobox', { name: /How many days/ }));
-    fireEvent.click(await screen.findByRole('option', { name: '3 days' }));
+    fireEvent.click(screen.getByRole('radio', { name: '3 days' }));
     typePickup(container, '03/06/2026');
 
     // Three days from the 3rd covers the 3rd, 4th and 5th — the last day is
@@ -1412,8 +1463,7 @@ describe('RequestThingPage — a day chosen before the calendar lands', () => {
 
   test('by the day, a stretch that runs into a booking is dropped', async () => {
     const { container, land } = await renderBeforeTheCalendar(RESERVE_THING);
-    fireEvent.click(screen.getByRole('combobox', { name: /How many days/ }));
-    fireEvent.click(await screen.findByRole('option', { name: '3 days' }));
+    fireEvent.click(screen.getByRole('radio', { name: '3 days' }));
     typePickup(container, WEDNESDAY);
 
     // The 3rd itself is free; three days from it reach the 5th, which is not.
