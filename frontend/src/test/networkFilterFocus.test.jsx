@@ -83,11 +83,11 @@ async function openApp(first = 'Drill') {
 describe('the network’s filter keeps the reader where they are', () => {
   test('the pressed button keeps the focus and the page does not scroll', async () => {
     await openApp();
-    const group = screen.getByRole('group', { name: 'Who lends' });
+    const group = screen.getByRole('toolbar', { name: 'Who lends' });
     const button = Array.from(group.querySelectorAll('button')).find((b) =>
       b.textContent.startsWith('Lele')
     );
-    button.focus();
+    act(() => button.focus());
     window.scrollTo.mockClear();
 
     fireEvent.click(button);
@@ -100,7 +100,7 @@ describe('the network’s filter keeps the reader where they are', () => {
   test('the filter replaces the history entry: Back leaves the collection, not the filters', async () => {
     await openApp();
     const before = window.history.length;
-    const group = screen.getByRole('group', { name: 'Who lends' });
+    const group = screen.getByRole('toolbar', { name: 'Who lends' });
 
     fireEvent.click(
       Array.from(group.querySelectorAll('button')).find((b) => b.textContent.startsWith('Lele'))
@@ -111,7 +111,7 @@ describe('the network’s filter keeps the reader where they are', () => {
 
   test('coming back to a filtered address from another page brings the focus to the main content', async () => {
     await openApp();
-    const group = screen.getByRole('group', { name: 'Who lends' });
+    const group = screen.getByRole('toolbar', { name: 'Who lends' });
     fireEvent.click(
       Array.from(group.querySelectorAll('button')).find((b) => b.textContent.startsWith('Lele'))
     );
@@ -178,13 +178,13 @@ describe('the network’s filter keeps the reader where they are', () => {
       })
     );
     await openApp();
-    const group = screen.getByRole('group', { name: 'Who lends' });
+    const group = screen.getByRole('toolbar', { name: 'Who lends' });
     window.scrollTo.mockClear();
 
     fireEvent.click(group.querySelector('button[aria-pressed="false"]'));
 
     expect(window.location.pathname).toBe('/library/COL001');
-    expect(screen.queryByRole('group', { name: 'Who lends' })).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Who lends' })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Things' }));
     expect(window.scrollTo).not.toHaveBeenCalled();
   });

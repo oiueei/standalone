@@ -422,6 +422,7 @@
     "noThings": "No things in this collection yet.",
     "addManyCsv": "Add several at once (CSV)",
     "allTags": "All",
+    "tagFilterLabel": "Filter by tag",
     "noThingsForTag": "No things with this tag.",
     "communityTag": "Community",
     "networkNote": "This library is a network: several entities that each lend their own things, from their own pickup point.",

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
@@ -1210,9 +1211,12 @@ describe('after a move the page says what happened, and the notice has the focus
 });
 
 describe('asking for a thing says so on the page it arrives at', () => {
-  let here;
+  const here = { state: undefined };
   function Probe() {
-    here = useLocation();
+    const { state } = useLocation();
+    useEffect(() => {
+      here.state = state;
+    });
     return null;
   }
   const arrive = (state) => {

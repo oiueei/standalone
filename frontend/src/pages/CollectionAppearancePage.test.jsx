@@ -26,6 +26,7 @@ import en from '../i18n/locales/en.json';
 import CollectionAppearancePage from './CollectionAppearancePage';
 import { dropHdsStyles } from '../test/dropHdsStyles';
 import { settle } from '../test/settle';
+import { rulesFor } from '../test/cssRules';
 
 const THEEEMES = [
   { code: 'T1', name: 'Pine', color_01: 'coat-of-arms', color_02: 'white', color_03: 'black-5' },
@@ -97,10 +98,8 @@ describe('CollectionAppearancePage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Appearance' })).toBeVisible();
     expect(screen.getByDisplayValue('https://example.test')).toBeInTheDocument();
     expect(screen.getByText('Kitchen')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Sky' })).toHaveAttribute('aria-pressed', 'true')
-    );
-    expect(screen.getByRole('button', { name: 'Pine' })).toHaveAttribute('aria-pressed', 'false');
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Sky' })).toBeChecked());
+    expect(screen.getByRole('radio', { name: 'Pine' })).not.toBeChecked();
     // The saved logo is shown as the preview, with its way to remove it.
     expect(screen.getByRole('img', { name: 'Image preview' })).toHaveAttribute(
       'src',
@@ -127,8 +126,8 @@ describe('CollectionAppearancePage', () => {
     const group = await screen.findByRole('group', { name: 'Theeeme' });
     expect(
       within(group)
-        .getAllByRole('button')
-        .map((b) => b.getAttribute('aria-label'))
+        .getAllByRole('radio')
+        .map((r) => r.closest('label').textContent)
     ).toEqual(['Pine', 'Sky']);
     expect(document.body.textContent).not.toMatch(/braaanding|OIUEEI palette/i);
     // It is the saved palette, so there is nothing to say about a random draw.
@@ -140,14 +139,8 @@ describe('CollectionAppearancePage', () => {
     renderPage();
 
     const group = await screen.findByRole('group', { name: 'Koro' });
-    expect(within(group).getByRole('button', { name: 'Wave' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
-    expect(within(group).getByRole('button', { name: 'Basic' })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
+    expect(within(group).getByRole('radio', { name: 'Wave' })).toBeChecked();
+    expect(within(group).getByRole('radio', { name: 'Basic' })).not.toBeChecked();
   });
 
   test('explains the tags in languages in a notice above the field', async () => {
@@ -198,8 +191,8 @@ describe('CollectionAppearancePage', () => {
     mockApi();
     renderPage();
     await screen.findByDisplayValue('https://example.test');
-    fireEvent.click(await screen.findByRole('button', { name: 'Pine' }));
-    fireEvent.click(screen.getByRole('button', { name: /Calm/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Pine' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Calm/ }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -224,25 +217,12 @@ describe('CollectionAppearancePage', () => {
     mockApi();
     renderPage();
     const group = await screen.findByRole('group', { name: 'Theeeme' });
-    await waitFor(() =>
-      expect(within(group).getByRole('button', { name: 'Sky' })).toHaveAttribute(
-        'aria-pressed',
-        'true'
-      )
-    );
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Sky' })).toBeChecked());
 
-    fireEvent.click(within(group).getByRole('button', { name: 'Pine' }));
+    fireEvent.click(within(group).getByRole('radio', { name: 'Pine' }));
 
-    await waitFor(() =>
-      expect(within(group).getByRole('button', { name: 'Pine' })).toHaveAttribute(
-        'aria-pressed',
-        'true'
-      )
-    );
-    expect(within(group).getByRole('button', { name: 'Sky' })).toHaveAttribute(
-      'aria-pressed',
-      'false'
-    );
+    await waitFor(() => expect(within(group).getByRole('radio', { name: 'Pine' })).toBeChecked());
+    expect(within(group).getByRole('radio', { name: 'Sky' })).not.toBeChecked();
   });
 
   test('a list of palettes that cannot be read leaves the page working, with no picker', async () => {
@@ -563,6 +543,73 @@ describe('the web address', () => {
         Object.keys(en.collectionSettings.webAddress.errors).sort()
       );
       expect(section.available).toContain('{{url}}');
+    }
+  });
+});
+
+// One stop of Tab per group, and the arrows inside it: native radios, so the browser does it.
+// jsdom has no Tab, so the rule is applied by hand: a radio group is one stop, wherever its
+// checked radio is, and everything else is a stop unless it is taken out of the order.
+describe('the palette and the wave are one stop of Tab each', () => {
+  const stops = (root) => {
+    const seen = new Set();
+    return [...root.querySelectorAll('input, button, a[href], [tabindex]')].filter((el) => {
+      if (el.tabIndex < 0 || el.disabled) return false;
+      if (el.type === 'radio') {
+        if (seen.has(el.name)) return false;
+        seen.add(el.name);
+      }
+      return true;
+    });
+  };
+
+  test('each is a set of native radios sharing a name of their own', async () => {
+    mockApi();
+    renderPage();
+    const palettes = await screen.findByRole('group', { name: 'Theeeme' });
+    const waves = screen.getByRole('group', { name: 'Koro' });
+
+    const names = (group) =>
+      new Set(
+        within(group)
+          .getAllByRole('radio')
+          .map((r) => r.name)
+      );
+    expect(names(palettes).size).toBe(1);
+    expect(names(waves).size).toBe(1);
+    expect([...names(palettes)][0]).not.toBe([...names(waves)][0]);
+    expect(within(waves).getAllByRole('radio')).toHaveLength(6);
+    expect(palettes.tagName).toBe('FIELDSET');
+  });
+
+  test('Tab crosses either group in one stop', async () => {
+    mockApi();
+    renderPage();
+    const palettes = await screen.findByRole('group', { name: 'Theeeme' });
+    const waves = screen.getByRole('group', { name: 'Koro' });
+
+    expect(stops(palettes)).toHaveLength(1);
+    expect(stops(waves)).toHaveLength(1);
+  });
+
+  test('two pages of groups never share a name: the name comes from the instance', async () => {
+    mockApi();
+    const { container } = renderPage();
+    await screen.findByRole('group', { name: 'Theeeme' });
+
+    const names = [...container.querySelectorAll('input[type="radio"]')].map((r) => r.name);
+    expect(names).toHaveLength(8);
+    expect(new Set(names).size).toBe(2);
+    expect(names.every((n) => n && n.length > 3)).toBe(true);
+  });
+
+  test('the focus ring is drawn on the option the hidden radio belongs to', () => {
+    for (const option of ['.theeeme-option', '.koro-option']) {
+      expect(
+        rulesFor(`${option}:has(input:focus-visible)`).some((body) =>
+          /outline|box-shadow/.test(body)
+        )
+      ).toBe(true);
     }
   });
 });

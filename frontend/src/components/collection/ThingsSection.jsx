@@ -1,3 +1,4 @@
+import useRovingToolbar from '../../hooks/useRovingToolbar';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -96,6 +97,9 @@ export default function ThingsSection({
     collection.mode === 'NETWORK' && curatorCode ? teamMemberByCode(collection, curatorCode) : null;
   const effectiveLender = filterMember ? curatorCode : null;
   const filterHasThings = lenders.some((l) => l.code === effectiveLender);
+  // Each row of chips is one stop of Tab (see `useRovingToolbar`).
+  const tagBar = useRovingToolbar(effectiveTag);
+  const lenderBar = useRovingToolbar(effectiveLender);
   const base = collectionPath(code, collection.kind);
   const thingsHeading = useRef(null);
   // `controlStays`: the button pressed is still on screen afterwards. When it is not
@@ -150,10 +154,16 @@ export default function ThingsSection({
             worth knowing if either one's look changes (found in review,
             2026-09-18). */}
       {visibleThings.length > 0 && collectionTags.length > 0 && (
-        <div className="tag-filter-bar" style={chipTheme}>
+        <div
+          className="tag-filter-bar"
+          style={chipTheme}
+          aria-label={t('collectionPage.tagFilterLabel')}
+          {...tagBar.toolbarProps}
+        >
           <button
             type="button"
             className="tag-chip"
+            {...tagBar.itemProps(null)}
             aria-pressed={!effectiveTag}
             onClick={() => {
               setActiveTag(null);
@@ -169,6 +179,7 @@ export default function ThingsSection({
                 key={tag}
                 type="button"
                 className="tag-chip"
+                {...tagBar.itemProps(tag)}
                 aria-pressed={effectiveTag === tag}
                 onClick={() => {
                   setActiveTag(effectiveTag === tag ? null : tag);
@@ -189,12 +200,13 @@ export default function ThingsSection({
         <div
           className="tag-filter-bar"
           style={chipTheme}
-          role="group"
           aria-label={t('networkPoint.filterLabel')}
+          {...lenderBar.toolbarProps}
         >
           <button
             type="button"
             className="tag-chip"
+            {...lenderBar.itemProps(null)}
             aria-pressed={!effectiveLender}
             onClick={() => chooseLender(null, lenders.length > 1)}
           >
@@ -205,6 +217,7 @@ export default function ThingsSection({
               key={lender.code}
               type="button"
               className="tag-chip"
+              {...lenderBar.itemProps(lender.code)}
               aria-pressed={effectiveLender === lender.code}
               onClick={() =>
                 chooseLender(

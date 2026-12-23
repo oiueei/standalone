@@ -1,34 +1,38 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconCheck } from 'hds-react';
 
 /**
- * The palettes of the twelve, one button each. `value` is the code of the chosen one, or
+ * The palettes of the twelve, one native radio each (one stop of Tab; the arrows move and choose). `value` is the code of the chosen one, or
  * empty for none (a new collection draws one when none is picked, and `hint` says so).
  */
 export default function TheeemeSelector({ theeemes, value, onChange, hint }) {
   const { t } = useTranslation();
+  const name = useId();
 
   if (!theeemes || theeemes.length === 0) return null;
 
   return (
-    <div className="theeeme-selector">
-      <span id="theeeme-selector-label" className="theeeme-selector-label">
-        {t('createCollection.theeemeLabel')}
-      </span>
+    <fieldset className="theeeme-selector">
+      <legend className="theeeme-selector-label">{t('createCollection.theeemeLabel')}</legend>
       {hint && <p className="weekday-field-helper">{hint}</p>}
-      <div className="theeeme-selector-grid" role="group" aria-labelledby="theeeme-selector-label">
+      <div className="theeeme-selector-grid">
         {theeemes.map((th) => {
           const selected = th.code === value;
           return (
-            <button
+            <label
               key={th.code}
-              type="button"
               className={`theeeme-option${selected ? ' theeeme-option--selected' : ''}`}
-              onClick={() => onChange(th.code)}
-              aria-pressed={selected}
-              aria-label={th.name}
             >
-              <span className="theeeme-swatches">
+              <input
+                type="radio"
+                className="choice-input"
+                name={name}
+                value={th.code}
+                checked={selected}
+                onChange={() => onChange(th.code)}
+              />
+              <span className="theeeme-swatches" aria-hidden="true">
                 <span
                   className="theeeme-swatch"
                   style={{ backgroundColor: `var(--color-${th.color_01})` }}
@@ -48,10 +52,10 @@ export default function TheeemeSelector({ theeemes, value, onChange, hint }) {
                   <IconCheck size="xs" aria-hidden="true" />
                 </span>
               )}
-            </button>
+            </label>
           );
         })}
       </div>
-    </div>
+    </fieldset>
   );
 }

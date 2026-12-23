@@ -1915,7 +1915,40 @@ figure[class*='Highlight-module_highlight'] {
   display: block;
 }
 
+/* A native radio that is there for the keyboard and the screen reader, drawn by its label:
+   out of sight but focusable (never `display: none`, which takes it out of Tab). */
+.choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The keyboard-focus ring, the same two-tone one as everywhere (`body :focus-visible`),
+   on the option the hidden radio belongs to. */
+.theeeme-option:has(input:focus-visible),
+.koro-option:has(input:focus-visible) {
+  outline: 3px solid var(--color-black);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--color-white);
+}
+
 /* ── TheeemeSelector ─────────────────────────────────────────────────────── */
+.theeeme-selector,
+.koro-selector {
+  border: 0;
+  min-width: 0;
+}
+
+/* A legend sits outside the fieldset's flex flow, so its space under it is its own. */
+.theeeme-selector-label,
+.koro-selector-label {
+  margin-bottom: var(--spacing-2-xs);
+}
+
 .theeeme-selector {
   display: flex;
   flex-direction: column;

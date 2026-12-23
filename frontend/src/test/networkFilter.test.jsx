@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 
@@ -123,7 +123,7 @@ const shown = () =>
   within(grid())
     .getAllByRole('heading', { level: 3 })
     .map((h) => h.textContent);
-const lenderRow = () => screen.getByRole('group', { name: 'Who lends' });
+const lenderRow = () => screen.getByRole('toolbar', { name: 'Who lends' });
 const chip = (name) => within(lenderRow()).getByRole('button', { name: new RegExp(`^${name}`) });
 
 // The page asks for more than the collection (the inbox, for one), and a test that ends
@@ -229,7 +229,7 @@ describe('the network’s filter by who lends', () => {
       things: NETWORK.things.filter((t) => t.owner === 'ENTA01'),
     };
     await openAt('/library/COL001', 'Drill', onlyLele);
-    expect(screen.queryByRole('group', { name: 'Who lends' })).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Who lends' })).toBeNull();
     expect(shown()).toHaveLength(2);
   });
 
@@ -247,7 +247,7 @@ describe('the network’s filter by who lends', () => {
     fireEvent.click(chip('All'));
 
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/library\/COL001$/);
-    expect(screen.queryByRole('group', { name: 'Who lends' })).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Who lends' })).toBeNull();
     expect(shown()).toHaveLength(2);
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Things' }));
   });
@@ -264,7 +264,7 @@ describe('the network’s filter by who lends', () => {
   test('with two dinamizadores the pressed button keeps the focus, not the heading', async () => {
     await openAt('/library/COL001/ENTA01', 'Drill');
     const all = chip('All');
-    all.focus();
+    act(() => all.focus());
 
     fireEvent.click(all);
 
@@ -310,7 +310,7 @@ describe('the network’s filter by who lends', () => {
 
   test('a collection that is not a network has no such row, and an address naming a code shows it as it is', async () => {
     await openAt('/library/COL001/ENTA01', 'Drill', { ...NETWORK, mode: 'PROPRIETARY' });
-    expect(screen.queryByRole('group', { name: 'Who lends' })).toBeNull();
+    expect(screen.queryByRole('toolbar', { name: 'Who lends' })).toBeNull();
     expect(shown()).toHaveLength(4);
   });
 });

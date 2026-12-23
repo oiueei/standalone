@@ -416,6 +416,7 @@
     "noThings": "Esta colección todavía no tiene cosas.",
     "addManyCsv": "Añadir varios a la vez (CSV)",
     "allTags": "Todos",
+    "tagFilterLabel": "Filtrar por etiqueta",
     "noThingsForTag": "No hay cosas con este tag.",
     "communityTag": "Comunitaria",
     "networkNote": "Esta biblioteca es una red: varias entidades que prestan cada una lo suyo, desde su propio punto de recogida.",
