@@ -88,28 +88,28 @@ function mount({ url, known, answer, kind }) {
   return { registry, history, ...utils };
 }
 
-const NAMED = { code: 'COL001', kind: 'LIBRARY', slug: 'casa-del-mig' };
+const NAMED = { code: 'COL001', kind: 'LIBRARY', slug: 'casa-de-lulu' };
 
 beforeEach(() => window.history.replaceState(null, '', '/'));
 
 describe('a history that shows the name and routes by the code', () => {
   test('reading: the bar says /c/<name>, the router sees the collection route, query and hash intact', () => {
-    mount({ url: '/c/casa-del-mig/things/AbC123?x=1#n', known: NAMED });
+    mount({ url: '/c/casa-de-lulu/things/AbC123?x=1#n', known: NAMED });
     expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001/things/AbC123?x=1#n');
-    expect(bar()).toBe('/c/casa-del-mig/things/AbC123?x=1#n');
+    expect(bar()).toBe('/c/casa-de-lulu/things/AbC123?x=1#n');
   });
 
   test('writing: a navigation to the canonical route puts the name in the bar, with its state', () => {
     mount({ url: '/library/COL001', known: NAMED });
     fireEvent.click(screen.getByText('go-edit'));
     expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001/edit');
-    expect(bar()).toBe('/c/casa-del-mig/edit');
+    expect(bar()).toBe('/c/casa-de-lulu/edit');
     expect(screen.getByTestId('state')).toHaveTextContent('{"a":1}');
   });
 
   test('a link draws its href with the name, and a collection without one keeps its own address', () => {
     mount({ url: '/library/COL001', known: NAMED });
-    expect(screen.getByText('link')).toHaveAttribute('href', '/c/casa-del-mig/things/AbC123');
+    expect(screen.getByText('link')).toHaveAttribute('href', '/c/casa-de-lulu/things/AbC123');
     fireEvent.click(screen.getByText('go-plain'));
     expect(bar()).toBe('/stall/PLAIN1');
   });
@@ -121,17 +121,17 @@ describe('a history that shows the name and routes by the code', () => {
 
   test('first load on a name the app has not met: the router is told the canonical place, the bar is not touched', async () => {
     const before = window.history.length;
-    mount({ url: '/c/casa-del-mig/join?thing=XyZ789', answer: NAMED });
+    mount({ url: '/c/casa-de-lulu/join?thing=XyZ789', answer: NAMED });
     await waitFor(() => expect(screen.getByTestId('page')).toBeInTheDocument());
     expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001/join?thing=XyZ789');
-    expect(bar()).toBe('/c/casa-del-mig/join?thing=XyZ789');
+    expect(bar()).toBe('/c/casa-de-lulu/join?thing=XyZ789');
     expect(window.history.length).toBe(before);
   });
 
   test('an old name that still resolves is replaced in the bar by the current one', async () => {
-    mount({ url: '/c/old-name', answer: { ...NAMED, slug: 'casa-del-mig', alias: 'old-name' } });
+    mount({ url: '/c/old-name', answer: { ...NAMED, slug: 'casa-de-lulu', alias: 'old-name' } });
     await waitFor(() => expect(screen.getByTestId('page')).toBeInTheDocument());
-    expect(bar()).toBe('/c/casa-del-mig');
+    expect(bar()).toBe('/c/casa-de-lulu');
     expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001');
   });
 
@@ -139,7 +139,7 @@ describe('a history that shows the name and routes by the code', () => {
     const { registry } = mount({ url: '/library/COL001/things/AbC123?x=1' });
     expect(bar()).toBe('/library/COL001/things/AbC123?x=1');
     act(() => registry.learn(NAMED)); // the collection's answer arrived
-    expect(bar()).toBe('/c/casa-del-mig/things/AbC123?x=1');
+    expect(bar()).toBe('/c/casa-de-lulu/things/AbC123?x=1');
     expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001/things/AbC123?x=1');
   });
 
@@ -149,7 +149,7 @@ describe('a history that shows the name and routes by the code', () => {
     await waitFor(() =>
       expect(screen.getByTestId('router')).toHaveTextContent(/^\/library\/COL001$/)
     );
-    expect(bar()).toBe('/c/casa-del-mig');
+    expect(bar()).toBe('/c/casa-de-lulu');
   });
 
   test('Back and Forward between a named collection and an unnamed one', async () => {
@@ -160,7 +160,7 @@ describe('a history that shows the name and routes by the code', () => {
     await waitFor(() =>
       expect(screen.getByTestId('router')).toHaveTextContent(/^\/library\/COL001$/)
     );
-    expect(bar()).toBe('/c/casa-del-mig');
+    expect(bar()).toBe('/c/casa-de-lulu');
     act(() => window.history.forward());
     await waitFor(() => expect(screen.getByTestId('router')).toHaveTextContent('/stall/PLAIN1'));
     expect(bar()).toBe('/stall/PLAIN1');
@@ -188,8 +188,8 @@ describe('a collection that loses its name', () => {
   test('read with no name, the bar goes back to the long address in place and links follow', () => {
     const history = mountApp('/library/COL001/things/AbC123?x=1');
     act(() => learnCollectionNames(NAMED));
-    expect(bar()).toBe('/c/casa-del-mig/things/AbC123?x=1');
-    expect(history.createHref('/library/COL001/edit')).toBe('/c/casa-del-mig/edit');
+    expect(bar()).toBe('/c/casa-de-lulu/things/AbC123?x=1');
+    expect(history.createHref('/library/COL001/edit')).toBe('/c/casa-de-lulu/edit');
     const entries = window.history.length;
 
     act(() => learnCollectionNames({ code: 'COL001', kind: 'LIBRARY', slug: null }));
@@ -203,7 +203,7 @@ describe('a collection that loses its name', () => {
   test('an empty name is no name either', () => {
     mountApp('/library/COL001');
     act(() => learnCollectionNames(NAMED));
-    expect(bar()).toBe('/c/casa-del-mig');
+    expect(bar()).toBe('/c/casa-de-lulu');
 
     act(() => learnCollectionNames([{ code: 'COL001', kind: 'LIBRARY', slug: '' }]));
 
@@ -216,15 +216,15 @@ describe('a collection that loses its name', () => {
 
     act(() => learnCollectionNames({ code: 'COL001', kind: 'LIBRARY', headline: 'Casa' }));
 
-    expect(bar()).toBe('/c/casa-del-mig');
-    expect(history.createHref('/library/COL001/edit')).toBe('/c/casa-del-mig/edit');
+    expect(bar()).toBe('/c/casa-de-lulu');
+    expect(history.createHref('/library/COL001/edit')).toBe('/c/casa-de-lulu/edit');
   });
 
   test('the old name typed afterwards still opens the collection, which the server keeps serving', () => {
     learnCollectionNames(NAMED);
     learnCollectionNames({ code: 'COL001', kind: 'LIBRARY', slug: null });
 
-    mountApp('/c/casa-del-mig/edit');
+    mountApp('/c/casa-de-lulu/edit');
 
     expect(screen.getByTestId('router')).toHaveTextContent('/library/COL001/edit');
   });
@@ -285,7 +285,7 @@ describe('the bar is rewritten without the router noticing', () => {
 
     act(() => registry.learn(NAMED));
 
-    expect(bar()).toBe('/c/casa-del-mig/edit');
+    expect(bar()).toBe('/c/casa-de-lulu/edit');
     expect(commits).toHaveLength(commitsBefore);
     expect(keys).toHaveLength(keysBefore);
   });
@@ -293,7 +293,7 @@ describe('the bar is rewritten without the router noticing', () => {
 
 describe('a link to a named collection is active where the router is', () => {
   test('a NavLink to the long address is active on the collection and draws the name as its href', () => {
-    window.history.replaceState(null, '', '/c/casa-del-mig');
+    window.history.replaceState(null, '', '/c/casa-de-lulu');
     const registry = createSlugRegistry();
     registry.learn(NAMED);
     render(
@@ -305,7 +305,7 @@ describe('a link to a named collection is active where the router is', () => {
 
     const link = screen.getByText('the collection');
     expect(link).toHaveAttribute('aria-current', 'page');
-    expect(link).toHaveAttribute('href', '/c/casa-del-mig');
+    expect(link).toHaveAttribute('href', '/c/casa-de-lulu');
     expect(screen.getByText('another')).not.toHaveAttribute('aria-current');
   });
 });
@@ -315,14 +315,14 @@ describe('where a login comes back to', () => {
     Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
 
   test('what the bar shows is what `next` carries when it is read from the window', () => {
-    window.history.replaceState(null, '', '/c/casa-del-mig/things/AbC123?q=1');
+    window.history.replaceState(null, '', '/c/casa-de-lulu/things/AbC123?q=1');
     expect(loginPathFor(window.location)).toBe(
-      `/login?next=${encodeURIComponent('/c/casa-del-mig/things/AbC123?q=1')}`
+      `/login?next=${encodeURIComponent('/c/casa-de-lulu/things/AbC123?q=1')}`
     );
   });
 
   test('a refusal read from the router carries the long address, which the bar renames on the way back', () => {
-    window.history.replaceState(null, '', '/c/casa-del-mig/edit');
+    window.history.replaceState(null, '', '/c/casa-de-lulu/edit');
     const registry = createSlugRegistry();
     registry.learn(NAMED);
     render(
@@ -340,7 +340,7 @@ describe('where a login comes back to', () => {
 
   test('a closed group opened by its name sends the reader back to that name, which nothing was learnt of', async () => {
     apiFetch.mockReturnValue(answer(403, { detail: 'no' }));
-    window.history.replaceState(null, '', '/c/casa-del-mig/join');
+    window.history.replaceState(null, '', '/c/casa-de-lulu/join');
     const registry = createSlugRegistry();
     render(
       <HistoryRouter history={createNamedHistory(registry)}>
@@ -356,8 +356,8 @@ describe('where a login comes back to', () => {
     });
     expect(signIn).toHaveAttribute(
       'href',
-      `/login?next=${encodeURIComponent('/c/casa-del-mig/join')}`
+      `/login?next=${encodeURIComponent('/c/casa-de-lulu/join')}`
     );
-    expect(registry.collectionOf('casa-del-mig')).toBeUndefined();
+    expect(registry.collectionOf('casa-de-lulu')).toBeUndefined();
   });
 });

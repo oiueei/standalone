@@ -49,11 +49,11 @@ def _patch(client, collection, **body):
 def test_the_owner_names_the_collection_and_reads_the_name_back(client_of):
     collection = CollectionFactory()
     client = client_of(collection.owner)
-    response = _patch(client, collection, slug="  Casa-Del-Mig ")
+    response = _patch(client, collection, slug="  Casa-De-Lulu ")
     assert response.status_code == 200
-    assert collection.current_slug() == "casa-del-mig"
+    assert collection.current_slug() == "casa-de-lulu"
     detail = client.get(f"/api/v1/collections/{collection.code}/")
-    assert detail.data["slug"] == "casa-del-mig"
+    assert detail.data["slug"] == "casa-de-lulu"
 
 
 def test_a_co_curator_may_name_it_too(client_of):
@@ -62,9 +62,9 @@ def test_a_co_curator_may_name_it_too(client_of):
     collection.invites.add(helper)
     collection.co_owners.add(helper)
     client = client_of(helper)
-    assert _patch(client, collection, slug="casa-del-mig").status_code == 200
-    assert collection.current_slug() == "casa-del-mig"
-    assert client.get(f"/api/v1/collections/{collection.code}/").data["slug"] == "casa-del-mig"
+    assert _patch(client, collection, slug="casa-de-lulu").status_code == 200
+    assert collection.current_slug() == "casa-de-lulu"
+    assert client.get(f"/api/v1/collections/{collection.code}/").data["slug"] == "casa-de-lulu"
 
 
 def test_a_plain_member_and_a_stranger_cannot_name_it(client_of):
@@ -72,7 +72,7 @@ def test_a_plain_member_and_a_stranger_cannot_name_it(client_of):
     member, stranger = UserFactory(), UserFactory()
     collection.invites.add(member)
     for user in (member, stranger):
-        response = _patch(client_of(user), collection, slug="casa-del-mig")
+        response = _patch(client_of(user), collection, slug="casa-de-lulu")
         assert response.status_code in (403, 404)
     assert collection.current_slug() is None
 
@@ -90,9 +90,9 @@ def test_a_refused_name_is_a_400_on_the_slug_field_carrying_the_code(client_of, 
 
 def test_a_name_another_collection_has_is_refused_as_taken(client_of):
     other = CollectionFactory()
-    set_slug(other, "casa-del-mig")
+    set_slug(other, "casa-de-lulu")
     mine = CollectionFactory()
-    response = _patch(client_of(mine.owner), mine, slug="Casa-Del-Mig")
+    response = _patch(client_of(mine.owner), mine, slug="Casa-De-Lulu")
     assert response.data == {"slug": ["taken"]}
 
 
@@ -115,15 +115,15 @@ def test_too_many_aliases_is_refused_as_too_many(client_of):
 
 def test_an_empty_slug_removes_the_name(client_of):
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
     assert _patch(client_of(collection.owner), collection, slug="").status_code == 200
     assert collection.current_slug() is None
 
 
 def test_an_edit_that_names_the_current_name_changes_nothing_and_logs_nothing(client_of):
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig")
-    response = _patch(client_of(collection.owner), collection, slug="casa-del-mig", headline="New")
+    set_slug(collection, "casa-de-lulu")
+    response = _patch(client_of(collection.owner), collection, slug="casa-de-lulu", headline="New")
     assert response.status_code == 200
     assert collection.slug_changes.count() == 1
 
@@ -138,15 +138,15 @@ def test_a_refused_name_saves_nothing_else_of_the_same_edit(client_of):
 
 def test_an_edit_that_does_not_mention_the_slug_leaves_it_alone(client_of):
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
     assert _patch(client_of(collection.owner), collection, headline="Other").status_code == 200
-    assert collection.current_slug() == "casa-del-mig"
+    assert collection.current_slug() == "casa-de-lulu"
 
 
 def test_the_creation_form_does_not_take_a_slug(client_of):
     owner = UserFactory()
     response = client_of(owner).post(
-        "/api/v1/collections/", {"headline": "New one", "slug": "casa-del-mig"}, format="json"
+        "/api/v1/collections/", {"headline": "New one", "slug": "casa-de-lulu"}, format="json"
     )
     assert response.status_code == 201
     assert response.data["slug"] is None
@@ -177,8 +177,8 @@ def test_the_list_serves_each_current_name_without_a_query_per_collection(client
 
 def test_a_public_collection_serves_its_name_to_a_visitor_with_no_session(api_client):
     collection = CollectionFactory(visibility=Collection.Visibility.PUBLIC)
-    set_slug(collection, "casa-del-mig")
-    assert api_client.get(f"/api/v1/collections/{collection.code}/").data["slug"] == "casa-del-mig"
+    set_slug(collection, "casa-de-lulu")
+    assert api_client.get(f"/api/v1/collections/{collection.code}/").data["slug"] == "casa-de-lulu"
 
 
 # --- is it free? -----------------------------------------------------------------
@@ -189,18 +189,18 @@ def _available(client, **params):
 
 
 def test_the_availability_check_is_for_signed_in_people_only(api_client):
-    assert _available(api_client, slug="casa-del-mig").status_code in (401, 403)
+    assert _available(api_client, slug="casa-de-lulu").status_code in (401, 403)
 
 
 def test_a_free_name_is_available_and_comes_back_normalized(client_of):
-    response = _available(client_of(UserFactory()), slug="  Casa-Del-Mig ")
-    assert response.data == {"slug": "casa-del-mig", "available": True, "reason": None}
+    response = _available(client_of(UserFactory()), slug="  Casa-De-Lulu ")
+    assert response.data == {"slug": "casa-de-lulu", "available": True, "reason": None}
 
 
 def test_a_name_another_collection_has_is_taken(client_of):
-    set_slug(CollectionFactory(), "casa-del-mig")
-    response = _available(client_of(UserFactory()), slug="casa-del-mig")
-    assert response.data == {"slug": "casa-del-mig", "available": False, "reason": "taken"}
+    set_slug(CollectionFactory(), "casa-de-lulu")
+    response = _available(client_of(UserFactory()), slug="casa-de-lulu")
+    assert response.data == {"slug": "casa-de-lulu", "available": False, "reason": "taken"}
 
 
 def test_a_reserved_name_and_a_malformed_one_say_why(client_of):
@@ -217,9 +217,9 @@ def test_a_name_with_the_products_name_inside_reads_as_reserved(client_of):
 
 def test_a_quarantined_name_reads_as_taken(client_of):
     gone = CollectionFactory()
-    set_slug(gone, "casa-del-mig")
+    set_slug(gone, "casa-de-lulu")
     gone.delete()
-    assert _available(client_of(UserFactory()), slug="casa-del-mig").data["reason"] == "taken"
+    assert _available(client_of(UserFactory()), slug="casa-de-lulu").data["reason"] == "taken"
 
 
 def test_the_collections_own_current_name_and_aliases_count_as_available(client_of):
@@ -250,7 +250,7 @@ def test_the_availability_check_is_limited_per_user(client_of, settings):
 
     caches["default"].clear()
     client = client_of(UserFactory())
-    statuses = [_available(client, slug="casa-del-mig").status_code for _ in range(31)]
+    statuses = [_available(client, slug="casa-de-lulu").status_code for _ in range(31)]
     assert set(statuses[:30]) == {200}
     assert statuses[30] == 429
 
@@ -264,13 +264,13 @@ def _by_slug(client, slug):
 
 def test_a_public_name_resolves_for_a_visitor_with_no_session(api_client):
     collection = CollectionFactory(visibility=Collection.Visibility.PUBLIC)
-    set_slug(collection, "casa-del-mig")
-    response = _by_slug(api_client, "Casa-Del-Mig")
+    set_slug(collection, "casa-de-lulu")
+    response = _by_slug(api_client, "Casa-De-Lulu")
     assert response.status_code == 200
     assert response.data == {
         "code": collection.code,
         "kind": collection.kind,
-        "slug": "casa-del-mig",
+        "slug": "casa-de-lulu",
         "is_alias": False,
     }
 
@@ -286,8 +286,8 @@ def test_an_old_name_resolves_as_an_alias_and_names_the_current_one(api_client):
 
 def test_a_closed_collection_answers_a_visitor_403_without_its_code_or_kind(api_client):
     collection = CollectionFactory(visibility=Collection.Visibility.PRIVATE)
-    set_slug(collection, "casa-del-mig")
-    response = _by_slug(api_client, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
+    response = _by_slug(api_client, "casa-de-lulu")
     assert response.status_code == 403
     body = response.content.decode()
     assert collection.code not in body
@@ -297,20 +297,20 @@ def test_a_closed_collection_answers_a_visitor_403_without_its_code_or_kind(api_
 
 def test_a_closed_collection_answers_a_stranger_403_and_a_member_200(client_of):
     collection = CollectionFactory(visibility=Collection.Visibility.PRIVATE)
-    set_slug(collection, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
     member = UserFactory()
     collection.invites.add(member)
-    assert _by_slug(client_of(UserFactory()), "casa-del-mig").status_code == 403
-    assert _by_slug(client_of(member), "casa-del-mig").data["code"] == collection.code
+    assert _by_slug(client_of(UserFactory()), "casa-de-lulu").status_code == 403
+    assert _by_slug(client_of(member), "casa-de-lulu").data["code"] == collection.code
 
 
 def test_an_inactive_collection_is_closed_to_everyone_but_its_owner(api_client, client_of):
     collection = CollectionFactory(
         visibility=Collection.Visibility.PUBLIC, status=Collection.Status.INACTIVE
     )
-    set_slug(collection, "casa-del-mig")
-    assert _by_slug(api_client, "casa-del-mig").status_code == 403
-    assert _by_slug(client_of(collection.owner), "casa-del-mig").status_code == 200
+    set_slug(collection, "casa-de-lulu")
+    assert _by_slug(api_client, "casa-de-lulu").status_code == 403
+    assert _by_slug(client_of(collection.owner), "casa-de-lulu").status_code == 200
 
 
 def test_a_name_nobody_has_is_a_404(api_client):
@@ -323,8 +323,8 @@ def test_a_visitor_who_asks_spends_the_anonymous_allowance(api_client, settings)
     settings.RATELIMIT_ENABLE = True
     settings.ANON_API_RATE = "3/m"
     collection = CollectionFactory(visibility=Collection.Visibility.PUBLIC)
-    set_slug(collection, "casa-del-mig")
-    statuses = [_by_slug(api_client, "casa-del-mig").status_code for _ in range(4)]
+    set_slug(collection, "casa-de-lulu")
+    statuses = [_by_slug(api_client, "casa-de-lulu").status_code for _ in range(4)]
     assert statuses[:3] == [200, 200, 200]
     assert statuses[3] == 429
 
@@ -336,9 +336,9 @@ def test_a_signed_in_reader_has_a_limit_of_their_own(client_of, settings):
 
     caches["default"].clear()
     collection = CollectionFactory(visibility=Collection.Visibility.PUBLIC)
-    set_slug(collection, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
     client = client_of(UserFactory())
-    statuses = [_by_slug(client, "casa-del-mig").status_code for _ in range(61)]
+    statuses = [_by_slug(client, "casa-de-lulu").status_code for _ in range(61)]
     assert set(statuses[:60]) == {200}
     assert statuses[60] == 429
 
@@ -372,7 +372,7 @@ def test_a_name_lost_to_a_race_after_validation_is_a_400_and_saves_nothing_else(
     collection = CollectionFactory(headline="Before")
     with mock.patch("core.serializers.collection.set_slug", side_effect=SlugRefused("taken")):
         response = _patch(
-            client_of(collection.owner), collection, slug="casa-del-mig", headline="After"
+            client_of(collection.owner), collection, slug="casa-de-lulu", headline="After"
         )
     assert response.status_code == 400
     assert response.data == {"slug": ["taken"]}

@@ -6,9 +6,9 @@
     "a-b",
     "a1b",
     "123",
-    "casa-del-mig",
+    "casa-de-lulu",
     "la-casa-2",
-    "  Casa-Del-Mig  ",
+    "  Casa-De-Lulu  ",
     "MAYUS",
     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     "a-b-c-d-e"
@@ -39,7 +39,7 @@
   "normalized": [
     ["casa", "casa"],
     ["  Casa  ", "casa"],
-    ["CASA-DEL-MIG", "casa-del-mig"],
+    ["CASA-DE-LULU", "casa-de-lulu"],
     ["\tcasa\n", "casa"],
     ["Casa Del", "casa del"],
     ["", ""],

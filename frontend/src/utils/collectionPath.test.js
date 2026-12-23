@@ -77,14 +77,14 @@ describe('isCodeShaped', () => {
 
 describe('a collection with a web address lives at /c/{name}', () => {
   test('the name, with or without what follows it', () => {
-    expect(namedCollectionPath('casa-del-mig')).toBe('/c/casa-del-mig');
-    expect(namedCollectionPath('casa-del-mig', '/things/AbC123')).toBe(
-      '/c/casa-del-mig/things/AbC123'
+    expect(namedCollectionPath('casa-de-lulu')).toBe('/c/casa-de-lulu');
+    expect(namedCollectionPath('casa-de-lulu', '/things/AbC123')).toBe(
+      '/c/casa-de-lulu/things/AbC123'
     );
   });
 
   test('the address people are given is the name when there is one, else the kind and code', () => {
-    expect(publicCollectionPath('AbC123', 'LIBRARY', 'casa-del-mig')).toBe('/c/casa-del-mig');
+    expect(publicCollectionPath('AbC123', 'LIBRARY', 'casa-de-lulu')).toBe('/c/casa-de-lulu');
     expect(publicCollectionPath('AbC123', 'LIBRARY', '')).toBe('/library/AbC123');
     expect(publicCollectionPath('AbC123', 'LIBRARY')).toBe('/library/AbC123');
     expect(publicCollectionPath('AbC123', 'LIBRARY', null)).toBe('/library/AbC123');
