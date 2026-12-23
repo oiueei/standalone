@@ -131,8 +131,12 @@ describe('the switch and the instructions', () => {
 
     expect(field(container)).not.toBeNull();
     expect(field(container)).toBeRequired();
-    expect(screen.getByText(en.donations.infoRequired)).toBeInTheDocument();
+    // Said in the field and, above Save, as the reason it waits.
+    expect(screen.getAllByText(en.donations.infoRequired)).toHaveLength(2);
     expect(save()).toBeDisabled();
+    expect(document.getElementById(save().getAttribute('aria-describedby'))).toHaveTextContent(
+      en.donations.infoRequired
+    );
 
     fireEvent.change(field(container), { target: { value: 'Bring books on Tuesdays' } });
     expect(save()).toBeEnabled();
@@ -156,7 +160,7 @@ describe('the switch and the instructions', () => {
 
     fireEvent.change(field(container), { target: { value: 'a'.repeat(2001) } });
 
-    expect(screen.getByText(en.donations.maxLength)).toBeInTheDocument();
+    expect(screen.getAllByText(en.donations.maxLength)).toHaveLength(2);
     expect(save()).toBeDisabled();
   });
 
@@ -214,6 +218,8 @@ describe('the switch and the instructions', () => {
     expect(await screen.findByText(en.donations.infoRequired)).toBeInTheDocument();
     // HDS points the field at its error line instead of setting aria-invalid.
     expect(field(container).getAttribute('aria-describedby')).toContain('-error');
+    // The field the server refused takes the focus.
+    await waitFor(() => expect(field(container)).toHaveFocus());
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

@@ -296,6 +296,8 @@ describe('the units field of the thing form', () => {
       .querySelector('#edit-thing-units')
       .getAttribute('aria-describedby');
     expect(describedBy.split(' ')).toContain(message.closest('[id]').id);
+    // The refused field takes the focus.
+    await waitFor(() => expect(container.querySelector('#edit-thing-units')).toHaveFocus());
     expect(screen.queryByText(en.editThing.errorSaving)).toBeNull();
     expect(screen.queryByTestId('navigated')).toBeNull();
   });

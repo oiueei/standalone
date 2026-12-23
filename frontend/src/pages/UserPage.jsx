@@ -1,3 +1,4 @@
+import ContentStart from '../components/ContentStart';
 import { useEffect, useRef, useState } from 'react';
 import { learnCollectionNames } from '../utils/collectionNames';
 import { useParams, useSearchParams, Link } from 'react-router';
@@ -184,14 +185,14 @@ export default function UserPage() {
       className="form-hero-content"
       style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
     >
-      <span className="hero-corners">
-        <AccountMenu />
-      </span>
       {context ? (
         <BackLink to={collectionPath(context.code, context.kind)} label={L(context.headline)} />
       ) : (
         <BackLink to="/" label={t('common.home')} />
       )}
+      <span className="hero-corners">
+        <AccountMenu />
+      </span>
       {user.headline && (
         <p
           style={{
@@ -251,6 +252,7 @@ export default function UserPage() {
         />
       </div>
       <div className="page-container">
+        <ContentStart />
         {user.about && (
           <>
             <h2>{t('userPage.aboutHeading')}</h2>

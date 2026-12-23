@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
 import { apiFetch, codedErrorMessage } from '../services/api';
 import { answerCede as answerCedeRequest } from '../services/cede';
+import ConfirmDialog from './ConfirmDialog';
 import InlineConfirm from './InlineConfirm';
 import useTheeeme from '../hooks/useTheeeme';
 import { curatorGuidePath } from '../deployment';
 import { useLocalized } from '../utils/localized';
+import { neighbourIds, useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import { formatBookingWhen, formatDateTime } from '../utils/rental';
 import {
   GROUP_THRESHOLD,
@@ -182,6 +184,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   // The summary card's X: every notice it stands for goes in one call, scoped like
   // the list was.
   const dismissGroup = async () => {
+    cardLeaves();
     setNotifications((prev) => prev.filter((n) => !isTeamBookingNotice(n)));
     try {
       const scope = collection ? `&collection=${encodeURIComponent(collection)}` : '';
@@ -192,6 +195,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   };
 
   const dismissInfo = async () => {
+    cardLeaves();
     setNotifications((prev) => prev.filter((n) => !isInformativeNotice(n)));
     try {
       const scope = collection ? `&collection=${encodeURIComponent(collection)}` : '';
@@ -209,8 +213,27 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   const [answerErrors, setAnswerErrors] = useState({});
   const setAnswerError = (code, message) =>
     setAnswerErrors((prev) => ({ ...prev, [code]: message }));
-  const removeNotice = (code) =>
+  // A summary card that goes takes its own button with it: the focus goes to the first
+  // notice still on the page after it (the ones that go with it are not there to take it),
+  // else the one before, else the start of the content, else the page's main area.
+  const cardLeaves = () => {
+    const ids = [...document.querySelectorAll('[id^="inbox-notice-"]')].map((el) => el.id);
+    focusAfter([...ids, 'content-start', 'main']);
+  };
+  // A notice that goes takes the button that answered it with it. The focus goes to
+  // the next notice, else the previous one, else the page's main area (the inbox is
+  // gone then, and has no title of its own), read before the notice leaves.
+  const focusAfter = useFocusAfterRemoval();
+  const noticeLeaves = (code) =>
+    focusAfter([
+      ...neighbourIds(document.getElementById(`inbox-notice-${code}`), '[id^="inbox-notice-"]'),
+      'content-start',
+      'main',
+    ]);
+  const removeNotice = (code) => {
+    noticeLeaves(code);
     setNotifications((prev) => prev.filter((other) => other.code !== code));
+  };
 
   // A thing that came by a swap: one press puts it back in the swap.
   const putBack = async (n) => {
@@ -245,6 +268,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   };
 
   const dismiss = async (code) => {
+    noticeLeaves(code);
     setNotifications((prev) => prev.filter((n) => n.code !== code));
     try {
       await apiFetch(`/api/v1/inbox/${code}/`, { method: 'DELETE' });
@@ -629,6 +653,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
     <>
       {folded && (
         <Notification
+          id="inbox-summary"
           type="info"
           label={t('inbox.summary.label')}
           dismissible
@@ -643,29 +668,33 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
       )}
       {infoFolded && (
         <Notification
+          id="inbox-info-summary"
           type="info"
           label={t('inbox.info.summary', { count: infoCount })}
           notificationAriaLabel={t('inbox.info.summary', { count: infoCount })}
           style={{ marginBottom: 'var(--spacing-s)' }}
         >
-          <Button
-            variant="supplementary"
-            size="small"
-            aria-expanded={infoOpen}
-            aria-controls={infoOpen ? infoNoticeIds : undefined}
-            onClick={() => setInfoOpen((open) => !open)}
-          >
-            {infoOpen ? t('inbox.info.hide') : t('inbox.info.show')}
-          </Button>{' '}
-          <InlineConfirm
-            triggerLabel={t('inbox.info.dismissAll')}
-            triggerProps={{ variant: 'supplementary', size: 'small' }}
-            title={t('inbox.info.dismissConfirmTitle', { count: infoCount })}
-            body={t('inbox.info.dismissConfirmBody')}
-            confirmLabel={t('inbox.info.dismissAll')}
-            onConfirm={dismissInfo}
-            confirmProps={{ size: 'small', style: btnStyle }}
-          />
+          <div className="button-stack inbox-actions">
+            <Button
+              variant="secondary"
+              fullWidth
+              style={btnSecondaryStyle}
+              aria-expanded={infoOpen}
+              aria-controls={infoOpen ? infoNoticeIds : undefined}
+              onClick={() => setInfoOpen((open) => !open)}
+            >
+              {infoOpen ? t('inbox.info.hide') : t('inbox.info.show')}
+            </Button>
+            <InlineConfirm
+              triggerLabel={t('inbox.info.dismissAll')}
+              triggerProps={{ variant: 'secondary', fullWidth: true, style: btnSecondaryStyle }}
+              title={t('inbox.info.dismissConfirmTitle', { count: infoCount })}
+              body={t('inbox.info.dismissConfirmBody')}
+              confirmLabel={t('inbox.info.dismissAll')}
+              onConfirm={dismissInfo}
+              confirmProps={{ style: btnStyle }}
+            />
+          </div>
         </Notification>
       )}
       {notifications
@@ -739,7 +768,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
               )}
               {n.type === 'CEDE_REQUESTED' && (
                 <div className="button-stack confirm-actions inbox-actions">
-                  <InlineConfirm
+                  <ConfirmDialog
                     triggerLabel={t('cede.give')}
                     triggerProps={{
                       fullWidth: true,

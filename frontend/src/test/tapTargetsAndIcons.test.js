@@ -8,8 +8,7 @@ import { declarations } from './cssRules';
  * jsdom does no layout, so this pins what the stylesheet declares for the controls
  * that fell short: the entries of the two corner menus (their padding alone made
  * them about 40px tall), the text-styled button of the share door ("Use another
- * email instead", which had no padding at all) and the (i) of `InfoPopover`, which
- * was grey while enabled.
+ * email instead", which had no padding at all).
  */
 describe('tap targets', () => {
   test.each([
@@ -30,12 +29,5 @@ describe('tap targets', () => {
     '.share-menu-panel button',
   ])('%s counts its padding inside its height', (selector) => {
     expect(declarations(selector, 'box-sizing')).toContain('border-box');
-  });
-});
-
-describe('icons are black', () => {
-  test('the (i) of an info popover is black-90 while enabled, with no other colour declared', () => {
-    expect(declarations('.info-popover-button', 'color')).toEqual(['var(--color-black-90)']);
-    expect(declarations('.info-popover-button:hover', 'color')).toEqual([]);
   });
 });

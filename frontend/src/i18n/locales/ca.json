@@ -405,6 +405,7 @@
     "demotedNetworkBody_other": "Tornes a ser un membre normal de “{{collection_headline}}”. Les teves {{count}} coses d'allà s'han esborrat."
   },
   "collectionPage": {
+    "saved": "Canvis desats.",
     "addThing": "Afegir cosa",
     "manageGuests": "Gestionar membres",
     "inviteYourPeople": "Convida la teva gent",
@@ -415,6 +416,7 @@
     "noThings": "Aquesta col·lecció encara no té coses.",
     "addManyCsv": "Afegir-ne uns quants alhora (CSV)",
     "allTags": "Tots",
+    "tagFilterLabel": "Filtra per etiqueta",
     "noThingsForTag": "No hi ha coses amb aquesta etiqueta.",
     "communityTag": "Comunitària",
     "networkNote": "Aquesta biblioteca és una xarxa: diverses entitats que presten cadascuna el seu, des del seu propi punt de recollida.",
@@ -732,6 +734,7 @@
     "colThing": "Cosa",
     "colWhen": "Quan",
     "colStatus": "Estat",
+    "colWith": "Amb",
     "noBookings": "Encara no tens sol·licituds ni reserves.",
     "goHome": "Explorar col·leccions",
     "noPending": "Sense sol·licituds pendents.",
@@ -763,7 +766,15 @@
     "ceded": "Reserva cedida.",
     "kept": "Et quedes la teva reserva.",
     "swapsHeading": "Bescanvis",
-    "swapWith": "amb {{name}}"
+    "swapYourTurn": "Et toca",
+    "swapTheirTurn": "Li toca a {{name}}",
+    "swapState": {
+      "AGREED": "Acordat",
+      "REJECTED": "Rebutjat",
+      "WITHDRAWN": "Retirat",
+      "EXPIRED": "Caducat",
+      "CLOSED": "Tancat"
+    }
   },
   "ownerBookings": {
     "pageTitle": "Sol·licituds per a mi",
@@ -835,12 +846,12 @@
     "notFound": "Aquest bescanvi no hi és, o no és teu.",
     "chooseTheirs": "Tria d'una a tres de les coses de {{name}}",
     "chooseYours": "Tria d'una a tres de les teves coses",
-    "chooseHelp_one": "{{count}} triada, fins a 3.",
-    "chooseHelp_other": "{{count}} triades, fins a 3.",
+    "chooseNotice": "Pots triar-ne fins a {{max}}. Amb {{max}} triades, desmarca'n una per triar-ne una altra.",
     "propose": "Proposar",
-    "betweenToOwner": "{{requester}} et demana '{{thing}}'.",
-    "betweenToRequester": "Demanes a {{owner}} '{{thing}}'.",
-    "seeThing": "Veure la cosa",
+    "askedHeading": {
+      "OWNER": "Allò que et demana {{name}}",
+      "REQUESTER": "Allò que demanes a {{name}}"
+    },
     "onTheTable": "Sobre la taula",
     "nothingYet": "Res encara: proposa primer qui la té.",
     "status": {
@@ -855,12 +866,19 @@
       "AGREED": "Cada cosa queda amagada per a qui la té ara, que decideix si torna a l'intercanvi."
     },
     "theirTurn": "Li toca a {{name}}.",
-    "yourTurn": "Et toca",
     "accept": "Acceptar",
     "counter": "Contraproposar",
     "reject": "Rebutjar",
     "withdraw": "Retirar",
     "history": "El que ha passat",
+    "moved": {
+      "ask": "Has demanat '{{thing}}' a {{name}}. Ara és el seu torn: triarà què vol a canvi i t'avisarem.",
+      "proposed": "Proposta enviada a {{name}}. Ara és el seu torn: t'avisarem quan respongui.",
+      "countered": "Contraproposta enviada a {{name}}. Ara és el seu torn: t'avisarem quan respongui.",
+      "accept": "Intercanvi acordat: les coses han canviat de mans. El que reps queda amagat fins que ho tornis a posar a l'intercanvi.",
+      "reject": "Has rebutjat l'intercanvi; queda tancat. Ho hem dit a {{name}}.",
+      "withdraw": "Has retirat la teva petició; l'intercanvi queda tancat. Ho hem dit a {{name}}."
+    },
     "moves": {
       "ask": "{{who}} la va demanar",
       "offer": "{{who}} va proposar: {{things}}",
@@ -1164,6 +1182,7 @@
   },
   "tags": {
     "add": "Afegeix",
+    "maxReached": "Has arribat al màxim de {{max}} etiquetes. Treu-ne una per afegir-ne una altra.",
     "tooLong": "Una etiqueta supera els {{limit}} caràcters (per idioma).",
     "remove": "Treu {{tag}}"
   },
@@ -1206,25 +1225,16 @@
     "helper": "La llengua en què s’escriuen els correus del grup. Qui hagi triat la seva pròpia llengua els rep en la seva."
   },
   "localized": {
-    "hint": "Col·lecció bilingüe? Pots escriure un text per idioma.",
-    "infoTitle": "Un text per idioma",
-    "infoBody": "Si la teva col·lecció es llegeix en dos idiomes, escriu el títol o la descripció com un petit mapa: copia això i canvia les paraules. Cadascú ho llegirà en el seu idioma, al web i als seus correus.",
-    "policyHint": "La política de fiances també admet un text per idioma.",
-    "policyInfoBody": "Funciona igual: escriu-la com un petit mapa i cada membre llegirà la seva.",
-    "requestInfoHint": "L'avís de la pàgina de sol·licitud també admet un text per idioma.",
-    "requestInfoInfoBody": "Funciona igual: escriu-lo com un petit mapa i cada membre llegirà el seu.",
-    "emailNoteHint": "L'avís del correu també admet un text per idioma.",
-    "emailNoteInfoBody": "Funciona igual: escriu-lo com un petit mapa i cada membre llegirà el seu al correu.",
-    "bioHint": "La presentació i «Sobre tu» també admeten un text per idioma.",
-    "bioInfoBody": "Funciona igual: escriu cadascuna com un petit mapa i qui llegeixi el teu perfil veurà la seva.",
-    "infoFallback": "Idiomes: es (castellà), ca (català), en (anglès). Pots escriure només en un si ho prefereixes: tot el que no sigui un mapa es mostra tal com ho has escrit.",
     "readAsPlain": "Es llegeix com a text normal: per escriure'n un per idioma, revisa les cometes i els codis es, ca, en.",
     "tagsNotice": "Escriu les etiquetes en un sol idioma si ho prefereixes. Però si la teva col·lecció es llegeix en dos o més idiomes, pots escriure cada etiqueta en tots.",
     "emailNoteNotice": "L'avís del correu també admet un text per idioma: es (castellà), ca (català), en (anglès).",
     "requestInfoNotice": "L'avís de la pàgina de sol·licitud també admet un text per idioma: es (castellà), ca (català), en (anglès).",
     "policyNotice": "La política de fiances també admet un text per idioma: es (castellà), ca (català), en (anglès).",
     "textNotice": "Escriu en un sol idioma si ho prefereixes. Però si la teva col·lecció es llegeix en dos idiomes, escriu el títol o la descripció com un petit mapa: copia això i canvia les paraules.",
-    "textNoticeAfter": "Cadascú ho llegirà en el seu idioma, al web i als seus correus. Idiomes: es (castellà), ca (català), en (anglès)."
+    "textNoticeAfter": "Cadascú ho llegirà en el seu idioma, al web i als seus correus. Idiomes: es (castellà), ca (català), en (anglès).",
+    "infoTitle": "Un text per idioma",
+    "bioNotice": "Escriu en un sol idioma si ho prefereixes. Però si el teu perfil es llegeix en dos idiomes, escriu la presentació o el «Sobre tu» com un petit mapa: copia això i canvia les paraules.",
+    "bioNoticeAfter": "Qui llegeixi el teu perfil ho veurà en el seu idioma. Idiomes: es (castellà), ca (català), en (anglès)."
   },
   "deleteAccount": {
     "pageTitle": "Esborrar el teu compte",
@@ -1310,6 +1320,7 @@
     "pickupLabel": "A partir del",
     "pickupLabelSingle": "Dia",
     "pickupHelper": "Els dies tancats o ja reservats apareixen en gris. Una reserva no pot abastar un dia tancat.",
+    "pickupNeedsDuration": "Tria primer quants dies; després, el primer dia.",
     "projectNoteLabel": "Per a què ho necessites? (opcional)",
     "projectNoteHelper": "Queden {{remaining}} caràcters",
     "successLabel": "Reservat",
@@ -1399,10 +1410,32 @@
     "label": "Festius i tancaments",
     "helper": "Una línia, DD/MM/AAAA separats per comes. Aquests dies no hi ha recollida ni devolució, i una reserva no els pot abastar. Les dates passades es descarten."
   },
+  "formWait": {
+    "missing_one": "Falta: {{fields}}.",
+    "missing_other": "Falten: {{fields}}.",
+    "openingHoursInvalid": "L'horari d'obertura no és un JSON vàlid.",
+    "fields": {
+      "title": "títol",
+      "day": "dia",
+      "duration": "durada",
+      "pickupDate": "data de recollida",
+      "returnDate": "data de devolució",
+      "startTime": "hora d'inici",
+      "phone": "telèfon",
+      "fullName": "nom complet",
+      "address": "adreça",
+      "identityDocument": "document d'identitat",
+      "acceptTerms": "acceptar les condicions",
+      "firstDay": "primer dia",
+      "startDay": "dia d'inici",
+      "endDay": "dia de fi",
+      "endTime": "hora de fi",
+      "thingsToOffer": "alguna cosa per proposar"
+    }
+  },
   "openingHours": {
     "label": "Horari setmanal",
     "invalidJson": "Això no és JSON vàlid — revisa les claus i les cometes.",
-    "invalidOnSave": "No s'ha desat res: l'horari setmanal no és JSON vàlid. Corregeix-lo i torna a desar.",
     "requiredOnSave": "Per reservar per hores, posa almenys una franja a «Horari setmanal».",
     "noneOpen": "Sense horari, ningú no pot reservar: afegeix almenys un tram.",
     "previewLabel": "Es llegeix així:",
@@ -1429,6 +1462,8 @@
     "maxLength": "Màxim 512 caràcters per idioma.",
     "testButton": "Envia'm un correu de prova",
     "testSent": "Enviat al teu correu: és exactament com el rebran.",
+    "testNeedsNote": "Escriu primer una nota per enviar-te una prova.",
+    "testTooLong": "La nota passa del límit (512 caràcters per idioma): escurça-la per enviar-te una prova.",
     "testError": "No s'ha pogut enviar el correu de prova. Torna-ho a provar."
   },
   "donations": {

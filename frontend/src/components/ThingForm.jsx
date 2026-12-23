@@ -18,7 +18,6 @@ import BoundedNumberInput from './BoundedNumberInput';
 import ImageUpload from './ImageUpload';
 import GalleryUpload from './GalleryUpload';
 import PdfUpload from './PdfUpload';
-import LocalizedInfo from './LocalizedInfo';
 import FieldNotice from './FieldNotice';
 import OpeningHoursField from './OpeningHoursField';
 import WeekdayChips from './WeekdayChips';
@@ -26,6 +25,9 @@ import { OPENING_HOURS_EXAMPLE } from '../utils/rental';
 import ApprovalNotice from './ApprovalNotice';
 import { useLocalized, localizedHelper } from '../utils/localized';
 import hdsLang from '../utils/hdsLang';
+
+// A code sample, not UI copy: the keys are the language codes the server accepts.
+const TEXT_EXAMPLE = '{"es": "Las cosas de mamá", "ca": "Les coses de mama"}';
 
 /**
  * The shared field cluster of the Add and Edit thing forms: the endless toggle,
@@ -59,11 +61,13 @@ import hdsLang from '../utils/hdsLang';
  * A pool's shared thing asks how it is booked (`asset`: `{ unit, min, max, notice,
  * horizon }`, lengths in the unit shown — days, or whole hours — and `setAsset` taking a
  * partial update); a change of unit puts the lengths back to that unit's defaults.
- * `idPrefix` is `add-thing` or `edit-thing`.
+ * `onHeadlineBlur` lets the page say the title was left (its "required" error shows only
+ * then). `idPrefix` is `add-thing` or `edit-thing`.
  */
 export default function ThingForm({
   idPrefix,
   errors,
+  onHeadlineBlur,
   kind,
   type,
   priceAllowed = true,
@@ -183,15 +187,26 @@ export default function ThingForm({
           theme={toggleTheme}
         />
       )}
+      <FieldNotice
+        id={`${idPrefix}-localized-info`}
+        fieldId={`${idPrefix}-headline`}
+        label={t('localized.infoTitle')}
+        example={TEXT_EXAMPLE}
+        after={t('localized.textNoticeAfter')}
+      >
+        {t('localized.textNotice')}
+      </FieldNotice>
       <TextInput
         id={`${idPrefix}-headline`}
         label={t('addThing.titleLabel')}
         value={headline}
         onChange={(e) => setHeadline(e.target.value)}
+        onBlur={onHeadlineBlur}
         required
         invalid={!!errors.headline}
         errorText={errors.headline}
         helperText={localizedHelper(headline, 64, t)}
+        aria-describedby={`${idPrefix}-localized-info`}
       />
       <TextArea
         id={`${idPrefix}-description`}
@@ -201,8 +216,8 @@ export default function ThingForm({
         invalid={!!errors.description}
         errorText={errors.description}
         helperText={localizedHelper(description, 2000, t)}
+        aria-describedby={`${idPrefix}-localized-info`}
       />
-      <LocalizedInfo id={`${idPrefix}-localized-info`} />
       {showFee && (
         <NumberInput
           id={`${idPrefix}-fee`}

@@ -1,4 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import en from '../i18n/locales/en.json';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import JSZip from 'jszip';
 import Papa from 'papaparse';
@@ -116,9 +117,31 @@ describe('BulkAddCsv — plain CSV', () => {
     ]);
   });
 
+  test('the format is on the page without pressing anything, with the example to download', () => {
+    const { container } = renderBulkAdd();
+
+    expect(screen.queryByRole('button', { name: 'CSV/ZIP format' })).toBeNull();
+    expect(screen.getByText(en.bulkAdd.formatBody)).toBeInTheDocument();
+    expect(container.querySelector('.bulk-add-example')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: en.bulkAdd.downloadExample })).toHaveAttribute(
+      'download'
+    );
+  });
+
+  test('the file field points at the notice that explains the format', () => {
+    const { container } = renderBulkAdd();
+
+    const ids = container
+      .querySelector('#bulk-add-csv')
+      .closest('[role="group"][aria-describedby]')
+      .getAttribute('aria-describedby')
+      .split(' ');
+    const described = ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ');
+    expect(described).toContain(en.bulkAdd.formatBody);
+  });
+
   test('the example in the help is the file the help describes: no type column', () => {
     const { container } = renderBulkAdd();
-    fireEvent.click(screen.getByRole('button', { name: 'CSV/ZIP format' }));
 
     const example = container.querySelector('.bulk-add-example');
     expect(example.textContent.split('\n')[0]).not.toMatch(/type/);

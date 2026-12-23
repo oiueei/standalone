@@ -867,8 +867,13 @@ describe('EditThingPage — what a save sends', () => {
     const title = container.querySelector('#edit-thing-headline');
     fireEvent.change(title, { target: { value: '   ' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
+    // Nothing to press: Save waits and says the title is missing; leaving the field says it there.
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(document.getElementById(save.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: title.'
+    );
+    fireEvent.blur(title);
     expect(await screen.findByText(en.addThing.titleRequired)).toBeInTheDocument();
     expect(patch()).toBeUndefined();
     expect(screen.queryByTestId('navigated')).toBeNull();
@@ -1020,10 +1025,14 @@ describe('ThingForm — a machine’s own schedule', () => {
 
     fireEvent.change(field, { target: { value: '{"5": [' } });
     fireEvent.blur(field);
-    await create(container);
 
+    // Create waits and says why, above it; nothing is sent.
+    const createButton = screen.getByRole('button', { name: 'Create' });
+    expect(createButton).toBeDisabled();
+    expect(
+      document.getElementById(createButton.getAttribute('aria-describedby'))
+    ).toHaveTextContent(en.formWait.openingHoursInvalid);
     expect(posted()).toBeNull();
-    expect(await screen.findByText(en.openingHours.invalidOnSave)).toBeInTheDocument();
   });
 
   test('the days chosen reach the POST', async () => {
@@ -1078,5 +1087,32 @@ describe('ThingForm — a machine’s own schedule', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await settle(apiFetch);
     expect(patched()).not.toHaveProperty('own_open_weekdays');
+  });
+});
+
+describe('the one-text-per-language notice on the thing form', () => {
+  test('is the same short notice as the collection forms, above the title', async () => {
+    await renderAdd();
+
+    const notice = screen.getByText(en.localized.textNotice);
+    expect(screen.getByText(en.localized.textNoticeAfter)).toBeInTheDocument();
+    expect(screen.getByText(/"es": "Las cosas de mamá"/).tagName).toBe('CODE');
+    // Above the title it covers, not under the description.
+    const title = document.getElementById('add-thing-headline');
+    expect(notice.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('the title and the description point at it', async () => {
+    await renderAdd();
+
+    for (const id of ['add-thing-headline', 'add-thing-description']) {
+      expect(document.getElementById(id).getAttribute('aria-describedby')).toContain(
+        'add-thing-localized-info'
+      );
+    }
+  });
+
+  test('the component that held the long one is gone', () => {
+    expect(Object.keys(import.meta.glob('../components/LocalizedInfo*'))).toEqual([]);
   });
 });

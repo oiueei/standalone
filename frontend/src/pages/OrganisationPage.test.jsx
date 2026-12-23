@@ -108,7 +108,7 @@ describe('OrganisationPage — a field past its limit', () => {
       expect(saveButton()).toBeEnabled();
 
       fireEvent.change(field, { target: { value: 'x'.repeat(limit + 1) } });
-      expect(screen.getByText(message)).toBeInTheDocument();
+      expect(screen.getAllByText(message).length).toBeGreaterThan(0);
       expect(saveButton()).toBeDisabled();
 
       fireEvent.change(field, { target: { value: 'x'.repeat(limit) } });

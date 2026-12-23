@@ -4,7 +4,6 @@ import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import en from '../i18n/locales/en.json';
 import declarePalette from './declarePalette';
-import { settle } from './settle';
 import { requestPageReady } from './requestPageReady';
 
 expect.extend(toHaveNoViolations);
@@ -157,33 +156,35 @@ describe('RequestThingPage — a library that asks for contact details', () => {
     expect(follows(FIELDS.identity_document(), deposit)).toBeTruthy();
   });
 
-  test('the button can be pressed with the four empty', async () => {
+  const reasonOf = (button) => document.getElementById(button.getAttribute('aria-describedby'));
+
+  test('with the four empty the button waits and names them, in the order of the form', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     dates(container);
 
-    expect(borrow()).toBeEnabled();
+    expect(borrow()).toBeDisabled();
+    expect(reasonOf(borrow())).toHaveTextContent(
+      'Missing: full name, address, phone, and identity document.'
+    );
   });
 
-  test('pressing it with some missing sends nothing, says so on each empty one and focuses the first', async () => {
+  test('the sentence follows what is filled in, and goes with the last one', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     dates(container);
     fireEvent.change(FIELDS.full_name(), { target: { value: DETAILS.full_name } });
 
-    fireEvent.click(borrow());
+    expect(borrow()).toBeDisabled();
+    expect(reasonOf(borrow())).toHaveTextContent('Missing: address, phone, and identity document.');
 
-    for (const field of ['address', 'phone', 'identity_document']) {
-      expect(FIELDS[field]()).toHaveAccessibleDescription(
-        expect.stringContaining(en.lendingContact.fieldRequired)
-      );
-    }
-    expect(hasError('full_name')).toBe(false);
-    expect(FIELDS.address()).toHaveFocus();
-    await settle(apiFetch);
-    expect(posted()).toBeUndefined();
+    fill(DETAILS);
+
+    expect(borrow()).toBeEnabled();
+    expect(borrow()).not.toHaveAttribute('aria-describedby');
+    expect(document.getElementById('request-wait')).toBeNull();
   });
 
   test('a detail of only spaces is still missing', async () => {
@@ -193,40 +194,37 @@ describe('RequestThingPage — a library that asks for contact details', () => {
     dates(container);
     fill({ ...DETAILS, phone: '   ' });
 
-    fireEvent.click(borrow());
-
-    expect(hasError('phone')).toBe(true);
-    expect(FIELDS.phone()).toHaveFocus();
-    await settle(apiFetch);
-    expect(posted()).toBeUndefined();
+    expect(borrow()).toBeDisabled();
+    expect(reasonOf(borrow())).toHaveTextContent('Missing: phone.');
   });
 
-  test('filling a field in takes its error away, and the others keep theirs', async () => {
+  test('a detail says it is needed once it has been left empty, and only that one', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     dates(container);
-    fireEvent.click(borrow());
+    expect(hasError('full_name')).toBe(false);
+
+    fireEvent.blur(FIELDS.full_name());
+
     expect(hasError('full_name')).toBe(true);
+    expect(hasError('address')).toBe(false);
 
     fireEvent.change(FIELDS.full_name(), { target: { value: DETAILS.full_name } });
 
     expect(hasError('full_name')).toBe(false);
-    expect(hasError('address')).toBe(true);
   });
 
-  test('with a date missing too, the dates keep the focus question to themselves', async () => {
+  test('with a date missing too, the sentence names the date first', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     typeInto(container, '#request-start-date', '06/06/2026');
 
-    fireEvent.click(borrow());
-
-    expect(hasError('full_name')).toBe(true);
-    expect(FIELDS.full_name()).not.toHaveFocus();
-    await settle(apiFetch);
-    expect(posted()).toBeUndefined();
+    expect(borrow()).toBeDisabled();
+    expect(reasonOf(borrow())).toHaveTextContent(
+      'Missing: return date, full name, address, phone, and identity document.'
+    );
   });
 
   test('the request carries the four, trimmed, beside the dates and the group', async () => {
@@ -282,6 +280,8 @@ describe('RequestThingPage — a library that asks for contact details', () => {
 
     expect(await screen.findByText(en.requestErrors.lending_contact_invalid)).toBeInTheDocument();
     expect(hasError('phone')).toBe(true);
+    // The first refused detail, in the order of the form, takes the focus.
+    await waitFor(() => expect(FIELDS.phone()).toHaveFocus());
     expect(FIELDS.phone()).toHaveAccessibleDescription(en.requestErrors.lending_contact_invalid);
     expect(hasError('full_name')).toBe(false);
     expect(hasError('address')).toBe(false);

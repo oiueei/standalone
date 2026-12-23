@@ -1,8 +1,9 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import i18n from 'i18next';
 import es from '../i18n/locales/es.json';
+import en from '../i18n/locales/en.json';
 
 window.scrollTo = vi.fn();
 
@@ -90,18 +91,24 @@ function pickerDay(iso) {
 function typePickup(container, display) {
   const input = container.querySelector('#reservation-pickup-date');
   fireEvent.change(input, { target: { value: display } });
-  fireEvent.blur(input);
+  fireEvent.blur(input, { relatedTarget: document.body });
 }
 
 const reservePosts = () =>
   apiFetch.mock.calls.filter(([url, opts]) => /\/request\//.test(url) && opts?.method === 'POST');
+
+const waitingOn = (name = 'Reserve') => {
+  const button = screen.getByRole('button', { name });
+  expect(button).toBeDisabled();
+  return document.getElementById(button.getAttribute('aria-describedby'));
+};
 
 describe('RequestThingPage — RESERVE_THING', () => {
   test('with max 1 day there is no duration select, and a project note field is shown', async () => {
     setApi({ thing: { ...RESERVE_THING, reservation_max_days: 1 } });
     renderPage();
     await requestPageReady(apiFetch, /Reserve Sala polivalent/);
-    expect(screen.queryByRole('combobox', { name: /How many days/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: /How many days/ })).toBeNull();
     expect(screen.getByLabelText(/What do you need it for/)).toBeInTheDocument();
   });
 
@@ -122,10 +129,61 @@ describe('RequestThingPage — RESERVE_THING', () => {
     expect(label.textContent).toMatch(/^From\b/);
   });
 
-  test('with a longer cap the duration select is offered', async () => {
+  test('with a longer cap the lengths are radios, as the hourly flow’s are', async () => {
     renderPage();
     await requestPageReady(apiFetch, /Reserve Sala polivalent/);
-    expect(screen.getByRole('combobox', { name: /How many days/ })).toBeInTheDocument();
+
+    const group = screen.getByRole('group', { name: /How many days/ });
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((r) => r.value)
+    ).toEqual(['1', '2', '3']);
+    expect(screen.queryByRole('combobox', { name: /How many days/ })).toBeNull();
+  });
+
+  test('until the length is chosen, the first day says to choose it first', async () => {
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala polivalent/);
+
+    const input = container.querySelector('#reservation-pickup-date');
+    expect(input).toBeDisabled();
+    expect(screen.getByText(en.reservation.pickupNeedsDuration)).toBeInTheDocument();
+    expect(screen.queryByText(/greyed out/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: '2 days' }));
+
+    expect(input).toBeEnabled();
+    expect(screen.queryByText(en.reservation.pickupNeedsDuration)).toBeNull();
+    expect(screen.getByText(/greyed out/i)).toBeInTheDocument();
+  });
+
+  test('moving between the lengths with the arrows says nothing is missing', async () => {
+    renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala polivalent/);
+
+    const [first, second] = screen.getAllByRole('radio');
+    first.focus();
+    fireEvent.blur(first, { relatedTarget: second });
+    second.focus();
+
+    expect(screen.queryByText(en.rental.durationRequired)).toBeNull();
+  });
+
+  test('the span it will book is in a live region that was there before it', async () => {
+    const { container } = renderPage();
+    await requestPageReady(apiFetch, /Reserve Sala polivalent/);
+    const region = container
+      .querySelector('#reservation-pickup-date')
+      .closest('.summary-grid')
+      .querySelector('[role="status"]');
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+
+    fireEvent.click(screen.getByRole('radio', { name: '3 days' }));
+    typePickup(container, '03/06/2026');
+
+    expect(await within(region).findByText(/03\/06\/2026 to 05\/06\/2026/)).toBeInTheDocument();
   });
 
   test('the date picker stops at the collection horizon, not the fixed 90', async () => {
@@ -159,8 +217,7 @@ describe('RequestThingPage — RESERVE_THING', () => {
     const { container } = renderPage();
     await requestPageReady(apiFetch, /Reserve Sala polivalent/);
 
-    fireEvent.click(screen.getByRole('combobox', { name: /How many days/ }));
-    fireEvent.click(await screen.findByRole('option', { name: '3 days' }));
+    fireEvent.click(screen.getByRole('radio', { name: '3 days' }));
     typePickup(container, '03/06/2026');
 
     // Three days from the 3rd covers the 3rd, 4th and 5th — the last day is
@@ -204,19 +261,27 @@ describe('RequestThingPage — RESERVE_THING', () => {
     });
   });
 
-  test('Reserve with no pickup date says so and sends nothing', async () => {
+  test('with no pickup date Reserve waits and says the pickup date is missing', async () => {
     setApi({ thing: { ...RESERVE_THING, reservation_max_days: 1 } });
-    renderPage();
+    const { container } = renderPage();
     await requestPageReady(apiFetch, /Reserve Sala polivalent/);
     expect(screen.queryByText('Start date is required.')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
-
-    expect(await screen.findByText('Start date is required.')).toBeInTheDocument();
+    expect(waitingOn()).toHaveTextContent('Missing: pickup date.');
     expect(reservePosts()).toHaveLength(0);
+
+    // Leaving the field empty says it there.
+    fireEvent.blur(container.querySelector('#reservation-pickup-date'), {
+      relatedTarget: document.body,
+    });
+    expect(await screen.findByText('Start date is required.')).toBeInTheDocument();
+
+    typePickup(container, '03/06/2026');
+    expect(screen.getByRole('button', { name: 'Reserve' })).toBeEnabled();
+    expect(document.getElementById('request-wait')).toBeNull();
   });
 
-  test('Reserve with no length chosen says so, leaves the pickup closed and sends nothing', async () => {
+  test('with no length chosen Reserve waits and names the length and the pickup date', async () => {
     // With a cap over one day the pickup picker waits for a length (the open days
     // depend on it), so a missing length is reached with a missing date too.
     const { container } = renderPage();
@@ -224,9 +289,7 @@ describe('RequestThingPage — RESERVE_THING', () => {
     expect(screen.queryByText('Please choose a length')).toBeNull();
     expect(container.querySelector('#reservation-pickup-date')).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
-
-    expect(await screen.findAllByText('Please choose a length')).not.toHaveLength(0);
+    expect(waitingOn()).toHaveTextContent('Missing: duration and pickup date.');
     expect(reservePosts()).toHaveLength(0);
   });
 
@@ -689,10 +752,56 @@ const HOURLY_RESERVE_THING = {
 function typeHourlyPickup(container, display) {
   const input = container.querySelector('#reservation-pickup-date-hourly');
   fireEvent.change(input, { target: { value: display } });
-  fireEvent.blur(input);
+  fireEvent.blur(input, { relatedTarget: document.body });
 }
 
 describe('RequestThingPage — RESERVE_THING (HOUR unit)', () => {
+  describe('a required field is flagged only when the focus leaves the fields', () => {
+    test('moving between the duration radios does not flag the start time', async () => {
+      setApi({ thing: HOURLY_RESERVE_THING });
+      const { container } = renderPage();
+      await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+      // The date is committed by a blur whose focus stays inside the fields.
+      const input = container.querySelector('#reservation-pickup-date-hourly');
+      fireEvent.change(input, { target: { value: '03/06/2026' } });
+      fireEvent.blur(input, { relatedTarget: input.parentElement.querySelector('button') });
+
+      const one = await screen.findByRole('radio', { name: '1 hour' });
+      const two = screen.getByRole('radio', { name: '2 hours' });
+      fireEvent.blur(one, { relatedTarget: two });
+      fireEvent.focus(two);
+
+      expect(screen.queryByText('Please choose a start time')).toBeNull();
+      expect(screen.queryByText('Please choose a length')).toBeNull();
+    });
+
+    test('tabbing from the date field to its calendar button does not flag the date', async () => {
+      setApi({ thing: HOURLY_RESERVE_THING });
+      const { container } = renderPage();
+      await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+      const input = container.querySelector('#reservation-pickup-date-hourly');
+      const calendarButton = input
+        .closest('div[class*="dateInput"], div')
+        .parentElement.querySelector('button');
+      expect(calendarButton).not.toBeNull();
+      fireEvent.blur(input, { relatedTarget: calendarButton });
+
+      expect(screen.queryByText('Start date is required.')).toBeNull();
+    });
+
+    test('leaving the fields for what comes next flags the date', async () => {
+      setApi({ thing: HOURLY_RESERVE_THING });
+      const { container } = renderPage();
+      await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+      const input = container.querySelector('#reservation-pickup-date-hourly');
+      fireEvent.blur(input, { relatedTarget: document.body });
+
+      expect(await screen.findByText('Start date is required.')).toBeInTheDocument();
+    });
+  });
+
   test('the hourly date is asked as “Which day?”', async () => {
     setApi({ thing: HOURLY_RESERVE_THING });
     const { container } = renderPage();
@@ -797,20 +906,16 @@ describe('RequestThingPage — RESERVE_THING (HOUR unit)', () => {
     });
   });
 
-  test('a missing choice in a dropdown still says so and takes focus to it', async () => {
+  test('a missing choice in a dropdown is named above Reserve', async () => {
     setApi({
       thing: { ...HOURLY_RESERVE_THING, reservation_min_minutes: 15, reservation_max_minutes: 180 },
     });
     const { container } = renderPage();
     await requestPageReady(apiFetch, /Reserve Sala amb hores/);
     typeHourlyPickup(container, '03/06/2026');
-    const durations = await screen.findByRole('combobox', { name: /How long/ });
+    await screen.findByRole('combobox', { name: /How long/ });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
-
-    // HDS Select prints its error twice (on screen, and for its live region).
-    expect((await screen.findAllByText('Please choose a length'))[0]).toBeVisible();
-    expect(durations).toHaveFocus();
+    expect(waitingOn()).toHaveTextContent('Missing: duration.');
   });
 
   test('picking a duration reveals the start-time radios, stepped hour by hour', async () => {
@@ -1070,21 +1175,20 @@ describe('RequestThingPage — RESERVE_THING (HOUR unit)', () => {
   const posts = () =>
     apiFetch.mock.calls.filter(([url, opts]) => /\/request\//.test(url) && opts?.method === 'POST');
 
-  test('Reserve with a day but no duration says so and takes focus to the durations', async () => {
+  test('with a day but no duration Reserve waits and names the duration', async () => {
     setApi({ thing: HOURLY_RESERVE_THING });
     const { container } = renderPage();
     await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+    expect(waitingOn()).toHaveTextContent('Missing: day.');
     typeHourlyPickup(container, '03/06/2026');
     await screen.findByRole('radio', { name: '1 hour' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
-
-    expect(await screen.findByText('Please choose a length')).toBeVisible();
-    expect(screen.getByRole('radio', { name: '1 hour' })).toHaveFocus();
+    expect(waitingOn()).toHaveTextContent('Missing: duration.');
     expect(posts()).toHaveLength(0);
   });
 
-  test('Reserve with a duration but no start time says so and takes focus to the times', async () => {
+  test('with a duration but no start time Reserve waits and names the start time', async () => {
     setApi({ thing: HOURLY_RESERVE_THING });
     const { container } = renderPage();
     await requestPageReady(apiFetch, /Reserve Sala amb hores/);
@@ -1092,12 +1196,12 @@ describe('RequestThingPage — RESERVE_THING (HOUR unit)', () => {
     fireEvent.click(await screen.findByRole('radio', { name: '2 hours' }));
     await screen.findByRole('radio', { name: '10:00' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
-
-    expect(await screen.findByText('Please choose a start time')).toBeVisible();
-    expect(screen.getByRole('radio', { name: '10:00' })).toHaveFocus();
-    expect(screen.queryByText('Please choose a length')).toBeNull();
+    expect(waitingOn()).toHaveTextContent('Missing: start time.');
     expect(posts()).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('radio', { name: '10:00' }));
+    expect(screen.getByRole('button', { name: 'Reserve' })).toBeEnabled();
+    expect(document.getElementById('request-wait')).toBeNull();
   });
 
   test('changing the day resets an already-chosen duration and start time', async () => {
@@ -1254,7 +1358,7 @@ describe('RequestThingPage — an hourly reservation with a single option', () =
     },
   };
 
-  test('the only length is checked, no start is, and Reserve takes focus to the starts', async () => {
+  test('the only length is checked, no start is, and Reserve waits for the start', async () => {
     setApi({ thing: FOUR_HOURS });
     const { container } = renderPage();
     await requestPageReady(apiFetch, /Reserve Sala amb hores/);
@@ -1264,9 +1368,7 @@ describe('RequestThingPage — an hourly reservation with a single option', () =
     expect(await screen.findByRole('radio', { name: '4 hours' })).toBeChecked();
     expect(screen.getByRole('radio', { name: '10:00' })).not.toBeChecked();
     expect(screen.getByRole('radio', { name: '16:00' })).not.toBeChecked();
-    fireEvent.click(screen.getByRole('button', { name: 'Reserve' }));
-    expect(await screen.findByText('Please choose a start time')).toBeVisible();
-    expect(screen.getByRole('radio', { name: '10:00' })).toHaveFocus();
+    expect(waitingOn()).toHaveTextContent('Missing: start time.');
     expect(reservePosts()).toHaveLength(0);
   });
 
@@ -1361,8 +1463,7 @@ describe('RequestThingPage — a day chosen before the calendar lands', () => {
 
   test('by the day, a stretch that runs into a booking is dropped', async () => {
     const { container, land } = await renderBeforeTheCalendar(RESERVE_THING);
-    fireEvent.click(screen.getByRole('combobox', { name: /How many days/ }));
-    fireEvent.click(await screen.findByRole('option', { name: '3 days' }));
+    fireEvent.click(screen.getByRole('radio', { name: '3 days' }));
     typePickup(container, WEDNESDAY);
 
     // The 3rd itself is free; three days from it reach the 5th, which is not.

@@ -3,7 +3,7 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 import { nestedTabStops } from './nestedInteractive';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
-import InfoPopover from '../components/InfoPopover';
+import FieldNotice from '../components/FieldNotice';
 import InlineConfirm from '../components/InlineConfirm';
 import { settle } from './settle';
 
@@ -281,25 +281,20 @@ describe('CollectionPage (owner, populated) — interactive a11y', () => {
 });
 
 /**
- * The two shared disclosure widgets, scanned in the state that only exists after
- * a click. Both are generic — `InfoPopover` backs the (i) on ThingForm,
- * BulkAddCsv, BulkInviteCsv and LocalizedInfo; `InlineConfirm` is the canonical
- * consequence-confirm on ThingPage, ThingLinkbox and ThingReportFooter — so a
- * violation in either repeats across most of the app, and the page-level smoke
- * sweep only ever renders them shut.
+ * The shared disclosure widget scanned in the state that only exists after a click:
+ * `InlineConfirm` is the canonical consequence-confirm on ThingPage, ThingLinkbox and
+ * ThingReportFooter, so a violation repeats across most of the app, and the page-level
+ * smoke sweep only ever renders it shut. (The (i) notices are open on the page now,
+ * and the sweep sees them.)
  */
 describe('shared disclosure widgets — opened-state a11y', () => {
-  test('the opened InfoPopover panel has no axe violations', async () => {
+  test('the one-text-per-language notice has no axe violations', async () => {
     const { container } = render(
-      <InfoPopover title="CSV format" id="csv-help">
-        <p>One row per thing.</p>
-      </InfoPopover>
+      <FieldNotice id="localized-info" label="Title" example='{"es": "Hola"}' after="Languages.">
+        Write in one language only if you prefer.
+      </FieldNotice>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'CSV format' }));
-    await screen.findByText('One row per thing.');
-
-    await settle(apiFetch);
     expect(await axe(container, NO_REGION)).toHaveNoViolations();
   });
 

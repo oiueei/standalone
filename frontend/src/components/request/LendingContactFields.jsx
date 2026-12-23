@@ -5,14 +5,16 @@ import { LENDING_FIELD_IDS } from '../../hooks/useLendingRequest';
 /**
  * The borrower's contact details a library may ask for: an explanation, then the four
  * fields, all required. Autocomplete only where the browser knows the answer (the name, the
- * street address, the phone), never for the identity document.
+ * street address, the phone), never for the identity document. `onLeave(field)` is called
+ * when a field is left, so the page can say it is still empty.
  */
-export default function LendingContactFields({ values, errors, onChange }) {
+export default function LendingContactFields({ values, errors, onChange, onLeave }) {
   const { t } = useTranslation();
   const fieldProps = (field) => ({
     required: true,
     value: values[field],
     onChange: (e) => onChange(field, e.target.value),
+    onBlur: () => onLeave?.(field),
     invalid: !!errors[field],
     errorText: errors[field] || undefined,
   });

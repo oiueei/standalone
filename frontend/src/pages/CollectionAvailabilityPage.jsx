@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { Trans, useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
+import { useTranslation } from 'react-i18next';
 import { TextArea, Select, Button, Notification, ToggleButton } from 'hds-react';
 import PageLayout from '../components/PageLayout';
 import FieldNotice from '../components/FieldNotice';
@@ -12,6 +12,7 @@ import BoundedNumberInput from '../components/BoundedNumberInput';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
 import NotFoundPage from './NotFoundPage';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionForm from '../hooks/useCollectionForm';
@@ -128,24 +129,23 @@ export default function CollectionAvailabilityPage() {
   const requestInfoCount = localizedCounter(requestInfo, 512);
   const depositCount = localizedCounter(depositPolicy, 256);
 
-  // Past a limit the button is disabled and the field says why; the early return in
-  // `handleSubmit` is only a defence.
-  const tooLong = requestInfoCount.over || (isLibrary && depositCount.over);
+  // Why Save waits, said above it and joined to it. An hourly space with no time range can
+  // never be booked; the server refuses it too (`opening_hours_required`).
+  const hourly = isShed && reservationUnit === 'HOUR';
+  const reason = [
+    requestInfoCount.over && t('requestInfo.maxLength'),
+    isLibrary && depositCount.over && t('rental.depositPolicyMaxLength'),
+    hourly && !openingHoursValid && t('formWait.openingHoursInvalid'),
+    hourly &&
+      openingHoursValid &&
+      !hasOpeningHours(openingHours) &&
+      t('openingHours.requiredOnSave'),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleSubmit = () => {
-    if (!loaded || tooLong) return;
-    // A toast, not an inline error: it names the field and is visible wherever the
-    // page has been scrolled to.
-    if (isShed && reservationUnit === 'HOUR' && !openingHoursValid) {
-      setToast({ type: 'error', message: t('openingHours.invalidOnSave') });
-      return;
-    }
-    // An hourly space with no time range can never be booked; the server refuses it
-    // too (`opening_hours_required`).
-    if (isShed && reservationUnit === 'HOUR' && !hasOpeningHours(openingHours)) {
-      setToast({ type: 'error', message: t('openingHours.requiredOnSave') });
-      return;
-    }
+    if (!loaded || reason) return;
     const body = {
       request_info: requestInfo.trim(),
       closed_dates: closedDates,
@@ -239,16 +239,16 @@ export default function CollectionAvailabilityPage() {
               label={t('lendingTerms.switchLabel')}
               checked={hasWelcomeDoc && lendingAsksTerms}
               disabled={!hasWelcomeDoc}
+              aria-describedby={!hasWelcomeDoc ? 'availability-terms-wait' : undefined}
               onChange={(val) => setLendingAsksTerms(!val)}
               theme={toggleTheme}
             />
             {!hasWelcomeDoc && (
-              <p className="text-muted">
-                <Trans
-                  i18nKey="lendingTerms.needsWelcomeDoc"
-                  components={[<Link key="0" to={`${base}/settings/notifications`} />]}
-                />
-              </p>
+              <ButtonWaitReason
+                id="availability-terms-wait"
+                reasonKey="lendingTerms.needsWelcomeDoc"
+                addPath={`${base}/settings/notifications`}
+              />
             )}
             <Select
               multiSelect
@@ -414,8 +414,10 @@ export default function CollectionAvailabilityPage() {
         )}
       </div>
       <div className="form-actions">
+        {reason && <ButtonWaitReason id="availability-wait" text={reason} />}
         <Button
-          disabled={submitting || !loaded || tooLong}
+          disabled={submitting || !loaded || !!reason}
+          aria-describedby={reason ? 'availability-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

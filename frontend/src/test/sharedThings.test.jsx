@@ -30,7 +30,6 @@ import { formatBookingWhen } from '../utils/rental';
 import { bookingSpan, stretchMeets } from '../utils/assetStretch';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
-import { declarations, declarationsInMedia } from './cssRules';
 
 /**
  * A pool's shared things: their rules on the form, booking a stretch (by days, or by
@@ -111,7 +110,7 @@ const sent = (method, pattern) => {
 const typeDate = (container, id, value) => {
   const input = container.querySelector(`#${id}`);
   fireEvent.change(input, { target: { value } });
-  fireEvent.blur(input);
+  fireEvent.blur(input, { relatedTarget: document.body });
 };
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -248,24 +247,111 @@ describe('booking a shared thing', () => {
 
   test('whoever runs the pool books on the same page, not sent away for managing it', async () => {
     const { container } = renderRequest({ ...DRONE, can_manage: true, owner: 'ABC123' });
-    await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
 
     typeDate(container, 'asset-start-date', '10/01/2027');
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
 
-    await screen.findByText(en.request.successLabel);
+    await screen.findByText(en.reservation.successLabel);
     expect(sent('POST', /\/request\/$/)).toMatchObject({ start: '2027-01-10' });
+  });
+
+  test('by days, Book waits and names the first day until it is typed', async () => {
+    const { container } = renderRequest(DRONE);
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
+
+    const book = screen.getByRole('button', { name: en.thingCard.action.ASSET_THING });
+    expect(book).toBeDisabled();
+    expect(document.getElementById(book.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: first day.'
+    );
+
+    typeDate(container, 'asset-start-date', '10/01/2027');
+
+    expect(book).toBeEnabled();
+    expect(document.getElementById('request-wait')).toBeNull();
+  });
+
+  test('a free stretch says it is reserved, not that the people who run it will get back', async () => {
+    const { container } = renderRequest(DRONE);
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
+
+    typeDate(container, 'asset-start-date', '10/01/2027');
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+
+    expect(await screen.findByText(en.reservation.successLabel)).toBeInTheDocument();
+    expect(screen.getByText(en.reservation.successMessage)).toBeInTheDocument();
+    expect(screen.queryByText(en.request.successLabel)).toBeNull();
+    expect(screen.queryByText(/they'll get back to you/)).toBeNull();
+  });
+
+  test('what the success says is what was true when it was sent, not what the calendar says later', async () => {
+    // The calendar answers only after the press: the stretch then meets someone's booking, which
+    // must not turn the «Reserved» already shown into «sent to Lili».
+    let answerCalendar;
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/request\/$/.test(url) && opts.method === 'POST')
+        return Promise.resolve(respond({ booking_code: 'BKG001', status: 'ACCEPTED' }, true, 201));
+      if (/\/calendar\//.test(url))
+        return new Promise((resolve) => {
+          answerCalendar = () =>
+            resolve(
+              respond([
+                {
+                  ...LILIS_NIGHT,
+                  start_date: '2027-01-10',
+                  end_date: '2027-01-11',
+                  start_time: null,
+                  end_time: null,
+                },
+              ])
+            );
+        });
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(respond(DRONE));
+      return Promise.resolve(respond({}));
+    });
+    const { container } = render(
+      <MemoryRouter initialEntries={['/pool/POOL01/things/DRN001/request']}>
+        <Routes>
+          <Route path="/pool/:code/things/:thingCode/request" element={<RequestThingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
+    typeDate(container, 'asset-start-date', '10/01/2027');
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+    await screen.findByText(en.reservation.successLabel);
+
+    await act(async () => answerCalendar());
+
+    expect(screen.getByText(en.reservation.successLabel)).toBeInTheDocument();
+    expect(screen.queryByText(en.request.successLabel)).toBeNull();
   });
 
   test('by days: the first day and how many make the stretch sent', async () => {
     const { container } = renderRequest(DRONE);
-    await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
 
     typeDate(container, 'asset-start-date', '10/01/2027');
     fireEvent.change(container.querySelector('#asset-days'), { target: { value: '2' } });
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
 
-    await screen.findByText(en.request.successLabel);
+    await screen.findByText(en.reservation.successLabel);
     expect(sent('POST', /\/request\/$/)).toEqual({
       start: '2027-01-10',
       end: '2027-01-12',
@@ -299,7 +385,7 @@ describe('booking a shared thing', () => {
     expect(screen.getByText('16 h')).toHaveClass('text-muted', 'text-muted--flush');
     expect(screen.getByText('16 h')).not.toHaveAttribute('style');
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
-    await screen.findByText(en.request.successLabel);
+    await screen.findByText(en.reservation.successLabel);
     expect(sent('POST', /\/request\/$/)).toMatchObject({
       start: '2027-01-08T18:00',
       end: '2027-01-09T10:00',
@@ -307,8 +393,15 @@ describe('booking a shared thing', () => {
   });
 
   describe('by hours, a Book press with a part of the stretch missing', () => {
-    const pressBook = async () => {
-      fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+    // Nothing to press: Book waits and names the part that is missing, above itself.
+    const pressBook = async (missing) => {
+      const book = screen.getByRole('button', { name: en.thingCard.action.ASSET_THING });
+      expect(book).toBeDisabled();
+      expect(document.getElementById(book.getAttribute('aria-describedby'))).toHaveTextContent(
+        `Missing: ${{ startTime: 'start time', endDate: 'end day', endTime: 'end time' }[missing]}.`
+      );
+      // Leaving a field says, on every required one still empty, that it is needed.
+      fireEvent.blur(document.getElementById('asset-start-date'), { relatedTarget: document.body });
       await settle(apiFetch);
     };
     const fieldOf = (container, part) =>
@@ -346,7 +439,7 @@ describe('booking a shared thing', () => {
         }
         await settle(apiFetch);
 
-        await pressBook();
+        await pressBook(missing);
 
         // Said once on the page, inside the field left empty (HDS's Select also reads it
         // out through its own live region, which is not on screen).
@@ -377,8 +470,8 @@ describe('booking a shared thing', () => {
 
         await fill[missing](container);
         expect(screen.queryByText(error)).toBeNull();
-        await pressBook();
-        await screen.findByText(en.request.successLabel);
+        fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+        await screen.findByText(en.reservation.successLabel);
         expect(sent('POST', /\/request\/$/)).toMatchObject({
           start: '2027-01-08T18:00',
           end: '2027-01-09T10:00',
@@ -409,6 +502,31 @@ describe('booking a shared thing', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: en.request.assetAskCede }));
     expect(await screen.findByText(/We've asked Lili to give it to you/)).toBeInTheDocument();
+  });
+
+  test('the overlap notice stands before the note, in a live region that was there from the start', async () => {
+    const { container } = renderRequest(VAN, {
+      calendar: [LILIS_NIGHT],
+      response: { status: 'PENDING' },
+    });
+    await screen.findByLabelText(en.request.assetStartLabel, { exact: false });
+    await waitFor(() =>
+      expect(apiFetch.mock.calls.some(([url]) => /VAN001\/calendar\//.test(url))).toBe(true)
+    );
+    const note = container.querySelector('#asset-note');
+    const region = note.closest('.summary-grid').querySelector('[role="status"]');
+    expect(region).not.toBeNull();
+    expect(region).toBeEmptyDOMElement();
+    expect(region.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    typeDate(container, 'asset-start-date', '09/01/2027');
+    await pickOption(en.request.assetStartTimeLabel, '08:00');
+    typeDate(container, 'asset-end-date', '09/01/2027');
+    await pickOption(en.request.assetEndTimeLabel, '12:00');
+
+    const notice = await screen.findByText(/This stretch overlaps Lili's booking/);
+    expect(region).toContainElement(notice);
+    expect(container.querySelectorAll('[role="status"]')).toContain(region);
   });
 
   test('axe finds nothing wrong with the form, the overlap notice on it', async () => {
@@ -574,8 +692,7 @@ describe('answering a request to give up a booking', () => {
     ).toBeInTheDocument();
     const trigger = screen.getByRole('button', { name: en.cede.give });
     fireEvent.click(trigger);
-    const box = document.getElementById(trigger.getAttribute('aria-controls'));
-    fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give }));
 
     await waitFor(() => expect(screen.queryByText(/Lele asks you/)).toBeNull());
     expect(
@@ -642,12 +759,13 @@ describe('answering a request to give up a booking', () => {
       ).toBeInTheDocument();
     });
 
-    test('in the inbox, Cancel closes the box and sends nothing', async () => {
+    test('in the inbox, Cancel closes the dialog and sends nothing', async () => {
       const trigger = await renderInbox(ASKED());
       fireEvent.click(trigger);
-      const box = document.getElementById(trigger.getAttribute('aria-controls'));
 
-      fireEvent.click(within(box).getByRole('button', { name: en.common.cancel }));
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: en.common.cancel })
+      );
 
       expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
       expect(posts()).toHaveLength(0);
@@ -662,22 +780,6 @@ describe('answering a request to give up a booking', () => {
       expect(keep.parentElement).toBe(trigger.parentElement);
       expect(wide(trigger)).toBe(true);
       expect(wide(keep)).toBe(true);
-    });
-
-    test('the box opens under both buttons, on a line of its own', async () => {
-      const trigger = await renderInbox(ASKED());
-      fireEvent.click(trigger);
-      const box = document.getElementById(trigger.getAttribute('aria-controls'));
-
-      expect(box.parentElement).toHaveClass('confirm-actions', 'inbox-actions');
-      expect(box.parentElement).not.toHaveAttribute('style');
-      // The same 16px a notice has under it before the next one.
-      expect(declarations('.inbox-actions', 'margin-top')).toEqual(['var(--spacing-s)']);
-      const panel = '.confirm-actions > .thing-report-confirm';
-      expect(declarations('.confirm-actions', 'flex-wrap')).toEqual(['wrap']);
-      expect(declarations(panel, 'order')).toEqual(['1']);
-      expect(declarations(panel, 'align-self')).toEqual(['stretch']);
-      expect(declarationsInMedia('(min-width: 768px)', panel, 'flex')).toEqual(['1 1 100%']);
     });
 
     test('in the inbox, Keep it still answers at the first press', async () => {
@@ -1022,37 +1124,43 @@ describe('answering a request to give up a booking', () => {
       expect(posts()).toHaveLength(0);
     });
 
-    test('only one box is open at a time', async () => {
-      const [first, second] = await renderMine();
-
-      fireEvent.click(first);
+    test('Escape closes the dialog and the focus goes back to the button that opened it', async () => {
+      const [, second] = await renderMine();
+      second.focus();
       fireEvent.click(second);
-
-      expect(screen.getAllByText(en.cede.confirmTitle)).toHaveLength(1);
-      expect(first).toHaveAttribute('aria-expanded', 'false');
-      expect(second).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getAllByRole('dialog')).toHaveLength(1);
       expect(screen.getByText(/goes to Lulu/)).toBeInTheDocument();
+
+      fireEvent.keyDown(document, { key: 'Escape' });
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(second).toHaveFocus();
     });
 
     test('confirming gives it up: the answer goes to that request and the row says so', async () => {
       const [first] = await renderMine();
       fireEvent.click(first);
-      const box = document.getElementById(first.getAttribute('aria-controls'));
 
-      fireEvent.click(within(box).getByRole('button', { name: en.cede.give }));
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give })
+      );
 
       expect(await screen.findByText(en.myBookings.ceded)).toBeInTheDocument();
       expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK001/cede/']);
       expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
     });
 
-    test('the box opens under both buttons, as in the inbox', async () => {
+    test('answering takes the buttons away, and the focus goes to the thing of that row', async () => {
       const [first] = await renderMine();
+      act(() => first.focus());
       fireEvent.click(first);
 
-      expect(
-        document.getElementById(first.getAttribute('aria-controls')).parentElement
-      ).toHaveClass('confirm-actions');
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give })
+      );
+
+      await screen.findByText(en.myBookings.ceded);
+      await waitFor(() => expect(document.getElementById('booking-link-HELD01')).toHaveFocus());
     });
 
     test('Keep it still answers at the first press', async () => {

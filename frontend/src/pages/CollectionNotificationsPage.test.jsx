@@ -131,7 +131,9 @@ describe('CollectionNotificationsPage', () => {
     renderPage();
     await save();
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/library/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/library/COL001', { state: { saved: true } })
+    );
     const body = patchBody();
     // The page's boundary: a copy of the edit form's body would add `mode`, `koro`,
     // `thumbnail`, `allowed_thing_types`…
@@ -294,7 +296,13 @@ describe('CollectionNotificationsPage', () => {
     expect(screen.getByText('8/512')).toBeInTheDocument();
 
     fireEvent.change(note, { target: { value: 'x'.repeat(513) } });
-    expect(screen.getByText('Maximum 512 characters per language.')).toBeInTheDocument();
+    expect(screen.getAllByText('Maximum 512 characters per language.').length).toBeGreaterThan(0);
+    // …and above Save, joined to it, as the reason it waits.
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(document.getElementById(save.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Maximum 512 characters per language.'
+    );
     expect(note.getAttribute('aria-describedby')).toContain('notifications-email-note-error');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(patchBody()).toBeNull();

@@ -405,6 +405,7 @@
     "demotedNetworkBody_other": "Vuelves a ser un miembro normal de “{{collection_headline}}”. Tus {{count}} cosas de allí se han borrado."
   },
   "collectionPage": {
+    "saved": "Cambios guardados.",
     "addThing": "Añadir cosa",
     "manageGuests": "Gestionar miembros",
     "inviteYourPeople": "Invita a tu gente",
@@ -415,6 +416,7 @@
     "noThings": "Esta colección todavía no tiene cosas.",
     "addManyCsv": "Añadir varios a la vez (CSV)",
     "allTags": "Todos",
+    "tagFilterLabel": "Filtrar por etiqueta",
     "noThingsForTag": "No hay cosas con este tag.",
     "communityTag": "Comunitaria",
     "networkNote": "Esta biblioteca es una red: varias entidades que prestan cada una lo suyo, desde su propio punto de recogida.",
@@ -732,6 +734,7 @@
     "colThing": "Cosa",
     "colWhen": "Cuándo",
     "colStatus": "Estado",
+    "colWith": "Con",
     "noBookings": "Todavía no tienes solicitudes ni reservas.",
     "goHome": "Explorar colecciones",
     "noPending": "Sin solicitudes pendientes.",
@@ -763,7 +766,15 @@
     "ceded": "Reserva cedida.",
     "kept": "Te quedas tu reserva.",
     "swapsHeading": "Trueques",
-    "swapWith": "con {{name}}"
+    "swapYourTurn": "Te toca",
+    "swapTheirTurn": "Le toca a {{name}}",
+    "swapState": {
+      "AGREED": "Acordado",
+      "REJECTED": "Rechazado",
+      "WITHDRAWN": "Retirado",
+      "EXPIRED": "Caducado",
+      "CLOSED": "Cerrado"
+    }
   },
   "ownerBookings": {
     "pageTitle": "Solicitudes para mí",
@@ -835,12 +846,12 @@
     "notFound": "Este trueque no está, o no es tuyo.",
     "chooseTheirs": "Elige de una a tres de las cosas de {{name}}",
     "chooseYours": "Elige de una a tres de tus cosas",
-    "chooseHelp_one": "{{count}} elegida, hasta 3.",
-    "chooseHelp_other": "{{count}} elegidas, hasta 3.",
+    "chooseNotice": "Puedes elegir hasta {{max}}. Con {{max}} elegidas, desmarca una para elegir otra.",
     "propose": "Proponer",
-    "betweenToOwner": "{{requester}} te pide '{{thing}}'.",
-    "betweenToRequester": "Pides a {{owner}} '{{thing}}'.",
-    "seeThing": "Ver la cosa",
+    "askedHeading": {
+      "OWNER": "Lo que te pide {{name}}",
+      "REQUESTER": "Lo que le pides a {{name}}"
+    },
     "onTheTable": "Sobre la mesa",
     "nothingYet": "Nada todavía: propone primero quien la tiene.",
     "status": {
@@ -855,12 +866,19 @@
       "AGREED": "Cada cosa queda oculta para quien la tiene ahora, que decide si vuelve al trueque."
     },
     "theirTurn": "Le toca a {{name}}.",
-    "yourTurn": "Te toca",
     "accept": "Aceptar",
     "counter": "Contraproponer",
     "reject": "Rechazar",
     "withdraw": "Retirar",
     "history": "Lo que ha pasado",
+    "moved": {
+      "ask": "Le has pedido '{{thing}}' a {{name}}. Ahora es su turno: elegirá qué quiere a cambio y te avisaremos.",
+      "proposed": "Propuesta enviada a {{name}}. Ahora es su turno: te avisaremos cuando responda.",
+      "countered": "Contrapropuesta enviada a {{name}}. Ahora es su turno: te avisaremos cuando responda.",
+      "accept": "Intercambio acordado: las cosas han cambiado de manos. Lo que recibes queda oculto hasta que lo vuelvas a poner en el intercambio.",
+      "reject": "Has rechazado el intercambio; queda cerrado. Se lo hemos dicho a {{name}}.",
+      "withdraw": "Has retirado tu petición; el intercambio queda cerrado. Se lo hemos dicho a {{name}}."
+    },
     "moves": {
       "ask": "{{who}} la pidió",
       "offer": "{{who}} propuso: {{things}}",
@@ -1164,6 +1182,7 @@
   },
   "tags": {
     "add": "Añadir",
+    "maxReached": "Has llegado al máximo de {{max}} etiquetas. Quita una para añadir otra.",
     "tooLong": "Una etiqueta supera los {{limit}} caracteres (por idioma).",
     "remove": "Quitar {{tag}}"
   },
@@ -1206,25 +1225,16 @@
     "helper": "El idioma en el que se escriben los correos del grupo. Quien haya elegido su propio idioma los recibe en el suyo."
   },
   "localized": {
-    "hint": "¿Colección bilingüe? Puedes escribir un texto por idioma.",
-    "infoTitle": "Un texto por idioma",
-    "infoBody": "Si tu colección se lee en dos idiomas, escribe el título o la descripción como un pequeño mapa: copia esto y cambia las palabras. Cada persona lo leerá en su idioma, en la web y en sus correos.",
-    "policyHint": "La política de fianzas también admite un texto por idioma.",
-    "policyInfoBody": "Funciona igual: escríbela como un pequeño mapa y cada miembro leerá la suya.",
-    "requestInfoHint": "El aviso de la página de solicitud también admite un texto por idioma.",
-    "requestInfoInfoBody": "Funciona igual: escríbelo como un pequeño mapa y cada miembro leerá el suyo.",
-    "emailNoteHint": "El aviso del correo también admite un texto por idioma.",
-    "emailNoteInfoBody": "Funciona igual: escríbelo como un pequeño mapa y cada miembro leerá el suyo en el correo.",
-    "bioHint": "La presentación y «Acerca de ti» también admiten un texto por idioma.",
-    "bioInfoBody": "Funciona igual: escribe cada una como un pequeño mapa y quien lea tu perfil verá la suya.",
-    "infoFallback": "Idiomas: es (español), ca (catalán), en (inglés). Puedes escribir en uno solo si lo prefieres: todo lo que no sea un mapa se muestra tal cual lo escribiste.",
     "readAsPlain": "Se lee como texto normal: para escribir uno por idioma, revisa las comillas y los códigos es, ca, en.",
     "tagsNotice": "Escribe las etiquetas en un solo idioma si lo prefieres. Pero si tu colección se lee en dos o más idiomas, puedes escribir cada etiqueta en todos ellos.",
     "emailNoteNotice": "El aviso del correo también admite un texto por idioma: es (español), ca (catalán), en (inglés).",
     "requestInfoNotice": "El aviso de la página de solicitud también admite un texto por idioma: es (español), ca (catalán), en (inglés).",
     "policyNotice": "La política de fianzas también admite un texto por idioma: es (español), ca (catalán), en (inglés).",
     "textNotice": "Escribe en un solo idioma si lo prefieres. Pero si tu colección se lee en dos idiomas, escribe el título o la descripción como un pequeño mapa: copia esto y cambia las palabras.",
-    "textNoticeAfter": "Cada persona lo leerá en su idioma, en la web y en sus correos. Idiomas: es (español), ca (catalán), en (inglés)."
+    "textNoticeAfter": "Cada persona lo leerá en su idioma, en la web y en sus correos. Idiomas: es (español), ca (catalán), en (inglés).",
+    "infoTitle": "Un texto por idioma",
+    "bioNotice": "Escribe en un solo idioma si lo prefieres. Pero si tu perfil se lee en dos idiomas, escribe la presentación o el «Acerca de ti» como un pequeño mapa: copia esto y cambia las palabras.",
+    "bioNoticeAfter": "Quien lea tu perfil lo verá en su idioma. Idiomas: es (español), ca (catalán), en (inglés)."
   },
   "deleteAccount": {
     "pageTitle": "Borrar tu cuenta",
@@ -1310,6 +1320,7 @@
     "pickupLabel": "A partir del",
     "pickupLabelSingle": "Día",
     "pickupHelper": "Los días cerrados o ya reservados aparecen en gris. Una reserva no puede abarcar un día cerrado.",
+    "pickupNeedsDuration": "Elige primero cuántos días; después, el primer día.",
     "projectNoteLabel": "¿Para qué lo necesitas? (opcional)",
     "projectNoteHelper": "Quedan {{remaining}} caracteres",
     "successLabel": "Reservado",
@@ -1399,10 +1410,32 @@
     "label": "Festivos y cierres",
     "helper": "Una línea, DD/MM/AAAA separados por comas. Esos días no hay recogida ni devolución, y una reserva no puede abarcarlos. Las fechas pasadas se descartan."
   },
+  "formWait": {
+    "missing_one": "Falta: {{fields}}.",
+    "missing_other": "Faltan: {{fields}}.",
+    "openingHoursInvalid": "El horario de apertura no es un JSON válido.",
+    "fields": {
+      "title": "título",
+      "day": "día",
+      "duration": "duración",
+      "pickupDate": "fecha de recogida",
+      "returnDate": "fecha de devolución",
+      "startTime": "hora de inicio",
+      "phone": "teléfono",
+      "fullName": "nombre completo",
+      "address": "dirección",
+      "identityDocument": "documento de identidad",
+      "acceptTerms": "aceptar las condiciones",
+      "firstDay": "primer día",
+      "startDay": "día de inicio",
+      "endDay": "día final",
+      "endTime": "hora de fin",
+      "thingsToOffer": "algo que proponer"
+    }
+  },
   "openingHours": {
     "label": "Horario semanal",
     "invalidJson": "Eso no es JSON válido — revisa las llaves y las comillas.",
-    "invalidOnSave": "No se ha guardado nada: el horario semanal no es JSON válido. Corrígelo y vuelve a guardar.",
     "requiredOnSave": "Para reservar por horas, pon al menos un tramo en «Horario semanal».",
     "noneOpen": "Sin horario, nadie puede reservar: añade al menos un tramo.",
     "previewLabel": "Se lee así:",
@@ -1429,6 +1462,8 @@
     "maxLength": "Máximo 512 caracteres por idioma.",
     "testButton": "Envíame un correo de prueba",
     "testSent": "Enviado a tu correo: es justo como lo recibirán.",
+    "testNeedsNote": "Escribe primero una nota para enviarte una prueba.",
+    "testTooLong": "La nota pasa del límite (512 caracteres por idioma): acórtala para enviarte una prueba.",
     "testError": "No se ha podido enviar el correo de prueba. Inténtalo de nuevo."
   },
   "donations": {

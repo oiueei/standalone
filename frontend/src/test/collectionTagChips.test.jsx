@@ -142,7 +142,7 @@ async function renderBars() {
       </Routes>
     </MemoryRouter>
   );
-  await screen.findByRole('group', { name: /./ });
+  await screen.findAllByRole('toolbar');
   const bars = [...container.querySelectorAll('.tag-filter-bar')];
   // The tags' row and the row of who lends: both must carry the palette.
   expect(bars).toHaveLength(2);

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Checkbox, Notification } from 'hds-react';
+import { Button, Checkbox, IconHeart, Notification } from 'hds-react';
 import { apiFetch, codedErrorMessage } from '../services/api';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
-import InlineConfirm from '../components/InlineConfirm';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { missingReason } from '../utils/missingFields';
+import ConfirmDialog from '../components/ConfirmDialog';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
@@ -18,6 +20,9 @@ import { onImageError } from '../utils/imageFallback';
 import placeholder from '../assets/image-m.png';
 
 const MAX_OFFERED = 3;
+
+// The page's title: the way back for a notice that is closed with nothing else to return to.
+const TITLE_ID = 'swap-title';
 
 /**
  * `/swaps/:code`: one swap, for its two sides. At the top the thing asked for and the
@@ -31,7 +36,9 @@ const MAX_OFFERED = 3;
  */
 export default function SwapPage() {
   const { code } = useParams();
-  const { t } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
   const L = useLocalized();
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
   useDocumentTitle(t('swap.title'));
@@ -41,6 +48,11 @@ export default function SwapPage() {
   const [chosen, setChosen] = useState([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
+  // Arriving from asking for the thing: the notice that says so is an arrival message, so it
+  // does not take the focus from the page the reader has just opened.
+  const [arrived] = useState(!!location.state?.asked);
+  const [arrivalNotice, setArrivalNotice] = useState(false);
+  const arrivalHandled = useRef(false);
   useCollectionLanguage(swap?.collection_language, [swap?.collection_headline]);
   useCollectionTheeeme(swap?.collection_theeeme_colors, swap?.collection_koro);
 
@@ -55,9 +67,25 @@ export default function SwapPage() {
     };
   }, [code]);
 
-  const move = async (name, body) => {
+  useEffect(() => {
+    if (!arrived || !swap || arrivalHandled.current) return;
+    arrivalHandled.current = true;
+    const owner = swap.owner.name || t('common.aMember');
+    setArrivalNotice(true);
+    setToast({
+      type: 'success',
+      message: t('swap.moved.ask', { name: owner, thing: L(swap.thing.headline) }),
+    });
+    // Said once: a reload or a step back must not say it again.
+    navigate(location.pathname, { replace: true, state: null });
+  }, [arrived, swap, t, L, navigate, location.pathname]);
+
+  // `said` is the key of what the move did, under `swap.moved`; the notice names the other
+  // side where it needs to.
+  const move = async (name, body, said = name) => {
     setBusy(true);
     setToast(null);
+    setArrivalNotice(false);
     try {
       const res = await apiFetch(`/api/v1/swaps/${code}/${name}/`, {
         method: 'POST',
@@ -68,6 +96,7 @@ export default function SwapPage() {
         setSwap(data);
         setChoosing(false);
         setChosen([]);
+        setToast({ type: 'success', message: t(`swap.moved.${said}`, { name: otherName }) });
       } else {
         setToast({ type: 'error', message: codedErrorMessage(data) || t('common.error') });
       }
@@ -132,7 +161,7 @@ export default function SwapPage() {
 
   const choosingNow = open && swap.my_turn && (firstOffer || choosing);
   const chooser = (
-    <fieldset className="swap-block swap-choose">
+    <fieldset className="swap-block swap-choose" aria-describedby="swap-choose-notice">
       <legend>
         {mine === 'OWNER' ? t('swap.chooseTheirs', { name: otherName }) : t('swap.chooseYours')}
       </legend>
@@ -158,32 +187,37 @@ export default function SwapPage() {
           </div>
         ))}
       </div>
-      <p className="text-muted">{t('swap.chooseHelp', { count: chosen.length })}</p>
+      <ButtonWaitReason
+        id="swap-choose-notice"
+        text={t('swap.chooseNotice', { max: MAX_OFFERED })}
+      />
     </fieldset>
   );
 
   const statusBody = swap.status === 'AGREED' ? t('swap.statusBody.AGREED') : null;
+  // What «Propose» is waiting for, said beside it: nothing chosen yet.
+  const waitReason = missingReason(t, i18n.language, chosen.length === 0 ? ['thingsToOffer'] : []);
   const showActions = open && (swap.my_turn || mine === 'REQUESTER');
 
   return (
     <PageLayout
       title={t('swap.title')}
+      titleId={TITLE_ID}
       backTo={collectionPath(swap.collection_code, swap.collection_kind)}
       backLabel={L(swap.collection_headline) || t('common.collection')}
     >
       <div className="swap-page">
-        <div className="swap-between">
-          <p>
-            {mine === 'OWNER'
-              ? t('swap.betweenToOwner', { thing: L(swap.thing.headline), requester: otherName })
-              : t('swap.betweenToRequester', { thing: L(swap.thing.headline), owner: otherName })}
-          </p>
-          <Link
-            to={collectionThingPath(swap.collection_code, swap.collection_kind, swap.thing.code)}
-          >
-            {t('swap.seeThing')}
-          </Link>
-        </div>
+        <section className="swap-block">
+          <h2>
+            <IconHeart aria-hidden="true" /> {t(`swap.askedHeading.${mine}`, { name: otherName })}
+          </h2>
+          <ul className="swap-list">
+            <li className="swap-thing-row">
+              {thumbnail(swap.thing)}
+              <Link {...thingLinkProps(swap.thing)}>{L(swap.thing.headline)}</Link>
+            </li>
+          </ul>
+        </section>
 
         <section className="swap-block">
           <h2>{t('swap.onTheTable')}</h2>
@@ -212,11 +246,17 @@ export default function SwapPage() {
 
         {showActions && (
           <div className="swap-block button-stack">
+            {swap.my_turn && choosingNow && waitReason && (
+              <ButtonWaitReason id="swap-propose-wait" text={waitReason} />
+            )}
             {swap.my_turn && choosingNow && (
               <Button
                 style={btnStyle}
+                aria-describedby={waitReason ? 'swap-propose-wait' : undefined}
                 disabled={busy || chosen.length === 0}
-                onClick={() => move('offer', { things: chosen })}
+                onClick={() =>
+                  move('offer', { things: chosen }, firstOffer ? 'proposed' : 'countered')
+                }
               >
                 {t('swap.propose')}
               </Button>
@@ -235,7 +275,7 @@ export default function SwapPage() {
             )}
             {swap.my_turn && !choosingNow && (
               <>
-                <InlineConfirm
+                <ConfirmDialog
                   triggerLabel={t('swap.accept')}
                   triggerProps={{ style: btnStyle, disabled: busy }}
                   title={t('swap.acceptConfirmTitle')}
@@ -256,7 +296,7 @@ export default function SwapPage() {
               </>
             )}
             {mine === 'OWNER' && swap.my_turn && !choosing && (
-              <InlineConfirm
+              <ConfirmDialog
                 triggerLabel={t('swap.reject')}
                 triggerProps={{ variant: 'secondary', style: btnSecondaryStyle, disabled: busy }}
                 title={t('swap.rejectConfirmTitle')}
@@ -268,7 +308,7 @@ export default function SwapPage() {
               />
             )}
             {mine === 'REQUESTER' && (
-              <InlineConfirm
+              <ConfirmDialog
                 triggerLabel={t('swap.withdraw')}
                 triggerProps={{ variant: 'secondary', style: btnSecondaryStyle, disabled: busy }}
                 title={t('swap.withdrawConfirmTitle')}
@@ -299,7 +339,7 @@ export default function SwapPage() {
         </section>
       </div>
 
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <Toast toast={toast} focus={!arrivalNotice} onClose={() => setToast(null)} />
     </PageLayout>
   );
 }

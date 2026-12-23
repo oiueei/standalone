@@ -148,8 +148,13 @@ h3 {
   }
 }
 
+/* The title of a page of forms: room above it, and G under it — the hero's rhythm, every block
+   after the first one G below the one before — so what follows (a notice, a line of text, the
+   form) is never glued to it. A margin here, not one on each box that comes next; where the box
+   has a bigger one of its own (the form's 48px) the two collapse into the bigger. */
 .page-title-xl {
   padding-top: var(--spacing-l);
+  margin-bottom: var(--page-margin);
 }
 
 .form-hero {
@@ -242,7 +247,10 @@ h3 {
    navigation band — title, description, who runs it, the buttons — is G below
    the one before it, and none of them carries a padding or a spacer of its own.
    A live region with nothing in it takes no room. */
-.form-hero-content > :not(.hero-corners):not(.back-link) ~ * {
+/* The corner row is out of the flow (absolute, with its own `top`), so it takes no part
+   in the rhythm wherever it stands in the markup: a margin on it would push the icons
+   down. `:where` keeps the selector as light as it was. */
+.form-hero-content > :not(.hero-corners):not(.back-link) ~ :where(:not(.hero-corners)) {
   margin-top: var(--page-margin);
 }
 
@@ -1451,37 +1459,18 @@ body :focus-visible {
   gap: var(--spacing-s);
 }
 
-/* The buttons a page puts in its hero (PageLayout's `heroActions`, 2026-10-04):
-   the row of `.button-row-wide`, a little under the back link, that wraps — and
-   the panel an InlineConfirm opens (`.thing-report-confirm`, a sibling of its
-   trigger) leaves the row of buttons and takes a line of its own under it: last in
-   the order, the width of the row from 768px (a flex-basis only means "the whole
-   line" in a row; in the column of a phone `align-self` gives it the width).
-   `.confirm-actions` does the same for a row of buttons in the content whose first
-   one asks before it acts (giving up a shared booking, in the inbox and My bookings). */
+/* The buttons a page puts in its hero (PageLayout's `heroActions`): the row of
+   `.button-row-wide`, a little under the back link, that wraps. `.confirm-actions`
+   is the same for a row of buttons in the content. */
 .hero-actions,
 .confirm-actions {
   flex-wrap: wrap;
   align-items: flex-start;
 }
 
-.hero-actions > .thing-report-confirm,
-.confirm-actions > .thing-report-confirm {
-  order: 1;
-  align-self: stretch;
-  margin-top: 0;
-}
-
 /* The buttons a notice of the inbox carries, a little under its text. */
 .inbox-actions {
   margin-top: var(--spacing-s);
-}
-
-@media (min-width: 768px) {
-  .hero-actions > .thing-report-confirm,
-  .confirm-actions > .thing-report-confirm {
-    flex: 1 1 100%;
-  }
 }
 
 @media (max-width: 767px) {
@@ -1529,17 +1518,6 @@ body :focus-visible {
 
 .swap-page p {
   font-size: var(--fontsize-body-m);
-  line-height: 24px;
-}
-
-.swap-between {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3-xs);
-}
-
-.swap-between a {
-  font-size: var(--fontsize-body-s);
   line-height: 24px;
 }
 
@@ -1937,7 +1915,40 @@ figure[class*='Highlight-module_highlight'] {
   display: block;
 }
 
+/* A native radio that is there for the keyboard and the screen reader, drawn by its label:
+   out of sight but focusable (never `display: none`, which takes it out of Tab). */
+.choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* The keyboard-focus ring, the same two-tone one as everywhere (`body :focus-visible`),
+   on the option the hidden radio belongs to. */
+.theeeme-option:has(input:focus-visible),
+.koro-option:has(input:focus-visible) {
+  outline: 3px solid var(--color-black);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--color-white);
+}
+
 /* ── TheeemeSelector ─────────────────────────────────────────────────────── */
+.theeeme-selector,
+.koro-selector {
+  border: 0;
+  min-width: 0;
+}
+
+/* A legend sits outside the fieldset's flex flow, so its space under it is its own. */
+.theeeme-selector-label,
+.koro-selector-label {
+  margin-bottom: var(--spacing-2-xs);
+}
+
 .theeeme-selector {
   display: flex;
   flex-direction: column;
@@ -2374,6 +2385,13 @@ main:focus {
   box-shadow: none;
 }
 
+/* The start of a page's content (the skip link's destination) is a mark, not a control:
+   it takes the focus and draws no ring around the nothing it is. */
+.content-start:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 /* The wrapper StatusRegion always renders, so it is a box even with nothing in
    it. In normal flow that is invisible; inside `.form-grid` an empty one would
    still take a row and so add one `gap`. `display: contents` is deliberately NOT
@@ -2456,65 +2474,9 @@ caption:has(.sr-only:only-child) {
   margin-bottom: var(--spacing-3-xs);
 }
 
-/* InfoPopover (src/components/InfoPopover.jsx): an (i) icon that reveals a
-   Notification panel on hover/focus/click. Used by BulkInviteCsv and
-   BulkAddCsv's format hints (below), and reusable anywhere else. */
-.info-popover-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2-xs);
-}
-
-.info-popover {
-  position: relative;
-  display: inline-flex;
-}
-
-.info-popover-button {
-  background: none;
-  border: none;
-  padding: 0;
-  /* WCAG 2.5.5 / mobile-first: 44×44 tap target around the info icon. */
-  min-width: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  /* Icons are black (DESIGN §11); --color-black-40 is only for a disabled one. */
-  color: var(--color-black-90);
-}
-
-/* Positioning lives here, on our own wrapper — never as a className passed to
-   the HDS Notification (its rendered root already carries HDS's own
-   `position: relative` at the same selector specificity, so the two fight
-   over the cascade depending on style-injection order). `justify-content:
-   space-between` on .info-popover-row keeps the icon flush at the row's
-   right edge, so anchoring the panel with `right: 0` here lines it up with
-   the page margin rather than a mid-row point; `max-width` is a second
-   guard so the panel can never exceed the viewport on very narrow screens. */
-.info-popover-panel {
-  position: absolute;
-  top: calc(100% + var(--spacing-2-xs));
-  right: 0;
-  z-index: 1000;
-  width: min(360px, 85vw);
-  max-width: calc(100vw - 2 * var(--spacing-m));
-  box-shadow: var(--box-shadow-m, 0 2px 8px rgba(0, 0, 0, 0.15));
-  text-align: left;
-}
-
-/* The "one text per language" hint (LocalizedInfo), sitting under the field it
-   describes in an .info-popover-row — quiet by default, since most owners write
-   in one language and never need it. The example inside the panel is a code
-   sample the owner copies, so it may wrap anywhere rather than push the panel
-   wider than the viewport. */
-.localized-hint {
-  font-size: var(--fontsize-body-s);
-  color: var(--color-black-60);
-}
-
+/* The code sample inside the "one text per language" notice (LocalizedInfo, FieldNotice) —
+   one the owner copies, so it may wrap anywhere rather than push the notice wider than the
+   viewport. */
 .localized-example {
   display: block;
   margin: var(--spacing-2-xs) 0;

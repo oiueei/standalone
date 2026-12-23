@@ -93,3 +93,44 @@ describe('FieldNotice', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('FieldNotice gives the focus to the field it explained when it closes', () => {
+  const withField = (props = {}) =>
+    render(
+      <form>
+        <FieldNotice id="n3" label="About the note" {...props}>
+          Words.
+        </FieldNotice>
+        <div>
+          <label htmlFor="note">Note</label>
+          <textarea id="note" />
+        </div>
+        <button type="button">Save</button>
+      </form>
+    );
+
+  test('the close button sends the focus to the next control, which is the field', async () => {
+    withField();
+    const close = screen.getByRole('button', { name: 'Close' });
+    close.focus();
+
+    fireEvent.click(close);
+
+    await waitFor(() => expect(screen.queryByText('Words.')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Note')).toHaveFocus();
+  });
+
+  test('a field named by `fieldId` wins over the next one', async () => {
+    withField({ fieldId: 'later' });
+    // The named field sits after the other controls.
+    const later = document.createElement('input');
+    later.id = 'later';
+    document.body.appendChild(later);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await waitFor(() => expect(screen.queryByText('Words.')).not.toBeInTheDocument());
+    expect(later).toHaveFocus();
+    later.remove();
+  });
+});

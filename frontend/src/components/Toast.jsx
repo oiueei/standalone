@@ -1,5 +1,9 @@
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Notification } from 'hds-react';
 import { useTranslation } from 'react-i18next';
+import StatusRegion from './StatusRegion';
+import { useNoticeSlot } from '../hooks/noticeSlot';
 
 /**
  * `toast` is `{ type, message }`, or `{ type, messageKey }` when the message is an
@@ -8,11 +12,26 @@ import { useTranslation } from 'react-i18next';
  * `useCollectionLanguage`), and a message it had translated on the way in would
  * stay in the language that happened to be current when the load failed.
  *
- * **Only a success closes by itself.** An error stays until its close button is
- * pressed: it says why something did not happen and often what to do next, and
- * someone who reads slowly, or hears it through a screen reader, can lose it in
- * six seconds (WCAG 2.2.1, Timing Adjustable). A success only confirms what the
- * page already shows, so letting it go costs nothing.
+ * **A notice in the page, until it is closed.** Neither kind closes by itself: an error
+ * says why something did not happen and often what to do next, and a success is the only
+ * word a screen reader gets that the save worked; someone who reads slowly, or hears it,
+ * can lose either in six seconds (WCAG 2.2.1, Timing Adjustable). It is not floating over
+ * the page either (it covered the hero's icons and part of the forms): it is painted in
+ * the live region `PageLayout` keeps under its hero, in the flow of the document, with a
+ * close button; outside a `PageLayout` it keeps a region of its own where it stands.
+ *
+ * **The focus.** It is decided in an effect, after the page's layout effects (so a
+ * `useFocusAfterRemoval` has already put the focus on the neighbour of a removed row).
+ * Whoever has the focus then is the control the reader pressed:
+ * - still there, enabled, and the notice in sight → it keeps the focus and the live
+ *   region says the message;
+ * - gone (the focus fell to the page), disabled, or the notice out of sight from it (a
+ *   long form's Save at the bottom, the notice above) → the notice takes the focus
+ *   (`tabIndex={-1}`), so a keyboard and a screen reader land on it.
+ * A notice already there as the page opened, or one the page says is an arrival message
+ * (`focus={false}`), never takes it. Closing it (the button, or Escape inside it) gives
+ * the focus back to the control that had it before, if it is still on the page, and to the
+ * page's `<h1>` if not.
  */
 // The label says what kind of message this is. A bare "Error" on everything that
 // is not a success mislabelled a warning or a note as a failure.
@@ -23,24 +42,90 @@ const LABEL_KEYS = {
   info: 'common.notice',
 };
 
-export default function Toast({ toast, onClose }) {
+const usable = (el) =>
+  !!el && el !== document.body && el.isConnected && !el.disabled && !el.closest('[inert]');
+
+export default function Toast({ toast, onClose, focus = true }) {
   const { t } = useTranslation();
+  const slot = useNoticeSlot();
+  const noticeRef = useRef(null);
+  const before = useRef(null); // the control that had the focus when the notice came
+  const closing = useRef(false); // the reader is closing it: the focus has to be placed
+  const prior = useRef(undefined); // undefined: no run yet; false: the last run had nothing
 
-  if (!toast) return null;
+  useEffect(() => {
+    if (!toast) {
+      if (closing.current) {
+        const back = usable(before.current) ? before.current : document.querySelector('h1');
+        if (back) {
+          if (!back.matches('a, button, input, select, textarea, [tabindex]')) {
+            back.setAttribute('tabindex', '-1');
+          }
+          back.focus();
+        }
+      }
+      closing.current = false;
+      before.current = null;
+      prior.current = false;
+      return;
+    }
+    const openedWithPage = prior.current === undefined;
+    prior.current = true;
+    const active = document.activeElement;
+    const notice = noticeRef.current;
+    // A second message replacing the first while the focus is on it keeps what the first
+    // had remembered.
+    if (!notice?.contains(active)) before.current = usable(active) ? active : null;
+    if (openedWithPage || !focus || !notice) return;
+    const { top, bottom } = notice.getBoundingClientRect();
+    const inSight = top >= 0 && bottom <= window.innerHeight;
+    if (!before.current || !inSight) notice.focus();
+  }, [toast, focus]);
 
-  return (
-    <Notification
-      position="top-right"
-      autoClose={toast.type === 'success'}
-      autoCloseDuration={6000}
-      aria-live="polite"
-      label={t(LABEL_KEYS[toast.type] || 'common.notice')}
-      type={toast.type}
-      dismissible
-      closeButtonLabelText={t('common.close')}
-      onClose={onClose}
+  // Escape inside the notice closes it. A listener rather than a JSX handler: the wrapper
+  // is a focus target, not a control.
+  const closeRef = useRef(null);
+  useEffect(() => {
+    const el = noticeRef.current;
+    if (!el) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      closeRef.current?.();
+    };
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  }, [toast]);
+
+  const close = () => {
+    closing.current = !!noticeRef.current?.contains(document.activeElement);
+    onClose?.();
+  };
+  useEffect(() => {
+    closeRef.current = close;
+  });
+
+  const notice = toast ? (
+    <div
+      ref={noticeRef}
+      className="toast-notice"
+      role="group"
+      aria-label={t(LABEL_KEYS[toast.type] || 'common.notice')}
+      tabIndex={-1}
     >
-      {toast.messageKey ? t(toast.messageKey) : toast.message}
-    </Notification>
-  );
+      <Notification
+        aria-live="off"
+        label={t(LABEL_KEYS[toast.type] || 'common.notice')}
+        type={toast.type}
+        dismissible
+        closeButtonLabelText={t('common.close')}
+        onClose={close}
+      >
+        {toast.messageKey ? t(toast.messageKey) : toast.message}
+      </Notification>
+    </div>
+  ) : null;
+
+  if (slot) return notice ? createPortal(notice, slot) : null;
+  return <StatusRegion>{notice}</StatusRegion>;
 }

@@ -112,14 +112,17 @@ describe('DataExportPage', () => {
       </MemoryRouter>
     );
 
-    const region = screen.getByRole('status');
+    // The page's own region, just above its button (the layout keeps another one first).
+    const region = screen.getByRole('button', { name: 'Download my data' }).parentElement
+      .previousElementSibling;
+    expect(region).toHaveAttribute('role', 'status');
     expect(region).toBeEmptyDOMElement();
 
     fireEvent.click(screen.getByRole('button', { name: 'Download my data' }));
 
     await waitFor(() => expect(region).not.toBeEmptyDOMElement());
     // The same node, not a second one that replaced it.
-    expect(screen.getByRole('status')).toBe(region);
+    expect(region.isConnected).toBe(true);
     expect(region).toHaveTextContent(/couldn't|could not|error/i);
   });
 

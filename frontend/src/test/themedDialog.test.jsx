@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, test, expect, beforeEach } from 'vitest';
 import CancelReservationDialog from '../components/CancelReservationDialog';
 import ThemedDialog from '../components/ThemedDialog';
@@ -77,5 +78,95 @@ describe('dialogs carry the theeeme colour', () => {
       );
     });
     expect(direct).toEqual([]);
+  });
+});
+
+// A dialog is mounted only while it is open (`{open && <ThemedDialog isOpen …>}`), so
+// the focus has to go back to the button that opened it however it is closed.
+describe('a dialog gives the focus back to what opened it', () => {
+  function Host({ keepTrigger = true, ownTarget = false }) {
+    const [open, setOpen] = useState(false);
+    const [gone, setGone] = useState(false);
+    return (
+      <>
+        {!gone && <button onClick={() => setOpen(true)}>Open</button>}
+        <button id="elsewhere">Elsewhere</button>
+        {open && (
+          <ThemedDialog
+            id="d"
+            aria-labelledby="t"
+            isOpen
+            close={() => setOpen(false)}
+            closeButtonLabelText="Close"
+            focusAfterCloseElement={ownTarget ? document.getElementById('elsewhere') : undefined}
+          >
+            <ThemedDialog.Header id="t" title="Sure?" />
+            <ThemedDialog.Content>Body</ThemedDialog.Content>
+            <ThemedDialog.ActionButtons>
+              <button
+                onClick={() => {
+                  if (!keepTrigger) setGone(true);
+                  setOpen(false);
+                }}
+              >
+                Confirm
+              </button>
+              <button onClick={() => setOpen(false)}>Back</button>
+            </ThemedDialog.ActionButtons>
+          </ThemedDialog>
+        )}
+      </>
+    );
+  }
+
+  const openIt = async () => {
+    const trigger = screen.getByRole('button', { name: 'Open' });
+    trigger.focus();
+    fireEvent.click(trigger);
+    await screen.findByRole('dialog');
+  };
+
+  test('Escape returns it to the trigger', async () => {
+    render(<Host />);
+    await openIt();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  test('the close button returns it to the trigger', async () => {
+    render(<Host />);
+    await openIt();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  test('the dialog’s own exit button returns it to the trigger', async () => {
+    render(<Host />);
+    await openIt();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  test('confirming returns it to the trigger', async () => {
+    render(<Host />);
+    await openIt();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  test('a target the caller passes wins over the trigger', async () => {
+    render(<Host ownTarget />);
+    await openIt();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.getElementById('elsewhere')).toHaveFocus();
+  });
+
+  test('a trigger that left the page is not focused (no error, focus is not forced)', async () => {
+    render(<Host keepTrigger={false} />);
+    await openIt();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    expect(screen.queryByRole('button', { name: 'Open' })).toBeNull();
+    expect(document.body).toHaveFocus();
   });
 });

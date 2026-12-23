@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
@@ -201,13 +201,28 @@ describe('GoogleCalendarPage — connected', () => {
     expect(screen.getByText(GC.disconnectBody)).toBeInTheDocument();
     expect(calls(/\/google-calendar\/$/, 'DELETE')).toHaveLength(0);
 
-    const confirm = screen.getByText(GC.disconnectBody).closest('.thing-report-confirm');
+    const confirm = screen.getByRole('dialog');
     fireEvent.click(within(confirm).getByRole('button', { name: GC.disconnect }));
     await settle(apiFetch);
 
     expect(calls(/\/google-calendar\/$/, 'DELETE')).toHaveLength(1);
     expect(screen.getByText(GC.disconnected)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: GC.connect })).toBeInTheDocument();
+  });
+
+  test('disconnecting, which takes its button away, sends the focus to the button that connects again', async () => {
+    mockApi({ link: CONNECTED });
+    await renderPage();
+    const opener = screen.getByRole('button', { name: GC.disconnect });
+    act(() => opener.focus());
+    fireEvent.click(opener);
+
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: GC.disconnect })
+    );
+    await settle(apiFetch);
+
+    expect(screen.getByRole('button', { name: GC.connect })).toHaveFocus();
   });
 
   test('has no accessibility violations', async () => {

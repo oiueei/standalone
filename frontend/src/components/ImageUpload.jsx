@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { uploadImage, uploadErrorKey, UPLOADS_PER_HOUR } from '../utils/uploadImage';
 import useTheeeme from '../hooks/useTheeeme';
 import hdsLang from '../utils/hdsLang';
+import { useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import { errorKey, translateError } from '../utils/errorKey';
 
 /**
@@ -34,6 +35,9 @@ export default function ImageUpload({
   const [error, setError] = useState(null);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [previewUrl, setPreviewUrl] = useState(currentUrl || null);
+  // The control that had the focus is swapped for the other one (the picker for the
+  // preview's Remove, and back), or rebuilt: say where the focus goes once it is.
+  const focusAfter = useFocusAfterRemoval();
 
   // The preview is the saved image until this component uploads or removes one,
   // so it is local state that a *fresh* `currentUrl` has to win back — otherwise
@@ -52,6 +56,7 @@ export default function ImageUpload({
   }
 
   const handleRemove = () => {
+    focusAfter([id]);
     setPreviewUrl(null);
     onChange('');
   };
@@ -65,9 +70,11 @@ export default function ImageUpload({
 
     try {
       const { publicId, url } = await uploadImage(files[0], folder);
+      focusAfter([`${id}-remove`]);
       setPreviewUrl(url);
       onChange(publicId);
     } catch (err) {
+      focusAfter([id]);
       // Two failures are worth naming, because the person can do something about each:
       // their file is too big, or the hour's allowance of photos is used up. Everything
       // else is ours to apologise for.
@@ -83,6 +90,7 @@ export default function ImageUpload({
         <div className="image-upload-preview">
           <img src={previewUrl} alt={t('upload.previewAlt')} />
           <Button
+            id={`${id}-remove`}
             variant="supplementary"
             iconStart={<span aria-hidden="true">✕</span>}
             size="small"

@@ -132,7 +132,9 @@ describe('CollectionAvailabilityPage — a library', () => {
 
     await save();
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/library/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/library/COL001', { state: { saved: true } })
+    );
     expect(keys()).toEqual([
       'closed_dates',
       'deposit_policy',
@@ -226,7 +228,9 @@ describe('CollectionAvailabilityPage — a shed by day', () => {
 
     await save();
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/shed/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/shed/COL001', { state: { saved: true } })
+    );
     expect(keys()).toEqual([
       'closed_dates',
       'rental_weekdays',
@@ -352,14 +356,19 @@ describe('CollectionAvailabilityPage — a shed by hour', () => {
     fireEvent.change(field, { target: { value: '{"0": [[' } });
     fireEvent.blur(field);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(
-      await screen.findByText(
-        "Nothing was saved: the weekly opening hours aren't valid JSON. Fix them and save again."
-      )
-    ).toBeVisible();
+    // Save is disabled and says why above itself; nothing can be sent.
+    const saveButton = screen.getByRole('button', { name: 'Save' });
+    expect(saveButton).toBeDisabled();
+    expect(document.getElementById(saveButton.getAttribute('aria-describedby'))).toHaveTextContent(
+      "The opening hours aren't valid JSON."
+    );
     expect(patchBody()).toBeNull();
+
+    // Fixed: enabled, and the notice goes.
+    fireEvent.change(field, { target: { value: JSON.stringify(HOURS) } });
+    fireEvent.blur(field);
+    expect(saveButton).toBeEnabled();
+    expect(saveButton).not.toHaveAttribute('aria-describedby');
   });
 
   test('pasting hours after switching to hours lets it save, with unit and hours together', async () => {
@@ -439,7 +448,7 @@ describe('CollectionAvailabilityPage — the fields of a library', () => {
     expect(screen.getByText('9/512')).toBeInTheDocument();
 
     fireEvent.change(note, { target: { value: 'x'.repeat(513) } });
-    expect(screen.getByText('Maximum 512 characters per language.')).toBeInTheDocument();
+    expect(screen.getAllByText('Maximum 512 characters per language.').length).toBeGreaterThan(0);
     // …announced through the field, not only painted.
     expect(note.getAttribute('aria-describedby')).toContain('availability-request-info-error');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -455,7 +464,7 @@ describe('CollectionAvailabilityPage — the fields of a library', () => {
     expect(saveButton).toBeEnabled();
 
     fireEvent.change(policy, { target: { value: 'x'.repeat(257) } });
-    expect(screen.getByText(en.rental.depositPolicyMaxLength)).toBeInTheDocument();
+    expect(screen.getAllByText(en.rental.depositPolicyMaxLength).length).toBeGreaterThan(0);
     expect(saveButton).toBeDisabled();
 
     fireEvent.change(policy, { target: { value: 'x'.repeat(256) } });
@@ -775,7 +784,7 @@ describe('CollectionAvailabilityPage — an hourly space with no opening hours',
     fireEvent.change(field, { target: { value: '{"0": [' } });
     fireEvent.blur(field);
 
-    expect(screen.getByText(/isn.t valid JSON|valid JSON/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/isn.t valid JSON|valid JSON/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(NONE_OPEN)).toBeNull();
   });
 
@@ -936,8 +945,11 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
 
     expect(terms()).toBeDisabled();
     expect(terms()).toHaveAttribute('aria-pressed', 'false');
+    // Said in a visible notice under the switch, and read with it.
     const why = screen.getByText(/Upload a welcome document in/);
-    expect(why).toHaveClass('text-muted');
+    expect(why).not.toHaveClass('text-muted');
+    expect(why.closest('section')).toHaveAttribute('id', 'availability-terms-wait');
+    expect(terms()).toHaveAccessibleDescription(/Upload a welcome document in Notifications/);
     fireEvent.click(terms());
     expect(terms()).toHaveAttribute('aria-pressed', 'false');
   });
@@ -949,7 +961,7 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
 
     const link = screen.getByRole('link', { name: 'Notifications' });
     expect(link).toHaveAttribute('href', '/library/COL001/settings/notifications');
-    expect(link.closest('p')).toHaveClass('text-muted');
+    expect(link.closest('section')).toHaveAttribute('id', 'availability-terms-wait');
   });
 
   test.each([

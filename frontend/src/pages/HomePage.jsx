@@ -1,3 +1,4 @@
+import ContentStart from '../components/ContentStart';
 import { useCallback, useEffect, useState } from 'react';
 import { learnCollectionNames } from '../utils/collectionNames';
 import { Link } from 'react-router';
@@ -165,8 +166,8 @@ export default function HomePage() {
       style={{ marginBottom: 'var(--spacing-s)' }}
     >
       {t('home.offlineBody')}
-      <div style={{ marginTop: 'var(--spacing-xs)' }}>
-        <Button size="small" onClick={reloadDashboard} style={btnSecondaryStyle}>
+      <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
+        <Button variant="secondary" fullWidth onClick={reloadDashboard} style={btnSecondaryStyle}>
           {t('common.retry')}
         </Button>
       </div>
@@ -185,9 +186,10 @@ export default function HomePage() {
       style={{ marginBottom: 'var(--spacing-s)' }}
     >
       {t('home.loadErrorBody')}
-      <div style={{ marginTop: 'var(--spacing-xs)' }}>
+      <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
         <Button
-          size="small"
+          variant="secondary"
+          fullWidth
           style={btnSecondaryStyle}
           onClick={() => {
             setMyCollectionsError(false);
@@ -324,14 +326,14 @@ export default function HomePage() {
           className="form-hero-content"
           style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
         >
-          <span className="hero-corners">
-            <AccountMenu />
-          </span>
           {/* The address is never the greeting: someone who arrived by invitation and
               never set a name is just greeted. */}
           <h1 className="form-hero-title">
             {user.name ? t('home.greeting', { name: user.name }) : t('home.greetingNoName')}
           </h1>
+          <span className="hero-corners">
+            <AccountMenu />
+          </span>
           {user.headline && <p className="form-hero-text">{L(user.headline)}</p>}
           {/* One button, the one thing only Home offers. "My profile", "My
               requests" and "Requests to me" live in the account menu above (in
@@ -357,6 +359,7 @@ export default function HomePage() {
         />
       </div>
       <div className="page-container">
+        <ContentStart />
         <StatusRegion>{offline && offlineBanner}</StatusRegion>
 
         <InboxNotifications reloadKey={inboxReloads} onNetworkError={handleNetworkError} />
@@ -380,14 +383,14 @@ export default function HomePage() {
                 {/* The answer is two buttons, as everywhere else something is decided
                     (a thing's hero, the invitation email): accepting is the primary
                     and comes first, declining the secondary. They
-                    used to be two text links side by side. In a `.button-row-wide`, so on a
-                    phone each is the width of the screen; the destinations are the same
+                    used to be two text links side by side. In a `.button-stack`: one under
+                    the other, each the width of the card at every size; the destinations are the same
                     `/verify/` links as ever. */}
-                <div className="button-row-wide" style={{ marginTop: 'var(--spacing-xs)' }}>
-                  <ButtonLink to={`/verify/${inv.accept_code}`} style={btnStyle}>
+                <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
+                  <ButtonLink to={`/verify/${inv.accept_code}`} fullWidth style={btnStyle}>
                     {t('home.acceptInvitation')}
                   </ButtonLink>
-                  <ButtonLink to={`/verify/${inv.reject_code}`} style={btnSecondaryStyle}>
+                  <ButtonLink to={`/verify/${inv.reject_code}`} fullWidth style={btnSecondaryStyle}>
                     {t('home.declineInvitation')}
                   </ButtonLink>
                 </div>

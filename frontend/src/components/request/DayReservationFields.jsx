@@ -1,5 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { DateInput, Select } from 'hds-react';
+import { DateInput } from 'hds-react';
+import hdsLang from '../../utils/hdsLang';
+import OptionPicker from '../OptionPicker';
+import StatusRegion from '../StatusRegion';
 import {
   isoToDisplay,
   displayToIso,
@@ -10,7 +13,6 @@ import {
   reservationMaxDays,
   DISPLAY_DATE_FORMAT,
 } from '../../utils/rental';
-import hdsLang from '../../utils/hdsLang';
 
 /**
  * A reservation by the day: a pickup date and, when the collection allows more
@@ -40,30 +42,18 @@ export default function DayReservationFields({
     <div className="summary-grid section-mt">
       {reservationMax > 1 && (
         <>
-          <Select
-            id="reservation-duration"
-            texts={{
-              label: t('reservation.durationLabel'),
-              placeholder: t('rental.chooseDurationPlaceholder'),
-              error: attempted && !chosenDuration ? t('rental.durationRequired') : undefined,
-              language: hdsLang(i18n.language),
-            }}
+          <OptionPicker
+            idPrefix="reservation-duration"
+            name="reservation-duration"
+            label={t('reservation.durationLabel')}
+            placeholder={t('rental.chooseDurationPlaceholder')}
             options={reservationLengths.map((d) => ({
               label: t('reservation.days', { count: d }),
               value: String(d),
             }))}
-            value={
-              chosenDuration
-                ? [
-                    {
-                      label: t('reservation.days', { count: Number(chosenDuration) }),
-                      value: chosenDuration,
-                    },
-                  ]
-                : []
-            }
-            onChange={(opts) => onDuration(opts.length ? opts[0].value : '')}
-            invalid={attempted && !chosenDuration}
+            value={chosenDuration}
+            onChange={onDuration}
+            errorText={attempted && !chosenDuration ? t('rental.durationRequired') : undefined}
           />
           <div className="spacer-xxxs" />
         </>
@@ -74,7 +64,9 @@ export default function DayReservationFields({
         label={t(
           reservationMax === 1 ? 'reservation.pickupLabelSingle' : 'reservation.pickupLabel'
         )}
-        helperText={t('reservation.pickupHelper')}
+        helperText={t(
+          chosenDuration ? 'reservation.pickupHelper' : 'reservation.pickupNeedsDuration'
+        )}
         value={startDate}
         onChange={(value) => onStartDate(value)}
         dateFormat={DISPLAY_DATE_FORMAT}
@@ -92,20 +84,22 @@ export default function DayReservationFields({
         isDateDisabledBy={pickupDisabled}
         malformedDateErrorText={t('request.dateOverlap')}
       />
-      {/* The span the member is about to book, once both parts are set
-          — the reservation auto-confirms, so there is no owner step
-          that would catch a wrong end date. Shown only when the length
-          is more than a day (a 1-day slot IS the pickup date). */}
-      {Number(chosenDuration) > 1 && displayToIso(startDate) && (
-        <p className="thing-card-meta" style={{ marginTop: 'var(--spacing-2-xs)' }}>
-          {t('reservation.dateSummary', {
-            start: startDate,
-            end: isoToDisplay(
-              derivedReturnDate(displayToIso(startDate), Number(chosenDuration) - 1)
-            ),
-          })}
-        </p>
-      )}
+      {/* The span the member is about to book, once both parts are set — the reservation
+          auto-confirms, so there is no owner step that would catch a wrong end date. Shown
+          only when the length is more than a day (a 1-day slot IS the pickup date). In a live
+          region that exists from the start, so choosing the day reads the span back. */}
+      <StatusRegion>
+        {Number(chosenDuration) > 1 && displayToIso(startDate) && (
+          <p className="thing-card-meta" style={{ marginTop: 'var(--spacing-2-xs)' }}>
+            {t('reservation.dateSummary', {
+              start: startDate,
+              end: isoToDisplay(
+                derivedReturnDate(displayToIso(startDate), Number(chosenDuration) - 1)
+              ),
+            })}
+          </p>
+        )}
+      </StatusRegion>
       <div className="spacer-xxxs" />
       {children}
     </div>

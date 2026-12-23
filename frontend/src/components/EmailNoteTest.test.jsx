@@ -8,6 +8,7 @@ vi.mock('../services/api', async (importOriginal) => ({
 
 import { apiFetch } from '../services/api';
 import EmailNoteTest from './EmailNoteTest';
+import en from '../i18n/locales/en.json';
 
 const renderTest = (note) =>
   render(<EmailNoteTest collectionCode="COL001" note={note} buttonStyle={{}} />);
@@ -41,6 +42,28 @@ describe('EmailNoteTest', () => {
 
     rerender(<EmailNoteTest collectionCode="COL001" note={'x'.repeat(513)} buttonStyle={{}} />);
     expect(screen.getByRole('button', { name: 'Send me a test email' })).toBeDisabled();
+  });
+
+  test('an empty note says why the button waits, and the sentence goes with the cause', () => {
+    const { rerender } = renderTest('   ');
+    const button = screen.getByRole('button', { name: 'Send me a test email' });
+
+    expect(button).toHaveAccessibleDescription(en.emailNote.testNeedsNote);
+    expect(screen.getByText(en.emailNote.testNeedsNote)).toBeVisible();
+
+    rerender(<EmailNoteTest collectionCode="COL001" note="Hi." buttonStyle={{}} />);
+
+    expect(button).toBeEnabled();
+    expect(screen.queryByText(en.emailNote.testNeedsNote)).toBeNull();
+    expect(button).not.toHaveAttribute('aria-describedby');
+  });
+
+  test('a note over the limit says so, with its own sentence', () => {
+    renderTest('x'.repeat(513));
+
+    expect(
+      screen.getByRole('button', { name: 'Send me a test email' })
+    ).toHaveAccessibleDescription(en.emailNote.testTooLong);
   });
 
   test('a refusal says why, and the rate limit says to wait', async () => {

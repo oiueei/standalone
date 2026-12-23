@@ -9,7 +9,7 @@ import CollectionMenu, {
   CollectionDownloadsStatus,
 } from '../components/CollectionMenu';
 import LoadingSpinner from '../components/LoadingSpinner';
-import InlineConfirm from '../components/InlineConfirm';
+import ConfirmDialog from '../components/ConfirmDialog';
 import ThingTags from '../components/ThingTags';
 import ThingInfoRows from '../components/ThingInfoRows';
 import NetworkPointLine from '../components/NetworkPointLine';
@@ -136,7 +136,7 @@ export default function ThingPage() {
   const disabledReasonId = useId();
 
   // The owner "Confirm request" label, with its in-flight ("Confirming…") state. Shared
-  // by the plain accept Button and the ownership-transfer <InlineConfirm> trigger.
+  // by the plain accept Button and the ownership-transfer <ConfirmDialog> trigger.
   const acceptLabel =
     bookingActionVerb === 'accept' ? t('thingCard.confirming') : t('thingCard.confirmHold');
 
@@ -263,7 +263,7 @@ export default function ThingPage() {
   const decisionActions = decidesHere ? (
     <>
       {thing.status === 'TAKEN' && acceptTransfersOwnership ? (
-        <InlineConfirm
+        <ConfirmDialog
           triggerLabel={acceptLabel}
           triggerProps={{ disabled: !!bookingAction || !activePendingCode, style: btnStyle }}
           title={t('thingCard.transferConfirmTitle')}
@@ -466,6 +466,13 @@ export default function ThingPage() {
 
         {/* Reservation button for invited users. For an anonymous visitor
             (loginToAct) the click routes to the collection's join page. */}
+        {showButton && disabledReason && (
+          <ButtonWaitReason
+            id={disabledReasonId}
+            reasonKey={disabledReason}
+            addPath={collectionPath(collectionCode, kind, '/add')}
+          />
+        )}
         {showButton && (
           <Button
             fullWidth
@@ -490,13 +497,6 @@ export default function ThingPage() {
           >
             {buttonLabel}
           </Button>
-        )}
-        {showButton && disabledReason && (
-          <ButtonWaitReason
-            id={disabledReasonId}
-            reasonKey={disabledReason}
-            addPath={collectionPath(collectionCode, kind, '/add')}
-          />
         )}
 
         {isCollectionOwner && !canManage && (

@@ -47,18 +47,20 @@ import ConstrainedRentalFields from '../components/request/ConstrainedRentalFiel
 import DayReservationFields from '../components/request/DayReservationFields';
 import HourlyReservationFields from '../components/request/HourlyReservationFields';
 import FreeRentalFields from '../components/request/FreeRentalFields';
+import { useFocusFirstInvalid } from '../utils/focusFirstInvalid';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { missingReason } from '../utils/missingFields';
 import LendingContactFields from '../components/request/LendingContactFields';
 import LendingTermsCheckbox from '../components/request/LendingTermsCheckbox';
 import OrderFields from '../components/request/OrderFields';
 import AssetFields from '../components/request/AssetFields';
-import AssetOverlapNotice from '../components/request/AssetOverlapNotice';
 import useAssetRequest from '../hooks/useAssetRequest';
 
 export default function RequestThingPage() {
   const { code, thingCode } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const money = useFormatMoney();
   const userCode = localStorage.getItem('userCode');
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
@@ -93,9 +95,14 @@ export default function RequestThingPage() {
   const [projectNote, setProjectNote] = useState('');
   // What the success notice says when the request went to whoever holds the stretch.
   const [successMessage, setSuccessMessage] = useState('');
+  // Whether what was sent is booked on the spot, fixed when it goes: the calendar may change
+  // afterwards, and what the page says must not.
+  const [bookedOnSpot, setBookedOnSpot] = useState(false);
   // The optional contact phone: only on a reservation whose collection asks for it.
   const [contactPhone, setContactPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  // A refusal the server paints on a field takes the focus to it.
+  const focusInvalid = useFocusFirstInvalid();
   const [attempted, setAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [blockedPeriods, setBlockedPeriods] = useState([]);
@@ -382,10 +389,14 @@ export default function RequestThingPage() {
             ? t('requestErrors.phone_required')
             : t('reservation.phoneInvalid')
         );
+        focusInvalid();
         return;
       }
       // The terms' box and the borrower's contact details say so on their own fields.
-      if (lendingRequest.applyRefusal(data)) return;
+      if (lendingRequest.applyRefusal(data)) {
+        focusInvalid();
+        return;
+      }
       setToast({
         type: 'error',
         // A shared thing's length comes in days or minutes: said in words, never raw.
@@ -465,6 +476,7 @@ export default function RequestThingPage() {
         });
         if (retryRes.ok) {
           setBookedWhen(whenOf(body));
+          setBookedOnSpot(isReservation || (isAsset && !asset.holder));
           setSuccess(true);
         } else {
           await showRequestError(retryRes);
@@ -478,21 +490,13 @@ export default function RequestThingPage() {
   };
 
   const handleSubmit = async () => {
-    setAttempted(true);
+    // The button waits while something is missing (`waitReason`), so a press always has a
+    // body; this is only the defence.
     const body = buildReservationBody();
-    // The library's details and terms never hold the button back: a press says, on each
-    // field, what is missing. The dates come first on the page, so while one of them is
-    // missing it keeps the focus question to itself.
-    const lendingMissing = lendingRequest.flagMissing({ focus: !!body });
-    // A studio that asks for a phone wants it on every order: say so on the field.
-    const phoneMissing =
-      isOrder && !!thing?.collection_reservation_asks_phone && !contactPhone.trim();
-    if (phoneMissing) setPhoneError(t('request.orderPhoneRequired'));
-    if (!body) {
-      hourly.focusMissingChoice();
+    if (!body || waitReason) {
+      setAttempted(true);
       return;
     }
-    if (lendingMissing || phoneMissing) return;
 
     setSubmitting(true);
     setToast(null);
@@ -504,6 +508,7 @@ export default function RequestThingPage() {
       });
       if (res.ok) {
         setBookedWhen(whenOf(body));
+        setBookedOnSpot(isReservation || (isAsset && !asset.holder));
         if (asset.holder) {
           setSuccessMessage(
             t('request.assetCedeSent', { name: asset.holder.requester_name || t('common.aMember') })
@@ -599,6 +604,37 @@ export default function RequestThingPage() {
 
   const isDateBased = DATE_TYPES.includes(thing.type);
 
+  // What the request still lacks, by the short names of `formWait.fields`, in the order the
+  // form shows them. The button waits while there is any and says so above itself.
+  const hasDay = !!displayToIso(startDate);
+  const lacking = [];
+  if (isAsset) {
+    const v = asset.values;
+    if (thing.asset_unit === 'HOUR') {
+      if (!v.startDate) lacking.push('startDay');
+      if (!v.startTime) lacking.push('startTime');
+      if (!v.endDate) lacking.push('endDay');
+      if (!v.endTime) lacking.push('endTime');
+    } else if (!v.startDate) {
+      lacking.push('firstDay');
+    }
+  } else if (isOrder) {
+    if (!hasDay) lacking.push('day');
+    if (thing.collection_reservation_asks_phone && !contactPhone.trim()) lacking.push('phone');
+  } else if (isReservation && hourly.isHourly) {
+    if (!hasDay) lacking.push('day');
+    if (hourly.durationMissing) lacking.push('duration');
+    if (hourly.startTimeMissing) lacking.push('startTime');
+  } else if (isReservation || isConstrainedRental) {
+    if (!chosenDuration) lacking.push('duration');
+    if (!hasDay) lacking.push('pickupDate');
+  } else if (isDateBased) {
+    if (!hasDay) lacking.push('pickupDate');
+    if (!displayToIso(endDate)) lacking.push('returnDate');
+  }
+  lacking.push(...lendingRequest.missing());
+  const waitReason = missingReason(t, i18n.language, lacking);
+
   return (
     <PageLayout
       title={
@@ -638,7 +674,9 @@ export default function RequestThingPage() {
       </StatusRegion>
       {success ? (
         <RequestSuccess
-          isReservation={isReservation}
+          // A pool's stretch with nobody ahead is booked on the spot, like a shed's; one that
+          // asks a holder to give theirs up is only a request, and keeps the sent wording.
+          isReservation={bookedOnSpot}
           message={successMessage}
           headline={headline}
           bookedWhen={bookedWhen}
@@ -691,107 +729,117 @@ export default function RequestThingPage() {
               <div className="spacer-s" />
             </>
           )}
-          {hasQuantity && (
-            <>
-              <BoundedNumberInput
-                id="request-quantity"
-                label={t('request.quantityLabel')}
-                helperText={t('request.quantityHelp', { units: thing.units })}
-                value={quantity}
-                onChange={setQuantity}
-                min={1}
-                max={thing.units}
-                fallback={1}
+          {/* Leaving the fields says, on every required one still empty, that it is needed.
+              Focus moving between parts of them (arrows across radios, a date field to its
+              calendar button) is not leaving, and neither is a blur with no target (a click on
+              something that takes no focus): the notice above the button says what is missing. */}
+          <div
+            role="presentation"
+            onBlur={(e) => {
+              if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setAttempted(true);
+            }}
+          >
+            {hasQuantity && (
+              <>
+                <BoundedNumberInput
+                  id="request-quantity"
+                  label={t('request.quantityLabel')}
+                  helperText={t('request.quantityHelp', { units: thing.units })}
+                  value={quantity}
+                  onChange={setQuantity}
+                  min={1}
+                  max={thing.units}
+                  fallback={1}
+                />
+                <div className="spacer-s" />
+              </>
+            )}
+            {isDateBased && isConstrainedRental && (
+              <ConstrainedRentalFields
+                durations={rentalDurations}
+                chosenDuration={chosenDuration}
+                onDuration={chooseLength}
+                startDate={startDate}
+                onStartDate={setStartDate}
+                attempted={attempted}
+                pickupDisabled={pickupDisabled}
               />
-              <div className="spacer-s" />
-            </>
-          )}
-          {isDateBased && isConstrainedRental && (
-            <ConstrainedRentalFields
-              durations={rentalDurations}
-              chosenDuration={chosenDuration}
-              onDuration={chooseLength}
-              startDate={startDate}
-              onStartDate={setStartDate}
-              attempted={attempted}
-              pickupDisabled={pickupDisabled}
-            />
-          )}
-          {isReservation && !hourly.isHourly && (
-            <DayReservationFields
-              thing={thing}
-              chosenDuration={chosenDuration}
-              onDuration={chooseLength}
-              startDate={startDate}
-              onStartDate={setStartDate}
-              attempted={attempted}
-              pickupDisabled={pickupDisabled}
-            >
-              {projectNoteField('reservation-project-note')}
-            </DayReservationFields>
-          )}
-          {isReservation && hourly.isHourly && (
-            <HourlyReservationFields
-              thing={thing}
-              hourly={hourly}
-              startDate={startDate}
-              onStartDate={setStartDate}
-              attempted={attempted}
-            >
-              {projectNoteField('reservation-project-note-hourly')}
-            </HourlyReservationFields>
-          )}
-          {isOrder && (
-            <OrderFields
-              thing={thing}
-              quantity={quantity}
-              onQuantity={setQuantity}
-              day={startDate}
-              onDay={setStartDate}
-              note={projectNote}
-              onNote={setProjectNote}
-              asksPhone={!!thing.collection_reservation_asks_phone}
-              phone={contactPhone}
-              onPhone={(value) => {
-                setContactPhone(value);
-                setPhoneError('');
-              }}
-              phoneError={phoneError}
-              attempted={attempted}
-              blockedPeriods={blockedPeriods}
-            />
-          )}
-          {isAsset && (
-            <AssetFields
-              thing={thing}
-              values={asset.values}
-              onChange={asset.change}
-              attempted={attempted}
-              durationHours={asset.durationHours}
-              note={projectNote}
-              onNote={setProjectNote}
-            />
-          )}
-          {isAsset && (
-            <AssetOverlapNotice meets={asset.meets} blocked={asset.blocked} holder={asset.holder} />
-          )}
-          {isDateBased && !isConstrainedRental && !isReservation && !isAsset && (
-            <FreeRentalFields
-              startDate={startDate}
-              onStartDate={setStartDate}
-              endDate={endDate}
-              onEndDate={setEndDate}
-              attempted={attempted}
-              pickupBlocked={freePickupBlocked}
-              returnBlocked={freeReturnBlocked}
-            />
-          )}
+            )}
+            {isReservation && !hourly.isHourly && (
+              <DayReservationFields
+                thing={thing}
+                chosenDuration={chosenDuration}
+                onDuration={chooseLength}
+                startDate={startDate}
+                onStartDate={setStartDate}
+                attempted={attempted}
+                pickupDisabled={pickupDisabled}
+              >
+                {projectNoteField('reservation-project-note')}
+              </DayReservationFields>
+            )}
+            {isReservation && hourly.isHourly && (
+              <HourlyReservationFields
+                thing={thing}
+                hourly={hourly}
+                startDate={startDate}
+                onStartDate={setStartDate}
+                attempted={attempted}
+              >
+                {projectNoteField('reservation-project-note-hourly')}
+              </HourlyReservationFields>
+            )}
+            {isOrder && (
+              <OrderFields
+                thing={thing}
+                quantity={quantity}
+                onQuantity={setQuantity}
+                day={startDate}
+                onDay={setStartDate}
+                note={projectNote}
+                onNote={setProjectNote}
+                asksPhone={!!thing.collection_reservation_asks_phone}
+                phone={contactPhone}
+                onPhone={(value) => {
+                  setContactPhone(value);
+                  setPhoneError('');
+                }}
+                phoneError={phoneError}
+                attempted={attempted}
+                blockedPeriods={blockedPeriods}
+              />
+            )}
+            {isAsset && (
+              <AssetFields
+                thing={thing}
+                values={asset.values}
+                onChange={asset.change}
+                attempted={attempted}
+                durationHours={asset.durationHours}
+                note={projectNote}
+                onNote={setProjectNote}
+                overlap={{ meets: asset.meets, blocked: asset.blocked, holder: asset.holder }}
+              />
+            )}
+            {isDateBased && !isConstrainedRental && !isReservation && !isAsset && (
+              <FreeRentalFields
+                startDate={startDate}
+                onStartDate={setStartDate}
+                endDate={endDate}
+                onEndDate={setEndDate}
+                attempted={attempted}
+                pickupBlocked={freePickupBlocked}
+                returnBlocked={freeReturnBlocked}
+              />
+            )}
+          </div>
 
           {asksLendingContact && (
             <LendingContactFields
               values={lendingRequest.lending}
               errors={lendingRequest.lendingErrors}
               onChange={lendingRequest.setLendingField}
+              onLeave={lendingRequest.flagField}
             />
           )}
 
@@ -834,9 +882,11 @@ export default function RequestThingPage() {
                 termsUrl={lendingRequest.termsUrl}
               />
             )}
+            {waitReason && <ButtonWaitReason id="request-wait" text={waitReason} />}
             <Button
               fullWidth
-              disabled={submitting || asset.blocked}
+              disabled={submitting || asset.blocked || !!waitReason}
+              aria-describedby={waitReason ? 'request-wait' : undefined}
               onClick={handleSubmit}
               style={btnStyle}
             >

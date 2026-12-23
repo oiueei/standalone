@@ -1,3 +1,4 @@
+import ContentStart from '../components/ContentStart';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { learnCollectionNames } from '../utils/collectionNames';
 import { useParams, useNavigate, useLocation } from 'react-router';
@@ -18,6 +19,7 @@ import useDigestPreference from '../hooks/useDigestPreference';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useMediaQuery from '../hooks/useMediaQuery';
 import Toast from '../components/Toast';
+import { NoticeSlotProvider, NoticeSlotRegion } from '../components/NoticeSlot';
 import { useCanonicalCollectionPath } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { collectionPath } from '../utils/collectionPath';
@@ -79,6 +81,14 @@ export default function CollectionPage() {
   // clears the state, and a notice that lives on it would go with it.
   const [arrivedWith] = useState(addedThing ?? null);
   const [uploadedClosed, setUploadedClosed] = useState(false);
+  // Arriving from a settings page that has just saved: it says so, on any screen.
+  const [arrivedSaved] = useState(!!location.state?.saved);
+  const [savedClosed, setSavedClosed] = useState(false);
+  useEffect(() => {
+    if (location.state?.saved) navigate(location.pathname, { replace: true, state: null });
+    // Once, as the page opens: the state it was opened with is already read above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // Once per code, whatever re-runs the effect (StrictMode, a language change).
   const handledAddedThing = useRef(null);
   const justAddedTimer = useRef(null);
@@ -202,21 +212,24 @@ export default function CollectionPage() {
   const canAddThing = isCurator || (collection.mode === 'COMMUNITY' && !!collection.is_member);
 
   return (
-    <div
-      className="form-page"
-      style={tc.color_02 ? { backgroundColor: `var(--color-${tc.color_02})` } : undefined}
-    >
-      <CollectionHero
-        collection={collection}
-        setCollection={setCollection}
-        code={code}
-        headline={headline}
-        downloads={downloads}
-        digestPref={digestPref}
-      />
-      <div className="page-container">
-        {collection.is_onboarding && <DemoNotice />}
-        {/* Each viewer's own notifications for this collection — a hold request or a
+    <NoticeSlotProvider>
+      <div
+        className="form-page"
+        style={tc.color_02 ? { backgroundColor: `var(--color-${tc.color_02})` } : undefined}
+      >
+        <CollectionHero
+          collection={collection}
+          setCollection={setCollection}
+          code={code}
+          headline={headline}
+          downloads={downloads}
+          digestPref={digestPref}
+        />
+        <div className="page-container">
+          <ContentStart />
+          <NoticeSlotRegion />
+          {collection.is_onboarding && <DemoNotice />}
+          {/* Each viewer's own notifications for this collection — a hold request or a
           FAQ question is answered on the thing, so it should reach whoever owns
           that thing where it actually lives, not only on Home. The endpoint always
           scopes to `request.user`, so a member sees only their own (e.g. a
@@ -226,74 +239,80 @@ export default function CollectionPage() {
           owns a thing here is not the collection owner and was missing this
           entirely, stranded on Home. A co-owner needs it too — `isCurator`
           covers them alongside `is_member`. */}
-        {(isCurator || collection.is_member) && <InboxNotifications collection={code} />}
-        {isCurator && collection.status === 'INACTIVE' && (
-          <Notification
-            label={t('common.notice')}
-            type="info"
-            style={{ marginBottom: 'var(--spacing-m)' }}
-          >
-            {t('collectionPage.inactiveNotice')}
-          </Notification>
-        )}
-        {/* A shed booked by the hour that has no opening hours is closed every day,
+          {(isCurator || collection.is_member) && <InboxNotifications collection={code} />}
+          {isCurator && collection.status === 'INACTIVE' && (
+            <Notification
+              label={t('common.notice')}
+              type="info"
+              style={{ marginBottom: 'var(--spacing-m)' }}
+            >
+              {t('collectionPage.inactiveNotice')}
+            </Notification>
+          )}
+          {/* A shed booked by the hour that has no opening hours is closed every day,
             and whoever tries to reserve sees a calendar of grey: its curators are
             told where to fix it. Nobody else can. */}
-        {isCurator &&
-          collection.kind === 'SHED' &&
-          collection.reservation_unit === 'HOUR' &&
-          !hasOpeningHours(collection.opening_hours) && (
+          {isCurator &&
+            collection.kind === 'SHED' &&
+            collection.reservation_unit === 'HOUR' &&
+            !hasOpeningHours(collection.opening_hours) && (
+              <Notification
+                label={t('collectionPage.noOpeningHoursLabel')}
+                type="alert"
+                style={{ marginBottom: 'var(--spacing-m)' }}
+              >
+                <p>{t('collectionPage.noOpeningHoursBody')}</p>
+                <ButtonLink
+                  to={`${collectionPath(code, collection.kind)}/settings/availability`}
+                  style={btnStyle}
+                >
+                  {t('collectionSettings.availability')}
+                </ButtonLink>
+              </Notification>
+            )}
+          {collection.is_paused && (
             <Notification
-              label={t('collectionPage.noOpeningHoursLabel')}
+              label={t('pause.bannerLabel')}
               type="alert"
               style={{ marginBottom: 'var(--spacing-m)' }}
             >
-              <p>{t('collectionPage.noOpeningHoursBody')}</p>
-              <ButtonLink
-                to={`${collectionPath(code, collection.kind)}/settings/availability`}
-                style={btnStyle}
-              >
-                {t('collectionSettings.availability')}
-              </ButtonLink>
+              {collection.pause_message}
             </Notification>
           )}
-        {collection.is_paused && (
-          <Notification
-            label={t('pause.bannerLabel')}
-            type="alert"
-            style={{ marginBottom: 'var(--spacing-m)' }}
-          >
-            {collection.pause_message}
-          </Notification>
-        )}
 
-        <ThingsSection
-          collection={collection}
-          code={code}
-          headline={headline}
-          canAddThing={canAddThing}
-          onUpdateThing={handleUpdateThing}
-          onJoinedGroup={reloadCollection}
-        />
-        {isCurator && collection.invites.length > 0 && <BroadcastBox code={code} />}
+          <ThingsSection
+            collection={collection}
+            code={code}
+            headline={headline}
+            canAddThing={canAddThing}
+            onUpdateThing={handleUpdateThing}
+            onJoinedGroup={reloadCollection}
+          />
+          {isCurator && collection.invites.length > 0 && <BroadcastBox code={code} />}
 
-        <InactiveThings
-          collection={collection}
-          code={code}
-          headline={headline}
-          onUpdateThing={handleUpdateThing}
-        />
-        {/* A key, not text: Toast translates where it paints, and this opens just as
+          <InactiveThings
+            collection={collection}
+            code={code}
+            headline={headline}
+            onUpdateThing={handleUpdateThing}
+          />
+          {/* A key, not text: Toast translates where it paints, and this opens just as
             `useCollectionLanguage` is changing the language. */}
-        <Toast
-          toast={
-            isPhone && arrivedWith && !uploadedClosed
-              ? { type: 'success', messageKey: 'addThing.uploaded' }
-              : null
-          }
-          onClose={() => setUploadedClosed(true)}
-        />
+          <Toast
+            focus={false}
+            toast={
+              arrivedSaved && !savedClosed
+                ? { type: 'success', messageKey: 'collectionPage.saved' }
+                : isPhone && arrivedWith && !uploadedClosed
+                  ? { type: 'success', messageKey: 'addThing.uploaded' }
+                  : null
+            }
+            onClose={() =>
+              arrivedSaved && !savedClosed ? setSavedClosed(true) : setUploadedClosed(true)
+            }
+          />
+        </div>
       </div>
-    </div>
+    </NoticeSlotProvider>
   );
 }

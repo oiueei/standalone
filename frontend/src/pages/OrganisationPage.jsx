@@ -7,6 +7,7 @@ import ImageUpload from '../components/ImageUpload';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
 import ClosedDatesField from '../components/ClosedDatesField';
 import WeekdayChips from '../components/WeekdayChips';
 import FieldNotice from '../components/FieldNotice';
@@ -122,13 +123,18 @@ export default function OrganisationPage() {
   const requestInfoCount = localizedCounter(requestInfo, 512);
   const emailNoteCount = localizedCounter(emailNote, 512);
   const depositCount = localizedCounter(depositPolicy, 256);
-  // The network's fields only count while they are on screen.
-  const tooLong =
-    aboutCount.over ||
-    (isNetwork && (requestInfoCount.over || emailNoteCount.over || depositCount.over));
+  // The network's fields only count while they are on screen. Why Save waits: each field that is past its limit.
+  const reason = [
+    aboutCount.over && t('organisation.aboutMaxLength'),
+    isNetwork && requestInfoCount.over && t('requestInfo.maxLength'),
+    isNetwork && depositCount.over && t('rental.depositPolicyMaxLength'),
+    isNetwork && emailNoteCount.over && t('emailNote.maxLength'),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleSave = async () => {
-    if (tooLong) return;
+    if (reason) return;
     setSaving(true);
     setToast(null);
     try {
@@ -311,8 +317,10 @@ export default function OrganisationPage() {
               </div>
             </>
           )}
+          {reason && <ButtonWaitReason id="organisation-wait" text={reason} />}
           <Button
-            disabled={saving || tooLong}
+            disabled={saving || !!reason}
+            aria-describedby={reason ? 'organisation-wait' : undefined}
             onClick={handleSave}
             style={{ ...btnStyle, width: '100%' }}
           >

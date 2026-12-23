@@ -411,6 +411,7 @@
     "demotedNetworkBody_other": "You're a regular member of “{{collection_headline}}” again. Your {{count}} things there were deleted."
   },
   "collectionPage": {
+    "saved": "Changes saved.",
     "addThing": "Add thing",
     "manageGuests": "Manage members",
     "inviteYourPeople": "Invite your people",
@@ -421,6 +422,7 @@
     "noThings": "No things in this collection yet.",
     "addManyCsv": "Add several at once (CSV)",
     "allTags": "All",
+    "tagFilterLabel": "Filter by tag",
     "noThingsForTag": "No things with this tag.",
     "communityTag": "Community",
     "networkNote": "This library is a network: several entities that each lend their own things, from their own pickup point.",
@@ -738,6 +740,7 @@
     "colThing": "Thing",
     "colWhen": "When",
     "colStatus": "Status",
+    "colWith": "With",
     "noBookings": "You have no booking requests yet.",
     "goHome": "Browse collections",
     "noPending": "No pending requests.",
@@ -769,7 +772,15 @@
     "ceded": "Booking given up.",
     "kept": "You're keeping your booking.",
     "swapsHeading": "Swaps",
-    "swapWith": "with {{name}}"
+    "swapYourTurn": "Your turn",
+    "swapTheirTurn": "{{name}}'s turn",
+    "swapState": {
+      "AGREED": "Agreed",
+      "REJECTED": "Turned down",
+      "WITHDRAWN": "Withdrawn",
+      "EXPIRED": "Lapsed",
+      "CLOSED": "Closed"
+    }
   },
   "ownerBookings": {
     "pageTitle": "Requests to me",
@@ -841,12 +852,12 @@
     "notFound": "This swap isn't there, or it isn't yours.",
     "chooseTheirs": "Choose one to three of {{name}}'s things",
     "chooseYours": "Choose one to three of your things",
-    "chooseHelp_one": "{{count}} chosen, up to 3.",
-    "chooseHelp_other": "{{count}} chosen, up to 3.",
+    "chooseNotice": "You can choose up to {{max}}. With {{max}} chosen, untick one to choose another.",
     "propose": "Propose",
-    "betweenToOwner": "{{requester}} asks you for '{{thing}}'.",
-    "betweenToRequester": "You ask {{owner}} for '{{thing}}'.",
-    "seeThing": "See the thing",
+    "askedHeading": {
+      "OWNER": "What {{name}} is asking you for",
+      "REQUESTER": "What you're asking {{name}} for"
+    },
     "onTheTable": "On the table",
     "nothingYet": "Nothing yet: whoever owns it proposes first.",
     "status": {
@@ -861,12 +872,19 @@
       "AGREED": "Each thing is now hidden for its new owner, who decides whether it goes back in the swap."
     },
     "theirTurn": "It's {{name}}'s turn.",
-    "yourTurn": "It's your turn",
     "accept": "Accept",
     "counter": "Counter",
     "reject": "Turn it down",
     "withdraw": "Withdraw",
     "history": "What has happened",
+    "moved": {
+      "ask": "You've asked {{name}} for '{{thing}}'. It's their turn: they'll choose what they'd like in exchange, and we'll let you know.",
+      "proposed": "Proposal sent to {{name}}. It's their turn now: we'll let you know when they answer.",
+      "countered": "Counter-proposal sent to {{name}}. It's their turn now: we'll let you know when they answer.",
+      "accept": "Swap agreed: the things have changed hands. What you receive stays hidden until you put it back in the swap.",
+      "reject": "You turned the swap down; it's closed. We've let {{name}} know.",
+      "withdraw": "You withdrew your request; the swap is closed. We've let {{name}} know."
+    },
     "moves": {
       "ask": "{{who}} asked for it",
       "offer": "{{who}} proposed: {{things}}",
@@ -1170,6 +1188,7 @@
   },
   "tags": {
     "add": "Add",
+    "maxReached": "You have reached the maximum of {{max}} tags. Remove one to add another.",
     "tooLong": "One label is over {{limit}} characters (per language).",
     "remove": "Remove {{tag}}"
   },
@@ -1206,25 +1225,16 @@
     "helper": "The language the group's emails are written in. Any member who has set their own language reads them in theirs."
   },
   "localized": {
-    "hint": "Bilingual collection? You can write one text per language.",
-    "infoTitle": "One text per language",
-    "infoBody": "If your collection reads in two languages, write the title or the description as a small map — copy this and change the words. Everyone then reads it in their own language, in the app and in their emails.",
-    "policyHint": "The deposit policy can hold one text per language too.",
-    "policyInfoBody": "It works the same way — write it as a small map and each member reads their own.",
-    "requestInfoHint": "The request-page note can hold one text per language too.",
-    "requestInfoInfoBody": "It works the same way — write it as a small map and each member reads their own.",
-    "emailNoteHint": "The email note can hold one text per language too.",
-    "emailNoteInfoBody": "It works the same way — write it as a small map and each member reads their own in the email.",
-    "bioHint": "Your bio and About can hold one text per language too.",
-    "bioInfoBody": "It works the same way — write each as a small map and whoever reads your profile sees their own.",
-    "infoFallback": "Languages: es (Spanish), ca (Catalan), en (English). Write in one only if you prefer — anything that isn't a map is shown exactly as you typed it.",
     "readAsPlain": "Read as plain text — to write one per language, check the quotes and the codes es, ca, en.",
     "tagsNotice": "Write the tags in one language only if you prefer. But if your collection reads in two or more languages, you can write each tag in all of them.",
     "emailNoteNotice": "The email note can hold one text per language too: es (Spanish), ca (Catalan), en (English).",
     "requestInfoNotice": "The request-page note can hold one text per language too: es (Spanish), ca (Catalan), en (English).",
     "policyNotice": "The deposit policy can hold one text per language too: es (Spanish), ca (Catalan), en (English).",
     "textNotice": "Write in one language only if you prefer. But if your collection reads in two languages, write the title or the description as a small map — copy this and change the words.",
-    "textNoticeAfter": "Everyone then reads it in their own language, in the app and in their emails. Languages: es (Spanish), ca (Catalan), en (English)."
+    "textNoticeAfter": "Everyone then reads it in their own language, in the app and in their emails. Languages: es (Spanish), ca (Catalan), en (English).",
+    "infoTitle": "One text per language",
+    "bioNotice": "Write in one language only if you prefer. But if your profile should read in two languages, write the bio or the About text as a small map — copy this and change the words.",
+    "bioNoticeAfter": "Whoever reads your profile then sees it in their own language. Languages: es (Spanish), ca (Catalan), en (English)."
   },
   "deleteAccount": {
     "pageTitle": "Delete your account",
@@ -1310,6 +1320,7 @@
     "pickupLabel": "From",
     "pickupLabelSingle": "Day",
     "pickupHelper": "Closed days and days already booked are greyed out. A reservation can't run across a closed day.",
+    "pickupNeedsDuration": "Choose how many days first; then pick the first day.",
     "projectNoteLabel": "What do you need it for? (optional)",
     "projectNoteHelper": "{{remaining}} characters left",
     "successLabel": "Reserved",
@@ -1399,10 +1410,32 @@
     "label": "Holidays and closures",
     "helper": "One line, DD/MM/YYYY separated by commas. No pickup or return on these days; a reservation can't span one. Past dates are dropped."
   },
+  "formWait": {
+    "missing_one": "Missing: {{fields}}.",
+    "missing_other": "Missing: {{fields}}.",
+    "openingHoursInvalid": "The opening hours aren't valid JSON.",
+    "fields": {
+      "title": "title",
+      "day": "day",
+      "duration": "duration",
+      "pickupDate": "pickup date",
+      "returnDate": "return date",
+      "startTime": "start time",
+      "phone": "phone",
+      "fullName": "full name",
+      "address": "address",
+      "identityDocument": "identity document",
+      "acceptTerms": "accepting the terms",
+      "firstDay": "first day",
+      "startDay": "start day",
+      "endDay": "end day",
+      "endTime": "end time",
+      "thingsToOffer": "something to propose"
+    }
+  },
   "openingHours": {
     "label": "Weekly opening hours",
     "invalidJson": "That's not valid JSON — check the brackets and quotes.",
-    "invalidOnSave": "Nothing was saved: the weekly opening hours aren't valid JSON. Fix them and save again.",
     "requiredOnSave": "To book by the hour, add at least one time range to “Weekly opening hours”.",
     "noneOpen": "With no opening hours, nobody can book: add at least one time range.",
     "previewLabel": "Reads as:",
@@ -1429,6 +1462,8 @@
     "maxLength": "Maximum 512 characters per language.",
     "testButton": "Send me a test email",
     "testSent": "Sent to your inbox — this is exactly how members will get it.",
+    "testNeedsNote": "Write a note first to send yourself a test.",
+    "testTooLong": "The note is over the limit (512 characters per language): shorten it to send a test.",
     "testError": "Couldn't send the test email. Please try again."
   },
   "donations": {

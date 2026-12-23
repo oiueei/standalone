@@ -40,7 +40,7 @@ describe('the request page’s dropdowns fill the column', () => {
     expect(container.querySelector('#request-duration').closest('.summary-grid')).not.toBeNull();
   });
 
-  test('a day reservation’s length Select is one too, when there is a length to choose', () => {
+  test('a day reservation’s lengths are radios now, so no Select is left to widen', () => {
     const { container } = render(
       <DayReservationFields
         thing={{ reservation_max_days: 3 }}
@@ -53,7 +53,8 @@ describe('the request page’s dropdowns fill the column', () => {
       />
     );
 
-    expect(container.querySelectorAll(`.summary-grid > ${SELECT}`)).toHaveLength(1);
+    expect(container.querySelectorAll(SELECT)).toHaveLength(0);
+    expect(container.querySelectorAll('.summary-grid input[type="radio"]')).toHaveLength(3);
   });
 
   test('so is the dropdown an hourly reservation’s picker becomes past eight options', () => {

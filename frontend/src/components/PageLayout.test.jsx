@@ -6,7 +6,8 @@ vi.mock('../services/api', () => ({ apiFetch: vi.fn() }));
 import { apiFetch } from '../services/api';
 import { press, settle } from '../test/settle';
 import PageLayout from './PageLayout';
-import { declarations, declarationsInMedia, rulesFor } from '../test/cssRules';
+import Toast from './Toast';
+import { declarations, rulesFor } from '../test/cssRules';
 
 /**
  * `heroActions`: buttons in the hero, after the title and the
@@ -172,19 +173,9 @@ describe('the request hero title stylesheet', () => {
 describe('the hero actions stylesheet', () => {
   const DESKTOP = '(min-width: 768px)';
 
-  test('the row wraps and keeps its buttons at the top, so a panel can take a line of its own', () => {
+  test('the row wraps and keeps its buttons at the top, so the buttons can take lines of their own', () => {
     expect(declarations('.hero-actions', 'flex-wrap')).toEqual(['wrap']);
     expect(declarations('.hero-actions', 'align-items')).toEqual(['flex-start']);
-  });
-
-  test('an opened InlineConfirm goes last, under the buttons, the whole width of the row from 768px', () => {
-    const panel = '.hero-actions > .thing-report-confirm';
-    expect(declarations(panel, 'order')).toEqual(['1']);
-    // A flex-basis of the whole line means something in a row only; in the column
-    // of a phone `align-self` is what gives it the width.
-    expect(declarations(panel, 'align-self')).toEqual(['stretch']);
-    expect(declarations(panel, 'flex')).toEqual(declarationsInMedia(DESKTOP, panel, 'flex'));
-    expect(declarationsInMedia(DESKTOP, panel, 'flex')).toEqual(['1 1 100%']);
   });
 
   test('the confirm panel has its own text colour, not the hero text colour', () => {
@@ -218,5 +209,71 @@ describe('PageLayout — logoUrl', () => {
     const { container } = renderLayout({ logoUrl });
 
     expect(container.querySelector('.form-hero img')).toBeNull();
+  });
+});
+
+describe('PageLayout — titleId', () => {
+  test('a title with an id can take the focus; one without stays out of the tab order', () => {
+    const { unmount } = renderLayout({ titleId: 'the-title' });
+    const title = screen.getByRole('heading', { level: 1, name: 'A title' });
+    expect(title).toHaveAttribute('id', 'the-title');
+    title.focus();
+    expect(title).toHaveFocus();
+    unmount();
+
+    renderLayout();
+    const plain = screen.getByRole('heading', { level: 1, name: 'A title' });
+    expect(plain).not.toHaveAttribute('tabindex');
+    expect(plain).not.toHaveAttribute('id');
+  });
+});
+
+describe('PageLayout — the place of a notice', () => {
+  test('a Toast under the layout is painted first in the page, under the wave, before the content', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PageLayout title="A title">
+          <p>content</p>
+          <Toast toast={{ type: 'error', message: 'Could not save.' }} />
+        </PageLayout>
+      </MemoryRouter>
+    );
+
+    const body = container.querySelector('.page-container');
+    const notice = screen.getByText('Could not save.');
+    // The mark the skip link leads to comes first; the notice's region right after it.
+    expect(body.firstElementChild).toHaveAttribute('id', 'content-start');
+    const region = body.children[1];
+    expect(region).toHaveAttribute('role', 'status');
+    expect(region).toContainElement(notice);
+    expect(notice.compareDocumentPosition(screen.getByText('content'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+    const koros = container.querySelector('.form-hero-koros');
+    expect(koros.compareDocumentPosition(notice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  test('the live region is there before the message, so it is announced when it comes', () => {
+    const { container, rerender } = render(
+      <MemoryRouter>
+        <PageLayout title="A title">
+          <Toast toast={null} />
+        </PageLayout>
+      </MemoryRouter>
+    );
+    const region = container.querySelector('.page-container > [role="status"]');
+    expect(region).toBeInTheDocument();
+    expect(region).toBeEmptyDOMElement();
+
+    rerender(
+      <MemoryRouter>
+        <PageLayout title="A title">
+          <Toast toast={{ type: 'error', message: 'Could not save.' }} />
+        </PageLayout>
+      </MemoryRouter>
+    );
+
+    expect(container.querySelector('.page-container > [role="status"]')).toBe(region);
+    expect(region).toHaveTextContent('Could not save.');
   });
 });

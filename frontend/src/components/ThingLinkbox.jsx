@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification, IconSpeechbubbleText, IconSwapUser } from 'hds-react';
 import MarkdownText from './MarkdownText';
-import InlineConfirm from './InlineConfirm';
 import useTheeeme from '../hooks/useTheeeme';
 import useThingActions from '../hooks/useThingActions';
 import ThingTags from './ThingTags';
@@ -97,8 +96,7 @@ function ThingLinkbox({
     navigate(joinPath, {
       state: { collectionHeadline: collectionHeadline || L(thing.collection_headline) },
     });
-  // The owner "Confirm request" label, with its in-flight ("Confirming…") state. Shared
-  // by the plain accept Button and the ownership-transfer <InlineConfirm> trigger.
+  // The owner "Confirm request" label, with its in-flight ("Confirming…") state.
   const acceptLabel =
     bookingActionVerb === 'accept' ? t('thingCard.confirming') : t('thingCard.confirmHold');
 
@@ -318,6 +316,14 @@ function ThingLinkbox({
               )}
             </>
           )}
+          {/* Why the button waits (a swap with nothing of the reader's on offer). */}
+          {showButton && disabledReason && (
+            <ButtonWaitReason
+              id={disabledReasonId}
+              reasonKey={disabledReason}
+              addPath={collectionPath(collectionCode || thing.collection_code, kind, '/add')}
+            />
+          )}
           {showButton && (
             <Button
               fullWidth
@@ -342,14 +348,6 @@ function ThingLinkbox({
             >
               {buttonLabel}
             </Button>
-          )}
-          {/* Why the button waits (a swap with nothing of the reader's on offer). */}
-          {showButton && disabledReason && (
-            <ButtonWaitReason
-              id={disabledReasonId}
-              reasonKey={disabledReason}
-              addPath={collectionPath(collectionCode || thing.collection_code, kind, '/add')}
-            />
           )}
           {isCollectionOwner && !canManage && (
             <Button

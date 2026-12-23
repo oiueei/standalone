@@ -400,9 +400,20 @@ describe('EditProfilePage — one text per language', () => {
     fireEvent.change(bio, { target: { value: map(10) } });
     fireEvent.change(about, { target: { value: map(20) } });
 
-    expect(screen.getByText(en.localized.bioHint)).toBeInTheDocument();
+    expect(screen.getByText(en.localized.bioNotice)).toBeInTheDocument();
     expect(screen.getByText('es 10/64 · ca 10/64 · en 10/64')).toBeInTheDocument();
     expect(screen.getByText(/es 20\/2000 · ca 20\/2000 · en 20\/2000/)).toBeInTheDocument();
+  });
+
+  test('the bio and the about text point at the notice that says it', async () => {
+    renderPage();
+    const { bio, about } = await fields();
+
+    expect(screen.getByText(en.localized.bioNoticeAfter)).toBeInTheDocument();
+    expect(screen.getByText(/"es": "Me encanta arreglar bicis"/).tagName).toBe('CODE');
+    for (const field of [bio, about]) {
+      expect(field.getAttribute('aria-describedby')).toContain('edit-profile-localized-info');
+    }
   });
 
   test('three languages at the limit are saved as written', async () => {

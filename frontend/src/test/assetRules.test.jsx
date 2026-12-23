@@ -220,7 +220,10 @@ describe('a refused length is said in words', () => {
           </Routes>
         </MemoryRouter>
       );
-      await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });
+      await screen.findByLabelText(en.request.assetFirstDayLabel, {
+        exact: false,
+        selector: 'input',
+      });
 
       const input = container.querySelector('#asset-start-date');
       fireEvent.change(input, { target: { value: '10/01/2027' } });

@@ -93,7 +93,9 @@ describe('EditCollectionPage — saving', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/collections/COL001'));
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith('/collections/COL001', { state: { saved: true } })
+    );
   });
 
   test('a narrowing that would orphan things shows which types, not "Error saving"', async () => {
@@ -523,7 +525,7 @@ describe('EditCollectionPage — pausing and resuming', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Pause collection' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(await screen.findByRole('group', { name: 'Error' })).toHaveTextContent(message);
     expect(screen.queryByText('Collection paused.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Pause collection' })).toBeEnabled();
     expect(screen.getByLabelText('Message to members')).toHaveValue('Back in a week');

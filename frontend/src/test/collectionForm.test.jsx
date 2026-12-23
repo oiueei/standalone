@@ -349,8 +349,13 @@ describe('CreateCollectionPage — what pressing "Create" leads to', () => {
     );
     typeTheTitle(container, '   ');
 
-    fireEvent.click(screen.getByRole('button', { name: /^Create (stall|library|shed)$/ }));
-
+    // Create waits and says what is missing; leaving the title says it on the field.
+    const create = screen.getByRole('button', { name: /^Create (stall|library|shed)$/ });
+    expect(create).toBeDisabled();
+    expect(document.getElementById(create.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: title.'
+    );
+    fireEvent.blur(container.querySelector('#create-collection-headline'));
     expect(await screen.findByText('Title is required.')).toBeInTheDocument();
     expect(posts()).toHaveLength(0);
     expect(screen.queryByTestId('landed')).toBeNull();
@@ -431,6 +436,27 @@ describe('EditCollectionPage — load + pause + submit', () => {
       expect(JSON.parse(patch[1].body)).not.toHaveProperty('allow_member_proposals');
     }
   );
+
+  test('saving the general settings goes to the collection, which is told that it saved', async () => {
+    function Arrived() {
+      return <output data-testid="arrived">{JSON.stringify(useLocation().state)}</output>;
+    }
+    setApi({ collection: withKind({ headline: 'Comm', mode: 'PROPRIETARY' }) });
+    render(
+      <MemoryRouter initialEntries={['/collections/COL001/edit']}>
+        <Routes>
+          <Route path="/collections/:code/edit" element={<EditCollectionPage />} />
+          <Route path="*" element={<Arrived />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await settle(apiFetch);
+    await screen.findByDisplayValue('Comm');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByTestId('arrived')).toHaveTextContent('{"saved":true}');
+  });
 
   test('pause section shows the message field + "Pause collection" when not paused', async () => {
     const { container } = await renderEdit({

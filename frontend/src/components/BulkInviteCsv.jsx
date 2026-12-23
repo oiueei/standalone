@@ -6,7 +6,7 @@ import { apiFetch, apiErrorMessage } from '../services/api';
 import { stripSepLine, CSV_DELIMITERS } from '../utils/csv';
 import useTheeeme from '../hooks/useTheeeme';
 import hdsLang from '../utils/hdsLang';
-import InfoPopover from './InfoPopover';
+import FieldNotice from './FieldNotice';
 import StatusRegion from './StatusRegion';
 import BulkInviteResult from './BulkInviteResult';
 import { errorKey, translateError } from '../utils/errorKey';
@@ -126,24 +126,31 @@ export default function BulkInviteCsv({ collectionCode, onInvited }) {
 
   return (
     <div className="bulk-add">
-      <div className="info-popover-row">
-        <p className="bulk-add-help">{t('bulkInvite.help')}</p>
-        <InfoPopover title={t('bulkInvite.formatTitle')} id={formatPanelId}>
-          <p className="bulk-add-format-body">{t('bulkInvite.formatBody')}</p>
-          <pre className="bulk-add-example">{EXAMPLE_CSV}</pre>
-        </InfoPopover>
+      <p className="bulk-add-help">{t('bulkInvite.help')}</p>
+      <FieldNotice
+        id={formatPanelId}
+        fieldId="bulk-invite-csv"
+        label={t('bulkInvite.formatTitle')}
+        rich
+      >
+        <p className="bulk-add-format-body">{t('bulkInvite.formatBody')}</p>
+        <pre className="bulk-add-example">{EXAMPLE_CSV}</pre>
+      </FieldNotice>
+      {/* HDS's FileInput describes itself with its own helper line and takes no
+          `aria-describedby`, so the notice is tied to the group around it. */}
+      <div role="group" aria-describedby={formatPanelId}>
+        <FileInput
+          key={fileInputKey}
+          id="bulk-invite-csv"
+          label={t('bulkInvite.fileLabel')}
+          accept=".csv,text/csv"
+          multiple={false}
+          onChange={handleFiles}
+          language={hdsLang(i18n.language)}
+          buttonLabel={t('upload.addFileGeneric')}
+          disabled={sending}
+        />
       </div>
-      <FileInput
-        key={fileInputKey}
-        id="bulk-invite-csv"
-        label={t('bulkInvite.fileLabel')}
-        accept=".csv,text/csv"
-        multiple={false}
-        onChange={handleFiles}
-        language={hdsLang(i18n.language)}
-        buttonLabel={t('upload.addFileGeneric')}
-        disabled={sending}
-      />
       <StatusRegion>
         {error && (
           <Notification type="error" size="small" style={{ marginTop: 'var(--spacing-s)' }}>
