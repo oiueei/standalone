@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 const ALL = '__all';
 
@@ -21,6 +21,18 @@ export default function useRovingToolbar(pressedKey) {
   const pressed = pressedKey ?? ALL;
   const [last, setLast] = useState({ pressed, key: pressed });
   const current = last.pressed === pressed ? last.key : pressed;
+  const bar = useRef(null);
+
+  // The bar can never be left with no stop of Tab: if the chip the stop followed is no longer
+  // there, the stop goes back to the pressed one and, with that gone too, to the first.
+  useLayoutEffect(() => {
+    const buttons = [...(bar.current?.querySelectorAll('button[data-roving]') ?? [])];
+    if (buttons.length === 0 || buttons.some((b) => b.tabIndex === 0)) return;
+    const target = buttons.find((b) => b.dataset.roving === pressed) ?? buttons[0];
+    // Straight on the DOM: React's own tabindex props say no button, and this is the one
+    // place that repairs it (the next focus puts the state back in charge).
+    target.tabIndex = 0;
+  });
 
   const onFocus = (event) => {
     const key = event.target.dataset?.roving;
@@ -44,7 +56,7 @@ export default function useRovingToolbar(pressedKey) {
   };
 
   return {
-    toolbarProps: { role: 'toolbar', onFocus, onKeyDown },
+    toolbarProps: { role: 'toolbar', ref: bar, onFocus, onKeyDown },
     itemProps: (key) => ({
       'data-roving': key ?? ALL,
       tabIndex: (key ?? ALL) === current ? 0 : -1,
