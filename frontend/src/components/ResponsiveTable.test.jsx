@@ -14,7 +14,7 @@ expect.extend(toHaveNoViolations);
  * column with a different face in a card.
  */
 const rows = [
-  { id: 'A', name: 'Drill', team: 'Oriol and 2 more', open: true },
+  { id: 'A', name: 'Drill', team: 'Lala and 2 more', open: true },
   { id: 'B', name: 'Ladder', team: '', open: false },
 ];
 
@@ -95,7 +95,7 @@ describe('ResponsiveTable on a phone', () => {
 
     const [drill] = screen.getAllByRole('listitem');
     expect(within(drill).getByRole('link', { name: 'Drill' })).toHaveAttribute('href', '#A');
-    expect(within(drill).getByText('Oriol and 2 more')).toBeInTheDocument();
+    expect(within(drill).getByText('Lala and 2 more')).toBeInTheDocument();
   });
 
   test('the first column heads the card and the others follow in the table order', () => {
@@ -104,7 +104,7 @@ describe('ResponsiveTable on a phone', () => {
 
     const [drill] = screen.getAllByRole('listitem');
     const order = [...drill.children].map((field) => field.textContent);
-    expect(order).toEqual(['Drill', 'Run by:Oriol and 2 more', 'Close Drill']);
+    expect(order).toEqual(['Drill', 'Run by:Lala and 2 more', 'Close Drill']);
   });
 
   test('the actions column uses its card face, not the table one', () => {

@@ -97,12 +97,12 @@ def _calendar_props(ics_bytes):
 
 @pytest.fixture
 def owner(db):
-    return User.objects.create(code="OWN001", email="lala@your-domain.test", name="Olga")
+    return User.objects.create(code="OWN001", email="lala@your-domain.test", name="Lala")
 
 
 @pytest.fixture
 def member(db):
-    return User.objects.create(code="MEM001", email="lele@your-domain.test", name="Júlia")
+    return User.objects.create(code="MEM001", email="lele@your-domain.test", name="Lele")
 
 
 @pytest.fixture
@@ -170,7 +170,7 @@ class TestOneEventPerReservation:
 
         assert count == 1
         (event,) = _events(ics_bytes)
-        assert event["SUMMARY"] == "Taladre → Júlia"  # es default, no kind in front
+        assert event["SUMMARY"] == "Taladre → Lele"  # es default, no kind in front
         assert event["DTSTART;VALUE=DATE"] == "20260914"
         # iCalendar's all-day DTEND is exclusive — OIUEEI's end_date already
         # is the day the thing is free again, so the 17th stays open.
@@ -249,8 +249,8 @@ class TestOneEventPerReservation:
 
         events = {e["SUMMARY"]: e["DESCRIPTION"] for e in _events(build_calendar_export(group)[0])}
 
-        assert "Fianza: 25\u00a0€" in events["Taladre → Júlia"]
-        assert "Proyecto: Ensayo de teatro" in events["Sala — Júlia"]
+        assert "Fianza: 25\u00a0€" in events["Taladre → Lele"]
+        assert "Proyecto: Ensayo de teatro" in events["Sala — Lele"]
 
     def test_the_calendar_names_the_collection(self, group, owner, member):
         thing = _thing(owner)
@@ -505,7 +505,7 @@ class TestRfc5545Shape:
 
         (event,) = _events(build_calendar_export(group)[0])
 
-        assert event["SUMMARY"] == r"Sala\, principal\; 1ª — Júlia"
+        assert event["SUMMARY"] == r"Sala\, principal\; 1ª — Lele"
         assert event["LOCATION"] == r"Carrer Nou\, 3\; baixos"
         # A newline becomes literal \n in the TEXT value; commas/semicolons in
         # the note are escaped too, and the backslash itself is doubled.
@@ -766,9 +766,9 @@ class TestTheKindOfReservationLeadsTheDescription:
     @pytest.mark.parametrize(
         "thing_type,kind,title",
         [
-            ("LEND_THING", "Préstamo", "Taladre → Júlia"),
-            ("RENT_THING", "Alquiler", "Taladre → Júlia"),
-            ("RESERVE_THING", "Reserva", "Taladre — Júlia"),
+            ("LEND_THING", "Préstamo", "Taladre → Lele"),
+            ("RENT_THING", "Alquiler", "Taladre → Lele"),
+            ("RESERVE_THING", "Reserva", "Taladre — Lele"),
         ],
     )
     def test_the_kind_is_the_first_thing_in_the_description_and_not_in_the_title(

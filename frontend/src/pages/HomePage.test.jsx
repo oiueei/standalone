@@ -20,7 +20,7 @@ import en from '../i18n/locales/en.json';
 const USER = { code: 'USR001', name: 'Lulu', email: 'lulu1@your-domain.test', koro: 'basic' };
 const GROUP = {
   code: 'COL009',
-  headline: 'Bibliocoses',
+  headline: 'Biblioteca del barri',
   status: 'ACTIVE',
   things: [],
   invites: [],
@@ -113,7 +113,7 @@ describe('HomePage — which section leads', () => {
     mockDashboard({ mine: [], invited: [GROUP] });
     renderHome();
 
-    await screen.findByText('Bibliocoses');
+    await screen.findByText('Biblioteca del barri');
     expect(sectionOrder()).toEqual(['Shared with me', 'My collections']);
     // Still offered — just not first.
     expect(screen.getByRole('link', { name: 'Create your first collection' })).toBeInTheDocument();
@@ -166,7 +166,7 @@ describe('HomePage — a group you help run shows once', () => {
     mockDashboard({ mine: [coCurated], invited: [coCurated, memberOf] });
     renderHome();
 
-    await screen.findByText('Bibliocoses');
+    await screen.findByText('Biblioteca del barri');
     expect(screen.getAllByText('Team workshop')).toHaveLength(1);
     const shared = screen.getByRole('heading', { level: 2, name: 'Shared with me' });
     const mineHeading = screen.getByRole('heading', { level: 2, name: 'My collections' });
@@ -176,7 +176,7 @@ describe('HomePage — a group you help run shows once', () => {
     // between the two headings and the member's group after "Shared with me".
     expect(following(mineHeading, 'Team workshop')).toBeTruthy();
     expect(following(shared, 'Team workshop')).toBeFalsy();
-    expect(following(shared, 'Bibliocoses')).toBeTruthy();
+    expect(following(shared, 'Biblioteca del barri')).toBeTruthy();
   });
 
   test('with only a co-curated group there is nothing shared to list', async () => {
@@ -403,7 +403,7 @@ describe('HomePage — a section the server refuses', () => {
     renderHome();
 
     expect(await screen.findByText("Couldn't load this section")).toBeInTheDocument();
-    expect(screen.getByText('Bibliocoses')).toBeInTheDocument();
+    expect(screen.getByText('Biblioteca del barri')).toBeInTheDocument();
     // Not the connection banner: the connection worked, the answer was an error.
     expect(screen.queryByText('Connection problem')).not.toBeInTheDocument();
 

@@ -106,7 +106,7 @@ describe('UserPage — My groups', () => {
   test('is a table of three columns: the group, who runs it, and a nameless one for the way out', async () => {
     // The same HDS Table as the request pages. The last header
     // is named for a screen reader only, so the column is not an empty <th>.
-    setApi({ memberships: [{ code: 'COL001', headline: 'Bibliocoses' }] });
+    setApi({ memberships: [{ code: 'COL001', headline: 'Biblioteca del barri' }] });
 
     renderOwn();
 
@@ -116,8 +116,8 @@ describe('UserPage — My groups', () => {
         .getAllByRole('columnheader')
         .map((th) => th.textContent)
     ).toEqual(['Group', 'Run by', 'Actions']);
-    const [group, , actions] = within(rowOf('Bibliocoses')).getAllByRole('cell');
-    expect(within(group).getByRole('link', { name: 'Bibliocoses' })).toBeInTheDocument();
+    const [group, , actions] = within(rowOf('Biblioteca del barri')).getAllByRole('cell');
+    expect(within(group).getByRole('link', { name: 'Biblioteca del barri' })).toBeInTheDocument();
     expect(within(actions).getByRole('link', { name: /leave the group/i })).toHaveAttribute(
       'href',
       '/collections/COL001/leave'
@@ -129,7 +129,7 @@ describe('UserPage — My groups', () => {
       memberships: [
         {
           code: 'COL001',
-          headline: 'Bibliocoses',
+          headline: 'Biblioteca del barri',
           owner: 'OWN001',
           owner_name: 'Lili',
           co_owners: [{ code: 'CO0001', name: 'Lolo' }],
@@ -140,7 +140,7 @@ describe('UserPage — My groups', () => {
     renderOwn();
 
     await screen.findByRole('table', { name: 'My groups' });
-    const team = within(rowOf('Bibliocoses')).getAllByRole('cell')[1];
+    const team = within(rowOf('Biblioteca del barri')).getAllByRole('cell')[1];
     expect(team).toHaveTextContent(/^Lili and Lolo$/);
     // The hero links each name; here it is text.
     expect(within(team).queryByRole('link')).toBeNull();
@@ -151,7 +151,7 @@ describe('UserPage — My groups', () => {
       memberships: [
         {
           code: 'COL001',
-          headline: 'Bibliocoses',
+          headline: 'Biblioteca del barri',
           owner: 'OWN001',
           owner_name: 'Lili',
           co_owners: [
@@ -165,21 +165,27 @@ describe('UserPage — My groups', () => {
     renderOwn();
 
     await screen.findByRole('table', { name: 'My groups' });
-    const team = within(rowOf('Bibliocoses')).getAllByRole('cell')[1];
+    const team = within(rowOf('Biblioteca del barri')).getAllByRole('cell')[1];
     expect(team).toHaveTextContent(/^Lili, Lolo, and 1 more person$/);
   });
 
   test('a group whose team has no names leaves the cell empty', async () => {
     setApi({
       memberships: [
-        { code: 'COL001', headline: 'Bibliocoses', owner: 'OWN001', owner_name: '', co_owners: [] },
+        {
+          code: 'COL001',
+          headline: 'Biblioteca del barri',
+          owner: 'OWN001',
+          owner_name: '',
+          co_owners: [],
+        },
       ],
     });
 
     renderOwn();
 
     await screen.findByRole('table', { name: 'My groups' });
-    expect(within(rowOf('Bibliocoses')).getAllByRole('cell')[1]).toHaveTextContent(/^$/);
+    expect(within(rowOf('Biblioteca del barri')).getAllByRole('cell')[1]).toHaveTextContent(/^$/);
   });
 
   test('the table has no axe violations', async () => {
@@ -187,7 +193,7 @@ describe('UserPage — My groups', () => {
       memberships: [
         {
           code: 'COL001',
-          headline: 'Bibliocoses',
+          headline: 'Biblioteca del barri',
           owner: 'OWN001',
           owner_name: 'Lili',
           co_owners: [{ code: 'CO0001', name: 'Lolo' }],
@@ -496,7 +502,7 @@ describe('My groups on a phone', () => {
 
   const group = {
     code: 'COL001',
-    headline: 'Bibliocoses',
+    headline: 'Biblioteca del barri',
     owner: 'OWN001',
     owner_name: 'Lili',
     co_owners: [{ code: 'CO0001', name: 'Lolo' }],
@@ -509,7 +515,7 @@ describe('My groups on a phone', () => {
     const list = await screen.findByRole('list', { name: 'My groups' });
     expect(screen.queryByRole('table')).toBeNull();
     const [card] = within(list).getAllByRole('listitem');
-    expect(within(card).getByRole('link', { name: 'Bibliocoses' })).toHaveAttribute(
+    expect(within(card).getByRole('link', { name: 'Biblioteca del barri' })).toHaveAttribute(
       'href',
       '/collections/COL001'
     );
@@ -529,7 +535,7 @@ describe('My groups on a phone', () => {
       'listitem'
     );
     const [first, , last] = [...card.children];
-    expect(within(first).getByRole('link', { name: 'Bibliocoses' })).toBeInTheDocument();
+    expect(within(first).getByRole('link', { name: 'Biblioteca del barri' })).toBeInTheDocument();
     expect(within(last).getByRole('link', { name: /leave the group/i })).toBeInTheDocument();
     expect(last.firstElementChild).toHaveStyle({ justifyContent: 'flex-end' });
   });
@@ -556,7 +562,7 @@ describe('My groups on a phone', () => {
     expect(cards).toHaveLength(2);
     const [runCard, memberCard] = cards;
     // The group it runs comes first, with the text and no way out…
-    expect(within(runCard).getByRole('link', { name: 'Bibliocoses' })).toBeInTheDocument();
+    expect(within(runCard).getByRole('link', { name: 'Biblioteca del barri' })).toBeInTheDocument();
     const last = [...runCard.children].at(-1);
     const text = within(last).getByText('You run it');
     expect(text).toHaveClass('table-cell-line--muted');
@@ -640,7 +646,7 @@ describe('UserPage — My groups: the team in the language on screen', () => {
         memberships: [
           {
             code: 'COL001',
-            headline: 'Bibliocoses',
+            headline: 'Biblioteca del barri',
             owner: 'OWN001',
             owner_name: 'Lili',
             co_owners,
@@ -650,7 +656,7 @@ describe('UserPage — My groups: the team in the language on screen', () => {
 
       renderOwn();
 
-      const row = (await screen.findByRole('link', { name: 'Bibliocoses' })).closest('tr');
+      const row = (await screen.findByRole('link', { name: 'Biblioteca del barri' })).closest('tr');
       const team = within(row).getAllByRole('cell')[1];
       expect(team.textContent).toBe(expected);
       // Plain text: the profile page links nobody here.
@@ -685,7 +691,7 @@ describe('UserPage — My groups: the team in the language on screen', () => {
         running: [
           {
             code: 'COL001',
-            headline: 'Bibliocoses',
+            headline: 'Biblioteca del barri',
             status: 'ACTIVE',
             is_curator: true,
             owner: 'ME0001',
@@ -697,7 +703,7 @@ describe('UserPage — My groups: the team in the language on screen', () => {
 
       renderOwn();
 
-      const row = (await screen.findByRole('link', { name: 'Bibliocoses' })).closest('tr');
+      const row = (await screen.findByRole('link', { name: 'Biblioteca del barri' })).closest('tr');
       expect(screen.getByText(intro)).toBeInTheDocument();
       expect(within(row).getAllByRole('cell')[2]).toHaveTextContent(new RegExp(`^${cell}$`));
     }
@@ -711,13 +717,15 @@ describe('UserPage — My groups: the team in the language on screen', () => {
 // the cards.
 describe('UserPage — the bold links of My groups', () => {
   const SELECTOR = ".responsive-table a:not([class*='hds-button'])";
-  const groups = [{ code: 'COL001', headline: 'Bibliocoses', owner: 'OWN001', owner_name: 'Lili' }];
+  const groups = [
+    { code: 'COL001', headline: 'Biblioteca del barri', owner: 'OWN001', owner_name: 'Lili' },
+  ];
 
   test('the group’s link and the way out are inside the component’s class, in the table', async () => {
     setApi({ memberships: groups });
     renderOwn();
 
-    const group = await screen.findByRole('link', { name: 'Bibliocoses' });
+    const group = await screen.findByRole('link', { name: 'Biblioteca del barri' });
     const leave = screen.getByRole('link', { name: /leave the group/i });
     expect(group.matches(SELECTOR)).toBe(true);
     expect(leave.matches(SELECTOR)).toBe(true);
@@ -731,7 +739,7 @@ describe('UserPage — the bold links of My groups', () => {
       setApi({ memberships: groups });
       renderOwn();
 
-      const group = await screen.findByRole('link', { name: 'Bibliocoses' });
+      const group = await screen.findByRole('link', { name: 'Biblioteca del barri' });
       const leave = screen.getByRole('link', { name: /leave the group/i });
       expect(group.matches(SELECTOR)).toBe(true);
       expect(leave.matches(SELECTOR)).toBe(true);
