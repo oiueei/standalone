@@ -405,6 +405,16 @@ describe('EditProfilePage — one text per language', () => {
     expect(screen.getByText(/es 20\/2000 · ca 20\/2000 · en 20\/2000/)).toBeInTheDocument();
   });
 
+  test('the bio and the about text point at the notice that says it', async () => {
+    renderPage();
+    const { bio, about } = await fields();
+
+    expect(screen.getByText(en.localized.bioInfoBody)).toBeInTheDocument();
+    for (const field of [bio, about]) {
+      expect(field.getAttribute('aria-describedby')).toContain('edit-profile-localized-info');
+    }
+  });
+
   test('three languages at the limit are saved as written', async () => {
     renderPage();
     const { bio, about } = await fields();

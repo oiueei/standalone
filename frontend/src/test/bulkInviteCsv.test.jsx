@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import Papa from 'papaparse';
+import en from '../i18n/locales/en.json';
 
 vi.mock('../services/api', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -36,6 +37,22 @@ beforeEach(() => {
 });
 
 describe('BulkInviteCsv', () => {
+  test('the format is on the page without pressing anything, and the file field points at it', () => {
+    const { container } = renderBulkInvite();
+
+    expect(screen.queryByRole('button', { name: en.bulkInvite.formatTitle })).toBeNull();
+    expect(screen.getByText(en.bulkInvite.formatBody)).toBeInTheDocument();
+    const ids = container
+      .querySelector('#bulk-invite-csv')
+      .closest('[role="group"][aria-describedby]')
+      .getAttribute('aria-describedby');
+    const described = ids
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent ?? '')
+      .join(' ');
+    expect(described).toContain(en.bulkInvite.formatBody);
+  });
+
   test('the send button sits in a wide row, so on a phone it is the width of the screen', async () => {
     const { container } = renderBulkInvite();
 

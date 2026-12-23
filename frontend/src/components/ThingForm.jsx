@@ -195,6 +195,7 @@ export default function ThingForm({
         invalid={!!errors.headline}
         errorText={errors.headline}
         helperText={localizedHelper(headline, 64, t)}
+        aria-describedby={`${idPrefix}-localized-info`}
       />
       <TextArea
         id={`${idPrefix}-description`}
@@ -204,8 +205,9 @@ export default function ThingForm({
         invalid={!!errors.description}
         errorText={errors.description}
         helperText={localizedHelper(description, 2000, t)}
+        aria-describedby={`${idPrefix}-localized-info`}
       />
-      <LocalizedInfo id={`${idPrefix}-localized-info`} />
+      <LocalizedInfo id={`${idPrefix}-localized-info`} fieldId={`${idPrefix}-description`} />
       {showFee && (
         <NumberInput
           id={`${idPrefix}-fee`}

@@ -15,9 +15,11 @@ import { focusById } from '../utils/focusAfterRemoval';
  *
  * Props: `id`, `fieldId` (optional), `label` (the notice's accessible name), `children` (first
  * paragraph), `example` (optional code sample the owner copies) and `after`
- * (optional second paragraph).
+ * (optional second paragraph). With `rich`, `children` is the whole body, written by the
+ * caller (several paragraphs, a table, a link) and `example` / `after` are not used.
+ * The field it explains points at it with `aria-describedby={id}`.
  */
-export default function FieldNotice({ id, fieldId, label, children, example, after }) {
+export default function FieldNotice({ id, fieldId, label, children, example, after, rich }) {
   const { t } = useTranslation();
   const [closed, setClosed] = useState(false);
 
@@ -42,9 +44,15 @@ export default function FieldNotice({ id, fieldId, label, children, example, aft
       }}
       style={{ marginBottom: 'var(--spacing-xs)' }}
     >
-      <p>{children}</p>
-      {example && <code className="localized-example">{example}</code>}
-      {after && <p>{after}</p>}
+      {rich ? (
+        children
+      ) : (
+        <>
+          <p>{children}</p>
+          {example && <code className="localized-example">{example}</code>}
+          {after && <p>{after}</p>}
+        </>
+      )}
     </Notification>
   );
 }

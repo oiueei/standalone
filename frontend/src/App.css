@@ -2437,65 +2437,9 @@ caption:has(.sr-only:only-child) {
   margin-bottom: var(--spacing-3-xs);
 }
 
-/* InfoPopover (src/components/InfoPopover.jsx): an (i) icon that reveals a
-   Notification panel on hover/focus/click. Used by BulkInviteCsv and
-   BulkAddCsv's format hints (below), and reusable anywhere else. */
-.info-popover-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-2-xs);
-}
-
-.info-popover {
-  position: relative;
-  display: inline-flex;
-}
-
-.info-popover-button {
-  background: none;
-  border: none;
-  padding: 0;
-  /* WCAG 2.5.5 / mobile-first: 44×44 tap target around the info icon. */
-  min-width: 44px;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  /* Icons are black (DESIGN §11); --color-black-40 is only for a disabled one. */
-  color: var(--color-black-90);
-}
-
-/* Positioning lives here, on our own wrapper — never as a className passed to
-   the HDS Notification (its rendered root already carries HDS's own
-   `position: relative` at the same selector specificity, so the two fight
-   over the cascade depending on style-injection order). `justify-content:
-   space-between` on .info-popover-row keeps the icon flush at the row's
-   right edge, so anchoring the panel with `right: 0` here lines it up with
-   the page margin rather than a mid-row point; `max-width` is a second
-   guard so the panel can never exceed the viewport on very narrow screens. */
-.info-popover-panel {
-  position: absolute;
-  top: calc(100% + var(--spacing-2-xs));
-  right: 0;
-  z-index: 1000;
-  width: min(360px, 85vw);
-  max-width: calc(100vw - 2 * var(--spacing-m));
-  box-shadow: var(--box-shadow-m, 0 2px 8px rgba(0, 0, 0, 0.15));
-  text-align: left;
-}
-
-/* The "one text per language" hint (LocalizedInfo), sitting under the field it
-   describes in an .info-popover-row — quiet by default, since most owners write
-   in one language and never need it. The example inside the panel is a code
-   sample the owner copies, so it may wrap anywhere rather than push the panel
-   wider than the viewport. */
-.localized-hint {
-  font-size: var(--fontsize-body-s);
-  color: var(--color-black-60);
-}
-
+/* The code sample inside the "one text per language" notice (LocalizedInfo, FieldNotice) —
+   one the owner copies, so it may wrap anywhere rather than push the notice wider than the
+   viewport. */
 .localized-example {
   display: block;
   margin: var(--spacing-2-xs) 0;

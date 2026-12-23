@@ -165,6 +165,7 @@ export default function EditProfilePage() {
           invalid={!!errors.headline}
           errorText={errors.headline}
           helperText={localizedHelper(headline, 64, t)}
+          aria-describedby="edit-profile-localized-info"
         />
         {/* Group the textarea and its Markdown hint in one grid cell so the hint
               hugs the textarea, and the grid gap separates it from the photo field. */}
@@ -177,6 +178,7 @@ export default function EditProfilePage() {
             invalid={!!errors.about}
             errorText={errors.about}
             helperText={`${t('editProfile.aboutHelper')} · ${localizedHelper(about, 2000, t)}`}
+            aria-describedby="edit-profile-localized-info"
             style={{ minHeight: '8rem' }}
           />
           <p
@@ -195,7 +197,11 @@ export default function EditProfilePage() {
             />
           </p>
         </div>
-        <LocalizedInfo id="edit-profile-localized-info" variant="bio" />
+        <LocalizedInfo
+          id="edit-profile-localized-info"
+          fieldId="edit-profile-about"
+          variant="bio"
+        />
         <ImageUpload
           id="edit-profile-photo"
           label={t('editProfile.photoLabel')}

@@ -10,7 +10,7 @@ import { MAX_GALLERY, MAX_ROWS, mapRow, photoNames, validateRows } from '../util
 import { hasAmount } from '../constants/things';
 import useTheeeme from '../hooks/useTheeeme';
 import hdsLang from '../utils/hdsLang';
-import InfoPopover from './InfoPopover';
+import FieldNotice from './FieldNotice';
 import StatusRegion from './StatusRegion';
 import { errorKey, translateError } from '../utils/errorKey';
 
@@ -30,7 +30,7 @@ const MIME_BY_EXT = {
   heic: 'image/heic',
   heif: 'image/heif',
 };
-// Shown in the format InfoPopover. Language-agnostic, so it lives here rather
+// Shown in the format notice. Language-agnostic, so it lives here rather
 // than in the i18n bundles (matches BulkInviteCsv's EXAMPLE_CSV).
 const EXAMPLE_CSV = `headline,fee,location,condition,tags,photo,deposit
 Cazo de acero,1,LC (08038),GOOD,Cocina,cazo.jpg,10`;
@@ -248,30 +248,32 @@ export default function BulkAddCsv({ collectionCode, onImported }) {
 
   return (
     <div className="bulk-add">
-      <div className="info-popover-row">
-        <p className="bulk-add-help">{t('bulkAdd.help')}</p>
-        <InfoPopover title={t('bulkAdd.formatTitle')} id={formatPanelId}>
-          <p className="bulk-add-format-body">{t('bulkAdd.formatIntro')}</p>
-          <p className="bulk-add-format-body">{t('bulkAdd.formatBody')}</p>
-          <pre className="bulk-add-example">{EXAMPLE_CSV}</pre>
-          <p className="bulk-add-format-body">
-            <a href={`${import.meta.env.BASE_URL}cocina-ejemplo.zip`} download>
-              {t('bulkAdd.downloadExample')}
-            </a>
-          </p>
-        </InfoPopover>
+      <p className="bulk-add-help">{t('bulkAdd.help')}</p>
+      <FieldNotice id={formatPanelId} fieldId="bulk-add-csv" label={t('bulkAdd.formatTitle')} rich>
+        <p className="bulk-add-format-body">{t('bulkAdd.formatIntro')}</p>
+        <p className="bulk-add-format-body">{t('bulkAdd.formatBody')}</p>
+        <pre className="bulk-add-example">{EXAMPLE_CSV}</pre>
+        <p className="bulk-add-format-body">
+          <a href={`${import.meta.env.BASE_URL}cocina-ejemplo.zip`} download>
+            {t('bulkAdd.downloadExample')}
+          </a>
+        </p>
+      </FieldNotice>
+      {/* HDS's FileInput describes itself with its own helper line and takes no
+          `aria-describedby`, so the notice is tied to the group around it. */}
+      <div role="group" aria-describedby={formatPanelId}>
+        <FileInput
+          key={fileInputKey}
+          id="bulk-add-csv"
+          label={t('bulkAdd.fileLabel')}
+          accept=".csv,text/csv,.zip,application/zip,application/x-zip-compressed"
+          multiple={false}
+          onChange={handleFiles}
+          language={hdsLang(i18n.language)}
+          buttonLabel={t('upload.addFileGeneric')}
+          disabled={importing}
+        />
       </div>
-      <FileInput
-        key={fileInputKey}
-        id="bulk-add-csv"
-        label={t('bulkAdd.fileLabel')}
-        accept=".csv,text/csv,.zip,application/zip,application/x-zip-compressed"
-        multiple={false}
-        onChange={handleFiles}
-        language={hdsLang(i18n.language)}
-        buttonLabel={t('upload.addFileGeneric')}
-        disabled={importing}
-      />
       <StatusRegion>
         {error && (
           <Notification type="error" size="small" style={{ marginTop: 'var(--spacing-s)' }}>

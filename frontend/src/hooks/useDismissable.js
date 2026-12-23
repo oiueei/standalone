@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 
 /**
  * The shared dismissal behaviour of the hero's disclosure menus: Escape closes
- * and returns focus to the trigger (WCAG 1.4.13's "dismissible", the same
- * shape InfoPopover uses); a `pointerdown` outside the wrapper closes without
+ * and returns focus to the trigger (WCAG 1.4.13's "dismissible"); a `pointerdown` outside the wrapper closes without
  * moving focus at all. Both listeners live on `document` and only while the
  * panel is open, and neither stops propagation, so an ancestor dialog still
  * gets its own Escape.

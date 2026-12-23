@@ -108,7 +108,7 @@ export default function AccountMenu({ requestsInCollectionMenu = false, offerSig
 
   return (
     // Focus leaving the whole menu (Tab past the last link, or back past the
-    // trigger) closes the panel, as `InfoPopover` does. A `null` `relatedTarget`
+    // trigger) closes the panel, as the share menu does. A `null` `relatedTarget`
     // is not "left": Safari does not focus a button or link on click, so the
     // trigger would blur into nothing just before a click on a link lands.
     // Clicks elsewhere close it through `useDismissable`.

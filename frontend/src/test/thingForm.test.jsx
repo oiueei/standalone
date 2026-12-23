@@ -1089,3 +1089,16 @@ describe('ThingForm — a machine’s own schedule', () => {
     expect(patched()).not.toHaveProperty('own_open_weekdays');
   });
 });
+
+describe('the one-text-per-language notice on the thing form', () => {
+  test('is on the page, and the headline and the description point at it', async () => {
+    await renderAdd();
+
+    expect(screen.getByText(en.localized.infoBody)).toBeInTheDocument();
+    for (const id of ['add-thing-headline', 'add-thing-description']) {
+      expect(document.getElementById(id).getAttribute('aria-describedby')).toContain(
+        'add-thing-localized-info'
+      );
+    }
+  });
+});
