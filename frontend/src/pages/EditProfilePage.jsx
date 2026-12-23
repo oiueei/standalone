@@ -21,7 +21,7 @@ const AGE_RANGES = ['PRE_1946', 'BOOMER', 'GEN_X', 'GEN_Y', 'GEN_Z', 'GEN_A', 'G
 const MINOR_AGE_RANGES = ['GEN_A', 'GEN_B'];
 
 // A code sample, not UI copy: the keys are the language codes the server accepts.
-const BIO_EXAMPLE = '{"es": "Las cosas de mamá", "ca": "Les coses de mama"}';
+const BIO_EXAMPLE = '{"es": "Me encanta arreglar bicis", "ca": "M\'encanta arreglar bicis"}';
 
 export default function EditProfilePage() {
   const { t, i18n } = useTranslation();

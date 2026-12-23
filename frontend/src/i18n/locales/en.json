@@ -1216,7 +1216,7 @@
     "textNoticeAfter": "Everyone then reads it in their own language, in the app and in their emails. Languages: es (Spanish), ca (Catalan), en (English).",
     "infoTitle": "One text per language",
     "bioNotice": "Write in one language only if you prefer. But if your profile should read in two languages, write the bio or the About text as a small map — copy this and change the words.",
-    "bioNoticeAfter": "Whoever reads your profile then sees their own language. Languages: es (Spanish), ca (Catalan), en (English)."
+    "bioNoticeAfter": "Whoever reads your profile then sees it in their own language. Languages: es (Spanish), ca (Catalan), en (English)."
   },
   "deleteAccount": {
     "pageTitle": "Delete your account",

@@ -410,7 +410,7 @@ describe('EditProfilePage — one text per language', () => {
     const { bio, about } = await fields();
 
     expect(screen.getByText(en.localized.bioNoticeAfter)).toBeInTheDocument();
-    expect(screen.getByText(/"es": "Las cosas de mamá"/).tagName).toBe('CODE');
+    expect(screen.getByText(/"es": "Me encanta arreglar bicis"/).tagName).toBe('CODE');
     for (const field of [bio, about]) {
       expect(field.getAttribute('aria-describedby')).toContain('edit-profile-localized-info');
     }
