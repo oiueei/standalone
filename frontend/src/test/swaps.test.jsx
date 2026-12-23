@@ -202,14 +202,13 @@ describe('the negotiation page', () => {
     expect(items.some((text) => text.startsWith('You proposed: Helmet'))).toBe(true);
   });
 
-  const sentence = (start) =>
-    screen.getByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith(start));
-
   test('the owner reads who asks them, and chooses among the asker’s things', async () => {
     renderSwap(SWAP);
     await screen.findByText(en.swap.onTheTable);
 
-    expect(sentence("Lili asks you for 'Bike'.")).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'What Lili is asking you for' })
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('group', { name: "Choose one to three of Lili's things" })
     ).toBeTruthy();
@@ -225,9 +224,59 @@ describe('the negotiation page', () => {
     });
     await screen.findByText(en.swap.onTheTable);
 
-    expect(sentence("You ask Lele for 'Bike'.")).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: "What you're asking Lele for" })
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
     expect(screen.getByRole('group', { name: 'Choose one to three of your things' })).toBeTruthy();
+  });
+
+  test('the thing asked for opens the page under a title of its own, before what is on the table', async () => {
+    const { container } = renderSwap({
+      ...SWAP,
+      thing: { ...brief('BIKE01', 'Bike'), thumbnail_url: 'https://img.test/bike.jpg' },
+      offered: [brief('HELM01', 'Helmet')],
+    });
+    await screen.findByText(en.swap.onTheTable);
+
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent.trim());
+    expect(headings[0]).toBe('What Lili is asking you for');
+    expect(headings.indexOf(en.swap.onTheTable)).toBeGreaterThan(0);
+    // A heart in front of it, for the eye alone.
+    const heading = screen.getByRole('heading', { name: headings[0] });
+    expect(heading.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    // The thing, as the ones on the table: its picture and its name as a link to it.
+    const row = within(heading.closest('section'))
+      .getByRole('link', { name: 'Bike' })
+      .closest('li');
+    expect(row.querySelector('img').getAttribute('src')).toBe('https://img.test/bike.jpg');
+    expect(row.querySelector('a')).toHaveAttribute('href', '/swap/SWAP01/things/BIKE01');
+    // What this replaces is gone: the loose sentence and the second link.
+    expect(screen.queryByText("Lili asks you for 'Bike'.")).toBeNull();
+    expect(screen.queryByText('See the thing')).toBeNull();
+    expect(container.querySelector('.swap-between')).toBeNull();
+  });
+
+  test('Propose with nothing chosen says what is missing, and the maximum is a visible notice', async () => {
+    renderSwap(SWAP);
+    await screen.findByRole('checkbox', { name: 'Helmet' });
+
+    const propose = screen.getByRole('button', { name: en.swap.propose });
+    expect(propose).toBeDisabled();
+    expect(document.getElementById(propose.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: something to propose.'
+    );
+    const group = screen.getByRole('group', { name: "Choose one to three of Lili's things" });
+    const notice = document.getElementById(group.getAttribute('aria-describedby'));
+    expect(notice).toHaveTextContent(
+      'You can choose up to 3. With 3 chosen, untick one to choose another.'
+    );
+    expect(screen.queryByText(/chosen, up to/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Helmet' }));
+
+    expect(propose).toBeEnabled();
+    expect(document.getElementById('swap-propose-wait')).toBeNull();
   });
 
   test('axe finds nothing wrong on the turn of whoever chooses', async () => {

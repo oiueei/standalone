@@ -1521,17 +1521,6 @@ body :focus-visible {
   line-height: 24px;
 }
 
-.swap-between {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3-xs);
-}
-
-.swap-between a {
-  font-size: var(--fontsize-body-s);
-  line-height: 24px;
-}
-
 .swap-block {
   display: flex;
   flex-direction: column;

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Checkbox, Notification } from 'hds-react';
+import { Button, Checkbox, IconHeart, Notification } from 'hds-react';
 import { apiFetch, codedErrorMessage } from '../services/api';
 import PageLayout from '../components/PageLayout';
 import LoadingSpinner from '../components/LoadingSpinner';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { missingReason } from '../utils/missingFields';
 import ConfirmDialog from '../components/ConfirmDialog';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
@@ -36,7 +38,7 @@ export default function SwapPage() {
   const { code } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const L = useLocalized();
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
   useDocumentTitle(t('swap.title'));
@@ -159,7 +161,7 @@ export default function SwapPage() {
 
   const choosingNow = open && swap.my_turn && (firstOffer || choosing);
   const chooser = (
-    <fieldset className="swap-block swap-choose">
+    <fieldset className="swap-block swap-choose" aria-describedby="swap-choose-notice">
       <legend>
         {mine === 'OWNER' ? t('swap.chooseTheirs', { name: otherName }) : t('swap.chooseYours')}
       </legend>
@@ -185,11 +187,16 @@ export default function SwapPage() {
           </div>
         ))}
       </div>
-      <p className="text-muted">{t('swap.chooseHelp', { count: chosen.length })}</p>
+      <ButtonWaitReason
+        id="swap-choose-notice"
+        text={t('swap.chooseNotice', { max: MAX_OFFERED })}
+      />
     </fieldset>
   );
 
   const statusBody = swap.status === 'AGREED' ? t('swap.statusBody.AGREED') : null;
+  // What «Propose» is waiting for, said beside it: nothing chosen yet.
+  const waitReason = missingReason(t, i18n.language, chosen.length === 0 ? ['thingsToOffer'] : []);
   const showActions = open && (swap.my_turn || mine === 'REQUESTER');
 
   return (
@@ -200,18 +207,17 @@ export default function SwapPage() {
       backLabel={L(swap.collection_headline) || t('common.collection')}
     >
       <div className="swap-page">
-        <div className="swap-between">
-          <p>
-            {mine === 'OWNER'
-              ? t('swap.betweenToOwner', { thing: L(swap.thing.headline), requester: otherName })
-              : t('swap.betweenToRequester', { thing: L(swap.thing.headline), owner: otherName })}
-          </p>
-          <Link
-            to={collectionThingPath(swap.collection_code, swap.collection_kind, swap.thing.code)}
-          >
-            {t('swap.seeThing')}
-          </Link>
-        </div>
+        <section className="swap-block">
+          <h2>
+            <IconHeart aria-hidden="true" /> {t(`swap.askedHeading.${mine}`, { name: otherName })}
+          </h2>
+          <ul className="swap-list">
+            <li className="swap-thing-row">
+              {thumbnail(swap.thing)}
+              <Link {...thingLinkProps(swap.thing)}>{L(swap.thing.headline)}</Link>
+            </li>
+          </ul>
+        </section>
 
         <section className="swap-block">
           <h2>{t('swap.onTheTable')}</h2>
@@ -240,9 +246,13 @@ export default function SwapPage() {
 
         {showActions && (
           <div className="swap-block button-stack">
+            {swap.my_turn && choosingNow && waitReason && (
+              <ButtonWaitReason id="swap-propose-wait" text={waitReason} />
+            )}
             {swap.my_turn && choosingNow && (
               <Button
                 style={btnStyle}
+                aria-describedby={waitReason ? 'swap-propose-wait' : undefined}
                 disabled={busy || chosen.length === 0}
                 onClick={() =>
                   move('offer', { things: chosen }, firstOffer ? 'proposed' : 'countered')

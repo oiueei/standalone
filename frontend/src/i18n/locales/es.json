@@ -845,12 +845,12 @@
     "notFound": "Este trueque no está, o no es tuyo.",
     "chooseTheirs": "Elige de una a tres de las cosas de {{name}}",
     "chooseYours": "Elige de una a tres de tus cosas",
-    "chooseHelp_one": "{{count}} elegida, hasta 3.",
-    "chooseHelp_other": "{{count}} elegidas, hasta 3.",
+    "chooseNotice": "Puedes elegir hasta {{max}}. Con {{max}} elegidas, desmarca una para elegir otra.",
     "propose": "Proponer",
-    "betweenToOwner": "{{requester}} te pide '{{thing}}'.",
-    "betweenToRequester": "Pides a {{owner}} '{{thing}}'.",
-    "seeThing": "Ver la cosa",
+    "askedHeading": {
+      "OWNER": "Lo que te pide {{name}}",
+      "REQUESTER": "Lo que le pides a {{name}}"
+    },
     "onTheTable": "Sobre la mesa",
     "nothingYet": "Nada todavía: propone primero quien la tiene.",
     "status": {
@@ -1427,7 +1427,8 @@
       "firstDay": "primer día",
       "startDay": "día de inicio",
       "endDay": "día final",
-      "endTime": "hora de fin"
+      "endTime": "hora de fin",
+      "thingsToOffer": "algo que proponer"
     }
   },
   "openingHours": {

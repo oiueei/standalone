@@ -845,12 +845,12 @@
     "notFound": "Aquest bescanvi no hi és, o no és teu.",
     "chooseTheirs": "Tria d'una a tres de les coses de {{name}}",
     "chooseYours": "Tria d'una a tres de les teves coses",
-    "chooseHelp_one": "{{count}} triada, fins a 3.",
-    "chooseHelp_other": "{{count}} triades, fins a 3.",
+    "chooseNotice": "Pots triar-ne fins a {{max}}. Amb {{max}} triades, desmarca'n una per triar-ne una altra.",
     "propose": "Proposar",
-    "betweenToOwner": "{{requester}} et demana '{{thing}}'.",
-    "betweenToRequester": "Demanes a {{owner}} '{{thing}}'.",
-    "seeThing": "Veure la cosa",
+    "askedHeading": {
+      "OWNER": "Allò que et demana {{name}}",
+      "REQUESTER": "Allò que demanes a {{name}}"
+    },
     "onTheTable": "Sobre la taula",
     "nothingYet": "Res encara: proposa primer qui la té.",
     "status": {
@@ -1427,7 +1427,8 @@
       "firstDay": "primer dia",
       "startDay": "dia d'inici",
       "endDay": "dia de fi",
-      "endTime": "hora de fi"
+      "endTime": "hora de fi",
+      "thingsToOffer": "alguna cosa per proposar"
     }
   },
   "openingHours": {
