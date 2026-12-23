@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
@@ -1053,5 +1053,90 @@ describe('creating a swap', () => {
       mode: 'COMMUNITY',
       visibility: 'PRIVATE',
     });
+  });
+});
+
+// A move rebuilds the page: the control that was pressed goes with the old one. The
+// focus goes to the page's title, until the page has a notice that says what happened.
+describe('the negotiation page keeps the focus after a move', () => {
+  // Turning it down is the owner's; withdrawing, the asker's.
+  const asSideForFocus = (move) => {
+    if (move === 'withdraw') localStorage.setItem('userCode', 'LILI01');
+    return move === 'withdraw'
+      ? {
+          ...SWAP,
+          my_side: 'REQUESTER',
+          turn: 'REQUESTER',
+          offered: [brief('HELM01', 'Helmet'), brief('LAMP01', 'Lamp')],
+        }
+      : { ...SWAP, offered: [brief('HELM01', 'Helmet')] };
+  };
+  const title = () => screen.getByRole('heading', { level: 1, name: en.swap.title });
+
+  test('proposing, the first move of the owner', async () => {
+    renderSwap(SWAP, (s) => ({ ...s, offered: [brief('KETL01', 'Kettle')], my_turn: false }));
+    await screen.findByRole('checkbox', { name: 'Kettle' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kettle' }));
+    const propose = screen.getByRole('button', { name: en.swap.propose });
+    act(() => propose.focus());
+
+    fireEvent.click(propose);
+
+    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull());
+    expect(title()).toHaveFocus();
+  });
+
+  test('countering', async () => {
+    renderSwap({ ...SWAP, offered: [brief('HELM01', 'Helmet')] }, (s) => ({
+      ...s,
+      my_turn: false,
+    }));
+    await screen.findByText(en.swap.onTheTable);
+    fireEvent.click(screen.getByRole('button', { name: en.swap.counter }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Kettle' }));
+    const propose = screen.getByRole('button', { name: en.swap.propose });
+    act(() => propose.focus());
+
+    fireEvent.click(propose);
+
+    await waitFor(() => expect(screen.queryByRole('checkbox')).toBeNull());
+    expect(title()).toHaveFocus();
+  });
+
+  test.each([
+    ['accept', en.swap.accept, en.swap.acceptConfirm],
+    ['reject', en.swap.reject, en.swap.reject],
+    ['withdraw', en.swap.withdraw, en.swap.withdraw],
+  ])('%s, confirmed in its dialog', async (move, name, confirmName) => {
+    renderSwap(asSideForFocus(move), (s) => ({ ...s, status: 'AGREED', my_turn: false }));
+    await screen.findByText(en.swap.onTheTable);
+
+    confirmMove(name, confirmName);
+
+    await waitFor(() => expect(screen.getByText(en.swap.status.AGREED)).toBeInTheDocument());
+    await waitFor(() => expect(title()).toHaveFocus());
+  });
+
+  test('a move the server refuses leaves the page, and the focus, where they were', async () => {
+    apiFetch.mockImplementation((url, opts = {}) =>
+      Promise.resolve(
+        opts.method === 'POST'
+          ? respond({ detail: 'Server error' }, false, 500)
+          : respond({ ...SWAP, offered: [brief('HELM01', 'Helmet')] })
+      )
+    );
+    render(
+      <MemoryRouter initialEntries={['/swaps/SWP001']}>
+        <Routes>
+          <Route path="/swaps/:code" element={<SwapPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByText(en.swap.onTheTable);
+
+    confirmMove(en.swap.reject);
+
+    await waitFor(() => expect(screen.getAllByText(en.common.error).length).toBeGreaterThan(0));
+    expect(title()).not.toHaveFocus();
   });
 });

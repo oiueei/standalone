@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { TextInput, Button, Tag } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import { parseLocalized, useLocalized, localizedCounter } from '../utils/localized';
@@ -35,6 +35,11 @@ export default function TagInput({
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const atMax = tags.length >= max;
+  const fieldRef = useRef(null);
+  // Adding clears the field, which disables the Add button the keyboard may be on;
+  // removing takes the pressed chip away. Either way the focus goes where the next
+  // label is typed, instead of falling to the top of the page.
+  const focusField = () => fieldRef.current?.focus();
 
   const addTag = () => {
     const value = input.trim();
@@ -46,16 +51,19 @@ export default function TagInput({
     if (tags.some((tg) => tg.toLowerCase() === value.toLowerCase())) {
       setInput('');
       setError('');
+      focusField();
       return;
     }
     onChange([...tags, value]);
     setInput('');
     setError('');
+    focusField();
   };
 
   return (
     <div className="tag-input">
       <TextInput
+        ref={fieldRef}
         id="collection-tag-input"
         label={label}
         placeholder={placeholder}
@@ -91,7 +99,10 @@ export default function TagInput({
             return (
               <Tag
                 key={tg}
-                onDelete={() => onChange(tags.filter((x) => x !== tg))}
+                onDelete={() => {
+                  onChange(tags.filter((x) => x !== tg));
+                  focusField();
+                }}
                 // HDS v6 makes the whole chip the delete control — one
                 // `<div role="button">` whose accessible name is just the label,
                 // with no word anywhere for what activating it does. So the name

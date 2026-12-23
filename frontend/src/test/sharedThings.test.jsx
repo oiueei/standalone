@@ -1031,6 +1031,19 @@ describe('answering a request to give up a booking', () => {
       expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
     });
 
+    test('answering takes the buttons away, and the focus goes to the thing of that row', async () => {
+      const [first] = await renderMine();
+      act(() => first.focus());
+      fireEvent.click(first);
+
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give })
+      );
+
+      await screen.findByText(en.myBookings.ceded);
+      await waitFor(() => expect(document.getElementById('booking-link-HELD01')).toHaveFocus());
+    });
+
     test('Keep it still answers at the first press', async () => {
       await renderMine();
 

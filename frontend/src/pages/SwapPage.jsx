@@ -13,11 +13,18 @@ import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLocalized } from '../utils/localized';
 import { formatDate } from '../utils/rental';
+import { useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import { collectionPath, collectionThingPath } from '../utils/collectionPath';
 import { onImageError } from '../utils/imageFallback';
 import placeholder from '../assets/image-m.png';
 
 const MAX_OFFERED = 3;
+
+// A move rebuilds the page and takes the control that was pressed with it. Where the
+// focus goes then is decided here and nowhere else: the page's title, until the page
+// has a notice that says what happened and what comes next.
+const TITLE_ID = 'swap-title';
+const AFTER_A_MOVE = [TITLE_ID];
 
 /**
  * `/swaps/:code`: one swap, for its two sides. At the top the thing asked for and the
@@ -41,6 +48,7 @@ export default function SwapPage() {
   const [chosen, setChosen] = useState([]);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
+  const focusAfter = useFocusAfterRemoval();
   useCollectionLanguage(swap?.collection_language, [swap?.collection_headline]);
   useCollectionTheeeme(swap?.collection_theeeme_colors, swap?.collection_koro);
 
@@ -65,6 +73,7 @@ export default function SwapPage() {
       });
       const data = await res.json().catch(() => null);
       if (res.ok) {
+        focusAfter(AFTER_A_MOVE);
         setSwap(data);
         setChoosing(false);
         setChosen([]);
@@ -168,6 +177,7 @@ export default function SwapPage() {
   return (
     <PageLayout
       title={t('swap.title')}
+      titleId={TITLE_ID}
       backTo={collectionPath(swap.collection_code, swap.collection_kind)}
       backLabel={L(swap.collection_headline) || t('common.collection')}
     >

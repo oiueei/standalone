@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
@@ -865,5 +865,93 @@ describe('MyBookingsPage — a row links its thing through its collection', () =
 
     const link = await screen.findByRole('link', { name: 'Cordless drill' });
     expect(link).toHaveAttribute('href', '/things/THG001');
+  });
+});
+
+// The row leaves the pending table when it is cancelled, and with it the control the
+// reader pressed: the focus has to land on something that is still there.
+describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
+  const pending = (n) =>
+    booking({ code: `BKG00${n}`, thing_headline: `Drill ${n}`, thing_code: `THG00${n}` });
+  const setup = (rows, cancelOk = true) => {
+    globalThis.fetch = vi.fn((url, opts) =>
+      Promise.resolve(
+        opts?.method === 'POST'
+          ? { ok: cancelOk, status: cancelOk ? 200 : 500, json: async () => ({}) }
+          : { ok: true, status: 200, json: async () => ({ results: rows }) }
+      )
+    );
+    renderPage();
+  };
+  const cancelButtons = () =>
+    screen.findAllByRole('button', { name: 'Cancel this booking request' });
+
+  test('a cancelled row hands the focus to the thing of the next row', async () => {
+    setup([pending(1), pending(2), pending(3)]);
+    const buttons = await cancelButtons();
+    act(() => buttons[1].focus());
+
+    fireEvent.click(buttons[1]);
+
+    await screen.findByText('Request cancelled.');
+    expect(screen.getByRole('link', { name: 'Drill 3' })).toHaveFocus();
+  });
+
+  test('the last row hands it to the previous one', async () => {
+    setup([pending(1), pending(2)]);
+    const buttons = await cancelButtons();
+    act(() => buttons[1].focus());
+
+    fireEvent.click(buttons[1]);
+
+    await screen.findByText('Request cancelled.');
+    expect(screen.getByRole('link', { name: 'Drill 1' })).toHaveFocus();
+  });
+
+  test('the only row hands it to the title of the table', async () => {
+    setup([pending(1)]);
+    const [button] = await cancelButtons();
+    act(() => button.focus());
+
+    fireEvent.click(button);
+
+    await screen.findByText('No pending requests.');
+    expect(screen.getByRole('heading', { name: 'Pending' })).toHaveFocus();
+  });
+
+  test('a cancel the server refuses leaves the focus on the button that was pressed', async () => {
+    setup([pending(1), pending(2)], false);
+    const buttons = await cancelButtons();
+    act(() => buttons[0].focus());
+
+    fireEvent.click(buttons[0]);
+
+    await screen.findByText('Error cancelling request.');
+    expect(screen.getAllByRole('button', { name: 'Cancel this booking request' })[0]).toHaveFocus();
+  });
+
+  test('a confirmed reservation, cancelled from its dialog, does the same', async () => {
+    const reservation = (n) =>
+      booking({
+        code: `BKG00${n}`,
+        thing_code: `THG00${n}`,
+        thing_type: 'RESERVE_THING',
+        thing_headline: `Laser ${n}`,
+        status: 'ACCEPTED',
+        start_date: '2099-01-10',
+        end_date: '2099-01-11',
+        start_time: '10:00:00',
+        end_time: '11:30:00',
+      });
+    setup([reservation(1), reservation(2)]);
+    const buttons = await screen.findAllByRole('button', { name: 'Cancel reservation' });
+    act(() => buttons[0].focus());
+    fireEvent.click(buttons[0]);
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
+
+    await screen.findByText('Reservation cancelled.');
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Laser 2' })).toHaveFocus());
   });
 });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 
@@ -448,5 +449,84 @@ describe('GalleryUpload', () => {
 
     expect(await screen.findByText('Upload failed. Please try again.')).toBeInTheDocument();
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+// ════════════════════════════════════════════════════════════════════════
+// Where the focus goes when the control that had it goes away
+// ════════════════════════════════════════════════════════════════════════
+describe('uploads keep the focus on a control that is still there', () => {
+  const SAVED = 'https://bucket.your-domain.test/saved.jpg';
+
+  test('ImageUpload: once the photo is up, the picker is gone and Remove has the focus', async () => {
+    uploadImage.mockResolvedValue({
+      publicId: 'p1',
+      url: 'https://bucket.your-domain.test/p1.jpg',
+    });
+    const { container } = render(<ImageUpload id="thumb" label="Thumbnail" onChange={vi.fn()} />);
+    fileInput(container).focus();
+
+    pick(container, photo());
+
+    const remove = await screen.findByRole('button', { name: 'Remove' });
+    await waitFor(() => expect(remove).toHaveFocus());
+  });
+
+  test('ImageUpload: Remove brings the picker back and the focus goes to it', () => {
+    const { container } = render(
+      <ImageUpload id="thumb" label="Thumbnail" onChange={vi.fn()} currentUrl={SAVED} />
+    );
+    screen.getByRole('button', { name: 'Remove' }).focus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+
+    expect(fileInput(container)).toHaveFocus();
+  });
+
+  test('ImageUpload: a failed upload puts the focus back on the picker it rebuilt', async () => {
+    uploadImage.mockRejectedValue(new Error('boom'));
+    const { container } = render(<ImageUpload id="thumb" label="Thumbnail" onChange={vi.fn()} />);
+    fileInput(container).focus();
+
+    pick(container, photo());
+
+    await screen.findByText('Upload failed. Please try again.');
+    expect(fileInput(container)).toHaveFocus();
+  });
+
+  test('GalleryUpload: after adding photos the focus is on the picker, which was rebuilt', async () => {
+    uploadImage.mockResolvedValue({
+      publicId: 'p2',
+      url: 'https://bucket.your-domain.test/p2.jpg',
+    });
+    function Host() {
+      const [items, setItems] = useState([]);
+      return <GalleryUpload items={items} onChange={setItems} />;
+    }
+    const { container } = render(<Host />);
+    fileInput(container).focus();
+
+    pick(container, photo());
+
+    await screen.findByAltText(/Photo 1|1/);
+    await waitFor(() => expect(fileInput(container)).toHaveFocus());
+  });
+
+  test('GalleryUpload: removing a photo sends the focus to the picker', () => {
+    function Host() {
+      const [items, setItems] = useState([
+        { publicId: 'p1', url: 'https://bucket.your-domain.test/p1.jpg' },
+        { publicId: 'p2', url: 'https://bucket.your-domain.test/p2.jpg' },
+      ]);
+      return <GalleryUpload items={items} onChange={setItems} />;
+    }
+    const { container } = render(<Host />);
+    const [first] = screen.getAllByRole('button', { name: 'Remove' });
+    first.focus();
+
+    fireEvent.click(first);
+
+    expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(1);
+    expect(fileInput(container)).toHaveFocus();
   });
 });

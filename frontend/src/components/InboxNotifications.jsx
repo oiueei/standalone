@@ -9,6 +9,7 @@ import InlineConfirm from './InlineConfirm';
 import useTheeeme from '../hooks/useTheeeme';
 import { curatorGuidePath } from '../deployment';
 import { useLocalized } from '../utils/localized';
+import { neighbourIds, useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import { formatBookingWhen, formatDateTime } from '../utils/rental';
 import {
   GROUP_THRESHOLD,
@@ -210,8 +211,19 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   const [answerErrors, setAnswerErrors] = useState({});
   const setAnswerError = (code, message) =>
     setAnswerErrors((prev) => ({ ...prev, [code]: message }));
-  const removeNotice = (code) =>
+  // A notice that goes takes the button that answered it with it. The focus goes to
+  // the next notice, else the previous one, else the page's main area (the inbox is
+  // gone then, and has no title of its own), read before the notice leaves.
+  const focusAfter = useFocusAfterRemoval();
+  const noticeLeaves = (code) =>
+    focusAfter([
+      ...neighbourIds(document.getElementById(`inbox-notice-${code}`), '[id^="inbox-notice-"]'),
+      'main',
+    ]);
+  const removeNotice = (code) => {
+    noticeLeaves(code);
     setNotifications((prev) => prev.filter((other) => other.code !== code));
+  };
 
   // A thing that came by a swap: one press puts it back in the swap.
   const putBack = async (n) => {
@@ -246,6 +258,7 @@ export default function InboxNotifications({ collection, reloadKey = 0, onNetwor
   };
 
   const dismiss = async (code) => {
+    noticeLeaves(code);
     setNotifications((prev) => prev.filter((n) => n.code !== code));
     try {
       await apiFetch(`/api/v1/inbox/${code}/`, { method: 'DELETE' });

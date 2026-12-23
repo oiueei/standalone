@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { uploadImage, uploadErrorKey, UPLOADS_PER_HOUR } from '../utils/uploadImage';
 import useTheeeme from '../hooks/useTheeeme';
 import hdsLang from '../utils/hdsLang';
+import { useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import { errorKey, translateError } from '../utils/errorKey';
 
 const MAX_IMAGES = 8;
+const PICKER_ID = 'gallery-upload';
 
 /**
  * Multi-image gallery upload (additional photos beyond the cover thumbnail).
@@ -26,8 +28,12 @@ export default function GalleryUpload({ items = [], onChange }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
   const [fileInputKey, setFileInputKey] = useState(0);
+  // The picker is rebuilt on every selection and a removed photo takes its button
+  // away: either way the focus goes back to the picker.
+  const focusAfter = useFocusAfterRemoval();
 
   const handleRemove = (index) => {
+    focusAfter([PICKER_ID]);
     onChange(items.filter((_, i) => i !== index));
   };
 
@@ -37,6 +43,7 @@ export default function GalleryUpload({ items = [], onChange }) {
 
     const remaining = MAX_IMAGES - items.length;
     if (remaining <= 0) {
+      focusAfter([PICKER_ID]);
       setError(errorKey('gallery.maxImages', { max: MAX_IMAGES }));
       return;
     }
@@ -60,6 +67,7 @@ export default function GalleryUpload({ items = [], onChange }) {
       // else is ours to apologise for.
       setError(errorKey(uploadErrorKey(err), { max: UPLOADS_PER_HOUR }));
     } finally {
+      focusAfter([PICKER_ID]);
       if (uploaded.length) onChange([...items, ...uploaded]);
       setUploading(false);
     }
@@ -86,7 +94,7 @@ export default function GalleryUpload({ items = [], onChange }) {
       )}
       <FileInput
         key={fileInputKey}
-        id="gallery-upload"
+        id={PICKER_ID}
         label={t('gallery.uploadLabel')}
         accept="image/*"
         multiple

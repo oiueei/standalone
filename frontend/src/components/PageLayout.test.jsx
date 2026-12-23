@@ -210,3 +210,19 @@ describe('PageLayout — logoUrl', () => {
     expect(container.querySelector('.form-hero img')).toBeNull();
   });
 });
+
+describe('PageLayout — titleId', () => {
+  test('a title with an id can take the focus; one without stays out of the tab order', () => {
+    const { unmount } = renderLayout({ titleId: 'the-title' });
+    const title = screen.getByRole('heading', { level: 1, name: 'A title' });
+    expect(title).toHaveAttribute('id', 'the-title');
+    title.focus();
+    expect(title).toHaveFocus();
+    unmount();
+
+    renderLayout();
+    const plain = screen.getByRole('heading', { level: 1, name: 'A title' });
+    expect(plain).not.toHaveAttribute('tabindex');
+    expect(plain).not.toHaveAttribute('id');
+  });
+});

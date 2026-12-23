@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, test, expect, vi } from 'vitest';
 import TagInput from './TagInput';
@@ -100,5 +101,50 @@ describe('TagInput (the tag vocabulary editor)', () => {
 
     expect(screen.getByLabelText('Tags')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+  });
+});
+
+// The labels live in the page's state, so these tests keep them in a real one: the
+// focus is judged after the chips and the Add button have been re-rendered.
+function Stateful({ start = [] }) {
+  const [tags, setTags] = useState(start);
+  return <TagInput tags={tags} onChange={setTags} label="Tags" />;
+}
+
+describe('TagInput keeps the focus where the next label is typed', () => {
+  test('Add pressed from the keyboard leaves the focus in the text field, not on a button that is now disabled', () => {
+    render(<Stateful />);
+    const field = screen.getByLabelText('Tags');
+    fireEvent.change(field, { target: { value: 'dos' } });
+    const add = screen.getByRole('button', { name: 'Add' });
+    add.focus();
+
+    fireEvent.click(add);
+
+    expect(add).toBeDisabled();
+    expect(field).toHaveFocus();
+  });
+
+  test('Enter in the field keeps the focus in the field', () => {
+    render(<Stateful />);
+    const field = screen.getByLabelText('Tags');
+    field.focus();
+    fireEvent.change(field, { target: { value: 'dos' } });
+
+    fireEvent.keyDown(field, { key: 'Enter' });
+
+    expect(screen.getByRole('button', { name: 'Remove dos' })).toBeInTheDocument();
+    expect(field).toHaveFocus();
+  });
+
+  test('removing a label, which takes its chip away, sends the focus to the text field', () => {
+    render(<Stateful start={['uno', 'dos']} />);
+    const chip = screen.getByRole('button', { name: 'Remove uno' });
+    chip.focus();
+
+    fireEvent.click(chip);
+
+    expect(screen.queryByRole('button', { name: 'Remove uno' })).toBeNull();
+    expect(screen.getByLabelText('Tags')).toHaveFocus();
   });
 });

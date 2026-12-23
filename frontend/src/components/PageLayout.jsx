@@ -16,6 +16,8 @@ import useTheeeme from '../hooks/useTheeeme';
  *
  * Props:
  * - `title`: hero `<h1>` text.
+ * - `titleId`: optional `id` for the `<h1>`, which then takes the focus on request
+ *   (`tabIndex={-1}`): where a page that rebuilds itself puts the focus.
  * - `backTo` / `backLabel`: optional back link (rendered only when `backTo` is set).
  * - `description`: optional hero content under the title — a string or a
  *   node (e.g. `<MarkdownText>`). Rendered in a `<div>`, not a `<p>`, since
@@ -57,6 +59,7 @@ export default function PageLayout({
   offerSignIn = true,
   heroClassName,
   logoUrl,
+  titleId,
   children,
 }) {
   const { tc, koro } = useTheeeme();
@@ -79,7 +82,11 @@ export default function PageLayout({
           </span>
           {backTo && <BackLink to={backTo} label={backLabel} />}
           {logoUrl && <img className="hero-logo" src={logoUrl} alt="" />}
-          {title && <h1 className="form-hero-title">{title}</h1>}
+          {title && (
+            <h1 className="form-hero-title" id={titleId} tabIndex={titleId ? -1 : undefined}>
+              {title}
+            </h1>
+          )}
           {description && <div className="form-hero-text">{description}</div>}
           {heroActions && <div className="button-row-wide hero-actions">{heroActions}</div>}
         </div>

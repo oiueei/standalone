@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification, StatusLabel, Tag, IconCrossCircle } from 'hds-react';
@@ -17,6 +17,7 @@ import ButtonLink from '../components/ButtonLink';
 import CancelReservationDialog from '../components/CancelReservationDialog';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ResponsiveTable from '../components/ResponsiveTable';
+import { neighbourIds, useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
 import { withQuantity } from '../utils/quantity';
@@ -50,6 +51,12 @@ export default function MyBookingsPage() {
   // cancelled — see CancelReservationDialog. A pending request of their own
   // still withdraws on one press.
   const [cancelRow, setCancelRow] = useState(null);
+  // Cancelling takes the row out of the pending table, and the control that was
+  // pressed with it. What was pressed and where the focus goes if it works (the next
+  // row's thing, the previous one's, the table's title) are read at the press, while
+  // the neighbours are still there; a refusal gives the focus back to the control.
+  const focusAfter = useFocusAfterRemoval();
+  const pressed = useRef(null);
   useDocumentTitle(t('titles.myBookings'));
 
   const STATUS_LABELS = {
@@ -85,6 +92,9 @@ export default function MyBookingsPage() {
     const result = await answerCedeRequest(requestCode, answer);
     setCancelling(null);
     if (result.ok) {
+      // The row stays, only its two buttons go: the focus goes to its thing.
+      const answered = bookings.find((b) => b.cede_request?.code === requestCode);
+      if (answered) focusAfter([`booking-link-${answered.code}`]);
       setBookings((prev) =>
         prev.map((b) =>
           b.cede_request?.code === requestCode
@@ -129,6 +139,7 @@ export default function MyBookingsPage() {
         method: 'POST',
       });
       if (res.ok) {
+        focusAfter(pressed.current?.ids || []);
         setBookings((prev) =>
           prev.map((b) => (b.code === bookingCode ? { ...b, status: 'CANCELLED' } : b))
         );
@@ -137,9 +148,11 @@ export default function MyBookingsPage() {
           message: t(doneKey),
         });
       } else {
+        focusAfter([pressed.current?.trigger]);
         setToast({ type: 'error', message: t('myBookings.errorCancelling') });
       }
     } catch {
+      focusAfter([pressed.current?.trigger]);
       setToast({ type: 'error', message: t('common.connectionError') });
     } finally {
       setCancelling(null);
@@ -254,8 +267,17 @@ export default function MyBookingsPage() {
 
   // What cancelling does, once, for the table's icon and the card's button alike:
   // a reservation or an order that is coming up asks first, a pending request goes at once.
-  const cancelAction = (row) =>
-    isConfirmedAhead(row) ? setCancelRow(row) : handleCancel(row._code);
+  const cancelAction = (row, event) => {
+    const trigger = event?.currentTarget;
+    pressed.current = {
+      trigger,
+      ids: [
+        ...neighbourIds(trigger?.closest('tr, li'), '[id^="booking-link-"]'),
+        'my-bookings-pending-title',
+      ],
+    };
+    return isConfirmedAhead(row) ? setCancelRow(row) : handleCancel(row._code);
+  };
   const cancelLabel = (row) =>
     isFutureOrder(row)
       ? t('myBookings.cancelOrder')
@@ -270,7 +292,9 @@ export default function MyBookingsPage() {
       headerName: t('myBookings.colThing'),
       transform: (row) => (
         <div className="table-cell-lines">
-          <Link to={row._thingPath}>{row._thingHeadline}</Link>
+          <Link id={`booking-link-${row._code}`} to={row._thingPath}>
+            {row._thingHeadline}
+          </Link>
           {row._ownerName && <p className="table-cell-line--muted">{row._ownerName}</p>}
         </div>
       ),
@@ -387,7 +411,7 @@ export default function MyBookingsPage() {
         canCancel(row) ? (
           <TooltipButton
             tooltip={cancelLabel(row)}
-            onClick={() => cancelAction(row)}
+            onClick={(e) => cancelAction(row, e)}
             disabled={cancelling === row._code}
           >
             <IconCrossCircle aria-hidden />
@@ -400,7 +424,7 @@ export default function MyBookingsPage() {
             <Button
               variant="secondary"
               style={btnSecondaryStyle}
-              onClick={() => cancelAction(row)}
+              onClick={(e) => cancelAction(row, e)}
               disabled={cancelling === row._code}
             >
               {cancelLabel(row)}
@@ -449,7 +473,9 @@ export default function MyBookingsPage() {
               : t('myBookings.statusPending');
             return (
               <>
-                <h2>{topHeading}</h2>
+                <h2 id="my-bookings-pending-title" tabIndex={-1}>
+                  {topHeading}
+                </h2>
                 <div className="spacer-s" />
                 {pendingRows.length === 0 ? (
                   <p className="text-muted">{t('myBookings.noPending')}</p>

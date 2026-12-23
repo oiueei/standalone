@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Notification } from 'hds-react';
 import { useTranslation } from 'react-i18next';
+import { focusById } from '../utils/focusAfterRemoval';
 
 /**
  * A small inline help notice that sits open above the field it explains, instead
@@ -8,11 +9,15 @@ import { useTranslation } from 'react-i18next';
  * mounted and nothing more: no storage and no server, so it comes back on reload
  * or when the page is opened again.
  *
- * Props: `id`, `label` (the notice's accessible name), `children` (first
+ * Closing it takes the pressed button with it, so the focus goes to the field it
+ * explained: the control that follows it (the notice sits right above its field), or
+ * the one `fieldId` names.
+ *
+ * Props: `id`, `fieldId` (optional), `label` (the notice's accessible name), `children` (first
  * paragraph), `example` (optional code sample the owner copies) and `after`
  * (optional second paragraph).
  */
-export default function FieldNotice({ id, label, children, example, after }) {
+export default function FieldNotice({ id, fieldId, label, children, example, after }) {
   const { t } = useTranslation();
   const [closed, setClosed] = useState(false);
 
@@ -30,7 +35,11 @@ export default function FieldNotice({ id, label, children, example, after }) {
       notificationAriaLabel={`${t('common.notice')}: ${label}`}
       dismissible
       closeButtonLabelText={t('common.close')}
-      onClose={() => setClosed(true)}
+      onClose={() => {
+        // Before it unmounts, while it still says where it stands.
+        focusById(fieldId || document.getElementById(id)?.nextElementSibling);
+        setClosed(true);
+      }}
       style={{ marginBottom: 'var(--spacing-xs)' }}
     >
       <p>{children}</p>

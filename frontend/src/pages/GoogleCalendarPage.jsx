@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button, Notification } from 'hds-react';
 import PageLayout from '../components/PageLayout';
+import { useFocusAfterRemoval } from '../utils/focusAfterRemoval';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -19,6 +20,8 @@ const ERRORS = ['state', 'denied', 'google'];
 
 // The connection is each curator's own, so any of them may open the page.
 const everyCurator = (collection) => !!collection?.is_curator;
+
+const CONNECT_ID = 'google-calendar-connect';
 
 /**
  * A curator's own Google Calendar for this collection: connect it, see when it last
@@ -42,6 +45,9 @@ export default function GoogleCalendarPage() {
     mayOpen: everyCurator,
   });
   const [link, setLink] = useState(null);
+  // Disconnecting swaps the connected page for the one that offers to connect, and the
+  // button that was pressed with it: the focus goes to the button that connects again.
+  const focusAfter = useFocusAfterRemoval();
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState(() => {
     if (searchParams.get('connected') === '1') {
@@ -143,6 +149,7 @@ export default function GoogleCalendarPage() {
     try {
       const res = await apiFetch(url, { method: 'DELETE' });
       if (res.ok) {
+        focusAfter([CONNECT_ID]);
         setLink({ ...link, connected: false, status: null, last_synced_at: null });
         setMessage({ type: 'success', key: 'googleCalendar.disconnected' });
       } else {
@@ -161,7 +168,7 @@ export default function GoogleCalendarPage() {
   const broken = link?.connected && link.status === 'BROKEN';
   const connectButton = (labelKey) => (
     <div className="button-row-wide">
-      <Button style={btnStyle} disabled={!!busy} onClick={connect}>
+      <Button id={CONNECT_ID} style={btnStyle} disabled={!!busy} onClick={connect}>
         {busy === 'connect' ? t('googleCalendar.connecting') : t(labelKey)}
       </Button>
     </div>
