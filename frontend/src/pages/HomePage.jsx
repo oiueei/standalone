@@ -166,8 +166,8 @@ export default function HomePage() {
       style={{ marginBottom: 'var(--spacing-s)' }}
     >
       {t('home.offlineBody')}
-      <div style={{ marginTop: 'var(--spacing-xs)' }}>
-        <Button size="small" onClick={reloadDashboard} style={btnSecondaryStyle}>
+      <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
+        <Button variant="secondary" fullWidth onClick={reloadDashboard} style={btnSecondaryStyle}>
           {t('common.retry')}
         </Button>
       </div>
@@ -186,9 +186,10 @@ export default function HomePage() {
       style={{ marginBottom: 'var(--spacing-s)' }}
     >
       {t('home.loadErrorBody')}
-      <div style={{ marginTop: 'var(--spacing-xs)' }}>
+      <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
         <Button
-          size="small"
+          variant="secondary"
+          fullWidth
           style={btnSecondaryStyle}
           onClick={() => {
             setMyCollectionsError(false);

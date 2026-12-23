@@ -15,6 +15,7 @@ import en from '../i18n/locales/en.json';
 import InlineConfirm from '../components/InlineConfirm';
 import InboxNotifications from '../components/InboxNotifications';
 import MyBookingsPage from '../pages/MyBookingsPage';
+import HomePage from '../pages/HomePage';
 import { settle } from './settle';
 
 /**
@@ -140,5 +141,46 @@ describe('the pair that answers a request to give a booking up, in My requests',
     expect(small(give)).toBe(false);
     expect(small(keep)).toBe(false);
     await settle(apiFetch);
+  });
+});
+
+describe('the Retry of Home’s notices', () => {
+  const renderHome = () =>
+    render(
+      <MemoryRouter>
+        <HomePage />
+      </MemoryRouter>
+    );
+
+  test('the offline notice’s is the whole width, secondary, in a stack', async () => {
+    apiFetch.mockImplementation(() => Promise.reject(new TypeError('Failed to fetch')));
+    localStorage.setItem('userCode', 'USR001');
+    renderHome();
+
+    const retry = await screen.findByRole('button', { name: en.common.retry });
+
+    expect(retry.parentElement).toHaveClass('button-stack');
+    expect(wide(retry)).toBe(true);
+    expect(secondary(retry)).toBe(true);
+    expect(small(retry)).toBe(false);
+  });
+
+  test('so is the section error’s', async () => {
+    apiFetch.mockImplementation((url) =>
+      Promise.resolve(
+        url.includes('/auth/me/')
+          ? respond({ code: 'USR001', name: 'Lala' })
+          : { ok: false, status: 500, json: async () => ({}) }
+      )
+    );
+    localStorage.setItem('userCode', 'USR001');
+    renderHome();
+
+    const retry = (await screen.findAllByRole('button', { name: en.common.retry }))[0];
+
+    expect(retry.parentElement).toHaveClass('button-stack');
+    expect(wide(retry)).toBe(true);
+    expect(secondary(retry)).toBe(true);
+    expect(small(retry)).toBe(false);
   });
 });
