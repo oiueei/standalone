@@ -87,7 +87,7 @@ const sent = (method, pattern) => {
 const typeDate = (container, id, value) => {
   const input = container.querySelector(`#${id}`);
   fireEvent.change(input, { target: { value } });
-  fireEvent.blur(input);
+  fireEvent.blur(input, { relatedTarget: document.body });
 };
 
 describe('the form of a studio’s thing', () => {
@@ -318,7 +318,7 @@ describe('placing an order', () => {
     expect(sent('POST', /\/request\/$/)).toBeUndefined();
 
     // Leaving the day empty says so on the field.
-    fireEvent.blur(container.querySelector('#order-day'));
+    fireEvent.blur(container.querySelector('#order-day'), { relatedTarget: document.body });
     expect(await screen.findByText(en.request.orderDayRequired)).toBeInTheDocument();
 
     typeDate(container, 'order-day', '05/06/2026');
@@ -436,7 +436,7 @@ describe('the contact phone of an order', () => {
     expect(document.getElementById(order.getAttribute('aria-describedby'))).toHaveTextContent(
       'Missing: phone.'
     );
-    fireEvent.blur(container.querySelector('#order-phone'));
+    fireEvent.blur(container.querySelector('#order-phone'), { relatedTarget: document.body });
 
     expect(await screen.findByText(en.request.orderPhoneRequired)).toBeInTheDocument();
     expect(sent('POST', /\/request\/$/)).toBeUndefined();
@@ -463,7 +463,7 @@ describe('the contact phone of an order', () => {
     const { container } = renderRequest(ASKING);
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
     typeDate(container, 'order-day', '05/06/2026');
-    fireEvent.blur(container.querySelector('#order-phone'));
+    fireEvent.blur(container.querySelector('#order-phone'), { relatedTarget: document.body });
     await screen.findByText(en.request.orderPhoneRequired);
 
     fireEvent.change(container.querySelector('#order-phone'), { target: { value: '6' } });

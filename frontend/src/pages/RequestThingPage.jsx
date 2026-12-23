@@ -723,8 +723,16 @@ export default function RequestThingPage() {
               <div className="spacer-s" />
             </>
           )}
-          {/* Leaving a field says, on every required one still empty, that it is needed. */}
-          <div role="presentation" onBlur={() => setAttempted(true)}>
+          {/* Leaving the fields says, on every required one still empty, that it is needed.
+              Focus moving between parts of them (arrows across radios, a date field to its
+              calendar button) is not leaving, and neither is a blur with no target (a click on
+              something that takes no focus): the notice above the button says what is missing. */}
+          <div
+            role="presentation"
+            onBlur={(e) => {
+              if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setAttempted(true);
+            }}
+          >
             {hasQuantity && (
               <>
                 <BoundedNumberInput

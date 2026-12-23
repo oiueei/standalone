@@ -110,7 +110,7 @@ const sent = (method, pattern) => {
 const typeDate = (container, id, value) => {
   const input = container.querySelector(`#${id}`);
   fireEvent.change(input, { target: { value } });
-  fireEvent.blur(input);
+  fireEvent.blur(input, { relatedTarget: document.body });
 };
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -339,7 +339,7 @@ describe('booking a shared thing', () => {
         `Missing: ${{ startTime: 'start time', endDate: 'end day', endTime: 'end time' }[missing]}.`
       );
       // Leaving a field says, on every required one still empty, that it is needed.
-      fireEvent.blur(document.getElementById('asset-start-date'));
+      fireEvent.blur(document.getElementById('asset-start-date'), { relatedTarget: document.body });
       await settle(apiFetch);
     };
     const fieldOf = (container, part) =>

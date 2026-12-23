@@ -90,7 +90,7 @@ function pickerDay(iso) {
 function typePickup(container, display) {
   const input = container.querySelector('#reservation-pickup-date');
   fireEvent.change(input, { target: { value: display } });
-  fireEvent.blur(input);
+  fireEvent.blur(input, { relatedTarget: document.body });
 }
 
 const reservePosts = () =>
@@ -220,7 +220,9 @@ describe('RequestThingPage — RESERVE_THING', () => {
     expect(reservePosts()).toHaveLength(0);
 
     // Leaving the field empty says it there.
-    fireEvent.blur(container.querySelector('#reservation-pickup-date'));
+    fireEvent.blur(container.querySelector('#reservation-pickup-date'), {
+      relatedTarget: document.body,
+    });
     expect(await screen.findByText('Start date is required.')).toBeInTheDocument();
 
     typePickup(container, '03/06/2026');
@@ -699,10 +701,56 @@ const HOURLY_RESERVE_THING = {
 function typeHourlyPickup(container, display) {
   const input = container.querySelector('#reservation-pickup-date-hourly');
   fireEvent.change(input, { target: { value: display } });
-  fireEvent.blur(input);
+  fireEvent.blur(input, { relatedTarget: document.body });
 }
 
 describe('RequestThingPage — RESERVE_THING (HOUR unit)', () => {
+  describe('a required field is flagged only when the focus leaves the fields', () => {
+    test('moving between the duration radios does not flag the start time', async () => {
+      setApi({ thing: HOURLY_RESERVE_THING });
+      const { container } = renderPage();
+      await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+      // The date is committed by a blur whose focus stays inside the fields.
+      const input = container.querySelector('#reservation-pickup-date-hourly');
+      fireEvent.change(input, { target: { value: '03/06/2026' } });
+      fireEvent.blur(input, { relatedTarget: input.parentElement.querySelector('button') });
+
+      const one = await screen.findByRole('radio', { name: '1 hour' });
+      const two = screen.getByRole('radio', { name: '2 hours' });
+      fireEvent.blur(one, { relatedTarget: two });
+      fireEvent.focus(two);
+
+      expect(screen.queryByText('Please choose a start time')).toBeNull();
+      expect(screen.queryByText('Please choose a length')).toBeNull();
+    });
+
+    test('tabbing from the date field to its calendar button does not flag the date', async () => {
+      setApi({ thing: HOURLY_RESERVE_THING });
+      const { container } = renderPage();
+      await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+      const input = container.querySelector('#reservation-pickup-date-hourly');
+      const calendarButton = input
+        .closest('div[class*="dateInput"], div')
+        .parentElement.querySelector('button');
+      expect(calendarButton).not.toBeNull();
+      fireEvent.blur(input, { relatedTarget: calendarButton });
+
+      expect(screen.queryByText('Start date is required.')).toBeNull();
+    });
+
+    test('leaving the fields for what comes next flags the date', async () => {
+      setApi({ thing: HOURLY_RESERVE_THING });
+      const { container } = renderPage();
+      await requestPageReady(apiFetch, /Reserve Sala amb hores/);
+
+      const input = container.querySelector('#reservation-pickup-date-hourly');
+      fireEvent.blur(input, { relatedTarget: document.body });
+
+      expect(await screen.findByText('Start date is required.')).toBeInTheDocument();
+    });
+  });
+
   test('the hourly date is asked as “Which day?”', async () => {
     setApi({ thing: HOURLY_RESERVE_THING });
     const { container } = renderPage();
