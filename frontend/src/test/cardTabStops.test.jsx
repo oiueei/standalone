@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { render, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { vi, describe, test, expect } from 'vitest';
 
@@ -9,6 +9,7 @@ vi.mock('../services/api', () => ({
 }));
 
 import ThingLinkbox from '../components/ThingLinkbox';
+import ImageCarousel from '../components/ImageCarousel';
 
 /**
  * A card goes to its thing by one stop of Tab: the title. The photo (one, or a carousel's)
@@ -70,12 +71,36 @@ describe.each([
   });
 });
 
-describe('the buttons of a carousel', () => {
-  test('are two stops of Tab per card, always focusable (aria-disabled at the ends)', () => {
+describe('the buttons of a card’s carousel', () => {
+  test('are out of the order of Tab but still work: a card with several photos has two stops', () => {
     const { container } = renderCard(['/a.jpg', '/b.jpg']);
 
     const arrows = [...container.querySelectorAll('.image-carousel-arrow')];
     expect(arrows).toHaveLength(2);
-    expect(arrows.every((b) => b.tabIndex === 0 && !b.disabled)).toBe(true);
+    expect(arrows.every((b) => b.tabIndex === -1 && !b.disabled)).toBe(true);
+
+    const stops = [...container.querySelectorAll('a[href], button, [tabindex="0"]')].filter(
+      (el) => el.tabIndex >= 0 && !el.disabled
+    );
+    // The title, and the action button of the card.
+    expect(stops.filter((el) => el.closest('.image-carousel'))).toHaveLength(0);
+    expect(stops).toHaveLength(2);
+    expect(stops[0].closest('h3')).not.toBeNull();
+  });
+
+  test('a press still walks the gallery', () => {
+    const { container } = renderCard(['/a.jpg', '/b.jpg']);
+    fireEvent.click(container.querySelector('.image-carousel-arrow--next'));
+    expect(container.querySelector('.image-carousel-image').getAttribute('src')).toBe('/b.jpg');
+  });
+
+  test('on a thing’s page (the detail variant) they stay in the order of Tab', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <ImageCarousel images={['/a.jpg', '/b.jpg']} alt="Lamp" />
+      </MemoryRouter>
+    );
+    const arrows = [...container.querySelectorAll('.image-carousel-arrow')];
+    expect(arrows.every((b) => b.tabIndex === 0)).toBe(true);
   });
 });

@@ -26,6 +26,10 @@ export default function ImageCarousel({ images = [], alt = '', variant = 'detail
   if (count === 0) return null;
 
   const isCard = variant === 'card';
+  // On a card the arrows are out of the order of Tab (two stops per card with several photos
+  // would double the way through a collection): they stay for a pointer, a touch and a swipe,
+  // and the thing's page, where the gallery is read, keeps them tabbable.
+  const arrowTab = isCard ? -1 : undefined;
   const go = (delta) => setIndex((i) => Math.min(Math.max(i + delta, 0), count - 1));
 
   const onTouchStart = (e) => {
@@ -100,6 +104,7 @@ export default function ImageCarousel({ images = [], alt = '', variant = 'detail
           type="button"
           className="image-carousel-arrow image-carousel-arrow--prev"
           onClick={() => go(-1)}
+          tabIndex={arrowTab}
           aria-disabled={index === 0}
           aria-label={t('thingPage.galleryPrev')}
         >
@@ -109,6 +114,7 @@ export default function ImageCarousel({ images = [], alt = '', variant = 'detail
           type="button"
           className="image-carousel-arrow image-carousel-arrow--next"
           onClick={() => go(1)}
+          tabIndex={arrowTab}
           aria-disabled={index === count - 1}
           aria-label={t('thingPage.galleryNext')}
         >
