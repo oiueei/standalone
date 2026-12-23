@@ -349,8 +349,13 @@ describe('CreateCollectionPage — what pressing "Create" leads to', () => {
     );
     typeTheTitle(container, '   ');
 
-    fireEvent.click(screen.getByRole('button', { name: /^Create (stall|library|shed)$/ }));
-
+    // Create waits and says what is missing; leaving the title says it on the field.
+    const create = screen.getByRole('button', { name: /^Create (stall|library|shed)$/ });
+    expect(create).toBeDisabled();
+    expect(document.getElementById(create.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: title.'
+    );
+    fireEvent.blur(container.querySelector('#create-collection-headline'));
     expect(await screen.findByText('Title is required.')).toBeInTheDocument();
     expect(posts()).toHaveLength(0);
     expect(screen.queryByTestId('landed')).toBeNull();

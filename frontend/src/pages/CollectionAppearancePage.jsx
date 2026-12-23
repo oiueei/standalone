@@ -11,6 +11,7 @@ import FieldNotice from '../components/FieldNotice';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
 import useTheeeme from '../hooks/useTheeeme';
 import useTheeemeList from '../hooks/useTheeemeList';
 import useCollectionForm from '../hooks/useCollectionForm';
@@ -107,6 +108,8 @@ export default function CollectionAppearancePage() {
   const answered = slugCheck?.slug === typedSlug ? slugCheck : null;
   const refused = slugRefused?.slug === typedSlug ? slugRefused.code : null;
   const slugError = slugFormat || answered?.reason || refused || null;
+  // Why Save waits: the web address the field itself refuses.
+  const reason = slugError ? t(`collectionSettings.webAddress.errors.${slugError}`) : '';
   const slugAvailable = !slugError && answered !== null && answered.reason === null;
 
   const handleSlugRefused = (data) => {
@@ -202,8 +205,10 @@ export default function CollectionAppearancePage() {
         </div>
       </div>
       <div className="form-actions">
+        {reason && <ButtonWaitReason id="appearance-wait" text={reason} />}
         <Button
-          disabled={submitting || !loaded || !!slugError}
+          disabled={submitting || !loaded || !!reason}
+          aria-describedby={reason ? 'appearance-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

@@ -466,6 +466,13 @@ export default function ThingPage() {
 
         {/* Reservation button for invited users. For an anonymous visitor
             (loginToAct) the click routes to the collection's join page. */}
+        {showButton && disabledReason && (
+          <ButtonWaitReason
+            id={disabledReasonId}
+            reasonKey={disabledReason}
+            addPath={collectionPath(collectionCode, kind, '/add')}
+          />
+        )}
         {showButton && (
           <Button
             fullWidth
@@ -490,13 +497,6 @@ export default function ThingPage() {
           >
             {buttonLabel}
           </Button>
-        )}
-        {showButton && disabledReason && (
-          <ButtonWaitReason
-            id={disabledReasonId}
-            reasonKey={disabledReason}
-            addPath={collectionPath(collectionCode, kind, '/add')}
-          />
         )}
 
         {isCollectionOwner && !canManage && (

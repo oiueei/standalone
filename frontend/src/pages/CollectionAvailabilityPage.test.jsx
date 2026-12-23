@@ -352,14 +352,19 @@ describe('CollectionAvailabilityPage — a shed by hour', () => {
     fireEvent.change(field, { target: { value: '{"0": [[' } });
     fireEvent.blur(field);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(
-      await screen.findByText(
-        "Nothing was saved: the weekly opening hours aren't valid JSON. Fix them and save again."
-      )
-    ).toBeVisible();
+    // Save is disabled and says why above itself; nothing can be sent.
+    const saveButton = screen.getByRole('button', { name: 'Save' });
+    expect(saveButton).toBeDisabled();
+    expect(document.getElementById(saveButton.getAttribute('aria-describedby'))).toHaveTextContent(
+      "The opening hours aren't valid JSON."
+    );
     expect(patchBody()).toBeNull();
+
+    // Fixed: enabled, and the notice goes.
+    fireEvent.change(field, { target: { value: JSON.stringify(HOURS) } });
+    fireEvent.blur(field);
+    expect(saveButton).toBeEnabled();
+    expect(saveButton).not.toHaveAttribute('aria-describedby');
   });
 
   test('pasting hours after switching to hours lets it save, with unit and hours together', async () => {
@@ -439,7 +444,7 @@ describe('CollectionAvailabilityPage — the fields of a library', () => {
     expect(screen.getByText('9/512')).toBeInTheDocument();
 
     fireEvent.change(note, { target: { value: 'x'.repeat(513) } });
-    expect(screen.getByText('Maximum 512 characters per language.')).toBeInTheDocument();
+    expect(screen.getAllByText('Maximum 512 characters per language.').length).toBeGreaterThan(0);
     // …announced through the field, not only painted.
     expect(note.getAttribute('aria-describedby')).toContain('availability-request-info-error');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -455,7 +460,7 @@ describe('CollectionAvailabilityPage — the fields of a library', () => {
     expect(saveButton).toBeEnabled();
 
     fireEvent.change(policy, { target: { value: 'x'.repeat(257) } });
-    expect(screen.getByText(en.rental.depositPolicyMaxLength)).toBeInTheDocument();
+    expect(screen.getAllByText(en.rental.depositPolicyMaxLength).length).toBeGreaterThan(0);
     expect(saveButton).toBeDisabled();
 
     fireEvent.change(policy, { target: { value: 'x'.repeat(256) } });
@@ -775,7 +780,7 @@ describe('CollectionAvailabilityPage — an hourly space with no opening hours',
     fireEvent.change(field, { target: { value: '{"0": [' } });
     fireEvent.blur(field);
 
-    expect(screen.getByText(/isn.t valid JSON|valid JSON/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/isn.t valid JSON|valid JSON/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(NONE_OPEN)).toBeNull();
   });
 

@@ -1399,10 +1399,31 @@
     "label": "Festius i tancaments",
     "helper": "Una línia, DD/MM/AAAA separats per comes. Aquests dies no hi ha recollida ni devolució, i una reserva no els pot abastar. Les dates passades es descarten."
   },
+  "formWait": {
+    "missing_one": "Falta: {{fields}}.",
+    "missing_other": "Falten: {{fields}}.",
+    "openingHoursInvalid": "L'horari d'obertura no és un JSON vàlid.",
+    "fields": {
+      "title": "títol",
+      "day": "dia",
+      "duration": "durada",
+      "pickupDate": "data de recollida",
+      "returnDate": "data de devolució",
+      "startTime": "hora d'inici",
+      "phone": "telèfon",
+      "fullName": "nom complet",
+      "address": "adreça",
+      "identityDocument": "document d'identitat",
+      "acceptTerms": "acceptar les condicions",
+      "firstDay": "primer dia",
+      "startDay": "dia d'inici",
+      "endDay": "dia de fi",
+      "endTime": "hora de fi"
+    }
+  },
   "openingHours": {
     "label": "Horari setmanal",
     "invalidJson": "Això no és JSON vàlid — revisa les claus i les cometes.",
-    "invalidOnSave": "No s'ha desat res: l'horari setmanal no és JSON vàlid. Corregeix-lo i torna a desar.",
     "requiredOnSave": "Per reservar per hores, posa almenys una franja a «Horari setmanal».",
     "noneOpen": "Sense horari, ningú no pot reservar: afegeix almenys un tram.",
     "previewLabel": "Es llegeix així:",

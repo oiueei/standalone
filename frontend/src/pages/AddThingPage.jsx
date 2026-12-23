@@ -19,6 +19,8 @@ import PageLayout from '../components/PageLayout';
 import ThingForm from '../components/ThingForm';
 import DemoNotice from '../components/DemoNotice';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { missingReason } from '../utils/missingFields';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -29,7 +31,7 @@ import { useCollectionBase } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function AddThingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Owner content (headlines, tags) may carry one text per language.
   const L = useLocalized();
   const { code } = useParams();
@@ -65,7 +67,9 @@ export default function AddThingPage() {
   const [ownHoursValid, setOwnHoursValid] = useState(true);
   const [gallery, setGallery] = useState([]);
   const [instructions, setInstructions] = useState('');
-  const [submitAttempted, setSubmitAttempted] = useState(false);
+  // The title's "required" error waits until the field has been left; what is wrong with
+  // what was typed (too long) shows at once.
+  const [titleLeft, setTitleLeft] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -132,27 +136,29 @@ export default function AddThingPage() {
       .finally(() => setSettled(true));
   }, [userCode, code]);
 
-  const computeErrors = () => {
-    const newErrors = {};
-    if (!headline.trim()) newErrors.headline = t('addThing.titleRequired');
-    else if (localizedCounter(headline, 64).over) newErrors.headline = t('addThing.maxHeadline');
-    if (localizedCounter(description, 2000).over)
-      newErrors.description = t('addThing.maxDescription');
-    if (location.length > 64) newErrors.location = t('addThing.maxLocation');
-    return newErrors;
-  };
+  const headlineOver = localizedCounter(headline, 64).over;
+  const descriptionOver = localizedCounter(description, 2000).over;
+  const locationOver = location.length > 64;
+  const errors = {};
+  if (headlineOver) errors.headline = t('addThing.maxHeadline');
+  else if (titleLeft && !headline.trim()) errors.headline = t('addThing.titleRequired');
+  if (descriptionOver) errors.description = t('addThing.maxDescription');
+  if (locationOver) errors.location = t('addThing.maxLocation');
 
-  // Errors surface only after the first submit attempt, then recompute on every
-  // render so fixing a field clears its error immediately (live validation).
-  const errors = submitAttempted ? computeErrors() : {};
+  // Why Create waits, said above it and joined to it: what is missing, then what is wrong.
+  const missing = headline.trim() ? [] : ['title'];
+  const reason = [
+    missingReason(t, i18n.language, missing),
+    headlineOver && `${t('addThing.titleLabel')}: ${t('addThing.maxHeadline')}`,
+    descriptionOver && t('addThing.maxDescription'),
+    locationOver && `${t('addThing.locationLabel')}: ${t('addThing.maxLocation')}`,
+    scheduleUnit === 'HOUR' && !ownHoursValid && t('formWait.openingHoursInvalid'),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleSubmit = async () => {
-    setSubmitAttempted(true);
-    if (Object.keys(computeErrors()).length > 0) return;
-    if (scheduleUnit === 'HOUR' && !ownHoursValid) {
-      setToast({ type: 'error', message: t('openingHours.invalidOnSave') });
-      return;
-    }
+    if (reason) return;
     setSubmitting(true);
     setToast(null);
 
@@ -232,6 +238,7 @@ export default function AddThingPage() {
         <ThingForm
           idPrefix="add-thing"
           errors={errors}
+          onHeadlineBlur={() => setTitleLeft(true)}
           kind={kind}
           type={type}
           priceAllowed={priceAllowed}
@@ -280,9 +287,11 @@ export default function AddThingPage() {
       </div>
 
       <div className="form-actions">
+        {reason && <ButtonWaitReason id="add-thing-wait" text={reason} />}
         <Button
           style={{ ...btnStyle, width: '100%' }}
-          disabled={submitting || notOffered}
+          disabled={submitting || notOffered || !!reason}
+          aria-describedby={reason ? 'add-thing-wait' : undefined}
           onClick={handleSubmit}
         >
           {submitting ? t('common.creating') : t('common.create')}

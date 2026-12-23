@@ -172,46 +172,36 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     expect(box()).toBeChecked();
   });
 
-  test('the button can be pressed with the box unticked', async () => {
+  const reasonOf = (button) => document.getElementById(button.getAttribute('aria-describedby'));
+
+  test('with the box unticked the button waits and says the terms are missing', async () => {
     setApi(LEND_THING);
     const { container } = renderPage(LEND_THING);
     await pageReady();
     dates(container);
 
-    expect(borrow()).toBeEnabled();
-  });
-
-  test('pressing it unticked sends nothing, says so on the box and focuses it', async () => {
-    setApi(LEND_THING);
-    const { container } = renderPage(LEND_THING);
-    await pageReady();
-    dates(container);
-
-    fireEvent.click(borrow());
-
-    expect(box()).toHaveAccessibleDescription(en.requestErrors.terms_required);
-    expect(box()).toHaveFocus();
+    expect(borrow()).toBeDisabled();
+    expect(reasonOf(borrow())).toHaveTextContent('Missing: accepting the terms.');
     await settle(apiFetch);
     expect(posted()).toBeUndefined();
 
     fireEvent.click(box());
-    expect(screen.queryByText(en.requestErrors.terms_required)).toBeNull();
+
+    expect(borrow()).toBeEnabled();
+    expect(document.getElementById('request-wait')).toBeNull();
   });
 
-  test('when contact details are asked too, a press says both and focuses the first detail', async () => {
+  test('when contact details are asked too, one sentence names the four and the terms', async () => {
     const both = { ...LEND_THING, collection_lending_asks_contact: true };
     setApi(both);
     const { container } = renderPage(both);
     await pageReady();
     dates(container);
 
-    fireEvent.click(borrow());
-
-    expect(screen.getByLabelText(/^Full name/)).toHaveFocus();
-    expect(screen.getAllByText(en.lendingContact.fieldRequired)).toHaveLength(4);
-    expect(box()).toHaveAccessibleDescription(en.requestErrors.terms_required);
-    await settle(apiFetch);
-    expect(posted()).toBeUndefined();
+    expect(borrow()).toBeDisabled();
+    expect(reasonOf(borrow())).toHaveTextContent(
+      'Missing: full name, address, phone, identity document, and accepting the terms.'
+    );
 
     for (const [label, value] of [
       [/^Full name/, 'Laura Pérez'],
@@ -221,12 +211,10 @@ describe('RequestThingPage — a library that asks borrowers to accept its terms
     ]) {
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     }
-    fireEvent.click(borrow());
 
-    // The details are all there; the box is what is left, so it gets the focus.
-    expect(box()).toHaveFocus();
-    await settle(apiFetch);
-    expect(posted()).toBeUndefined();
+    // The details are all there; the terms are what is left.
+    expect(borrow()).toBeDisabled();
+    expect(reasonOf(borrow())).toHaveTextContent('Missing: accepting the terms.');
   });
 
   test('the request says it was accepted, beside the dates and the group', async () => {

@@ -867,8 +867,13 @@ describe('EditThingPage — what a save sends', () => {
     const title = container.querySelector('#edit-thing-headline');
     fireEvent.change(title, { target: { value: '   ' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
+    // Nothing to press: Save waits and says the title is missing; leaving the field says it there.
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(document.getElementById(save.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: title.'
+    );
+    fireEvent.blur(title);
     expect(await screen.findByText(en.addThing.titleRequired)).toBeInTheDocument();
     expect(patch()).toBeUndefined();
     expect(screen.queryByTestId('navigated')).toBeNull();
@@ -1020,10 +1025,14 @@ describe('ThingForm — a machine’s own schedule', () => {
 
     fireEvent.change(field, { target: { value: '{"5": [' } });
     fireEvent.blur(field);
-    await create(container);
 
+    // Create waits and says why, above it; nothing is sent.
+    const createButton = screen.getByRole('button', { name: 'Create' });
+    expect(createButton).toBeDisabled();
+    expect(
+      document.getElementById(createButton.getAttribute('aria-describedby'))
+    ).toHaveTextContent(en.formWait.openingHoursInvalid);
     expect(posted()).toBeNull();
-    expect(await screen.findByText(en.openingHours.invalidOnSave)).toBeInTheDocument();
   });
 
   test('the days chosen reach the POST', async () => {

@@ -26,7 +26,6 @@ import { settle } from './settle';
 import ThingLinkbox from '../components/ThingLinkbox';
 import ThingPage from '../pages/ThingPage';
 import declarePalette from './declarePalette';
-import { declarations } from './cssRules';
 
 const respond = (body, status = 200) =>
   Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) });
@@ -613,15 +612,15 @@ describe('the reason a request button waits describes it', () => {
     expect(action()).toHaveAccessibleDescription(NOTHING_TO_OFFER);
   });
 
-  test('the reason sits flush in the column, by a class and not a style of its own', () => {
+  test('the reason is a small info notice above the button, the same as a form’s', () => {
     renderCard({ thing: swapThing(), userCode: 'LILI01', collectionCode: 'SWAP01' });
 
-    const reason = screen.getByText(
-      (_, el) => el?.tagName === 'P' && el.textContent === NOTHING_TO_OFFER
-    );
-    expect(reason).toHaveClass('text-muted', 'text-muted--flush');
-    expect(reason).not.toHaveAttribute('style');
-    expect(declarations('.text-muted--flush', 'margin')).toEqual(['0']);
+    const reason = document.getElementById(action().getAttribute('aria-describedby'));
+    expect(reason).toHaveTextContent(NOTHING_TO_OFFER);
+    expect(reason.querySelector('a')).toHaveTextContent(ADD_LINK);
+    expect(
+      reason.compareDocumentPosition(action()) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   test('on the card, its words lead to the swap’s page for adding a thing', () => {
@@ -644,7 +643,9 @@ describe('the reason a request button waits describes it', () => {
 
     const link = await screen.findByRole('link', { name: ADD_LINK });
     expect(link).toHaveAttribute('href', '/swap/SWAP01/add');
-    expect(link.closest('p').id).toBe(action().getAttribute('aria-describedby'));
+    expect(document.getElementById(action().getAttribute('aria-describedby'))).toContainElement(
+      link
+    );
   });
 
   test('a button that does not wait has no description', () => {

@@ -11,6 +11,8 @@ import useCapabilities, { isOfferable } from '../hooks/useCapabilities';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { missingReason } from '../utils/missingFields';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionForm from '../hooks/useCollectionForm';
 import {
@@ -92,7 +94,7 @@ export default function EditCollectionPage() {
   const [ownerCode, setOwnerCode] = useState(null);
   const isOwner = userCode === ownerCode;
   const [pauseSubmitting, setPauseSubmitting] = useState(false);
-  const [errors, setErrors] = useState({});
+  const [titleLeft, setTitleLeft] = useState(false);
   // Reading, the saved palette and language, and the PATCH with its refusals are the
   // hook's; the page follows the *saved* language, so rewriting the title does not
   // move its own.
@@ -162,18 +164,27 @@ export default function EditCollectionPage() {
   // The server refuses "on" with no words in any language (a button to a blank page).
   const donationsMissing = isLibrary && acceptsDonations && isBlankLocalized(donationsInfo);
 
-  const validate = () => {
-    const newErrors = {};
-    if (!headline.trim()) newErrors.headline = t('editCollection.titleRequired');
-    if (localizedCounter(headline, 64).over) newErrors.headline = t('editCollection.maxHeadline');
-    if (localizedCounter(description, 2000).over)
-      newErrors.description = t('editCollection.maxDescription');
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  // The title's "required" error waits until the field has been left; what is wrong with
+  // what was typed (too long) shows at once.
+  const headlineOver = localizedCounter(headline, 64).over;
+  const descriptionOver = localizedCounter(description, 2000).over;
+  const errors = {};
+  if (headlineOver) errors.headline = t('editCollection.maxHeadline');
+  else if (titleLeft && !headline.trim()) errors.headline = t('editCollection.titleRequired');
+  if (descriptionOver) errors.description = t('editCollection.maxDescription');
+  // Why Save waits, said above it and joined to it.
+  const reason = [
+    missingReason(t, i18n.language, headline.trim() ? [] : ['title']),
+    headlineOver && `${t('editCollection.titleLabel')}: ${t('editCollection.maxHeadline')}`,
+    descriptionOver && t('editCollection.maxDescription'),
+    donationsOver && t('donations.maxLength'),
+    donationsMissing && t('donations.infoRequired'),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleSubmit = () => {
-    if (!loaded || donationsOver || donationsMissing || !validate()) return;
+    if (!loaded || reason) return;
     const body = {
       headline: headline.trim(),
       description: description.trim(),
@@ -245,6 +256,7 @@ export default function EditCollectionPage() {
           label={t('editCollection.titleLabel')}
           value={headline}
           onChange={(e) => setHeadline(e.target.value)}
+          onBlur={() => setTitleLeft(true)}
           required
           invalid={!!errors.headline}
           errorText={errors.headline}
@@ -316,8 +328,10 @@ export default function EditCollectionPage() {
         />
       </div>
       <div className="form-actions">
+        {reason && <ButtonWaitReason id="edit-collection-wait" text={reason} />}
         <Button
-          disabled={submitting || !loaded || donationsOver || donationsMissing}
+          disabled={submitting || !loaded || !!reason}
+          aria-describedby={reason ? 'edit-collection-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

@@ -351,8 +351,15 @@ describe('the web address', () => {
 
     type('ab');
 
-    expect(await screen.findByText(en.collectionSettings.webAddress.errors.format)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(
+      (await screen.findAllByText(en.collectionSettings.webAddress.errors.format))[0]
+    ).toBeVisible();
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    // The reason is said above Save, joined to it.
+    expect(document.getElementById(save.getAttribute('aria-describedby'))).toHaveTextContent(
+      en.collectionSettings.webAddress.errors.format
+    );
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(availabilityCalls()).toHaveLength(0);
   });
@@ -383,7 +390,7 @@ describe('the web address', () => {
 
       type('casa-del-mig');
 
-      expect(await screen.findByText(text, {}, SLOW)).toBeVisible();
+      expect((await screen.findAllByText(text, {}, SLOW))[0]).toBeVisible();
       expect(screen.queryByText(/^Available/)).toBeNull();
       expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     }
@@ -490,7 +497,7 @@ describe('the web address', () => {
     await screen.findByText(/^Available/, {}, SLOW);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText(TAKEN)).toBeVisible();
+    expect((await screen.findAllByText(TAKEN))[0]).toBeVisible();
     expect(screen.queryByText(en.editCollection.errorSaving)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
     // Typing another name takes the refusal off the new one.

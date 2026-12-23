@@ -208,6 +208,8 @@ describe('AddThingPage — when the collection cannot be read', () => {
     await renderPage();
 
     expect(await screen.findByText('Error loading collection.')).toBeInTheDocument();
+    // Usable: with a title, Create is there to press.
+    fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'Old bike' } });
     expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();
   });
 
@@ -216,6 +218,7 @@ describe('AddThingPage — when the collection cannot be read', () => {
     await renderPage();
 
     expect(await screen.findByText('Connection error.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'Old bike' } });
     expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();
   });
 
@@ -332,17 +335,18 @@ describe('AddThingPage — what the form sends', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/collections/COL001', undefined));
   });
 
-  test('a title of only spaces is not a title', async () => {
+  test('a title of only spaces is not a title: Create waits and says the title is missing', async () => {
     mockApi();
     await renderPage();
     fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: '   ' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-
-    expect(await screen.findByText('Title is required.')).toBeInTheDocument();
+    const create = screen.getByRole('button', { name: 'Create' });
+    expect(create).toBeDisabled();
+    expect(document.getElementById(create.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: title.'
+    );
     expect(postBody()).toBeUndefined();
   });
-
   test('the endless toggle ships in a stall, and a library has none to ship', async () => {
     // `is_endless` is a gift-and-sale concept — a loan comes back by definition, so
     // sending the flag on one would be describing something that cannot happen.
@@ -481,5 +485,50 @@ describe('AddThingPage — the deployment’s policy, asked about the verb the p
 
     expect(await screen.findByText(/need approval on this deployment: Lend/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+  });
+});
+
+describe('AddThingPage: Create waits, and says why', () => {
+  const create = () => screen.getByRole('button', { name: 'Create' });
+  const reasonOf = (button) => document.getElementById(button.getAttribute('aria-describedby'));
+
+  test('an empty form: Create is disabled and the notice above it names the title', async () => {
+    mockApi();
+    await renderPage();
+    await screen.findByLabelText(/Title/);
+
+    expect(create()).toBeDisabled();
+    expect(reasonOf(create())).toHaveTextContent('Missing: title.');
+  });
+
+  test('a title: Create is enabled and the notice is gone', async () => {
+    mockApi();
+    await renderPage();
+    fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: 'Old bike' } });
+
+    expect(create()).toBeEnabled();
+    expect(create()).not.toHaveAttribute('aria-describedby');
+    expect(document.getElementById('add-thing-wait')).toBeNull();
+  });
+
+  test('the title is required only once it has been left: no red on a form nobody has touched', async () => {
+    mockApi();
+    await renderPage();
+    const title = await screen.findByLabelText(/Title/);
+    expect(screen.queryByText('Title is required.')).toBeNull();
+
+    fireEvent.blur(title);
+
+    expect(await screen.findByText('Title is required.')).toBeInTheDocument();
+  });
+
+  test('a title that is too long says so at once and holds Create back', async () => {
+    mockApi();
+    await renderPage();
+    fireEvent.change(await screen.findByLabelText(/Title/), { target: { value: 'x'.repeat(65) } });
+
+    expect(screen.getAllByText(en.addThing.maxHeadline).length).toBeGreaterThan(0);
+    expect(create()).toBeDisabled();
+    expect(reasonOf(create())).toHaveTextContent(en.addThing.maxHeadline);
   });
 });

@@ -9,6 +9,7 @@ import EmailNoteTest from '../components/EmailNoteTest';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionForm from '../hooks/useCollectionForm';
 import useDocumentTitle from '../hooks/useDocumentTitle';
@@ -66,6 +67,9 @@ export default function CollectionNotificationsPage() {
   );
 
   const emailNoteCount = localizedCounter(emailNote, 512);
+
+  // Why Save waits: the note is past its limit.
+  const reason = emailNoteCount.over ? t('emailNote.maxLength') : '';
 
   const handleSubmit = () => {
     if (!loaded || emailNoteCount.over) return;
@@ -157,8 +161,10 @@ export default function CollectionNotificationsPage() {
         </div>
       </div>
       <div className="form-actions">
+        {reason && <ButtonWaitReason id="notifications-wait" text={reason} />}
         <Button
-          disabled={submitting || !loaded || emailNoteCount.over}
+          disabled={submitting || !loaded || !!reason}
+          aria-describedby={reason ? 'notifications-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

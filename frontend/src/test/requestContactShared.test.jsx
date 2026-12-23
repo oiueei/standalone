@@ -130,8 +130,11 @@ describe('RequestThingPage — who will see the requester’s name and email', (
 
     const sentence = screen.getByText(APPROVED.request.en);
     expect(sentence.tagName).toBe('P');
-    // Just above the submit button, in the form's final grid.
-    expect(sentence.nextElementSibling).toBe(screen.getByRole('button', { name: 'Borrow' }));
+    // Just above the submit button, in the form's final grid; while the button waits, only
+    // the notice that says why stands between them.
+    expect(sentence.nextElementSibling.nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Borrow' })
+    );
     // The reservation's wording is not this page's.
     expect(screen.queryByText(APPROVED.reservation.en)).toBeNull();
   });
@@ -143,7 +146,9 @@ describe('RequestThingPage — who will see the requester’s name and email', (
 
     const sentence = screen.getByText(APPROVED.reservation.en);
     expect(sentence.tagName).toBe('P');
-    expect(sentence.nextElementSibling).toBe(screen.getByRole('button', { name: 'Reserve' }));
+    expect(sentence.nextElementSibling.nextElementSibling).toBe(
+      screen.getByRole('button', { name: 'Reserve' })
+    );
     expect(screen.queryByText(APPROVED.request.en)).toBeNull();
   });
 

@@ -247,7 +247,10 @@ describe('booking a shared thing', () => {
 
   test('whoever runs the pool books on the same page, not sent away for managing it', async () => {
     const { container } = renderRequest({ ...DRONE, can_manage: true, owner: 'ABC123' });
-    await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
 
     typeDate(container, 'asset-start-date', '10/01/2027');
     fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
@@ -256,9 +259,31 @@ describe('booking a shared thing', () => {
     expect(sent('POST', /\/request\/$/)).toMatchObject({ start: '2027-01-10' });
   });
 
+  test('by days, Book waits and names the first day until it is typed', async () => {
+    const { container } = renderRequest(DRONE);
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
+
+    const book = screen.getByRole('button', { name: en.thingCard.action.ASSET_THING });
+    expect(book).toBeDisabled();
+    expect(document.getElementById(book.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: first day.'
+    );
+
+    typeDate(container, 'asset-start-date', '10/01/2027');
+
+    expect(book).toBeEnabled();
+    expect(document.getElementById('request-wait')).toBeNull();
+  });
+
   test('by days: the first day and how many make the stretch sent', async () => {
     const { container } = renderRequest(DRONE);
-    await screen.findByLabelText(en.request.assetFirstDayLabel, { exact: false });
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
 
     typeDate(container, 'asset-start-date', '10/01/2027');
     fireEvent.change(container.querySelector('#asset-days'), { target: { value: '2' } });
@@ -306,8 +331,15 @@ describe('booking a shared thing', () => {
   });
 
   describe('by hours, a Book press with a part of the stretch missing', () => {
-    const pressBook = async () => {
-      fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+    // Nothing to press: Book waits and names the part that is missing, above itself.
+    const pressBook = async (missing) => {
+      const book = screen.getByRole('button', { name: en.thingCard.action.ASSET_THING });
+      expect(book).toBeDisabled();
+      expect(document.getElementById(book.getAttribute('aria-describedby'))).toHaveTextContent(
+        `Missing: ${{ startTime: 'start time', endDate: 'end day', endTime: 'end time' }[missing]}.`
+      );
+      // Leaving a field says, on every required one still empty, that it is needed.
+      fireEvent.blur(document.getElementById('asset-start-date'));
       await settle(apiFetch);
     };
     const fieldOf = (container, part) =>
@@ -345,7 +377,7 @@ describe('booking a shared thing', () => {
         }
         await settle(apiFetch);
 
-        await pressBook();
+        await pressBook(missing);
 
         // Said once on the page, inside the field left empty (HDS's Select also reads it
         // out through its own live region, which is not on screen).
@@ -376,7 +408,7 @@ describe('booking a shared thing', () => {
 
         await fill[missing](container);
         expect(screen.queryByText(error)).toBeNull();
-        await pressBook();
+        fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
         await screen.findByText(en.request.successLabel);
         expect(sent('POST', /\/request\/$/)).toMatchObject({
           start: '2027-01-08T18:00',

@@ -306,14 +306,24 @@ describe('placing an order', () => {
     expect(container.querySelector('#order-quantity')).toBeNull();
   });
 
-  test('without a day it says so and sends nothing', async () => {
-    renderRequest();
+  test('without a day the button waits, says the day is missing and sends nothing', async () => {
+    const { container } = renderRequest();
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
 
-    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ORDER_THING }));
-
-    expect(await screen.findByText(en.request.orderDayRequired)).toBeInTheDocument();
+    const order = screen.getByRole('button', { name: en.thingCard.action.ORDER_THING });
+    expect(order).toBeDisabled();
+    expect(document.getElementById(order.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: day.'
+    );
     expect(sent('POST', /\/request\/$/)).toBeUndefined();
+
+    // Leaving the day empty says so on the field.
+    fireEvent.blur(container.querySelector('#order-day'));
+    expect(await screen.findByText(en.request.orderDayRequired)).toBeInTheDocument();
+
+    typeDate(container, 'order-day', '05/06/2026');
+    expect(order).toBeEnabled();
+    expect(order).not.toHaveAttribute('aria-describedby');
   });
 
   test('a day inside the notice is out of the picker’s range', async () => {
@@ -416,12 +426,17 @@ describe('the contact phone of an order', () => {
     expect(screen.getByText(en.request.orderPhoneHelp)).toBeInTheDocument();
   });
 
-  test('pressing without it says so on the field and sends nothing', async () => {
+  test('without it the button waits and names the phone; leaving the field says so there', async () => {
     const { container } = renderRequest(ASKING);
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
     typeDate(container, 'order-day', '05/06/2026');
 
-    press();
+    const order = screen.getByRole('button', { name: en.thingCard.action.ORDER_THING });
+    expect(order).toBeDisabled();
+    expect(document.getElementById(order.getAttribute('aria-describedby'))).toHaveTextContent(
+      'Missing: phone.'
+    );
+    fireEvent.blur(container.querySelector('#order-phone'));
 
     expect(await screen.findByText(en.request.orderPhoneRequired)).toBeInTheDocument();
     expect(sent('POST', /\/request\/$/)).toBeUndefined();
@@ -448,7 +463,7 @@ describe('the contact phone of an order', () => {
     const { container } = renderRequest(ASKING);
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
     typeDate(container, 'order-day', '05/06/2026');
-    press();
+    fireEvent.blur(container.querySelector('#order-phone'));
     await screen.findByText(en.request.orderPhoneRequired);
 
     fireEvent.change(container.querySelector('#order-phone'), { target: { value: '6' } });

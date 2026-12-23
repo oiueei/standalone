@@ -36,6 +36,9 @@ export default function OrderFields({
   const { t, i18n } = useTranslation();
   const max = thing.order_max_quantity || 1;
   const notice = thing.order_notice_days ?? 0;
+  // Left empty, the phone says it is needed; a server refusal (`phoneError`) takes its place.
+  const phoneText =
+    phoneError || (attempted && !phone.trim() ? t('request.orderPhoneRequired') : '');
 
   return (
     <div className="summary-grid section-mt">
@@ -87,8 +90,8 @@ export default function OrderFields({
             value={phone}
             onChange={(e) => onPhone(e.target.value)}
             required
-            invalid={!!phoneError}
-            errorText={phoneError || undefined}
+            invalid={!!phoneText}
+            errorText={phoneText || undefined}
           />
         </>
       )}

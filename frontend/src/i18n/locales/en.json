@@ -1399,10 +1399,31 @@
     "label": "Holidays and closures",
     "helper": "One line, DD/MM/YYYY separated by commas. No pickup or return on these days; a reservation can't span one. Past dates are dropped."
   },
+  "formWait": {
+    "missing_one": "Missing: {{fields}}.",
+    "missing_other": "Missing: {{fields}}.",
+    "openingHoursInvalid": "The opening hours aren't valid JSON.",
+    "fields": {
+      "title": "title",
+      "day": "day",
+      "duration": "duration",
+      "pickupDate": "pickup date",
+      "returnDate": "return date",
+      "startTime": "start time",
+      "phone": "phone",
+      "fullName": "full name",
+      "address": "address",
+      "identityDocument": "identity document",
+      "acceptTerms": "accepting the terms",
+      "firstDay": "first day",
+      "startDay": "start day",
+      "endDay": "end day",
+      "endTime": "end time"
+    }
+  },
   "openingHours": {
     "label": "Weekly opening hours",
     "invalidJson": "That's not valid JSON — check the brackets and quotes.",
-    "invalidOnSave": "Nothing was saved: the weekly opening hours aren't valid JSON. Fix them and save again.",
     "requiredOnSave": "To book by the hour, add at least one time range to “Weekly opening hours”.",
     "noneOpen": "With no opening hours, nobody can book: add at least one time range.",
     "previewLabel": "Reads as:",

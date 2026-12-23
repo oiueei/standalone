@@ -59,11 +59,13 @@ import hdsLang from '../utils/hdsLang';
  * A pool's shared thing asks how it is booked (`asset`: `{ unit, min, max, notice,
  * horizon }`, lengths in the unit shown — days, or whole hours — and `setAsset` taking a
  * partial update); a change of unit puts the lengths back to that unit's defaults.
- * `idPrefix` is `add-thing` or `edit-thing`.
+ * `onHeadlineBlur` lets the page say the title was left (its "required" error shows only
+ * then). `idPrefix` is `add-thing` or `edit-thing`.
  */
 export default function ThingForm({
   idPrefix,
   errors,
+  onHeadlineBlur,
   kind,
   type,
   priceAllowed = true,
@@ -188,6 +190,7 @@ export default function ThingForm({
         label={t('addThing.titleLabel')}
         value={headline}
         onChange={(e) => setHeadline(e.target.value)}
+        onBlur={onHeadlineBlur}
         required
         invalid={!!errors.headline}
         errorText={errors.headline}

@@ -318,6 +318,14 @@ function ThingLinkbox({
               )}
             </>
           )}
+          {/* Why the button waits (a swap with nothing of the reader's on offer). */}
+          {showButton && disabledReason && (
+            <ButtonWaitReason
+              id={disabledReasonId}
+              reasonKey={disabledReason}
+              addPath={collectionPath(collectionCode || thing.collection_code, kind, '/add')}
+            />
+          )}
           {showButton && (
             <Button
               fullWidth
@@ -342,14 +350,6 @@ function ThingLinkbox({
             >
               {buttonLabel}
             </Button>
-          )}
-          {/* Why the button waits (a swap with nothing of the reader's on offer). */}
-          {showButton && disabledReason && (
-            <ButtonWaitReason
-              id={disabledReasonId}
-              reasonKey={disabledReason}
-              addPath={collectionPath(collectionCode || thing.collection_code, kind, '/add')}
-            />
           )}
           {isCollectionOwner && !canManage && (
             <Button

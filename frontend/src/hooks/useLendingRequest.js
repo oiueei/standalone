@@ -13,6 +13,14 @@ export const LENDING_FIELD_IDS = {
 };
 export const TERMS_CHECKBOX_ID = 'request-accepts-terms';
 
+// The short name each detail goes by in the sentence that says what is missing.
+const FIELD_NAMES = {
+  full_name: 'fullName',
+  address: 'address',
+  phone: 'phone',
+  identity_document: 'identityDocument',
+};
+
 const EMPTY = { full_name: '', address: '', phone: '', identity_document: '' };
 const isLoan = (thing) => thing?.type === 'LEND_THING' || thing?.type === 'RENT_THING';
 
@@ -24,10 +32,10 @@ const isLoan = (thing) => thing?.type === 'LEND_THING' || thing?.type === 'RENT_
  * - `asksLendingContact`: a loan or rental of a library that asks for the contact details.
  * - `asksTerms`: a loan or rental of a library that asks for its terms to be accepted and has
  *   a welcome document to link (`termsUrl`).
- * - `flagMissing({ focus })`: a press with something of this still missing says so on each
- *   empty field and on the unticked box and, with `focus`, moves the focus to the first of
- *   them (the details in their order, then the box); `true` when something was missing, so
- *   nothing is sent.
+ * - `missing()`: the short names (`formWait.fields.*`) of what is still missing — the details
+ *   in their order, then the box. The request page's button is disabled while there is any
+ *   and says so above itself; it never takes a press to find out.
+ * - `flagField(field)`: leaving a detail empty says so on that field, and only on it.
  * - `bodyFields()`: what the request body carries for them.
  * - `applyRefusal(data)`: paints a 400 about them on their own fields, in the reader's
  *   language; `true` when it did, so the caller shows no toast. A refusal about the terms
@@ -57,25 +65,19 @@ export default function useLendingRequest(thing) {
     setTermsError('');
   };
 
-  const flagMissing = ({ focus }) => {
-    const missing = asksLendingContact
-      ? LENDING_FIELDS.filter((field) => !lending[field].trim())
-      : [];
-    const termsMissing = asksTerms && !acceptsTerms;
-    if (!missing.length && !termsMissing) return false;
-    if (missing.length) {
-      const message = t('lendingContact.fieldRequired');
-      setLendingErrors((prev) => ({
-        ...prev,
-        ...Object.fromEntries(missing.map((field) => [field, message])),
-      }));
-    }
-    if (termsMissing) setTermsError(t('requestErrors.terms_required'));
-    if (focus) {
-      const first = missing.length ? LENDING_FIELD_IDS[missing[0]] : TERMS_CHECKBOX_ID;
-      document.getElementById(first)?.focus();
-    }
-    return true;
+  // What the request still lacks of this, by the short names of `formWait.fields`, in the
+  // order the form shows them: the submit button waits while there is any, and says so.
+  const missing = () => [
+    ...(asksLendingContact
+      ? LENDING_FIELDS.filter((field) => !lending[field].trim()).map((field) => FIELD_NAMES[field])
+      : []),
+    ...(asksTerms && !acceptsTerms ? ['acceptTerms'] : []),
+  ];
+
+  // Leaving a detail empty says so on that field (and on no other).
+  const flagField = (field) => {
+    if (!asksLendingContact || lending[field].trim()) return;
+    setLendingErrors((prev) => ({ ...prev, [field]: t('lendingContact.fieldRequired') }));
   };
 
   const bodyFields = () => ({
@@ -129,7 +131,8 @@ export default function useLendingRequest(thing) {
     termsUrl,
     asksLendingContact,
     asksTerms,
-    flagMissing,
+    missing,
+    flagField,
     bodyFields,
     applyRefusal,
   };

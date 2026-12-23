@@ -24,6 +24,8 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import ThingForm from '../components/ThingForm';
 import PauseFields from '../components/PauseFields';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { missingReason } from '../utils/missingFields';
 import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import useCapabilities, { isOfferable } from '../hooks/useCapabilities';
@@ -35,7 +37,7 @@ import { membersPriceFromVerbs } from '../utils/collectionKind';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 
 export default function EditThingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Owner content (headlines, tags) may carry one text per language.
   const L = useLocalized();
   const { code, thingCode } = useParams();
@@ -89,6 +91,7 @@ export default function EditThingPage() {
   const [tags, setTags] = useState([]);
   const [collectionTags, setCollectionTags] = useState([]);
   const [errors, setErrors] = useState({});
+  const [titleLeft, setTitleLeft] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
   const [thingCollectionCode, setThingCollectionCode] = useState(code || '');
@@ -205,23 +208,33 @@ export default function EditThingPage() {
   const returnLabel =
     L(thingCollectionHeadline) || (thingCollectionCode ? t('common.collection') : t('common.home'));
 
-  const validate = () => {
-    const newErrors = {};
-    if (!headline.trim()) newErrors.headline = t('addThing.titleRequired');
-    if (localizedCounter(headline, 64).over) newErrors.headline = t('addThing.maxHeadline');
-    if (localizedCounter(description, 2000).over)
-      newErrors.description = t('addThing.maxDescription');
-    if (location.length > 64) newErrors.location = t('addThing.maxLocation');
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  // The title's "required" error waits until the field has been left; what is wrong with
+  // what was typed shows at once. What only the server can judge (`errors`, set on a
+  // refusal) is painted beside the client's.
+  const headlineOver = localizedCounter(headline, 64).over;
+  const descriptionOver = localizedCounter(description, 2000).over;
+  const locationOver = location.length > 64;
+  const clientErrors = {};
+  if (headlineOver) clientErrors.headline = t('addThing.maxHeadline');
+  else if (titleLeft && !headline.trim()) clientErrors.headline = t('addThing.titleRequired');
+  if (descriptionOver) clientErrors.description = t('addThing.maxDescription');
+  if (locationOver) clientErrors.location = t('addThing.maxLocation');
+  const allErrors = { ...clientErrors, ...errors };
+
+  // Why Save waits, said above it and joined to it: what is missing, then what is wrong.
+  const reason = [
+    missingReason(t, i18n.language, headline.trim() ? [] : ['title']),
+    headlineOver && `${t('addThing.titleLabel')}: ${t('addThing.maxHeadline')}`,
+    descriptionOver && t('addThing.maxDescription'),
+    locationOver && `${t('addThing.locationLabel')}: ${t('addThing.maxLocation')}`,
+    scheduleUnit === 'HOUR' && !ownHoursValid && t('formWait.openingHoursInvalid'),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleSubmit = async () => {
-    if (!validate()) return;
-    if (scheduleUnit === 'HOUR' && !ownHoursValid) {
-      setToast({ type: 'error', message: t('openingHours.invalidOnSave') });
-      return;
-    }
+    if (reason) return;
+    setErrors({});
     setSubmitting(true);
     setToast(null);
     setPauseErrors({});
@@ -314,7 +327,8 @@ export default function EditThingPage() {
       <div className="form-grid">
         <ThingForm
           idPrefix="edit-thing"
-          errors={errors}
+          errors={allErrors}
+          onHeadlineBlur={() => setTitleLeft(true)}
           kind={kind}
           type={type}
           priceAllowed={priceAllowed}
@@ -381,9 +395,11 @@ export default function EditThingPage() {
         )}
       </div>
       <div className="form-actions">
+        {reason && <ButtonWaitReason id="edit-thing-wait" text={reason} />}
         <Button
           fullWidth
-          disabled={submitting || notOffered}
+          disabled={submitting || notOffered || !!reason}
+          aria-describedby={reason ? 'edit-thing-wait' : undefined}
           onClick={handleSubmit}
           style={btnStyle}
         >

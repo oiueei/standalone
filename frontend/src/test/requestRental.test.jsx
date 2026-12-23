@@ -438,3 +438,40 @@ describe('RequestThingPage — free dates: the request the calendar now allows',
     });
   });
 });
+
+describe('RequestThingPage — what a loan still lacks, said above its button', () => {
+  const waiting = () => {
+    const button = screen.getByRole('button', { name: /Borrow|Rent/ });
+    expect(button).toBeDisabled();
+    return document.getElementById(button.getAttribute('aria-describedby'));
+  };
+
+  test('free dates: the pickup and the return, until both are typed', async () => {
+    free();
+    const { container } = renderPage();
+    await freeFormReady();
+
+    expect(waiting()).toHaveTextContent('Missing: pickup date and return date.');
+
+    typeInto(container, '#request-start-date', '06/06/2026');
+    expect(waiting()).toHaveTextContent('Missing: return date.');
+
+    typeInto(container, '#request-end-date', '08/06/2026');
+    expect(screen.getByRole('button', { name: /Borrow|Rent/ })).toBeEnabled();
+    expect(document.getElementById('request-wait')).toBeNull();
+  });
+
+  test('fixed lengths: the length first, then the pickup date', async () => {
+    const { container } = renderPage();
+    await screen.findByRole('combobox', { name: /Rental length/ });
+
+    expect(waiting()).toHaveTextContent('Missing: duration and pickup date.');
+
+    await chooseDuration('1 week');
+    await waitFor(() => expect(container.querySelector('#request-pickup-date')).not.toBeDisabled());
+    expect(waiting()).toHaveTextContent('Missing: pickup date.');
+
+    typePickup(container, '03/06/2026');
+    expect(screen.getByRole('button', { name: /Borrow|Rent/ })).toBeEnabled();
+  });
+});

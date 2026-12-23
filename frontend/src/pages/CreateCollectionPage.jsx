@@ -11,6 +11,8 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import FieldNotice from '../components/FieldNotice';
 import { localizedCounter, localizedHelper } from '../utils/localized';
 import Toast from '../components/Toast';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { missingReason } from '../utils/missingFields';
 import useTheeeme from '../hooks/useTheeeme';
 import ApprovalNotice from '../components/ApprovalNotice';
 import { collectionPath, kindOfPrefix } from '../utils/collectionPath';
@@ -121,7 +123,6 @@ function CreateCollectionForm({ kind }) {
   // The group's emails speak the owner's own interface language; each member's own
   // preference still wins over it, and the Notifications page changes it.
   const language = uiLanguage(i18n);
-  const [errors, setErrors] = useState({});
 
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState(null);
@@ -140,18 +141,26 @@ function CreateCollectionForm({ kind }) {
     else if (!visibilityTouched) setVisibility('PUBLIC');
   };
 
-  const validate = () => {
-    const newErrors = {};
-    if (!headline.trim()) newErrors.headline = t('createCollection.titleRequired');
-    if (localizedCounter(headline, 64).over) newErrors.headline = t('createCollection.maxHeadline');
-    if (localizedCounter(description, 2000).over)
-      newErrors.description = t('createCollection.maxDescription');
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
+  // The title's "required" error waits until the field has been left; what is wrong with
+  // what was typed (too long) shows at once.
+  const [titleLeft, setTitleLeft] = useState(false);
+  const headlineOver = localizedCounter(headline, 64).over;
+  const descriptionOver = localizedCounter(description, 2000).over;
+  const errors = {};
+  if (headlineOver) errors.headline = t('createCollection.maxHeadline');
+  else if (titleLeft && !headline.trim()) errors.headline = t('createCollection.titleRequired');
+  if (descriptionOver) errors.description = t('createCollection.maxDescription');
+  // Why Create waits, said above it and joined to it.
+  const reason = [
+    missingReason(t, i18n.language, headline.trim() ? [] : ['title']),
+    headlineOver && `${t('createCollection.titleLabel')}: ${t('createCollection.maxHeadline')}`,
+    descriptionOver && t('createCollection.maxDescription'),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const handleSubmit = async () => {
-    if (!validate()) return;
+    if (reason) return;
     setSubmitting(true);
     setToast(null);
 
@@ -205,6 +214,7 @@ function CreateCollectionForm({ kind }) {
           label={t('createCollection.titleLabel')}
           value={headline}
           onChange={(e) => setHeadline(e.target.value)}
+          onBlur={() => setTitleLeft(true)}
           required
           invalid={!!errors.headline}
           errorText={errors.headline}
@@ -240,7 +250,14 @@ function CreateCollectionForm({ kind }) {
         />
       </div>
       <div className="form-actions">
-        <Button fullWidth disabled={submitting} onClick={handleSubmit} style={btnStyle}>
+        {reason && <ButtonWaitReason id="create-collection-wait" text={reason} />}
+        <Button
+          fullWidth
+          disabled={submitting || !!reason}
+          aria-describedby={reason ? 'create-collection-wait' : undefined}
+          onClick={handleSubmit}
+          style={btnStyle}
+        >
           {submitting ? t('common.creating') : t(`kinds.${kind}.create`)}
         </Button>
       </div>

@@ -1399,10 +1399,31 @@
     "label": "Festivos y cierres",
     "helper": "Una línea, DD/MM/AAAA separados por comas. Esos días no hay recogida ni devolución, y una reserva no puede abarcarlos. Las fechas pasadas se descartan."
   },
+  "formWait": {
+    "missing_one": "Falta: {{fields}}.",
+    "missing_other": "Faltan: {{fields}}.",
+    "openingHoursInvalid": "El horario de apertura no es un JSON válido.",
+    "fields": {
+      "title": "título",
+      "day": "día",
+      "duration": "duración",
+      "pickupDate": "fecha de recogida",
+      "returnDate": "fecha de devolución",
+      "startTime": "hora de inicio",
+      "phone": "teléfono",
+      "fullName": "nombre completo",
+      "address": "dirección",
+      "identityDocument": "documento de identidad",
+      "acceptTerms": "aceptar las condiciones",
+      "firstDay": "primer día",
+      "startDay": "día de inicio",
+      "endDay": "día final",
+      "endTime": "hora de fin"
+    }
+  },
   "openingHours": {
     "label": "Horario semanal",
     "invalidJson": "Eso no es JSON válido — revisa las llaves y las comillas.",
-    "invalidOnSave": "No se ha guardado nada: el horario semanal no es JSON válido. Corrígelo y vuelve a guardar.",
     "requiredOnSave": "Para reservar por horas, pon al menos un tramo en «Horario semanal».",
     "noneOpen": "Sin horario, nadie puede reservar: añade al menos un tramo.",
     "previewLabel": "Se lee así:",
