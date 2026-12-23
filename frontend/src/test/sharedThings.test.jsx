@@ -294,6 +294,52 @@ describe('booking a shared thing', () => {
     expect(screen.queryByText(/they'll get back to you/)).toBeNull();
   });
 
+  test('what the success says is what was true when it was sent, not what the calendar says later', async () => {
+    // The calendar answers only after the press: the stretch then meets someone's booking, which
+    // must not turn the «Reserved» already shown into «sent to Lili».
+    let answerCalendar;
+    apiFetch.mockImplementation((url, opts = {}) => {
+      if (/\/request\/$/.test(url) && opts.method === 'POST')
+        return Promise.resolve(respond({ booking_code: 'BKG001', status: 'ACCEPTED' }, true, 201));
+      if (/\/calendar\//.test(url))
+        return new Promise((resolve) => {
+          answerCalendar = () =>
+            resolve(
+              respond([
+                {
+                  ...LILIS_NIGHT,
+                  start_date: '2027-01-10',
+                  end_date: '2027-01-11',
+                  start_time: null,
+                  end_time: null,
+                },
+              ])
+            );
+        });
+      if (/\/things\/[^/]+\/(\?.*)?$/.test(url)) return Promise.resolve(respond(DRONE));
+      return Promise.resolve(respond({}));
+    });
+    const { container } = render(
+      <MemoryRouter initialEntries={['/pool/POOL01/things/DRN001/request']}>
+        <Routes>
+          <Route path="/pool/:code/things/:thingCode/request" element={<RequestThingPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await screen.findByLabelText(en.request.assetFirstDayLabel, {
+      exact: false,
+      selector: 'input',
+    });
+    typeDate(container, 'asset-start-date', '10/01/2027');
+    fireEvent.click(screen.getByRole('button', { name: en.thingCard.action.ASSET_THING }));
+    await screen.findByText(en.reservation.successLabel);
+
+    await act(async () => answerCalendar());
+
+    expect(screen.getByText(en.reservation.successLabel)).toBeInTheDocument();
+    expect(screen.queryByText(en.request.successLabel)).toBeNull();
+  });
+
   test('by days: the first day and how many make the stretch sent', async () => {
     const { container } = renderRequest(DRONE);
     await screen.findByLabelText(en.request.assetFirstDayLabel, {

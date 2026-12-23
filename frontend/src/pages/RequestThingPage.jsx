@@ -95,6 +95,9 @@ export default function RequestThingPage() {
   const [projectNote, setProjectNote] = useState('');
   // What the success notice says when the request went to whoever holds the stretch.
   const [successMessage, setSuccessMessage] = useState('');
+  // Whether what was sent is booked on the spot, fixed when it goes: the calendar may change
+  // afterwards, and what the page says must not.
+  const [bookedOnSpot, setBookedOnSpot] = useState(false);
   // The optional contact phone: only on a reservation whose collection asks for it.
   const [contactPhone, setContactPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
@@ -473,6 +476,7 @@ export default function RequestThingPage() {
         });
         if (retryRes.ok) {
           setBookedWhen(whenOf(body));
+          setBookedOnSpot(isReservation || (isAsset && !asset.holder));
           setSuccess(true);
         } else {
           await showRequestError(retryRes);
@@ -504,6 +508,7 @@ export default function RequestThingPage() {
       });
       if (res.ok) {
         setBookedWhen(whenOf(body));
+        setBookedOnSpot(isReservation || (isAsset && !asset.holder));
         if (asset.holder) {
           setSuccessMessage(
             t('request.assetCedeSent', { name: asset.holder.requester_name || t('common.aMember') })
@@ -671,7 +676,7 @@ export default function RequestThingPage() {
         <RequestSuccess
           // A pool's stretch with nobody ahead is booked on the spot, like a shed's; one that
           // asks a holder to give theirs up is only a request, and keeps the sent wording.
-          isReservation={isReservation || (isAsset && !asset.holder)}
+          isReservation={bookedOnSpot}
           message={successMessage}
           headline={headline}
           bookedWhen={bookedWhen}
