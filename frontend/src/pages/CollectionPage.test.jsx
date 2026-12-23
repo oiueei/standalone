@@ -2214,7 +2214,7 @@ describe('CollectionPage as a co-owner', () => {
   });
 
   // The API sends a co-curator's bare `name` — never the email in its place —
-  // so one who set none arrives as ''. Joined with commas that left "Oriol, ," on
+  // so one who set none arrives as ''. Joined with commas that left "Lala, ," on
   // the page; whoever has no name is counted after the names instead.
   describe('a co-curator with no name is counted at the end, not listed', () => {
     const nameless = (code) => ({ code, name: '' });

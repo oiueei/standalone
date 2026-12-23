@@ -2189,9 +2189,9 @@ def test_a_request_email_links_the_thing_through_the_collections_name_when_it_ha
     assert f"{collection.path()}/things/{thing.code}" in before
     assert "/c/" not in before
 
-    set_slug(collection, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
     after = _confirmation_html(user, user2, thing, collection)
-    assert f"/c/casa-del-mig/things/{thing.code}" in after
+    assert f"/c/casa-de-lulu/things/{thing.code}" in after
     assert collection.path() not in after
 
 
@@ -2199,11 +2199,11 @@ def test_a_request_email_links_the_thing_through_the_collections_name_when_it_ha
 def test_a_broadcast_links_the_collection_by_its_name_when_it_has_one(user, collection):
     from core.services.collection_slugs import set_slug
 
-    set_slug(collection, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
     email_service.send_broadcast_email(
         "Lala", user.email, collection.headline, collection.code, "Hi", [user.email]
     )
-    assert "/c/casa-del-mig" in mail.outbox[0].alternatives[0][0]
+    assert "/c/casa-de-lulu" in mail.outbox[0].alternatives[0][0]
     assert collection.path() not in mail.outbox[0].alternatives[0][0]
 
 

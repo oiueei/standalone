@@ -34,7 +34,7 @@ const POINT = {
   user: 'TEAM01',
   display_name: 'Cooperativa Brúixola',
   entity_name: 'Cooperativa Brúixola',
-  address: 'Carrer del Rellotge 7',
+  address: 'Carrer Inventat 7',
   hours_note: 'Tuesdays and Thursdays, 6 to 8 pm',
   contact: 'brixola.example · 600 000 000',
   logo: 'oiueei/collections/x',
@@ -46,7 +46,7 @@ const POINT = {
 
 const COLLECTION = {
   code: 'COL001',
-  headline: 'La Marina',
+  headline: 'Biblioteca del barri',
   kind: 'LIBRARY',
   mode: 'NETWORK',
   language: '',
@@ -91,7 +91,7 @@ describe('EntityPage — in a network', () => {
     const logo = container.querySelector('img.hero-logo');
     expect(logo).toHaveAttribute('src', POINT.logo_url);
     expect(logo).toHaveAttribute('alt', '');
-    expect(screen.getByText('Pickup point of La Marina')).toBeInTheDocument();
+    expect(screen.getByText('Pickup point of Biblioteca del barri')).toBeInTheDocument();
     expect(screen.queryByText(/^Runs /)).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe('EntityPage — in a network', () => {
     const { container } = renderPage();
     await heading();
 
-    expect(screen.getByRole('link', { name: /La Marina/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Biblioteca del barri/ })).toHaveAttribute(
       'href',
       '/library/COL001'
     );
@@ -118,7 +118,7 @@ describe('EntityPage — in a network', () => {
     );
     expect(rows).toEqual([
       'Contact: brixola.example · 600 000 000',
-      'Address: Carrer del Rellotge 7',
+      'Address: Carrer Inventat 7',
       'Pickup and return hours: Tuesdays and Thursdays, 6 to 8 pm',
       'Pickup and return days: Tuesday and Thursday',
     ]);
@@ -184,7 +184,7 @@ describe('EntityPage — in a network', () => {
     renderPage('OWNER1');
 
     expect(await heading()).toHaveTextContent('Lala');
-    expect(screen.getByText('Pickup point of La Marina')).toBeInTheDocument();
+    expect(screen.getByText('Pickup point of Biblioteca del barri')).toBeInTheDocument();
   });
 });
 
@@ -202,7 +202,7 @@ describe('EntityPage — outside a network', () => {
     const { container } = renderPage();
 
     expect(await heading()).toHaveTextContent('Cooperativa Brúixola');
-    expect(screen.getByText('Runs La Marina')).toBeInTheDocument();
+    expect(screen.getByText('Runs Biblioteca del barri')).toBeInTheDocument();
     expect(
       [...container.querySelectorAll('.thing-card-info-row')].map((r) => r.textContent)
     ).toEqual(['Contact: brixola.example · 600 000 000']);
@@ -234,7 +234,7 @@ describe('EntityPage — who has a page', () => {
       renderPage(userCode);
 
       expect(await screen.findByText(en.notFound.title)).toBeInTheDocument();
-      expect(screen.queryByText('Pickup point of La Marina')).toBeNull();
+      expect(screen.queryByText('Pickup point of Biblioteca del barri')).toBeNull();
     }
   );
 

@@ -146,8 +146,8 @@ describe('JoinToAct — the first line says what a member can do in THIS collect
       language: 'ca',
       mode: 'PROPRIETARY',
       types: ['RESERVE_THING'],
-      name: 'Reserva de màquines del Fab Casa del Mig',
-      says: `Uneix-te per reservar a Reserva de màquines del Fab Casa del Mig. ${TAIL.ca}`,
+      name: "L'espai de la Lulu",
+      says: `Uneix-te per reservar a L'espai de la Lulu. ${TAIL.ca}`,
       never: /afegir|demanar/,
     },
     {

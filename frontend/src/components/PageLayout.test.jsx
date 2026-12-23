@@ -191,7 +191,7 @@ describe('PageLayout — logoUrl', () => {
   test('the logo is an image with no alt between the way back and the title', () => {
     const { container } = renderLayout({
       backTo: '/library/COL001',
-      backLabel: 'La Marina',
+      backLabel: 'Biblioteca del barri',
       logoUrl: 'https://cdn.example/logo.png',
       heroClassName: 'form-hero--collection',
     });

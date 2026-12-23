@@ -63,15 +63,15 @@ beforeEach(() => {
 describe('CollectionSlugResolver', () => {
   test('a name that resolves moves to the collection at its own route', async () => {
     apiFetch.mockReturnValue(answer(200, { code: 'COL001', kind: 'LIBRARY' }));
-    renderAt('/c/casa-del-mig');
+    renderAt('/c/casa-de-lulu');
 
     expect(await screen.findByTestId('here')).toHaveTextContent(/^\/library\/COL001$/);
-    expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/collections/by-slug/casa-del-mig/');
+    expect(apiFetch.mock.calls[0][0]).toBe('/api/v1/collections/by-slug/casa-de-lulu/');
   });
 
   test('what came after the name, the query and the hash all go with it', async () => {
     apiFetch.mockReturnValue(answer(200, { code: 'COL001', kind: 'STALL' }));
-    renderAt('/c/casa-del-mig/things/AbC123/request?quantity=2#note');
+    renderAt('/c/casa-de-lulu/things/AbC123/request?quantity=2#note');
 
     expect(await screen.findByTestId('here')).toHaveTextContent(
       '/stall/COL001/things/AbC123/request?quantity=2#note'
@@ -80,7 +80,7 @@ describe('CollectionSlugResolver', () => {
 
   test('the move replaces the entry, so Back leaves the name behind instead of coming back to it', async () => {
     apiFetch.mockReturnValue(answer(200, { code: 'COL001', kind: 'LIBRARY' }));
-    renderAt('/c/casa-del-mig', '/start');
+    renderAt('/c/casa-de-lulu', '/start');
     await screen.findByTestId('here');
 
     fireEvent.click(screen.getByRole('button', { name: 'back' }));
@@ -91,14 +91,14 @@ describe('CollectionSlugResolver', () => {
 
   test('a closed collection tells a reader with no session why, and offers sign-in back to the same address', async () => {
     apiFetch.mockReturnValue(answer(403, { detail: 'no' }));
-    renderAt('/c/casa-del-mig/things/AbC123?x=1');
+    renderAt('/c/casa-de-lulu/things/AbC123?x=1');
 
     expect(await screen.findByText(en.collectionPage.noPermission)).toBeInTheDocument();
     // The way out under the notice (the corner's own sign-in icon is another link).
     const signIn = within(wayOut()).getByRole('link', { name: en.login.signIn });
     expect(signIn).toHaveAttribute(
       'href',
-      `/login?next=${encodeURIComponent('/c/casa-del-mig/things/AbC123?x=1')}`
+      `/login?next=${encodeURIComponent('/c/casa-de-lulu/things/AbC123?x=1')}`
     );
     expect(screen.queryByTestId('here')).not.toBeInTheDocument();
   });
@@ -106,7 +106,7 @@ describe('CollectionSlugResolver', () => {
   test('a closed collection tells a signed-in reader why and offers Home, never the login', async () => {
     localStorage.setItem('userCode', 'USR001');
     apiFetch.mockReturnValue(answer(403, { detail: 'no' }));
-    renderAt('/c/casa-del-mig');
+    renderAt('/c/casa-de-lulu');
 
     expect(await screen.findByText(en.collectionPage.noPermission)).toBeInTheDocument();
     const way = within(wayOut());
@@ -126,7 +126,7 @@ describe('CollectionSlugResolver', () => {
   test('while the server has not answered there is a spinner, and never the not-found page', async () => {
     let reply;
     apiFetch.mockReturnValue(new Promise((resolve) => (reply = resolve)));
-    renderAt('/c/casa-del-mig');
+    renderAt('/c/casa-de-lulu');
 
     expect(screen.queryByText('Page not found')).toBeNull();
     expect(screen.queryByTestId('here')).toBeNull();
@@ -139,13 +139,13 @@ describe('CollectionSlugResolver', () => {
     apiFetch.mockReturnValueOnce(answer(404));
     let reply;
     apiFetch.mockReturnValueOnce(new Promise((resolve) => (reply = resolve)));
-    renderAt('/c/never-heard-of-it', undefined, '/c/casa-del-mig');
+    renderAt('/c/never-heard-of-it', undefined, '/c/casa-de-lulu');
     expect(await screen.findByText('Page not found')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'go to /c/casa-del-mig' }));
+    fireEvent.click(screen.getByRole('button', { name: 'go to /c/casa-de-lulu' }));
 
     await waitFor(() =>
-      expect(apiFetch.mock.calls.at(-1)[0]).toBe('/api/v1/collections/by-slug/casa-del-mig/')
+      expect(apiFetch.mock.calls.at(-1)[0]).toBe('/api/v1/collections/by-slug/casa-de-lulu/')
     );
     expect(screen.queryByText('Page not found')).toBeNull();
     expect(
@@ -157,7 +157,7 @@ describe('CollectionSlugResolver', () => {
 
   test('a failure of the server says so and offers the way home', async () => {
     apiFetch.mockReturnValue(answer(500));
-    renderAt('/c/casa-del-mig');
+    renderAt('/c/casa-de-lulu');
 
     expect(await screen.findByText(en.collectionPage.errorLoading)).toBeInTheDocument();
     expect(screen.queryByText('Page not found')).toBeNull();
@@ -165,7 +165,7 @@ describe('CollectionSlugResolver', () => {
 
   test('a dropped connection says so', async () => {
     apiFetch.mockRejectedValue(new TypeError('offline'));
-    renderAt('/c/casa-del-mig');
+    renderAt('/c/casa-de-lulu');
 
     expect(await screen.findByText(en.common.connectionError)).toBeInTheDocument();
   });

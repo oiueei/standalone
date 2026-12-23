@@ -94,9 +94,9 @@ def test_a_collection_already_named_with_the_products_name_keeps_it_and_saves_it
 def test_going_back_to_an_own_alias_with_the_products_name_is_refused():
     collection = CollectionFactory()
     _named_before_the_rule(collection, "ayuda-oiueei", is_current=False)
-    set_slug(collection, "casa-del-mig", now=T0)
+    set_slug(collection, "casa-de-lulu", now=T0)
     assert _refused(collection, "ayuda-oiueei", now=T0 + timedelta(days=40)) == "reserved"
-    assert collection.current_slug() == "casa-del-mig"
+    assert collection.current_slug() == "casa-de-lulu"
 
 
 # --- taking, renaming, going back ----------------------------------------------
@@ -104,16 +104,16 @@ def test_going_back_to_an_own_alias_with_the_products_name_is_refused():
 
 def test_the_first_name_becomes_current_and_leaves_a_change():
     collection = CollectionFactory()
-    change = set_slug(collection, "  Casa-Del-Mig ", now=T0)
-    assert collection.current_slug() == "casa-del-mig"
-    assert (change.slug, change.previous, change.at) == ("casa-del-mig", "", T0)
+    change = set_slug(collection, "  Casa-De-Lulu ", now=T0)
+    assert collection.current_slug() == "casa-de-lulu"
+    assert (change.slug, change.previous, change.at) == ("casa-de-lulu", "", T0)
 
 
 def test_a_name_another_collection_has_is_taken_even_in_other_letters():
     CollectionFactory()
     first, second = CollectionFactory(), CollectionFactory()
-    set_slug(first, "casa-del-mig")
-    assert _refused(second, "CASA-del-MIG") == "taken"
+    set_slug(first, "casa-de-lulu")
+    assert _refused(second, "CASA-de-LULU") == "taken"
     assert second.current_slug() is None
 
 
@@ -127,9 +127,9 @@ def test_asking_without_writing_says_taken_for_another_collections_name():
     # The availability check asks `slug_refusal` and never reaches the insert, so the
     # answer cannot lean on the unique index to notice.
     first, second = CollectionFactory(), CollectionFactory()
-    set_slug(first, "casa-del-mig")
-    assert slug_refusal("Casa-Del-Mig", second) == "taken"
-    assert slug_refusal("Casa-Del-Mig", first) is None
+    set_slug(first, "casa-de-lulu")
+    assert slug_refusal("Casa-De-Lulu", second) == "taken"
+    assert slug_refusal("Casa-De-Lulu", first) is None
     assert slug_refusal("free-name", second) is None
 
 
@@ -151,18 +151,18 @@ def test_going_back_to_an_own_alias_makes_it_current_without_a_new_row():
 
 def test_removing_the_name_turns_it_into_an_alias_and_logs_the_removal():
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig", now=T0)
+    set_slug(collection, "casa-de-lulu", now=T0)
     change = set_slug(collection, "", now=T0 + timedelta(days=1))
     assert collection.current_slug() is None
     assert collection.public_path() == collection.path()
-    assert resolve_slug("casa-del-mig") == (collection, True)
-    assert (change.slug, change.previous) == ("", "casa-del-mig")
+    assert resolve_slug("casa-de-lulu") == (collection, True)
+    assert (change.slug, change.previous) == ("", "casa-de-lulu")
 
 
 def test_naming_a_collection_what_it_already_is_changes_and_records_nothing():
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig", now=T0)
-    assert set_slug(collection, "CASA-del-mig", now=T0 + timedelta(days=1)) is None
+    set_slug(collection, "casa-de-lulu", now=T0)
+    assert set_slug(collection, "CASA-de-lulu", now=T0 + timedelta(days=1)) is None
     assert collection.slug_changes.count() == 1
 
 
@@ -199,16 +199,16 @@ def test_a_race_for_the_same_name_is_reported_as_taken():
     collection = CollectionFactory()
     # The name looked free when judged; the insert is what lost the race.
     with mock.patch.object(CollectionSlug.objects, "create", side_effect=IntegrityError):
-        assert _refused(collection, "casa-del-mig") == "taken"
+        assert _refused(collection, "casa-de-lulu") == "taken"
     assert collection.current_slug() is None
     assert CollectionSlugChange.objects.count() == 0
 
 
 def test_a_refused_name_leaves_the_current_one_where_it_was():
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig", now=T0)
+    set_slug(collection, "casa-de-lulu", now=T0)
     assert _refused(collection, "admin", now=T0 + timedelta(days=1)) == "reserved"
-    assert collection.current_slug() == "casa-del-mig"
+    assert collection.current_slug() == "casa-de-lulu"
 
 
 # --- the limits ----------------------------------------------------------------
@@ -304,14 +304,14 @@ def _digest(name):
 
 def test_deleting_a_name_quarantines_it_by_digest_and_keeps_no_text():
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig", now=T0)
+    set_slug(collection, "casa-de-lulu", now=T0)
     with time_machine.travel(T0, tick=False):
-        collection.slugs.get(slug="casa-del-mig").delete()
+        collection.slugs.get(slug="casa-de-lulu").delete()
     retired = RetiredSlug.objects.get()
-    assert retired.digest == _digest("casa-del-mig")
+    assert retired.digest == _digest("casa-de-lulu")
     assert retired.until == T0 + timedelta(days=90)
     stored = [str(v) for v in RetiredSlug.objects.values_list(flat=True)]
-    assert not any("casa-del-mig" in value for value in stored)
+    assert not any("casa-de-lulu" in value for value in stored)
 
 
 def test_deleting_the_collection_quarantines_all_its_names():
@@ -327,25 +327,25 @@ def test_deleting_the_collection_quarantines_all_its_names():
 
 def test_deleting_the_account_quarantines_the_names_of_its_collections():
     owner = UserFactory()
-    set_slug(CollectionFactory(owner=owner), "casa-del-mig", now=T0)
+    set_slug(CollectionFactory(owner=owner), "casa-de-lulu", now=T0)
     owner.delete()
-    assert RetiredSlug.objects.filter(digest=_digest("casa-del-mig")).exists()
+    assert RetiredSlug.objects.filter(digest=_digest("casa-de-lulu")).exists()
     assert CollectionSlug.objects.count() == 0
 
 
 def test_a_quarantined_name_is_taken_for_everyone_until_it_ends():
     first, second = CollectionFactory(), CollectionFactory()
-    set_slug(first, "casa-del-mig", now=T0)
+    set_slug(first, "casa-de-lulu", now=T0)
     with time_machine.travel(T0, tick=False):
         first.slugs.get().delete()
-    assert _refused(second, "casa-del-mig", now=T0 + timedelta(days=89)) == "taken"
-    set_slug(second, "casa-del-mig", now=T0 + timedelta(days=91))
-    assert second.current_slug() == "casa-del-mig"
+    assert _refused(second, "casa-de-lulu", now=T0 + timedelta(days=89)) == "taken"
+    set_slug(second, "casa-de-lulu", now=T0 + timedelta(days=91))
+    assert second.current_slug() == "casa-de-lulu"
 
 
 def test_a_name_in_quarantine_blocks_only_itself():
     first, second = CollectionFactory(), CollectionFactory()
-    set_slug(first, "casa-del-mig", now=T0)
+    set_slug(first, "casa-de-lulu", now=T0)
     with time_machine.travel(T0, tick=False):
         first.slugs.get().delete()
     set_slug(second, "casa-de-dalt", now=T0 + timedelta(days=1))
@@ -354,17 +354,17 @@ def test_a_name_in_quarantine_blocks_only_itself():
 
 def test_the_quarantine_ends_for_the_one_who_released_it_too():
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig", now=T0)
+    set_slug(collection, "casa-de-lulu", now=T0)
     with time_machine.travel(T0, tick=False):
         collection.slugs.get().delete()
-    assert _refused(collection, "casa-del-mig", now=T0 + timedelta(days=1)) == "taken"
+    assert _refused(collection, "casa-de-lulu", now=T0 + timedelta(days=1)) == "taken"
 
 
 def test_releasing_a_name_again_never_shortens_a_longer_quarantine():
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig", now=T0)
+    set_slug(collection, "casa-de-lulu", now=T0)
     RetiredSlug.objects.all().delete()
-    RetiredSlug.objects.create(digest=_digest("casa-del-mig"), until=T0 + timedelta(days=400))
+    RetiredSlug.objects.create(digest=_digest("casa-de-lulu"), until=T0 + timedelta(days=400))
     with time_machine.travel(T0, tick=False):
         collection.slugs.get().delete()
     assert RetiredSlug.objects.get().until == T0 + timedelta(days=400)
@@ -372,8 +372,8 @@ def test_releasing_a_name_again_never_shortens_a_longer_quarantine():
 
 def test_releasing_a_name_again_lengthens_a_shorter_quarantine():
     collection = CollectionFactory()
-    set_slug(collection, "casa-del-mig", now=T0)
-    RetiredSlug.objects.create(digest=_digest("casa-del-mig"), until=T0 + timedelta(days=5))
+    set_slug(collection, "casa-de-lulu", now=T0)
+    RetiredSlug.objects.create(digest=_digest("casa-de-lulu"), until=T0 + timedelta(days=5))
     with time_machine.travel(T0, tick=False):
         collection.slugs.get().delete()
     assert RetiredSlug.objects.get().until == T0 + timedelta(days=90)
@@ -385,8 +385,8 @@ def test_releasing_a_name_again_lengthens_a_shorter_quarantine():
 def test_public_path_is_the_name_when_there_is_one_and_the_route_when_not():
     collection = CollectionFactory()
     assert collection.public_path() == collection.path()
-    set_slug(collection, "casa-del-mig")
-    assert collection.public_path() == "/c/casa-del-mig"
+    set_slug(collection, "casa-de-lulu")
+    assert collection.public_path() == "/c/casa-de-lulu"
 
 
 def test_a_listing_with_the_prefetch_reads_every_current_name_in_one_query():

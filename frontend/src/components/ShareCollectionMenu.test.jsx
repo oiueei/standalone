@@ -359,7 +359,7 @@ describe('handing the link over', () => {
       <ShareCollectionMenu
         {...props}
         collectionKind="LIBRARY"
-        collectionSlug="casa-del-mig"
+        collectionSlug="casa-de-lulu"
         isPublic
       />
     );
@@ -368,7 +368,7 @@ describe('handing the link over', () => {
 
     await waitFor(() =>
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-        'http://localhost:3000/c/casa-del-mig'
+        'http://localhost:3000/c/casa-de-lulu'
       )
     );
     expect(apiFetch).not.toHaveBeenCalled();
@@ -379,7 +379,7 @@ describe('handing the link over', () => {
       <ShareCollectionMenu
         {...props}
         collectionKind="LIBRARY"
-        collectionSlug="casa-del-mig"
+        collectionSlug="casa-de-lulu"
         isPublic
       />
     );
@@ -388,7 +388,7 @@ describe('handing the link over', () => {
 
     expect(await screen.findByTestId('qr')).toHaveAttribute(
       'data-value',
-      'http://localhost:3000/c/casa-del-mig'
+      'http://localhost:3000/c/casa-de-lulu'
     );
   });
 
@@ -408,7 +408,7 @@ describe('handing the link over', () => {
 
   test('a PRIVATE group with a web address is still invited by its share token', async () => {
     render(
-      <ShareCollectionMenu {...props} collectionSlug="casa-del-mig" isPublic={false} canTakeBack />
+      <ShareCollectionMenu {...props} collectionSlug="casa-de-lulu" isPublic={false} canTakeBack />
     );
 
     pick('Copy invite link');

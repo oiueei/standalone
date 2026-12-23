@@ -55,18 +55,18 @@ def _site_card():
 @pytest.mark.parametrize(
     "path",
     [
-        "/c/casa-del-mig",
-        "/c/casa-del-mig/",
-        "/c/CASA-Del-Mig",
-        "/c/casa-del-mig/things/AbC123",
-        "/c/casa-del-mig/settings/appearance",
-        "/c/casa-del-mig/join?thing=XyZ789",
+        "/c/casa-de-lulu",
+        "/c/casa-de-lulu/",
+        "/c/CASA-De-Lulu",
+        "/c/casa-de-lulu/things/AbC123",
+        "/c/casa-de-lulu/settings/appearance",
+        "/c/casa-de-lulu/join?thing=XyZ789",
         "/c/never-heard-of-it",
     ],
 )
 def test_the_page_is_the_app_served_as_it_is_with_no_redirect(owner, path):
     named = _collection(owner)
-    set_slug(named, "casa-del-mig")
+    set_slug(named, "casa-de-lulu")
     response = _get(path)
     assert response.status_code == 200
     assert "Location" not in response
@@ -74,7 +74,7 @@ def test_the_page_is_the_app_served_as_it_is_with_no_redirect(owner, path):
 
 
 def test_the_index_is_not_cached(owner):
-    assert _get("/c/casa-del-mig")["Cache-Control"] == "no-cache"
+    assert _get("/c/casa-de-lulu")["Cache-Control"] == "no-cache"
 
 
 def test_a_name_longer_than_the_route_allows_is_not_its_route(owner):
@@ -86,8 +86,8 @@ def test_a_name_longer_than_the_route_allows_is_not_its_route(owner):
 
 
 def test_a_public_collection_gets_its_card_under_its_name(owner):
-    set_slug(_collection(owner), "casa-del-mig")
-    body = _get("/c/casa-del-mig").content.decode()
+    set_slug(_collection(owner), "casa-de-lulu")
+    body = _get("/c/casa-de-lulu").content.decode()
     assert GROUP_TITLE in body
     assert '<meta property="og:description" content="Things we share">' in body
 
@@ -107,29 +107,29 @@ def test_the_card_says_the_current_name_even_when_reached_by_an_old_one(owner):
 
 
 def test_the_card_of_a_page_under_the_name_keeps_the_subpage_in_its_address(owner):
-    set_slug(_collection(owner), "casa-del-mig")
-    body = _get("/c/casa-del-mig/join").content.decode()
-    assert '<meta property="og:url" content="http://testserver/c/casa-del-mig/join">' in body
+    set_slug(_collection(owner), "casa-de-lulu")
+    body = _get("/c/casa-de-lulu/join").content.decode()
+    assert '<meta property="og:url" content="http://testserver/c/casa-de-lulu/join">' in body
 
 
 def test_a_thing_under_the_name_gets_the_things_card(owner):
     collection = _collection(owner)
-    set_slug(collection, "casa-del-mig")
+    set_slug(collection, "casa-de-lulu")
     thing = Thing.objects.create(code="THG001", owner=owner, headline="Drill")
     collection.things.add(thing)
-    body = _get("/c/casa-del-mig/things/THG001").content.decode()
+    body = _get("/c/casa-de-lulu/things/THG001").content.decode()
     assert "<title>Drill — OIUEEI</title>" in body
     assert (
-        '<meta property="og:url" content="http://testserver/c/casa-del-mig/things/THG001">' in body
+        '<meta property="og:url" content="http://testserver/c/casa-de-lulu/things/THG001">' in body
     )
 
 
 def test_a_thing_that_is_not_in_that_collection_gets_the_site_card(owner):
-    set_slug(_collection(owner), "casa-del-mig")
+    set_slug(_collection(owner), "casa-de-lulu")
     other = _collection(owner, code="NAM002")
     stray = Thing.objects.create(code="THG002", owner=owner, headline="Drill")
     other.things.add(stray)
-    assert _get("/c/casa-del-mig/things/THG002").content.decode() == _site_card()
+    assert _get("/c/casa-de-lulu/things/THG002").content.decode() == _site_card()
 
 
 def test_a_closed_collection_and_a_name_that_exists_nowhere_get_the_very_same_page(owner):
@@ -143,8 +143,8 @@ def test_a_closed_collection_and_a_name_that_exists_nowhere_get_the_very_same_pa
 
 def test_an_inactive_collection_gets_the_site_card(owner):
     inactive = _collection(owner, status=Collection.Status.INACTIVE)
-    set_slug(inactive, "casa-del-mig")
-    assert _get("/c/casa-del-mig").content.decode() == _site_card()
+    set_slug(inactive, "casa-de-lulu")
+    assert _get("/c/casa-de-lulu").content.decode() == _site_card()
 
 
 def test_the_card_never_carries_the_name_of_a_closed_collection(owner):
@@ -156,10 +156,10 @@ def test_the_card_never_carries_the_name_of_a_closed_collection(owner):
 @pytest.mark.parametrize(
     "path,route",
     [
-        ("/c/casa-del-mig", ("named_collection", "casa-del-mig", "")),
-        ("/c/casa-del-mig/join", ("named_collection", "casa-del-mig", "/join")),
-        ("/c/casa-del-mig/things/AbC123", ("named_thing", "casa-del-mig", "AbC123")),
-        ("/c/casa-del-mig/settings/appearance", None),
+        ("/c/casa-de-lulu", ("named_collection", "casa-de-lulu", "")),
+        ("/c/casa-de-lulu/join", ("named_collection", "casa-de-lulu", "/join")),
+        ("/c/casa-de-lulu/things/AbC123", ("named_thing", "casa-de-lulu", "AbC123")),
+        ("/c/casa-de-lulu/settings/appearance", None),
         ("/c", None),
         ("/c/", None),
     ],
@@ -181,20 +181,20 @@ def limits_on(settings, monkeypatch):
 def test_a_visit_to_a_name_spends_the_allowance_and_past_it_asks_nothing(
     owner, limits_on, django_assert_num_queries
 ):
-    set_slug(_collection(owner), "casa-del-mig")
+    set_slug(_collection(owner), "casa-de-lulu")
     for _ in range(3):
-        assert GROUP_TITLE in _get("/c/casa-del-mig").content.decode()
+        assert GROUP_TITLE in _get("/c/casa-de-lulu").content.decode()
     with django_assert_num_queries(0):
-        response = _get("/c/casa-del-mig")
+        response = _get("/c/casa-de-lulu")
     assert response.status_code == 200
     assert response.content.decode() == _site_card()
 
 
 def test_a_subpage_with_no_card_spends_nothing(owner, limits_on):
-    set_slug(_collection(owner), "casa-del-mig")
+    set_slug(_collection(owner), "casa-de-lulu")
     for _ in range(6):
-        _get("/c/casa-del-mig/settings/appearance")
-    assert GROUP_TITLE in _get("/c/casa-del-mig").content.decode()
+        _get("/c/casa-de-lulu/settings/appearance")
+    assert GROUP_TITLE in _get("/c/casa-de-lulu").content.decode()
 
 
 def test_the_route_is_the_products_and_sits_ahead_of_the_catch_all():
@@ -202,5 +202,5 @@ def test_the_route_is_the_products_and_sits_ahead_of_the_catch_all():
 
     from config.urls import collection_name_page
 
-    assert resolve("/c/casa-del-mig").func is collection_name_page
-    assert resolve("/c/casa-del-mig/things/AbC123").func is collection_name_page
+    assert resolve("/c/casa-de-lulu").func is collection_name_page
+    assert resolve("/c/casa-de-lulu/things/AbC123").func is collection_name_page

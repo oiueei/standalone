@@ -314,11 +314,11 @@ describe('the web address', () => {
   const SLOW = { timeout: 2000 };
 
   test('shows the name the collection has, under the home page, with its notice and its rules', async () => {
-    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-de-lulu' });
     await load();
 
     const field = screen.getByRole('textbox', { name: FIELD });
-    expect(field).toHaveValue('casa-del-mig');
+    expect(field).toHaveValue('casa-de-lulu');
     const home = screen.getByRole('textbox', { name: /Home page/ });
     expect(home.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText(en.collectionSettings.webAddress.notice)).toBeInTheDocument();
@@ -350,11 +350,11 @@ describe('the web address', () => {
     mockWithAvailability(free);
     await load();
 
-    type('  Casa-Del-Mig ');
+    type('  Casa-De-Lulu ');
 
-    const address = `${window.location.origin}/c/casa-del-mig`;
+    const address = `${window.location.origin}/c/casa-de-lulu`;
     expect(await screen.findByText(`Available · ${address}`, {}, SLOW)).toBeVisible();
-    expect(lastQuestion().get('slug')).toBe('casa-del-mig');
+    expect(lastQuestion().get('slug')).toBe('casa-de-lulu');
     expect(lastQuestion().get('collection')).toBe('COL001');
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
@@ -370,7 +370,7 @@ describe('the web address', () => {
       mockWithAvailability((slug) => ({ slug, available: false, reason }));
       await load();
 
-      type('casa-del-mig');
+      type('casa-de-lulu');
 
       expect((await screen.findAllByText(text, {}, SLOW))[0]).toBeVisible();
       expect(screen.queryByText(/^Available/)).toBeNull();
@@ -431,7 +431,7 @@ describe('the web address', () => {
   });
 
   test('the name goes in the PATCH normalized, and only when it changed', async () => {
-    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-de-lulu' });
     await load();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -448,10 +448,10 @@ describe('the web address', () => {
   });
 
   test('typing the same name in other letters is not a change', async () => {
-    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-de-lulu' });
     await load();
 
-    type('  CASA-del-mig ');
+    type('  CASA-de-lulu ');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -460,7 +460,7 @@ describe('the web address', () => {
   });
 
   test('emptying the field sends an empty name, which removes it', async () => {
-    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-de-lulu' });
     await load();
 
     type('');
@@ -475,7 +475,7 @@ describe('the web address', () => {
     mockWithAvailability(free, COLLECTION, { ok: false, status: 400, body: { slug: ['taken'] } });
     await load();
 
-    type('casa-del-mig');
+    type('casa-de-lulu');
     await screen.findByText(/^Available/, {}, SLOW);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -497,7 +497,7 @@ describe('the web address', () => {
     });
     await load();
 
-    type('casa-del-mig');
+    type('casa-de-lulu');
     await screen.findByText(/^Available/, {}, SLOW);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -512,7 +512,7 @@ describe('the web address', () => {
     mockWithAvailability((slug) => ({ slug, available: false, reason: 'something_new' }));
     await load();
 
-    type('casa-del-mig');
+    type('casa-de-lulu');
     await waitFor(() => expect(availabilityCalls()).toHaveLength(1), SLOW);
     await settle(apiFetch);
 
@@ -524,9 +524,9 @@ describe('the web address', () => {
   });
 
   test('has no accessibility violations with the section on screen', async () => {
-    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-del-mig' });
+    mockWithAvailability(free, { ...COLLECTION, slug: 'casa-de-lulu' });
     const { container } = renderPage();
-    await screen.findByDisplayValue('casa-del-mig');
+    await screen.findByDisplayValue('casa-de-lulu');
     await settle(apiFetch);
 
     expect(await axe(container)).toHaveNoViolations();

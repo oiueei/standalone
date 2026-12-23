@@ -29,7 +29,7 @@ const json = (data, status = 200) => ({
 
 const COLLECTION = {
   code: 'COL001',
-  headline: 'La Marina',
+  headline: 'Biblioteca del barri',
   kind: 'LIBRARY',
   language: '',
   thumbnail_url: 'https://cdn.example/logo.png',
@@ -78,11 +78,13 @@ describe('DonatePage', () => {
       await screen.findByRole('heading', { level: 1, name: en.donations.pageTitle })
     ).toBeVisible();
     expect(en.donations.pageTitle).toBe(en.donations.button);
-    expect(screen.getByRole('link', { name: /La Marina/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Biblioteca del barri/ })).toHaveAttribute(
       'href',
       '/library/COL001'
     );
-    await waitFor(() => expect(document.title).toBe('Donate things to La Marina — OIUEEI'));
+    await waitFor(() =>
+      expect(document.title).toBe('Donate things to Biblioteca del barri — OIUEEI')
+    );
   });
 
   test('the instructions are rendered as Markdown', async () => {

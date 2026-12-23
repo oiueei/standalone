@@ -11,11 +11,11 @@ const COLLECTION = { code: 'COL001', headline: 'The lending library', kind: 'LIB
 
 globalThis.fetch = vi.fn((url) => {
   const path = String(url);
-  if (path.includes('/by-slug/casa-del-mig/')) {
+  if (path.includes('/by-slug/casa-de-lulu/')) {
     return Promise.resolve({
       ok: true,
       status: 200,
-      json: () => Promise.resolve({ code: 'COL001', kind: 'LIBRARY', slug: 'casa-del-mig' }),
+      json: () => Promise.resolve({ code: 'COL001', kind: 'LIBRARY', slug: 'casa-de-lulu' }),
     });
   }
   if (path.includes('/by-slug/')) {
@@ -65,22 +65,22 @@ afterEach(() => {
 
 describe('a collection by its web address', () => {
   test('a visitor with no session lands on the collection and the bar keeps its name', async () => {
-    await openApp('/c/casa-del-mig');
+    await openApp('/c/casa-de-lulu');
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'The lending library' })
     ).toBeVisible();
-    expect(window.location.pathname).toBe('/c/casa-del-mig');
+    expect(window.location.pathname).toBe('/c/casa-de-lulu');
   });
 
   test('a thing under the name is painted with the bar, query and hash as they came and no new entry', async () => {
     const before = window.history.length;
-    await openApp('/c/casa-del-mig/things/AbC123?x=1#h');
+    await openApp('/c/casa-de-lulu/things/AbC123?x=1#h');
     const length = window.history.length; // `openApp` pushed the entry itself
 
     expect(await screen.findByRole('heading', { name: 'A kettle' })).toBeVisible();
     expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(
-      '/c/casa-del-mig/things/AbC123?x=1#h'
+      '/c/casa-de-lulu/things/AbC123?x=1#h'
     );
     expect(window.history.length).toBe(length);
     expect(length).toBe(before + 1);

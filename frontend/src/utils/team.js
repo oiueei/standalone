@@ -49,7 +49,7 @@ export function compareNames(language) {
  *
  * The API sends a person's bare `name`, never an email standing in for it (the
  * email is withheld from co-members), so someone who set none arrives as
- * `''`. Listing them would leave a gap — "Oriol, ," — so they are counted
+ * `''`. Listing them would leave a gap — "Lala, ," — so they are counted
  * instead ("2 more people", `collectionPage.curatorsMore`), the founder
  * included. And with nobody named there is nothing to say at all.
  *
@@ -127,7 +127,7 @@ export function teamParts(collection, t, language) {
 }
 
 /**
- * The team as one line of plain text — "Oriol, Lili y 2 personas más" — or `''`
+ * The team as one line of plain text — "Lala, Lili y 2 personas más" — or `''`
  * when nobody has a name. The same words as the hero's line, minus the links.
  */
 export function teamText(collection, t, language) {
