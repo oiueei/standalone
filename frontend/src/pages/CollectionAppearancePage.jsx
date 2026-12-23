@@ -11,6 +11,7 @@ import FieldNotice from '../components/FieldNotice';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
 import Toast from '../components/Toast';
+import { useFocusFirstInvalid } from '../utils/focusFirstInvalid';
 import ButtonWaitReason from '../components/ButtonWaitReason';
 import useTheeeme from '../hooks/useTheeeme';
 import useTheeemeList from '../hooks/useTheeemeList';
@@ -52,6 +53,7 @@ export default function CollectionAppearancePage() {
   const [savedSlug, setSavedSlug] = useState('');
   const [slugCheck, setSlugCheck] = useState(null);
   const [slugRefused, setSlugRefused] = useState(null);
+  const focusInvalid = useFocusFirstInvalid();
   const { loading, loaded, refusal, base, save, submitting, toast, setToast } = useCollectionForm(
     code,
     {
@@ -118,6 +120,7 @@ export default function CollectionAppearancePage() {
     // in the server's own words, never as the path of a missing key.
     if (!SLUG_ERRORS.includes(refusalCode)) return false;
     setSlugRefused({ slug: typedSlug, code: refusalCode });
+    focusInvalid();
     return true;
   };
 

@@ -280,6 +280,8 @@ describe('RequestThingPage — a library that asks for contact details', () => {
 
     expect(await screen.findByText(en.requestErrors.lending_contact_invalid)).toBeInTheDocument();
     expect(hasError('phone')).toBe(true);
+    // The first refused detail, in the order of the form, takes the focus.
+    await waitFor(() => expect(FIELDS.phone()).toHaveFocus());
     expect(FIELDS.phone()).toHaveAccessibleDescription(en.requestErrors.lending_contact_invalid);
     expect(hasError('full_name')).toBe(false);
     expect(hasError('address')).toBe(false);

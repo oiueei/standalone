@@ -498,6 +498,8 @@ describe('the web address', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect((await screen.findAllByText(TAKEN))[0]).toBeVisible();
+    // The refusal takes the focus to the field that has to change.
+    await waitFor(() => expect(screen.getByRole('textbox', { name: FIELD })).toHaveFocus());
     expect(screen.queryByText(en.editCollection.errorSaving)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
     // Typing another name takes the refusal off the new one.

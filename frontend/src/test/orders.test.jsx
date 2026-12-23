@@ -485,6 +485,8 @@ describe('the contact phone of an order', () => {
     press();
 
     expect(await screen.findByText(en.requestErrors.phone_required)).toBeInTheDocument();
+    // The phone is where the server found fault, so it takes the focus.
+    await waitFor(() => expect(container.querySelector('#order-phone')).toHaveFocus());
   });
 });
 

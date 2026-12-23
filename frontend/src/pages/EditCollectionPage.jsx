@@ -11,6 +11,7 @@ import useCapabilities, { isOfferable } from '../hooks/useCapabilities';
 import LoadingSpinner from '../components/LoadingSpinner';
 import CollectionFormRefusal from '../components/CollectionFormRefusal';
 import Toast from '../components/Toast';
+import { useFocusFirstInvalid } from '../utils/focusFirstInvalid';
 import ButtonWaitReason from '../components/ButtonWaitReason';
 import { missingReason } from '../utils/missingFields';
 import useTheeeme from '../hooks/useTheeeme';
@@ -83,6 +84,7 @@ export default function EditCollectionPage() {
   const [savedAcceptsDonations, setSavedAcceptsDonations] = useState(false);
   const [donationsInfo, setDonationsInfo] = useState('');
   const [donationsError, setDonationsError] = useState('');
+  const focusInvalid = useFocusFirstInvalid();
   const [pauseMessage, setPauseMessage] = useState('');
   const [isPaused, setIsPaused] = useState(false);
   // The one control on this page still stricter than "the server enforces
@@ -205,6 +207,7 @@ export default function EditCollectionPage() {
       onRefused: (data) => {
         if (data?.code !== 'donations_info_required') return false;
         setDonationsError(t('donations.infoRequired'));
+        focusInvalid();
         return true;
       },
     });

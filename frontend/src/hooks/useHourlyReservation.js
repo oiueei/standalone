@@ -12,7 +12,6 @@ import {
   earliestStartMinutes,
   isHourlyPickupDisabled,
 } from '../utils/rental';
-import { optionPickerFocusId } from '../utils/optionPicker';
 import { durationLabel } from '../utils/assetRules';
 
 /**
@@ -97,21 +96,6 @@ export default function useHourlyReservation({ thing, startDate, blockedPeriods 
   }));
   const startTimePickerOptions = startTimeChoices.map((hm) => ({ value: hm, label: hm }));
 
-  // A Reserve click that can't be sent used to do nothing visible: the radio
-  // groups had no error state, unlike the DAY flow's Select (found in review,
-  // 2026-09-18 — and more reachable once a start that passes while the page sits
-  // open drops out of the selection on its own). The group now shows HDS's error
-  // text, and focus moves to its first option, which reads the question out —
-  // HDS links that error text to nothing.
-  const focusMissingChoice = () => {
-    const first = durationMissing
-      ? optionPickerFocusId('reservation-duration', durationPickerOptions)
-      : startTimeMissing
-        ? optionPickerFocusId('reservation-start-time', startTimePickerOptions)
-        : null;
-    if (first) document.getElementById(first)?.focus();
-  };
-
   return {
     isHourly,
     pickupDisabled,
@@ -136,7 +120,6 @@ export default function useHourlyReservation({ thing, startDate, blockedPeriods 
       setDuration('');
       setStartTime('');
     },
-    focusMissingChoice,
     /** The slot to book, once all three parts are chosen, else `null`. */
     slot: () =>
       selectedIso && chosenDurationOption && chosenStartTime

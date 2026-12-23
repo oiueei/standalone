@@ -218,6 +218,8 @@ describe('the switch and the instructions', () => {
     expect(await screen.findByText(en.donations.infoRequired)).toBeInTheDocument();
     // HDS points the field at its error line instead of setting aria-invalid.
     expect(field(container).getAttribute('aria-describedby')).toContain('-error');
+    // The field the server refused takes the focus.
+    await waitFor(() => expect(field(container)).toHaveFocus());
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

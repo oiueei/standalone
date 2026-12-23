@@ -47,6 +47,7 @@ import ConstrainedRentalFields from '../components/request/ConstrainedRentalFiel
 import DayReservationFields from '../components/request/DayReservationFields';
 import HourlyReservationFields from '../components/request/HourlyReservationFields';
 import FreeRentalFields from '../components/request/FreeRentalFields';
+import { useFocusFirstInvalid } from '../utils/focusFirstInvalid';
 import ButtonWaitReason from '../components/ButtonWaitReason';
 import { missingReason } from '../utils/missingFields';
 import LendingContactFields from '../components/request/LendingContactFields';
@@ -98,6 +99,8 @@ export default function RequestThingPage() {
   // The optional contact phone: only on a reservation whose collection asks for it.
   const [contactPhone, setContactPhone] = useState('');
   const [phoneError, setPhoneError] = useState('');
+  // A refusal the server paints on a field takes the focus to it.
+  const focusInvalid = useFocusFirstInvalid();
   const [attempted, setAttempted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [blockedPeriods, setBlockedPeriods] = useState([]);
@@ -384,10 +387,14 @@ export default function RequestThingPage() {
             ? t('requestErrors.phone_required')
             : t('reservation.phoneInvalid')
         );
+        focusInvalid();
         return;
       }
       // The terms' box and the borrower's contact details say so on their own fields.
-      if (lendingRequest.applyRefusal(data)) return;
+      if (lendingRequest.applyRefusal(data)) {
+        focusInvalid();
+        return;
+      }
       setToast({
         type: 'error',
         // A shared thing's length comes in days or minutes: said in words, never raw.
