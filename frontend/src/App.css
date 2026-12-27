@@ -1675,9 +1675,10 @@ body :focus-visible {
   font-size: var(--fontsize-body-m);
 }
 
+/* A thing's photo on its page is one column of the card grid wide, like the
+   collection's logo, and keeps its own proportion. */
 .detail-image {
-  max-width: 400px;
-  width: 100%;
+  width: var(--grid-column);
 }
 
 .gallery-row {
@@ -1698,8 +1699,7 @@ body :focus-visible {
 .image-carousel-viewport {
   position: relative;
   display: inline-block;
-  width: 100%;
-  max-width: 400px;
+  width: var(--grid-column);
 }
 
 .image-carousel-image {
