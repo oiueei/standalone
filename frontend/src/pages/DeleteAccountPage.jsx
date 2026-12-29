@@ -7,6 +7,7 @@ import PageLayout from '../components/PageLayout';
 import StatusRegion from '../components/StatusRegion';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
+import FocusNotice from '../components/FocusNotice';
 
 /**
  * Step one of the right-to-erasure flow (`/me/delete`): states exactly what is
@@ -65,9 +66,9 @@ export default function DeleteAccountPage() {
         <p>{t('deleteAccount.emailStep')}</p>
         <div className="spacer-m" />
         {sent ? (
-          <Notification autofocus label={t('deleteAccount.sentLabel')} type="success">
+          <FocusNotice label={t('deleteAccount.sentLabel')} type="success">
             {t('deleteAccount.sentBody')}
-          </Notification>
+          </FocusNotice>
         ) : (
           <>
             <StatusRegion>

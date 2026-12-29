@@ -4,6 +4,7 @@ import { describe, test, expect, vi, afterEach, beforeEach } from 'vitest';
 import i18n from 'i18next';
 import en from '../i18n/locales/en.json';
 import RequestThingPage from './RequestThingPage';
+import { expectFocusedNotice } from '../test/focusedNotice';
 
 // utils/rental.js is unit-tested on its own — these tests protect the PAGE's
 // wiring: what the pickers produce must be what the POST body carries.
@@ -95,6 +96,8 @@ describe('RequestThingPage (what the pickers produce is what the POST carries)',
     fireEvent.click(screen.getByRole('button', { name: 'Rent' }));
 
     await screen.findByText("You're all set!");
+    // What was booked, and when, is part of what is said.
+    await expectFocusedNotice("You're all set!", "they'll get back to you", display(returnDay));
     const [url, options] = globalThis.fetch.mock.calls.find(([u]) => u.endsWith('/request/'));
     expect(url).toBe('/api/v1/things/RTHG01/request/');
     expect(JSON.parse(options.body)).toEqual({

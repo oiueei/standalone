@@ -4,6 +4,7 @@ import { describe, test, expect, vi, afterEach, beforeEach } from 'vitest';
 import i18n from '../i18n';
 import JoinToAct from './JoinToAct';
 import { switchLanguage } from '../test/settle';
+import { expectFocusedNotice } from '../test/focusedNotice';
 
 // A PROPRIETARY lending library, as the collection endpoint describes it once it has
 // loaded: the door names what a member can do there, so it needs both fields.
@@ -95,6 +96,7 @@ describe('JoinToAct (login-to-act on a public collection)', () => {
     submitEmail();
 
     const line = await screen.findByText(/You can close this tab now/);
+    await expectFocusedNotice("We've sent you a magic link to join.");
     expect(line).toHaveStyle({ marginTop: 'var(--spacing-s)' });
   });
 

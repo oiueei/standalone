@@ -16,6 +16,7 @@ import ThingLinkbox from '../components/ThingLinkbox';
 import ThingPage from '../pages/ThingPage';
 import RequestThingPage from '../pages/RequestThingPage';
 import { press } from './settle';
+import { expectFocusedNotice } from './focusedNotice';
 
 // Asking for any thing is being part of the group that lists it. The server
 // answers `not_a_member` to someone who only reads a PUBLIC group; the client
@@ -251,6 +252,7 @@ describe('a loan asked for on its request page', () => {
     const [first, second] = requestPosts();
     expect(second[1].body).toBe(first[1].body);
     await waitFor(() => expect(screen.queryByText(/You're all set/)).toBeInTheDocument());
+    await expectFocusedNotice("You're all set!", "you've joined");
   });
 
   test('a 403 without the marker joins nobody', async () => {

@@ -1,9 +1,9 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Notification } from 'hds-react';
 import { useTranslation } from 'react-i18next';
 import { useNoticeSlot } from '../hooks/noticeSlot';
 import { announce } from '../utils/announce';
+import NamedNotice from './NamedNotice';
 
 /**
  * `toast` is `{ type, message }`, or `{ type, messageKey }` when the message is an
@@ -57,8 +57,6 @@ const usable = (el) =>
 
 export default function Toast({ toast, onClose, focus = true, focusOnArrival = false }) {
   const { t, i18n } = useTranslation();
-  const labelId = useId();
-  const bodyId = useId();
   const announced = useRef(null); // the message already dealt with, so it is heard once
   const slot = useNoticeSlot();
   const noticeRef = useRef(null);
@@ -143,23 +141,15 @@ export default function Toast({ toast, onClose, focus = true, focusOnArrival = f
   });
 
   const notice = toast ? (
-    <div
+    <NamedNotice
       ref={noticeRef}
       className="toast-notice"
-      role="group"
-      aria-labelledby={`${labelId} ${bodyId}`}
-      tabIndex={-1}
+      label={t(LABEL_KEYS[toast.type] || 'common.notice')}
+      type={toast.type}
+      notification={{ dismissible: true, closeButtonLabelText: t('common.close'), onClose: close }}
     >
-      <Notification
-        label={<span id={labelId}>{t(LABEL_KEYS[toast.type] || 'common.notice')}</span>}
-        type={toast.type}
-        dismissible
-        closeButtonLabelText={t('common.close')}
-        onClose={close}
-      >
-        <div id={bodyId}>{toast.messageKey ? t(toast.messageKey) : toast.message}</div>
-      </Notification>
-    </div>
+      {toast.messageKey ? t(toast.messageKey) : toast.message}
+    </NamedNotice>
   ) : null;
 
   if (slot === undefined) return <div className="status-region">{notice}</div>;

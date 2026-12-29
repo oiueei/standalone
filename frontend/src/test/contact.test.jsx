@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 import ContactPage from '../pages/ContactPage';
+import { expectFocusedNotice } from './focusedNotice';
 
 // The support channel: public (a locked-out user is the main case), posts to
 // /api/v1/contact/ and confirms receipt.
@@ -35,6 +36,7 @@ describe('ContactPage', () => {
     expect(
       await screen.findByText("We've got your message — we'll reply as soon as we can.")
     ).toBeInTheDocument();
+    await expectFocusedNotice('Received!', "We've got your message");
     const post = globalThis.fetch.mock.calls.find(([, o]) => o?.method === 'POST');
     expect(post[0]).toBe('/api/v1/contact/');
     // No `kind`: the server's default, support, is the only kind a page asks for.
