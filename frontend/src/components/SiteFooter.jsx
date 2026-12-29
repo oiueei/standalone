@@ -10,16 +10,16 @@ import { uiLanguage } from '../utils/uiLanguage';
 // U+2665 with the text-presentation selector: it takes the colour of the text.
 const HEART = '\u2665\uFE0E';
 
-/** The sentence as it is written, with the heart drawn on screen and said as a word. */
+/**
+ * The sentence as it is written, for the eye, and whole again with the heart said as a word,
+ * for the ear. Two copies and not an `sr-only` word inside one: that word is out of the text's
+ * flow, and VoiceOver read the sentence without it and then the word on its own.
+ */
 function SpokenHeart({ sentence, word }) {
-  const [before, after] = sentence.split(HEART);
-  if (after === undefined) return sentence;
   return (
     <>
-      {before}
-      <span aria-hidden="true">{HEART}</span>
-      <span className="sr-only">{word}</span>
-      {after}
+      <span aria-hidden="true">{sentence}</span>
+      <span className="sr-only">{sentence.replace(HEART, word)}</span>
     </>
   );
 }
