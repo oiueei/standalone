@@ -15,7 +15,7 @@ import { apiFetch } from '../services/api';
 import CollectionPage from '../pages/CollectionPage';
 import declarePalette from './declarePalette';
 import Announcer from '../components/Announcer';
-import { announced, hears } from './announced';
+import { hears } from './announced';
 import { onAnnounce } from '../utils/announce';
 
 /**
@@ -245,26 +245,22 @@ describe('CollectionPage after adding a thing, on a desktop', () => {
     media = mockMatchMedia({ [PHONE]: false });
   });
 
-  test('says to a screen reader that it is uploaded, and shows nothing', async () => {
-    render(<Announcer />);
+  test('says it worked in the green notice, which takes the focus', async () => {
     renderArriving();
 
-    await hears('Thing uploaded!');
+    const notice = await screen.findByRole('group', { name: 'Done Thing uploaded!' });
+    await effectHasRun();
 
-    expect(announced()).toBe('Thing uploaded!');
-    expect(document.querySelector('.toast-notice')).toBeNull();
+    expect(notice).toHaveFocus();
   });
 
-  test('shows nothing, scrolls nowhere and moves no focus', async () => {
+  test('does not move the page to the card or mark it', async () => {
     renderArriving();
-    await screen.findByText('Blue chair');
-    // The state is cleared either way, which is also the sign the page has looked.
-    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('null'));
+    await screen.findByText('Thing uploaded!');
+    await effectHasRun();
 
-    expect(uploadedNotice()).toBeNull();
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(document.querySelector('.thing-card--just-added')).toBeNull();
-    expect(within(cardOf('NEW123')).getByRole('link', { name: 'Blue chair' })).not.toHaveFocus();
   });
 });
 
@@ -292,13 +288,13 @@ describe('CollectionPage after saving a setting', () => {
     }
   );
 
-  test('clears the state it arrived with and does not take the focus from the page', async () => {
+  test('clears the state it arrived with and puts the focus on the notice', async () => {
     renderArriving({ saved: true });
 
-    await screen.findByText('Changes saved.');
+    const notice = await screen.findByRole('group', { name: 'Done Changes saved.' });
     await effectHasRun();
 
-    expect(document.querySelector('.toast-notice')).not.toHaveFocus();
+    expect(notice).toHaveFocus();
   });
 
   test('says nothing when the collection is opened any other way', async () => {
@@ -310,20 +306,18 @@ describe('CollectionPage after saving a setting', () => {
 });
 
 describe('CollectionPage saying how it arrived', () => {
-  test('«Changes saved.» is said once when arriving from a settings page', async () => {
+  test('«Changes saved.» is read by its focus, not announced as well', async () => {
     const asked = [];
     const stop = onAnnounce((message) => asked.push(message()));
-    render(<Announcer />);
     renderArriving({ saved: true });
 
-    await hears('Done: Changes saved.');
+    await screen.findByText('Changes saved.');
+    await effectHasRun();
     // The page renders again, as it does when the group's language is applied.
     await act(() => i18n.changeLanguage('en'));
     stop();
 
-    expect(announced()).toBe('Done: Changes saved.');
-    // The page renders many times as it settles: it is one message all along.
-    expect(asked).toEqual(['Done: Changes saved.']);
+    expect(asked).toEqual([]);
   });
 
   test('the phone’s notice of an upload is said, and only once', async () => {
@@ -335,6 +329,8 @@ describe('CollectionPage saying how it arrived', () => {
     await hears('Done: Thing uploaded!');
     await effectHasRun();
     stop();
+
+    expect(document.querySelector('.toast-notice')).not.toHaveFocus();
 
     expect(asked).toEqual(['Done: Thing uploaded!']);
   });

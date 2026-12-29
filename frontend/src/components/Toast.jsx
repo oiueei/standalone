@@ -18,7 +18,8 @@ import { announce } from '../utils/announce';
  * can lose either in six seconds (WCAG 2.2.1, Timing Adjustable). It is not floating over
  * the page either (it covered the hero's icons and part of the forms): it is painted in
  * the slot `PageLayout` keeps under its hero, in the flow of the document, with a
- * close button; outside a `PageLayout` it stands where it is.
+ * close button; outside a `PageLayout` it stands where it is. Inside one it waits for the
+ * slot: painted first elsewhere and then moved, it would lose whatever focus it was given.
  *
  * **What is heard.** The notice is not a live region. A notice that takes the focus is read
  * by the focus (its name is the label and the message); any other is said once through
@@ -33,8 +34,12 @@ import { announce } from '../utils/announce';
  * - gone (the focus fell to the page), disabled, or the notice out of sight from it (a
  *   long form's Save at the bottom, the notice above) → the notice takes the focus
  *   (`tabIndex={-1}`), so a keyboard and a screen reader land on it.
- * A notice already there as the page opened, or one the page says is an arrival message
- * (`focus={false}`), never takes it. Closing it (the button, or Escape inside it) gives
+ * A notice already there as the page opened does not take it, nor does any with
+ * `focus={false}` (the reader has just been taken somewhere else). The exception is
+ * `focusOnArrival`: the notice answers what was done on the page before («Changes saved.»),
+ * so it takes the focus when it appears, once per message, and is brought into sight by it.
+ *
+ * Closing it (the button, or Escape inside it) gives
  * the focus back to the control that had it before, if it is still on the page, and to the
  * page's `<h1>` if not (`<main>` is no control).
  */
@@ -50,7 +55,7 @@ const LABEL_KEYS = {
 const usable = (el) =>
   !!el && el !== document.body && el.isConnected && !el.disabled && !el.closest('[inert]');
 
-export default function Toast({ toast, onClose, focus = true }) {
+export default function Toast({ toast, onClose, focus = true, focusOnArrival = false }) {
   const { t, i18n } = useTranslation();
   const labelId = useId();
   const bodyId = useId();
@@ -62,6 +67,7 @@ export default function Toast({ toast, onClose, focus = true }) {
   const prior = useRef(undefined); // undefined: no run yet; false: the last run had nothing
 
   useEffect(() => {
+    if (slot === null) return; // the notice is not in its place yet
     if (!toast) {
       if (closing.current) {
         // `<main>` had the focus only because a route change put it there: not a control
@@ -87,15 +93,20 @@ export default function Toast({ toast, onClose, focus = true }) {
     const notice = noticeRef.current;
     // A second message replacing the first while the focus is on it keeps what the first
     // had remembered.
-    if (!notice?.contains(active)) before.current = usable(active) ? active : null;
+    const isNew = announced.current !== toast;
+    announced.current = toast;
+    // An arrival has no control to give the focus back to: closing it goes to the title.
+    if (!notice?.contains(active)) {
+      before.current = !focusOnArrival && usable(active) ? active : null;
+    }
     let takesFocus = false;
-    if (!openedWithPage && focus && notice) {
+    if (focusOnArrival) {
+      takesFocus = isNew && !!notice;
+    } else if (!openedWithPage && focus && notice) {
       const { top, bottom } = notice.getBoundingClientRect();
       const inSight = top >= 0 && bottom <= window.innerHeight;
       takesFocus = !before.current || !inSight;
     }
-    const isNew = announced.current !== toast;
-    announced.current = toast;
     if (takesFocus) notice.focus();
     else if (isNew) {
       const { type, message, messageKey } = toast;
@@ -106,7 +117,7 @@ export default function Toast({ toast, onClose, focus = true }) {
           }`
       );
     }
-  }, [toast, focus, i18n]);
+  }, [toast, focus, focusOnArrival, i18n, slot]);
 
   // Escape inside the notice closes it. A listener rather than a JSX handler: the wrapper
   // is a focus target, not a control.
@@ -121,7 +132,7 @@ export default function Toast({ toast, onClose, focus = true }) {
     };
     el.addEventListener('keydown', onKey);
     return () => el.removeEventListener('keydown', onKey);
-  }, [toast]);
+  }, [toast, slot]);
 
   const close = () => {
     closing.current = !!noticeRef.current?.contains(document.activeElement);
@@ -151,6 +162,6 @@ export default function Toast({ toast, onClose, focus = true }) {
     </div>
   ) : null;
 
-  if (slot) return notice ? createPortal(notice, slot) : null;
-  return <div className="status-region">{notice}</div>;
+  if (slot === undefined) return <div className="status-region">{notice}</div>;
+  return slot && notice ? createPortal(notice, slot) : null;
 }

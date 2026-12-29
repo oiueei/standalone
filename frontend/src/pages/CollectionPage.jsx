@@ -25,7 +25,6 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { collectionPath } from '../utils/collectionPath';
 import { hasOpeningHours } from '../utils/rental';
 import CollectionHero from '../components/collection/CollectionHero';
-import { announce } from '../utils/announce';
 import BroadcastBox from '../components/collection/BroadcastBox';
 import ThingsSection, { InactiveThings } from '../components/collection/ThingsSection';
 
@@ -41,7 +40,7 @@ export default function CollectionPage() {
   const { code } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { tc, btnStyle } = useTheeeme();
   const [collection, setCollection] = useState(null);
   // The move off a wrong address: a link made before kinds, or at the wrong
@@ -73,14 +72,12 @@ export default function CollectionPage() {
     ),
   });
 
-  // Arriving from "Add thing" with the new thing's code. On a
-  // desktop the new card is the first of the grid and in plain sight; on a phone
-  // the hero fills the screen and nothing of the upload shows, which reads as if
-  // nothing happened. So, below 768px only: a green notice, the page brought down
-  // to the card if it is not already in view, the focus on its link and the card
-  // marked for a moment. On a desktop nothing to see, only the words for a screen
-  // reader — but the state is cleared either
-  // way, so a reload or the back button never repeats it.
+  // Arriving from "Add thing" with the new thing's code: a green notice says it worked.
+  // On a desktop the new card is the first of the grid and in plain sight, and the
+  // notice takes the focus. On a phone the hero fills the screen and nothing of the
+  // upload shows, so below 768px the page is brought down to the card if it is not
+  // already in view, the focus goes to its link and the card is marked for a moment.
+  // The state is cleared either way, so a reload or the back button never repeats it.
   const isPhone = useMediaQuery('(max-width: 767px)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const addedThing = location.state?.addedThing;
@@ -88,7 +85,7 @@ export default function CollectionPage() {
   // clears the state, and a notice that lives on it would go with it.
   const [arrivedWith] = useState(addedThing ?? null);
   const [uploadedClosed, setUploadedClosed] = useState(false);
-  // Arriving from a settings page that has just saved: it says so, on any screen.
+  // Arriving from a page that has just saved: it says so, on any screen.
   const [arrivedSaved] = useState(!!location.state?.saved);
   const [savedClosed, setSavedClosed] = useState(false);
   useEffect(() => {
@@ -105,10 +102,7 @@ export default function CollectionPage() {
     if (!addedThing || !collection || handledAddedThing.current === addedThing) return;
     handledAddedThing.current = addedThing;
     navigate(location.pathname, { replace: true, state: null });
-    if (!isPhone) {
-      announce(() => i18n.t('addThing.uploaded'));
-      return;
-    }
+    if (!isPhone) return;
     // Not in the list — a tag filter, past the first page — is the notice alone.
     const card = document.querySelector(`[data-thing-code="${CSS.escape(addedThing)}"]`);
     if (!card) return;
@@ -129,16 +123,7 @@ export default function CollectionPage() {
       () => card.classList.remove('thing-card--just-added'),
       JUST_ADDED_MS
     );
-  }, [
-    addedThing,
-    collection,
-    isPhone,
-    reducedMotion,
-    tc.color_01,
-    location.pathname,
-    navigate,
-    i18n,
-  ]);
+  }, [addedThing, collection, isPhone, reducedMotion, tc.color_01, location.pathname, navigate]);
   useDocumentTitle(
     collection ? t('titles.collection', { headline }) : t('titles.collectionDefault')
   );
@@ -317,12 +302,15 @@ export default function CollectionPage() {
           />
           {/* A key, not text: Toast translates where it paints, and this opens just as
             `useCollectionLanguage` is changing the language. */}
+          {/* The notice answers what was just done, so it takes the focus, except for an
+            upload on a phone, where the focus goes to the new card. */}
           <Toast
             focus={false}
+            focusOnArrival={(arrivedSaved && !savedClosed) || !isPhone}
             toast={
               arrivedSaved && !savedClosed
                 ? SAVED_NOTICE
-                : isPhone && arrivedWith && !uploadedClosed
+                : arrivedWith && !uploadedClosed
                   ? UPLOADED_NOTICE
                   : null
             }

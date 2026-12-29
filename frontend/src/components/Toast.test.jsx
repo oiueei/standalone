@@ -4,6 +4,7 @@ import i18n from 'i18next';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import Toast from './Toast';
 import Announcer from './Announcer';
+import { NoticeSlotProvider, NoticeSlotRegion } from './NoticeSlot';
 import { ANNOUNCE_DELAY_MS } from '../utils/announce';
 import { announced } from '../test/announced';
 
@@ -307,5 +308,87 @@ describe('Toast — what is heard', () => {
     await act(() => i18n.changeLanguage('en'));
 
     expect(said).toBe('Error: Error de conexión.');
+  });
+});
+
+// A notice that answers what was done on the page before (saving, adding): there as this
+// page opens, and it is what has to be read.
+describe('Toast — an arrival that takes the focus', () => {
+  const saved = { type: 'success', message: 'Saved.' };
+  const notice = () => document.querySelector('.toast-notice');
+  const close = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    act(() => vi.advanceTimersByTime(1000));
+  };
+
+  /** A page as `PageLayout` builds it: the slot and the notice are mounted together. */
+  const Page = ({ shown = saved, focus }) => (
+    <NoticeSlotProvider>
+      <h1>The page</h1>
+      <NoticeSlotRegion />
+      <button type="button">Elsewhere</button>
+      <Toast toast={shown} focus={focus} focusOnArrival onClose={() => {}} />
+    </NoticeSlotProvider>
+  );
+
+  test('takes it, in its final place, and is not announced as well', () => {
+    render(<Announcer />);
+    render(<Page />);
+    act(() => vi.advanceTimersByTime(ANNOUNCE_DELAY_MS));
+
+    expect(notice()).toHaveFocus();
+    expect(notice().closest('.notice-slot')).not.toBeNull();
+    expect(announced()).toBe('');
+  });
+
+  test('is brought into sight by the focus, on a phone where the hero fills the screen', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    render(<Page />);
+
+    const call = focus.mock.contexts.findIndex((el) => el.classList.contains('toast-notice'));
+    expect(focus.mock.calls[call]?.[0]?.preventScroll).toBeFalsy();
+    expect(call).toBeGreaterThanOrEqual(0);
+  });
+
+  test('takes it outside a layout too', () => {
+    render(<Toast toast={saved} focusOnArrival />);
+
+    expect(notice()).toHaveFocus();
+  });
+
+  test('takes it once: the effect running again leaves the focus where the reader took it', () => {
+    const { rerender } = render(<Page />);
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    act(() => elsewhere.focus());
+
+    rerender(<Page focus={false} />);
+
+    expect(elsewhere).toHaveFocus();
+  });
+
+  test.each([
+    ['the close button', () => close()],
+    ['Escape', () => fireEvent.keyDown(notice(), { key: 'Escape' })],
+  ])('closed with %s, it leaves the focus on the page’s title', (_, dismiss) => {
+    const onClose = vi.fn();
+    const Closable = ({ shown }) => (
+      <NoticeSlotProvider>
+        <h1>The page</h1>
+        <NoticeSlotRegion />
+        <button type="button">Before</button>
+        <Toast toast={shown} focusOnArrival onClose={onClose} />
+      </NoticeSlotProvider>
+    );
+    // Whatever had the focus when it arrived is not what the reader goes back to.
+    const { rerender } = render(<Closable shown={null} />);
+    act(() => screen.getByRole('button', { name: 'Before' }).focus());
+    rerender(<Closable shown={saved} />);
+    expect(notice()).toHaveFocus();
+
+    dismiss();
+    expect(onClose).toHaveBeenCalled();
+    rerender(<Closable shown={null} />);
+
+    expect(screen.getByRole('heading', { name: 'The page' })).toHaveFocus();
   });
 });
