@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { settle } from './settle';
+import { pageArrives, settle } from './settle';
 import { resetModules } from './resetModules';
 
 /**
@@ -87,11 +87,13 @@ afterEach(async () => {
 async function mount(url, state) {
   at(url, state);
   const { default: App } = await import('../App');
-  return render(
+  const view = render(
     <StrictMode>
       <App />
     </StrictMode>
   );
+  await pageArrives(globalThis.fetch);
+  return view;
 }
 
 const press = async (name) => {
@@ -101,7 +103,8 @@ const press = async (name) => {
 };
 
 async function expectNotice(sentence, path) {
-  const notice = await screen.findByRole('group', { name: `Done ${sentence}` }, { timeout: 3000 });
+  await pageArrives(globalThis.fetch);
+  const notice = await screen.findByRole('group', { name: `Done ${sentence}` });
   await settle(globalThis.fetch);
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
   expect(window.location.pathname).toBe(path);
@@ -207,8 +210,8 @@ describe('the notice on the page arrived at', () => {
     await resetModules();
     const { default: App } = await import('../App');
     render(<App />);
+    await pageArrives(globalThis.fetch);
     await screen.findByRole('heading', { level: 1 });
-    await settle(globalThis.fetch);
     expect(document.querySelector('.toast-notice')).toBeNull();
   });
 
@@ -227,7 +230,7 @@ describe('the notice on the page arrived at', () => {
     await press('Cancel');
 
     await waitFor(() => expect(window.location.pathname).toBe(path));
-    await settle(globalThis.fetch);
+    await pageArrives(globalThis.fetch);
     await screen.findByRole('heading', { level: 1 });
     expect(document.querySelector('.toast-notice')).toBeNull();
   });

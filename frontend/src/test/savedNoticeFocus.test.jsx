@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { settle } from './settle';
+import { pageArrives, settle } from './settle';
 import { resetModules } from './resetModules';
 
 // Save waits until something differs: a field these tests do not judge is edited.
@@ -85,12 +85,13 @@ describe('saving a thing', () => {
         <App />
       </StrictMode>
     );
+    await pageArrives(globalThis.fetch);
     await screen.findByDisplayValue('Drill');
-    await settle(globalThis.fetch);
 
     editDescription();
     fireEvent.click(screen.getByRole('button', { name: /^(Save|Guardar)$/ }));
 
+    await pageArrives(globalThis.fetch);
     // The group speaks Spanish: the page changes language once it has arrived.
     const notice = await screen.findByRole('group', { name: 'Hecho Cambios guardados.' });
     await settle(globalThis.fetch);
