@@ -2,12 +2,15 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useNoticeSlot } from '../hooks/noticeSlot';
+import { localizedText } from '../utils/localized';
+import { uiLanguage } from '../utils/uiLanguage';
 import { announce } from '../utils/announce';
 import NamedNotice from './NamedNotice';
 
 /**
- * `toast` is `{ type, message }`, or `{ type, messageKey }` when the message is an
- * i18n key to translate where it is painted. A load effect uses the second shape:
+ * `toast` is `{ type, message }`, or `{ type, messageKey, values? }` when the message is an
+ * i18n key to translate where it is painted (`values` are names as stored, shown in the
+ * reader's language). A load effect uses the second shape:
  * it must not read `t`, or it runs again whenever `t` changes identity (see
  * `useCollectionLanguage`), and a message it had translated on the way in would
  * stay in the language that happened to be current when the load failed.
@@ -50,6 +53,16 @@ const LABEL_KEYS = {
   error: 'common.error',
   alert: 'common.warning',
   info: 'common.notice',
+};
+
+// The message of a toast that carries a key, with its values (names as their owners stored
+// them) in the reader's language.
+const translated = (i18n, { messageKey, values = {} }) => {
+  const named = Object.entries(values).map(([name, value]) => [
+    name,
+    localizedText(value, uiLanguage(i18n)),
+  ]);
+  return i18n.t(messageKey, Object.fromEntries(named));
 };
 
 const usable = (el) =>
@@ -111,7 +124,7 @@ export default function Toast({ toast, onClose, focus = true, focusOnArrival = f
       announce(
         () =>
           `${i18n.t(LABEL_KEYS[type] || 'common.notice')}: ${
-            messageKey ? i18n.t(messageKey) : message
+            messageKey ? translated(i18n, toast) : message
           }`
       );
     }
@@ -148,7 +161,7 @@ export default function Toast({ toast, onClose, focus = true, focusOnArrival = f
       type={toast.type}
       notification={{ dismissible: true, closeButtonLabelText: t('common.close'), onClose: close }}
     >
-      {toast.messageKey ? t(toast.messageKey) : toast.message}
+      {toast.messageKey ? translated(i18n, toast) : toast.message}
     </NamedNotice>
   ) : null;
 

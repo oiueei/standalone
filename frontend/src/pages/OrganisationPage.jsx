@@ -19,6 +19,7 @@ import { useCollectionBase } from '../hooks/useCollectionBase';
 import { closedDatesToDisplay } from '../utils/rental';
 import { localizedCounter, localizedHelper, useLocalized } from '../utils/localized';
 import useUnchanged from '../hooks/useUnchanged';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 const EMAIL_NOTE_EXAMPLE = '{"es": "Estamos en la planta 2", "ca": "Estem a la planta 2"}';
 const REQUEST_INFO_EXAMPLE = '{"es": "Trae el carné", "ca": "Porta el carnet"}';
@@ -170,7 +171,7 @@ export default function OrganisationPage() {
       });
       if (res.ok) {
         // Saving ends the visit, as the collection's and the profile's forms do.
-        navigate(base, { state: { saved: true } });
+        navigate(base, { state: arrivalState('collectionPage.saved') });
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else if (res.status === 400) {

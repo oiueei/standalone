@@ -224,7 +224,9 @@ describe('OrganisationPage — in a network', () => {
     });
     // Saving ends the visit: the reader is back on the collection, which is told to say so.
     expect(await screen.findByText('THE COLLECTION')).toBeInTheDocument();
-    expect(screen.getByTestId('state')).toHaveTextContent('{"saved":true}');
+    expect(screen.getByTestId('state')).toHaveTextContent(
+      '{"arrival":{"messageKey":"collectionPage.saved"}}'
+    );
   });
 
   test('says what the server refused when saving', async () => {

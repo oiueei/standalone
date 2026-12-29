@@ -30,6 +30,7 @@ import { settle } from '../test/settle';
 import en from '../i18n/locales/en.json';
 import es from '../i18n/locales/es.json';
 import ca from '../i18n/locales/ca.json';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 // Save waits until something differs: a field these tests do not judge is edited.
 const editDescription = () =>
@@ -103,7 +104,9 @@ describe('EditCollectionPage — saving', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/collections/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/collections/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
   });
 

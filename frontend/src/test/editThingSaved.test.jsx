@@ -67,7 +67,9 @@ describe('EditThingPage after saving', () => {
   test('tells the collection it goes back to that the changes were saved', async () => {
     const landed = await save('/library/COL001/things/THG001/edit');
 
-    expect(landed).toHaveTextContent('/library/COL001 {"saved":true}');
+    expect(landed).toHaveTextContent(
+      '/library/COL001 {"arrival":{"messageKey":"collectionPage.saved"}}'
+    );
   });
 
   test('sends no state Home, which has no such notice', async () => {

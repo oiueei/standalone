@@ -463,7 +463,9 @@ describe('EditCollectionPage — load + pause + submit', () => {
     editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByTestId('arrived')).toHaveTextContent('{"saved":true}');
+    expect(await screen.findByTestId('arrived')).toHaveTextContent(
+      '{"arrival":{"messageKey":"collectionPage.saved"}}'
+    );
   });
 
   test('pause section shows the message field + "Pause collection" when not paused', async () => {

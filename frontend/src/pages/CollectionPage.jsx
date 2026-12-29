@@ -23,6 +23,7 @@ import { NoticeSlotProvider, NoticeSlotRegion } from '../components/NoticeSlot';
 import { useCanonicalCollectionPath } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { collectionPath } from '../utils/collectionPath';
+import useArrivalNotice from '../hooks/useArrivalNotice';
 import { hasOpeningHours } from '../utils/rental';
 import CollectionHero from '../components/collection/CollectionHero';
 import BroadcastBox from '../components/collection/BroadcastBox';
@@ -33,7 +34,6 @@ const JUST_ADDED_MS = 2000;
 
 // Module constants: `Toast` says a message once per object, and these are painted on every
 // render of the page.
-const SAVED_NOTICE = { type: 'success', messageKey: 'collectionPage.saved' };
 const UPLOADED_NOTICE = { type: 'success', messageKey: 'addThing.uploaded' };
 
 export default function CollectionPage() {
@@ -86,13 +86,7 @@ export default function CollectionPage() {
   const [arrivedWith] = useState(addedThing ?? null);
   const [uploadedClosed, setUploadedClosed] = useState(false);
   // Arriving from a page that has just saved: it says so, on any screen.
-  const [arrivedSaved] = useState(!!location.state?.saved);
-  const [savedClosed, setSavedClosed] = useState(false);
-  useEffect(() => {
-    if (location.state?.saved) navigate(location.pathname, { replace: true, state: null });
-    // Once, as the page opens: the state it was opened with is already read above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const arrival = useArrivalNotice();
   // Once per code, whatever re-runs the effect (StrictMode, a language change).
   const handledAddedThing = useRef(null);
   const justAddedTimer = useRef(null);
@@ -306,17 +300,9 @@ export default function CollectionPage() {
             upload on a phone, where the focus goes to the new card. */}
           <Toast
             focus={false}
-            focusOnArrival={(arrivedSaved && !savedClosed) || !isPhone}
-            toast={
-              arrivedSaved && !savedClosed
-                ? SAVED_NOTICE
-                : arrivedWith && !uploadedClosed
-                  ? UPLOADED_NOTICE
-                  : null
-            }
-            onClose={() =>
-              arrivedSaved && !savedClosed ? setSavedClosed(true) : setUploadedClosed(true)
-            }
+            focusOnArrival={arrival.focusOnArrival || !isPhone}
+            toast={arrival.toast || (arrivedWith && !uploadedClosed ? UPLOADED_NOTICE : null)}
+            onClose={arrival.toast ? arrival.close : () => setUploadedClosed(true)}
           />
         </div>
       </div>

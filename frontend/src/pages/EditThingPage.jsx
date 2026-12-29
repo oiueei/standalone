@@ -37,6 +37,7 @@ import { displayToIso, isoToDisplay, ownScheduleBody } from '../utils/rental';
 import { membersPriceFromVerbs } from '../utils/collectionKind';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import useUnchanged from '../hooks/useUnchanged';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 export default function EditThingPage() {
   const { t, i18n } = useTranslation();
@@ -314,7 +315,10 @@ export default function EditThingPage() {
       if (res.ok) {
         // The collection's page says it was saved; Home, where a thing in no collection
         // goes back to, has no such notice.
-        navigate(returnPath, thingCollectionCode ? { state: { saved: true } } : undefined);
+        navigate(
+          returnPath,
+          thingCollectionCode ? { state: arrivalState('collectionPage.saved') } : undefined
+        );
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else {

@@ -27,6 +27,7 @@ import CollectionAppearancePage from './CollectionAppearancePage';
 import { dropHdsStyles } from '../test/dropHdsStyles';
 import { settle } from '../test/settle';
 import { rulesFor } from '../test/cssRules';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 // Save waits until something differs: a field these tests do not judge is edited.
 const editHome = () =>
@@ -167,7 +168,9 @@ describe('CollectionAppearancePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/stall/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/stall/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
     const body = patchBody();
     // The page's boundary: every key it may send, and no other. A copy of the edit

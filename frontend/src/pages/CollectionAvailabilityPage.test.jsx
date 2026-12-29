@@ -26,6 +26,7 @@ import ca from '../i18n/locales/ca.json';
 import { dropHdsStyles } from '../test/dropHdsStyles';
 import { settle } from '../test/settle';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 // Save waits until something differs: a field these tests do not judge is edited.
 const editNote = () =>
@@ -140,7 +141,9 @@ describe('CollectionAvailabilityPage — a library', () => {
     await save();
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/library/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/library/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
     expect(keys()).toEqual([
       'closed_dates',
@@ -239,7 +242,9 @@ describe('CollectionAvailabilityPage — a shed by day', () => {
     await save();
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/shed/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/shed/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
     expect(keys()).toEqual([
       'closed_dates',

@@ -17,6 +17,7 @@ import declarePalette from './declarePalette';
 import Announcer from '../components/Announcer';
 import { hears } from './announced';
 import { onAnnounce } from '../utils/announce';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 /**
  * After "Add thing", on a phone: the hero fills the screen and
@@ -274,7 +275,7 @@ describe('CollectionPage after saving a setting', () => {
       media.restore();
       media = mockMatchMedia(queries);
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      renderArriving({ saved: true });
+      renderArriving(arrivalState('collectionPage.saved'));
 
       expect(await screen.findByText('Changes saved.')).toBeInTheDocument();
       await effectHasRun();
@@ -289,7 +290,7 @@ describe('CollectionPage after saving a setting', () => {
   );
 
   test('clears the state it arrived with and puts the focus on the notice', async () => {
-    renderArriving({ saved: true });
+    renderArriving(arrivalState('collectionPage.saved'));
 
     const notice = await screen.findByRole('group', { name: 'Done Changes saved.' });
     await effectHasRun();
@@ -309,7 +310,7 @@ describe('CollectionPage saying how it arrived', () => {
   test('«Changes saved.» is read by its focus, not announced as well', async () => {
     const asked = [];
     const stop = onAnnounce((message) => asked.push(message()));
-    renderArriving({ saved: true });
+    renderArriving(arrivalState('collectionPage.saved'));
 
     await screen.findByText('Changes saved.');
     await effectHasRun();
