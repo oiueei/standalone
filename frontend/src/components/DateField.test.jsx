@@ -31,14 +31,19 @@ function Field(props) {
         required
         {...props}
       />
+      <button type="button">Next</button>
     </>
   );
 }
 
 const input = () => screen.getByLabelText(/^Start/);
+// Into the field and on to the next stop, as a person does. (jsdom says the document has no
+// focus once a bare `blur()` leaves it on nothing, which a browser does not.)
+const next = () => screen.getByRole('button', { name: 'Next' });
 const leaveWith = (value) => {
+  act(() => input().focus());
   fireEvent.change(input(), { target: { value } });
-  fireEvent.blur(input());
+  act(() => next().focus());
 };
 const wait = () =>
   act(() => {
@@ -113,14 +118,35 @@ describe('DateField', () => {
     expect(announced()).toBe('');
   });
 
-  test('does not repeat it on leaving again with nothing changed', () => {
+  test('says it each time the field is left with the error still there', () => {
     render(<Field />);
     leaveWith('40/01/2027');
     wait();
-    const first = screen.getByTestId('announcer').firstChild;
-    fireEvent.blur(input());
+    act(() => input().focus());
+    act(() => next().focus());
+    // The region empties for the new message and is written again: two changes, so it is heard.
+    act(() => {
+      vi.advanceTimersByTime(10);
+    });
+    expect(announced()).toBe('');
     wait();
-    expect(screen.getByTestId('announcer').firstChild).toBe(first);
+    expect(announced()).toContain(NOT_A_DATE);
+  });
+
+  // Changing window blurs the field too, and nobody hears that one.
+  test('says nothing when the window is what goes, and says it on leaving for real', () => {
+    const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+    render(<Field />);
+    leaveWith('40/01/2027');
+    wait();
+    expect(announced()).toBe('');
+
+    hasFocus.mockReturnValue(true);
+    act(() => input().focus());
+    act(() => next().focus());
+    wait();
+    expect(announced()).toContain(NOT_A_DATE);
+    hasFocus.mockRestore();
   });
 
   test('says it again when the field is left with another wrong value', () => {

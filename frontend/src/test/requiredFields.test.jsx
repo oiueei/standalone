@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 import fs from 'node:fs';
@@ -125,6 +125,7 @@ describe('an empty title, left', () => {
     render(
       <MemoryRouter initialEntries={[url]}>
         <Announcer />
+        <button type="button">Elsewhere</button>
         <Routes>
           <Route path={route} element={page} />
           <Route path="*" element={<div />} />
@@ -134,10 +135,12 @@ describe('an empty title, left', () => {
     await settle(apiFetch);
     const title = await screen.findByRole('textbox', { name: /^Title/ });
     expect(title).toHaveAttribute('aria-invalid', 'false');
+    act(() => title.focus());
     fireEvent.change(title, { target: { value: '' } });
     expect(announced()).toBe('');
 
-    fireEvent.blur(title);
+    // On to another control: after a bare `blur()` jsdom says the document has no focus.
+    act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
 
     const message = document.getElementById(`${title.id}-error`)?.textContent;
     expect(message).toMatch(/title/i);
