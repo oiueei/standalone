@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -22,6 +22,8 @@ vi.mock('../hooks/useCollectionLanguage', () => ({ default: vi.fn() }));
 
 import { apiFetch } from '../services/api';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
+import Announcer from '../components/Announcer';
+import { hears } from '../test/announced';
 import EditCollectionPage from './EditCollectionPage';
 import { dropHdsStyles } from '../test/dropHdsStyles';
 import { settle } from '../test/settle';
@@ -153,6 +155,19 @@ describe('EditCollectionPage — saving', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('That headline is too long.')).toBeInTheDocument();
+  });
+
+  test('a failed save is announced when the pressed button keeps the focus', async () => {
+    mockApi({ save: { ok: false, status: 400, body: { detail: 'That headline is too long.' } } });
+    render(<Announcer />);
+    renderPage();
+    await screen.findByDisplayValue('Kitchen Collection');
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+
+    fireEvent.click(save);
+
+    await hears('Error: That headline is too long.');
   });
 
   test('a 400 with nothing readable in it still says something', async () => {
@@ -525,7 +540,7 @@ describe('EditCollectionPage — pausing and resuming', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Pause collection' }));
 
-    expect(await screen.findByRole('group', { name: 'Error' })).toHaveTextContent(message);
+    expect(await screen.findByRole('group', { name: /^Error/ })).toHaveTextContent(message);
     expect(screen.queryByText('Collection paused.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Pause collection' })).toBeEnabled();
     expect(screen.getByLabelText('Message to members')).toHaveValue('Back in a week');

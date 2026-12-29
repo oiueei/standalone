@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import i18n from 'i18next';
 import { mockMatchMedia, PHONE, REDUCED_MOTION } from './matchMedia';
 
 window.scrollTo = vi.fn();
@@ -13,6 +14,9 @@ vi.mock('../services/api', () => ({
 import { apiFetch } from '../services/api';
 import CollectionPage from '../pages/CollectionPage';
 import declarePalette from './declarePalette';
+import Announcer from '../components/Announcer';
+import { announced, hears } from './announced';
+import { onAnnounce } from '../utils/announce';
 
 /**
  * After "Add thing", on a phone: the hero fills the screen and
@@ -292,5 +296,31 @@ describe('CollectionPage after saving a setting', () => {
     await screen.findByText('Kitchen Collection');
 
     expect(screen.queryByText('Changes saved.')).toBeNull();
+  });
+});
+
+describe('CollectionPage saying how it arrived', () => {
+  test('«Changes saved.» is said once when arriving from a settings page', async () => {
+    const asked = [];
+    const stop = onAnnounce((message) => asked.push(message()));
+    render(<Announcer />);
+    renderArriving({ saved: true });
+
+    await hears('Done: Changes saved.');
+    // The page renders again, as it does when the group's language is applied.
+    await act(() => i18n.changeLanguage('en'));
+    stop();
+
+    expect(announced()).toBe('Done: Changes saved.');
+    // The page renders many times as it settles: it is one message all along.
+    expect(asked).toEqual(['Done: Changes saved.']);
+  });
+
+  test('the phone’s notice of an upload is said', async () => {
+    render(<Announcer />);
+    renderArriving();
+
+    await hears('Done: Thing uploaded!');
+    await effectHasRun();
   });
 });

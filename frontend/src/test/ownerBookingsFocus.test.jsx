@@ -94,7 +94,7 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
       expect(screen.queryByRole('button', { name: 'Decline this request' })).toBeNull()
     );
     expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement.closest('[role="status"]')).not.toBeNull();
+    expect(document.activeElement.closest('.toast-notice')).not.toBeNull();
   });
 
   test('cancelling a reservation, from its dialog: to the notice', async () => {

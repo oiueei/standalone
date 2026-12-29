@@ -31,6 +31,11 @@ import ThingsSection, { InactiveThings } from '../components/collection/ThingsSe
 // How long the card of a thing just uploaded stays marked.
 const JUST_ADDED_MS = 2000;
 
+// Module constants: `Toast` says a message once per object, and these are painted on every
+// render of the page.
+const SAVED_NOTICE = { type: 'success', messageKey: 'collectionPage.saved' };
+const UPLOADED_NOTICE = { type: 'success', messageKey: 'addThing.uploaded' };
+
 export default function CollectionPage() {
   const { code } = useParams();
   const navigate = useNavigate();
@@ -302,9 +307,9 @@ export default function CollectionPage() {
             focus={false}
             toast={
               arrivedSaved && !savedClosed
-                ? { type: 'success', messageKey: 'collectionPage.saved' }
+                ? SAVED_NOTICE
                 : isPhone && arrivedWith && !uploadedClosed
-                  ? { type: 'success', messageKey: 'addThing.uploaded' }
+                  ? UPLOADED_NOTICE
                   : null
             }
             onClose={() =>

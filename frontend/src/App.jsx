@@ -21,6 +21,7 @@ import { collectionNames } from './utils/collectionNames';
 import RequireAuth from './components/RequireAuth';
 import LoadingSpinner from './components/LoadingSpinner';
 import SiteFooter from './components/SiteFooter';
+import Announcer from './components/Announcer';
 import NewVersionNotice from './components/NewVersionNotice';
 import { deploymentRoutes, visitorHome } from './deployment';
 import { COLLECTION_PREFIXES, COLLECTION_KINDS, isCodeShaped } from './utils/collectionPath';
@@ -274,6 +275,8 @@ function App() {
     <HistoryRouter history={history}>
       <SkipLink>{t('common.skipToContent')}</SkipLink>
       <RouteFocusReset />
+      {/* Before <main>: a page's first message must find it already listening. */}
+      <Announcer />
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<LoadingSpinner />}>
           <Routes>

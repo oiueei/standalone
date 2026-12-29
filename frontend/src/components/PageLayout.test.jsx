@@ -244,7 +244,7 @@ describe('PageLayout — the place of a notice', () => {
     // The mark the skip link leads to comes first; the notice's region right after it.
     expect(body.firstElementChild).toHaveAttribute('id', 'content-start');
     const region = body.children[1];
-    expect(region).toHaveAttribute('role', 'status');
+    expect(region).toHaveClass('notice-slot');
     expect(region).toContainElement(notice);
     expect(notice.compareDocumentPosition(screen.getByText('content'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
@@ -253,7 +253,7 @@ describe('PageLayout — the place of a notice', () => {
     expect(koros.compareDocumentPosition(notice)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  test('the live region is there before the message, so it is announced when it comes', () => {
+  test('the place is there before the message, empty and taking no room', () => {
     const { container, rerender } = render(
       <MemoryRouter>
         <PageLayout title="A title">
@@ -261,7 +261,7 @@ describe('PageLayout — the place of a notice', () => {
         </PageLayout>
       </MemoryRouter>
     );
-    const region = container.querySelector('.page-container > [role="status"]');
+    const region = container.querySelector('.page-container > .notice-slot');
     expect(region).toBeInTheDocument();
     expect(region).toBeEmptyDOMElement();
 
@@ -273,7 +273,7 @@ describe('PageLayout — the place of a notice', () => {
       </MemoryRouter>
     );
 
-    expect(container.querySelector('.page-container > [role="status"]')).toBe(region);
+    expect(container.querySelector('.page-container > .notice-slot')).toBe(region);
     expect(region).toHaveTextContent('Could not save.');
   });
 });

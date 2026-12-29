@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import MyBookingsPage from './MyBookingsPage';
+import Announcer from '../components/Announcer';
+import { hears } from '../test/announced';
 import { mockMatchMedia, PHONE } from '../test/matchMedia';
 import { settle } from '../test/settle';
 
@@ -894,6 +896,18 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
     fireEvent.click(buttons[1]);
 
     await screen.findByText('Request cancelled.');
+    expect(screen.getByRole('link', { name: 'Drill 3' })).toHaveFocus();
+  });
+
+  test('the cancellation is said while the focus goes to the next row', async () => {
+    setup([pending(1), pending(2), pending(3)]);
+    render(<Announcer />);
+    const buttons = await cancelButtons();
+    act(() => buttons[1].focus());
+
+    fireEvent.click(buttons[1]);
+
+    await hears('Done: Request cancelled.');
     expect(screen.getByRole('link', { name: 'Drill 3' })).toHaveFocus();
   });
 

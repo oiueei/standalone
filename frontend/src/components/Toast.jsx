@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Notification } from 'hds-react';
 import { useTranslation } from 'react-i18next';
-import StatusRegion from './StatusRegion';
 import { useNoticeSlot } from '../hooks/noticeSlot';
+import { announce } from '../utils/announce';
 
 /**
  * `toast` is `{ type, message }`, or `{ type, messageKey }` when the message is an
@@ -17,14 +17,19 @@ import { useNoticeSlot } from '../hooks/noticeSlot';
  * word a screen reader gets that the save worked; someone who reads slowly, or hears it,
  * can lose either in six seconds (WCAG 2.2.1, Timing Adjustable). It is not floating over
  * the page either (it covered the hero's icons and part of the forms): it is painted in
- * the live region `PageLayout` keeps under its hero, in the flow of the document, with a
- * close button; outside a `PageLayout` it keeps a region of its own where it stands.
+ * the slot `PageLayout` keeps under its hero, in the flow of the document, with a
+ * close button; outside a `PageLayout` it stands where it is.
+ *
+ * **What is heard.** The notice is not a live region. A notice that takes the focus is read
+ * by the focus (its name is the label and the message); any other is said once through
+ * `announce` («Done: Invite link copied.»). `toast` must keep its identity while it is the
+ * same message: a new object is a new message, and is said again.
  *
  * **The focus.** It is decided in an effect, after the page's layout effects (so a
  * `useFocusAfterRemoval` has already put the focus on the neighbour of a removed row).
  * Whoever has the focus then is the control the reader pressed:
- * - still there, enabled, and the notice in sight → it keeps the focus and the live
- *   region says the message;
+ * - still there, enabled, and the notice in sight → it keeps the focus and the
+ *   message is announced;
  * - gone (the focus fell to the page), disabled, or the notice out of sight from it (a
  *   long form's Save at the bottom, the notice above) → the notice takes the focus
  *   (`tabIndex={-1}`), so a keyboard and a screen reader land on it.
@@ -46,7 +51,10 @@ const usable = (el) =>
   !!el && el !== document.body && el.isConnected && !el.disabled && !el.closest('[inert]');
 
 export default function Toast({ toast, onClose, focus = true }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const labelId = useId();
+  const bodyId = useId();
+  const announced = useRef(null); // the message already dealt with, so it is heard once
   const slot = useNoticeSlot();
   const noticeRef = useRef(null);
   const before = useRef(null); // the control that had the focus when the notice came
@@ -67,6 +75,7 @@ export default function Toast({ toast, onClose, focus = true }) {
       closing.current = false;
       before.current = null;
       prior.current = false;
+      announced.current = null;
       return;
     }
     const openedWithPage = prior.current === undefined;
@@ -76,11 +85,25 @@ export default function Toast({ toast, onClose, focus = true }) {
     // A second message replacing the first while the focus is on it keeps what the first
     // had remembered.
     if (!notice?.contains(active)) before.current = usable(active) ? active : null;
-    if (openedWithPage || !focus || !notice) return;
-    const { top, bottom } = notice.getBoundingClientRect();
-    const inSight = top >= 0 && bottom <= window.innerHeight;
-    if (!before.current || !inSight) notice.focus();
-  }, [toast, focus]);
+    let takesFocus = false;
+    if (!openedWithPage && focus && notice) {
+      const { top, bottom } = notice.getBoundingClientRect();
+      const inSight = top >= 0 && bottom <= window.innerHeight;
+      takesFocus = !before.current || !inSight;
+    }
+    const isNew = announced.current !== toast;
+    announced.current = toast;
+    if (takesFocus) notice.focus();
+    else if (isNew) {
+      const { type, message, messageKey } = toast;
+      announce(
+        () =>
+          `${i18n.t(LABEL_KEYS[type] || 'common.notice')}: ${
+            messageKey ? i18n.t(messageKey) : message
+          }`
+      );
+    }
+  }, [toast, focus, i18n]);
 
   // Escape inside the notice closes it. A listener rather than a JSX handler: the wrapper
   // is a focus target, not a control.
@@ -110,22 +133,21 @@ export default function Toast({ toast, onClose, focus = true }) {
       ref={noticeRef}
       className="toast-notice"
       role="group"
-      aria-label={t(LABEL_KEYS[toast.type] || 'common.notice')}
+      aria-labelledby={`${labelId} ${bodyId}`}
       tabIndex={-1}
     >
       <Notification
-        aria-live="off"
-        label={t(LABEL_KEYS[toast.type] || 'common.notice')}
+        label={<span id={labelId}>{t(LABEL_KEYS[toast.type] || 'common.notice')}</span>}
         type={toast.type}
         dismissible
         closeButtonLabelText={t('common.close')}
         onClose={close}
       >
-        {toast.messageKey ? t(toast.messageKey) : toast.message}
+        <div id={bodyId}>{toast.messageKey ? t(toast.messageKey) : toast.message}</div>
       </Notification>
     </div>
   ) : null;
 
   if (slot) return notice ? createPortal(notice, slot) : null;
-  return <StatusRegion>{notice}</StatusRegion>;
+  return <div className="status-region">{notice}</div>;
 }
