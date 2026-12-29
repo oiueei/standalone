@@ -2,7 +2,7 @@ import ContentStart from '../components/ContentStart';
 import { useState } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { TextInput, Button, Notification, Koros } from 'hds-react';
+import { TextInput, Button, Koros } from 'hds-react';
 import { getCsrfToken } from '../services/api';
 import { safeNextPath } from '../utils/nextPath';
 import useTheeeme from '../hooks/useTheeeme';
@@ -12,6 +12,7 @@ import { deploymentPath } from '../utils/deploymentPath';
 import { uiLanguage } from '../utils/uiLanguage';
 import ButtonLink from '../components/ButtonLink';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import FocusNotice from '../components/FocusNotice';
 
 export default function LoginPage() {
   const { t, i18n } = useTranslation();
@@ -102,8 +103,7 @@ export default function LoginPage() {
         {next && <p className="text-muted">{t('login.nextNotice')}</p>}
         {status ? (
           <>
-            <Notification
-              autofocus
+            <FocusNotice
               label={
                 status === 'success'
                   ? t('common.sent')
@@ -114,7 +114,7 @@ export default function LoginPage() {
               type={status}
             >
               {message}
-            </Notification>
+            </FocusNotice>
             {/* The column and the full width of the form it replaces, so it is as wide as
                 "New here?" under it (it used to hug its own text). */}
             <div style={{ marginTop: 'var(--spacing-s)' }}>
@@ -141,6 +141,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              aria-invalid={false}
               className="section-mt"
             />
             <div>

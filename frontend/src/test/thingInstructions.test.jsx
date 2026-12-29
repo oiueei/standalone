@@ -23,6 +23,12 @@ import en from '../i18n/locales/en.json';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-thing-description'), {
+    target: { value: 'Edited.' },
+  });
+
 /**
  * A thing's «Instructions»: an optional PDF its managers upload in the form, and a
  * link on the thing's page for whoever the server serves it to.
@@ -130,6 +136,7 @@ describe('the form', () => {
       URL_OF_DOC
     );
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(sentBody('PATCH')).toBeTruthy());
     expect(sentBody('PATCH').instructions_doc).toBe('oiueei/documents/guide');

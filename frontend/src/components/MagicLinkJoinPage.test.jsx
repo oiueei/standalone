@@ -4,6 +4,7 @@ import { describe, test, expect, vi, afterEach, beforeEach } from 'vitest';
 import i18n from '../i18n';
 import MagicLinkJoinPage from './MagicLinkJoinPage';
 import { switchLanguage } from '../test/settle';
+import { expectFocusedNotice } from '../test/focusedNotice';
 
 // SharePage's real configuration — the variant that carries a share_token.
 function renderShareVariant() {
@@ -44,6 +45,7 @@ describe('MagicLinkJoinPage (the pop-in join door)', () => {
     submitEmail('lele@your-domain.test');
 
     await screen.findByText(/Magic link sent! Check your inbox/);
+    await expectFocusedNotice('Magic link sent! Check your inbox');
     const [url, options] = globalThis.fetch.mock.calls[0];
     expect(url).toBe('/api/v1/auth/join/');
     expect(options.method).toBe('POST');

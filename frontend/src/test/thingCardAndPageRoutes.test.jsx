@@ -120,7 +120,7 @@ describe('ThingLinkbox — Delete hands the next page the way back', () => {
       collectionHeadline: 'Kitchen',
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete(: .*)?$/ }));
 
     expect(await arrived()).toEqual({
       at: '/collections/COL001/things/THG001/delete',
@@ -131,7 +131,7 @@ describe('ThingLinkbox — Delete hands the next page the way back', () => {
   test('from the home dashboard (no collection) the way back is Home', async () => {
     renderCard({ thing: makeThing({ status: 'ACTIVE' }), userCode: 'OWNER1' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete(: .*)?$/ }));
 
     expect(await arrived()).toEqual({
       at: '/things/THG001/delete',
@@ -146,7 +146,7 @@ describe('ThingLinkbox — Delete hands the next page the way back', () => {
       collectionCode: 'COL001',
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete(: .*)?$/ }));
 
     expect((await arrived()).state).toEqual({
       backPath: '/collections/COL001',
@@ -164,8 +164,8 @@ describe('ThingLinkbox — Delete hands the next page the way back', () => {
       collectionHeadline: 'Kitchen',
     });
 
-    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByRole('link', { name: /^Edit(: .*)?$/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Delete(: .*)?$/ }));
 
     expect(await arrived()).toEqual({
       at: '/collections/COL001/things/THG001/delete',
@@ -395,7 +395,7 @@ describe('ThingPage — Delete hands the next page the way back', () => {
       });
       renderPage('/things/THG001');
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+      fireEvent.click(await screen.findByRole('button', { name: /^Delete(: .*)?$/ }));
 
       expect(await arrived()).toEqual({
         at: '/things/THG001/delete',
@@ -408,7 +408,7 @@ describe('ThingPage — Delete hands the next page the way back', () => {
     setApi({ thing: makeThing({ collection_code: 'COL001', collection_headline: 'Kitchen' }) });
     renderPage('/collections/COL001/things/THG001');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Delete(: .*)?$/ }));
 
     expect(await arrived()).toEqual({
       at: '/collections/COL001/things/THG001/delete',
@@ -427,8 +427,8 @@ describe('ThingPage — Delete hands the next page the way back', () => {
     });
     renderPage('/things/THG001');
 
-    const remove = await screen.findByRole('button', { name: 'Delete' });
-    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
+    const remove = await screen.findByRole('button', { name: /^Delete(: .*)?$/ });
+    expect(screen.queryByRole('link', { name: /^Edit(: .*)?$/ })).not.toBeInTheDocument();
     fireEvent.click(remove);
 
     expect(await arrived()).toEqual({

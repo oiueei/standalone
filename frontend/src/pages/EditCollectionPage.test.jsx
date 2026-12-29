@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 
@@ -22,12 +22,21 @@ vi.mock('../hooks/useCollectionLanguage', () => ({ default: vi.fn() }));
 
 import { apiFetch } from '../services/api';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
+import Announcer from '../components/Announcer';
+import { hears } from '../test/announced';
 import EditCollectionPage from './EditCollectionPage';
 import { dropHdsStyles } from '../test/dropHdsStyles';
 import { settle } from '../test/settle';
 import en from '../i18n/locales/en.json';
 import es from '../i18n/locales/es.json';
 import ca from '../i18n/locales/ca.json';
+import { arrivalState } from '../hooks/useArrivalNotice';
+
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-collection-description'), {
+    target: { value: 'Edited.' },
+  });
 
 // `collectionForm.test.jsx` covers the shape of this form (which fields are
 // visible, the pause section). These cover what
@@ -91,10 +100,13 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/collections/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/collections/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
   });
 
@@ -114,6 +126,7 @@ describe('EditCollectionPage — saving', () => {
     await screen.findByDisplayValue('Kitchen Collection');
     navigate.mockClear();
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(
@@ -139,6 +152,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText(en.requestErrors.priced_things_remain)).toBeInTheDocument();
@@ -150,9 +164,23 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('That headline is too long.')).toBeInTheDocument();
+  });
+
+  test('a failed save is announced when the pressed button keeps the focus', async () => {
+    mockApi({ save: { ok: false, status: 400, body: { detail: 'That headline is too long.' } } });
+    render(<Announcer />);
+    renderPage();
+    await screen.findByDisplayValue('Kitchen Collection');
+    const save = screen.getByRole('button', { name: 'Save' });
+    editDescription();
+    act(() => save.focus());
+    fireEvent.click(save);
+
+    await hears('Error: That headline is too long.');
   });
 
   test('a 400 with nothing readable in it still says something', async () => {
@@ -160,6 +188,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Error saving.')).toBeInTheDocument();
@@ -170,6 +199,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText(/[Tt]oo many/)).toBeInTheDocument();
@@ -181,6 +211,7 @@ describe('EditCollectionPage — saving', () => {
     await screen.findByDisplayValue('Kitchen Collection');
     await settle(apiFetch);
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -201,7 +232,7 @@ describe('EditCollectionPage — saving', () => {
     ]);
     expect(body).toEqual({
       headline: 'Kitchen Collection',
-      description: 'Things from the kitchen',
+      description: 'Edited.',
       status: 'ACTIVE',
       mode: 'PROPRIETARY',
       visibility: 'PRIVATE',
@@ -225,6 +256,7 @@ describe('EditCollectionPage — saving', () => {
     await screen.findByDisplayValue('Kitchen Collection');
     await settle(apiFetch);
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -525,7 +557,7 @@ describe('EditCollectionPage — pausing and resuming', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Pause collection' }));
 
-    expect(await screen.findByRole('group', { name: 'Error' })).toHaveTextContent(message);
+    expect(await screen.findByRole('group', { name: /^Error/ })).toHaveTextContent(message);
     expect(screen.queryByText('Collection paused.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Pause collection' })).toBeEnabled();
     expect(screen.getByLabelText('Message to members')).toHaveValue('Back in a week');

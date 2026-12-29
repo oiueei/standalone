@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Button, Notification } from 'hds-react';
+import { Button } from 'hds-react';
 import useTheeeme from '../../hooks/useTheeeme';
 import { loadMeProfile } from '../../hooks/useCapabilities';
 import { profileIncomplete } from '../../utils/profile';
 import ButtonLink from '../ButtonLink';
+import FocusNotice from '../FocusNotice';
 
 /** What the request page says once the request has gone, and the way back. */
 export default function RequestSuccess({
@@ -37,8 +38,7 @@ export default function RequestSuccess({
 
   return (
     <>
-      <Notification
-        autofocus
+      <FocusNotice
         label={isReservation ? t('reservation.successLabel') : t('request.successLabel')}
         type="success"
       >
@@ -59,7 +59,7 @@ export default function RequestSuccess({
             })}
           </p>
         )}
-      </Notification>
+      </FocusNotice>
       <div className="spacer-m" />
       {incomplete ? (
         // A column of two buttons across the whole width at every width, like the request

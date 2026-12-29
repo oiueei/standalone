@@ -20,6 +20,7 @@ import { allowedVerbsFor } from '../utils/collectionKind';
 import { KIND_MODES } from '../constants/things';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { uiLanguage } from '../utils/uiLanguage';
+import sayErrorOnLeave from '../utils/sayErrorOnLeave';
 
 // A code sample the owner copies: the keys are the language codes the server accepts, so it
 // reads the same in whatever language the form is in.
@@ -214,8 +215,12 @@ function CreateCollectionForm({ kind }) {
           label={t('createCollection.titleLabel')}
           value={headline}
           onChange={(e) => setHeadline(e.target.value)}
-          onBlur={() => setTitleLeft(true)}
+          onBlur={(event) => {
+            setTitleLeft(true);
+            sayErrorOnLeave(event);
+          }}
           required
+          aria-invalid={!!errors.headline}
           invalid={!!errors.headline}
           errorText={errors.headline}
           helperText={localizedHelper(headline, 64, t)}

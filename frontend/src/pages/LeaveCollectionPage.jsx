@@ -12,6 +12,7 @@ import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import LoadingSpinner from '../components/LoadingSpinner';
 import { useCollectionBase } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 export default function LeaveCollectionPage() {
   const { t } = useTranslation();
@@ -75,7 +76,13 @@ export default function LeaveCollectionPage() {
     try {
       const res = await apiFetch(`/api/v1/collections/${code}/leave/`, { method: 'POST' });
       if (res.ok) {
-        navigate('/');
+        // The name as read from the group; the one handed over if that read failed.
+        const name = groupTexts[0] || location.state?.headline;
+        navigate('/', {
+          state: name
+            ? arrivalState('leaveCollection.left', { collection: name })
+            : arrivalState('leaveCollection.leftThis'),
+        });
       } else {
         setToast({ type: 'error', message: t('leaveCollection.errorLeaving') });
       }

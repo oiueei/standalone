@@ -14,6 +14,9 @@ import { SUPPORTED_LANGUAGES } from '../i18n';
 import hdsLang from '../utils/hdsLang';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { localizedCounter, localizedHelper } from '../utils/localized';
+import useUnchanged from '../hooks/useUnchanged';
+import ButtonWaitReason from '../components/ButtonWaitReason';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 const AGE_RANGES = ['PRE_1946', 'BOOMER', 'GEN_X', 'GEN_Y', 'GEN_Z', 'GEN_A', 'GEN_B'];
 // The generations whose members are minors; choosing one shows a pointer to the legal
@@ -34,6 +37,7 @@ export default function EditProfilePage() {
   const { toggleTheme, btnStyle } = useTheeeme();
 
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState('');
   const [headline, setHeadline] = useState('');
   const [about, setAbout] = useState('');
@@ -71,6 +75,7 @@ export default function EditProfilePage() {
           setLanguage(data.language || '');
           setAgeRange(data.age_range || '');
           setPostalCode(data.postal_code || '');
+          setLoaded(true);
         } else {
           setToast({ type: 'error', message: t('editProfile.errorLoading') });
         }
@@ -99,11 +104,8 @@ export default function EditProfilePage() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = async () => {
-    if (!validate()) return;
-    setSubmitting(true);
-    setToast(null);
-
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => {
     const body = {
       name: name.trim(),
       headline: headline.trim(),
@@ -116,6 +118,16 @@ export default function EditProfilePage() {
       age_range: ageRange,
       postal_code: postalCode,
     };
+    return body;
+  };
+  const { unchanged } = useUnchanged(buildBody(), loaded);
+
+  const handleSubmit = async () => {
+    if (unchanged || !validate()) return;
+    setSubmitting(true);
+    setToast(null);
+
+    const body = buildBody();
 
     try {
       const res = await apiFetch(`/api/v1/users/${userCode}/`, {
@@ -129,7 +141,7 @@ export default function EditProfilePage() {
         invalidateMe();
         // Back to where the person came from (a thing's request page, say); home when
         // the page was opened with no way back.
-        navigate(backPath);
+        navigate(backPath, { state: arrivalState('collectionPage.saved') });
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else {
@@ -304,7 +316,14 @@ export default function EditProfilePage() {
         />
       </div>
       <div className="form-actions">
-        <Button fullWidth disabled={submitting} onClick={handleSubmit} style={btnStyle}>
+        {unchanged && <ButtonWaitReason id="profile-wait" text={t('formWait.unchanged')} />}
+        <Button
+          fullWidth
+          disabled={submitting || unchanged}
+          aria-describedby={unchanged ? 'profile-wait' : undefined}
+          onClick={handleSubmit}
+          style={btnStyle}
+        >
           {submitting ? t('common.saving') : t('common.save')}
         </Button>
       </div>

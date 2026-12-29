@@ -44,6 +44,20 @@ describe('ContentStart', () => {
     expect(start.tagName).toBe('DIV');
   });
 
+  test('has words in it, so the screen reader cursor has somewhere to stand', () => {
+    const { container } = render(<ContentStart />);
+    const words = container.querySelector('#content-start .sr-only');
+    expect(words).not.toBeNull();
+    expect(words).toHaveTextContent('Start of the content');
+  });
+
+  // A `div` with no role has no name: after the skip, VoiceOver said «main» and nothing else.
+  test('is a group named by its words, so arriving there is said', () => {
+    render(<ContentStart />);
+    const start = screen.getByRole('group', { name: 'Start of the content' });
+    expect(start).toHaveAttribute('id', 'content-start');
+  });
+
   test('draws no ring around anything: it is not a control', () => {
     expect(rulesFor('.content-start:focus').length).toBeGreaterThan(0);
     expect(declarations('.content-start:focus', 'outline')).toEqual(['none']);

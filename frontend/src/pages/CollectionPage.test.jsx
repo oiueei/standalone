@@ -1710,7 +1710,7 @@ describe("CollectionPage — a COMMUNITY member's own things and notifications",
     expect(screen.getByText('My contributed gift')).toBeInTheDocument();
     // The per-card owner-button-matrix (isOwner keyed on the *thing*'s owner)
     // was already right — it is the section wrapping it that used to be hidden.
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
   });
 
   test('a co-member who does not own the thing still does not see the section', async () => {

@@ -24,9 +24,9 @@
  * Not for a message that *is* the page — a load error rendered on mount is read
  * in document order like any other content, and announcing it would say it twice.
  */
-export default function StatusRegion({ children, regionRef }) {
+export default function StatusRegion({ children }) {
   return (
-    <div role="status" className="status-region" ref={regionRef}>
+    <div role="status" className="status-region">
       {children}
     </div>
   );

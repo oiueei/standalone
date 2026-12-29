@@ -205,11 +205,10 @@ export default function AddThingPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
-        // The new thing's code rides along in the navigation state: on a phone the
-        // collection page tells the person it worked and takes them to the card
-        // — the hero fills the screen and nothing of the upload
-        // is in sight. The page ignores it on a desktop. A response without a code
-        // simply sends no state.
+        // The new thing's code rides along in the navigation state: the collection
+        // page says it worked and, on a phone, where the hero fills the screen and
+        // nothing of the upload is in sight, takes the person to the card. A response
+        // without a code simply sends no state.
         const created = await res.json().catch(() => null);
         navigate(`${base}`, created?.code ? { state: { addedThing: created.code } } : undefined);
       } else if (res.status === 429) {

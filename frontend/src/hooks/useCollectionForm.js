@@ -7,6 +7,7 @@ import { canEditCollection } from '../utils/canEditCollection';
 import useCollectionTheeeme from './useCollectionTheeeme';
 import useCollectionLanguage from './useCollectionLanguage';
 import { useCollectionBase } from './useCollectionBase';
+import { arrivalState } from './useArrivalNotice';
 
 /**
  * What the four collection forms (edit, appearance, notifications, availability)
@@ -33,7 +34,7 @@ import { useCollectionBase } from './useCollectionBase';
  * (the Google Calendar page lets every curator in).
  *
  * `save(body)` sends the `PATCH` and goes to the collection when it succeeds, telling it
- * so (`state.saved`: the collection says «Changes saved.»); each
+ * so (`arrivalState`: the collection says «Changes saved.»); each
  * failure becomes `toast` (429, the server's own 400 message, anything else, no
  * connection). `save(body, { onRefused })`: for a 400, `onRefused(data)` gets the parsed
  * body first and answers `true` when the page has said it in a field of its own.
@@ -109,7 +110,7 @@ export default function useCollectionForm(code, { onLoad, mayOpen = canEditColle
           body: JSON.stringify(body),
         });
         if (res.ok) {
-          navigate(base, { state: { saved: true } });
+          navigate(base, { state: arrivalState('collectionPage.saved') });
         } else if (res.status === 429) {
           setToast({ type: 'error', message: t('common.tooManyAttempts') });
         } else if (res.status === 400) {

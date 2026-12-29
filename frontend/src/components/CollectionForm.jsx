@@ -115,6 +115,7 @@ export default function CollectionForm({
                 id={`${idPrefix}-donations-info`}
                 label={t('donations.infoLabel')}
                 required
+                aria-invalid={infoCount.over || !!donations.error}
                 value={donations.info}
                 onChange={(e) => donations.setInfo(e.target.value)}
                 invalid={infoCount.over || !!donations.error}

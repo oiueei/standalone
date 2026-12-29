@@ -7,6 +7,7 @@ import useTheeeme from '../hooks/useTheeeme';
 import StatusRegion from './StatusRegion';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { errorKey, translateError } from '../utils/errorKey';
+import FocusNotice from './FocusNotice';
 
 /**
  * The shared operator-message form, rendered by `ContactPage` with its own copy
@@ -67,9 +68,9 @@ export default function ContactFormPage({ docTitleKey, titleKey, introKey, idPre
     >
       <div style={{ maxWidth: '600px' }}>
         {sent ? (
-          <Notification autofocus label={t('contact.sentLabel')} type="success">
+          <FocusNotice label={t('contact.sentLabel')} type="success">
             {t('contact.sentBody')}
-          </Notification>
+          </FocusNotice>
         ) : (
           <form onSubmit={handleSubmit} className="form-grid">
             <TextInput
@@ -84,6 +85,7 @@ export default function ContactFormPage({ docTitleKey, titleKey, introKey, idPre
               label={t('contact.emailLabel')}
               type="email"
               required
+              aria-invalid={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -91,6 +93,7 @@ export default function ContactFormPage({ docTitleKey, titleKey, introKey, idPre
               id={`${idPrefix}-message`}
               label={t('contact.messageLabel')}
               required
+              aria-invalid={false}
               value={message}
               maxLength={2000}
               onChange={(e) => setMessage(e.target.value)}

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, test, expect, vi, afterEach } from 'vitest';
 import LoginPage from './LoginPage';
 import en from '../i18n/locales/en.json';
+import { expectFocusedNotice } from '../test/focusedNotice';
 
 function renderLogin(url = '/login') {
   return render(
@@ -43,6 +44,7 @@ describe('LoginPage magic-link request (the front door)', () => {
     expect(
       await screen.findByText(/If this email is registered, your magic link is on its way/)
     ).toBeInTheDocument();
+    await expectFocusedNotice('your magic link is on its way');
     // The form is replaced — no double submits from this screen.
     expect(screen.queryByLabelText(/Email/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try another email' })).toBeInTheDocument();
@@ -143,7 +145,7 @@ describe('LoginPage magic-link request (the front door)', () => {
   test('the result takes the focus the vanished button was holding', async () => {
     // The form is replaced by the message, so the Sign in button the reader had
     // just activated leaves the DOM — and focus with it, down to <body>, costing
-    // them their place. HDS's `autofocus` moves focus onto the message instead,
+    // them their place. `FocusNotice` moves focus onto the message instead,
     // which is also the only thing that gets it read out: an inline Notification
     // carries no role, so nothing else would announce it.
     globalThis.fetch = vi.fn().mockResolvedValue({
@@ -157,7 +159,7 @@ describe('LoginPage magic-link request (the front door)', () => {
     const message = await screen.findByText(/your magic link is on its way/);
     await waitFor(() => {
       expect(document.activeElement).not.toBe(document.body);
-      expect(message.closest('section')).toContainElement(document.activeElement);
+      expect(document.activeElement).toContainElement(message);
     });
   });
 

@@ -27,6 +27,13 @@ import CollectionAppearancePage from './CollectionAppearancePage';
 import { dropHdsStyles } from '../test/dropHdsStyles';
 import { settle } from '../test/settle';
 import { rulesFor } from '../test/cssRules';
+import { arrivalState } from '../hooks/useArrivalNotice';
+
+// Save waits until something differs: a field these tests do not judge is edited.
+const editHome = () =>
+  fireEvent.change(document.querySelector('#appearance-home-page'), {
+    target: { value: 'https://edited.example/' },
+  });
 
 const THEEEMES = [
   { code: 'T1', name: 'Pine', color_01: 'coat-of-arms', color_02: 'white', color_03: 'black-5' },
@@ -157,10 +164,13 @@ describe('CollectionAppearancePage', () => {
     await screen.findByDisplayValue('https://example.test');
     await settle(apiFetch);
 
+    editHome();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/stall/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/stall/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
     const body = patchBody();
     // The page's boundary: every key it may send, and no other. A copy of the edit
@@ -170,7 +180,7 @@ describe('CollectionAppearancePage', () => {
       thumbnail: 'logo.png',
       koro: 'wave',
       tags: ['Kitchen'],
-      home_page: 'https://example.test',
+      home_page: 'https://edited.example/',
       theeeme: 'T2',
     });
   });
@@ -181,6 +191,7 @@ describe('CollectionAppearancePage', () => {
     await screen.findByDisplayValue('https://example.test');
     await settle(apiFetch);
 
+    editHome();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -264,6 +275,7 @@ describe('CollectionAppearancePage', () => {
     await settle(apiFetch);
     navigate.mockClear();
 
+    editHome();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText(/Enter a valid URL/)).toBeInTheDocument();
@@ -434,6 +446,7 @@ describe('the web address', () => {
     mockWithAvailability(free, { ...COLLECTION, slug: 'casa-de-lulu' });
     await load();
 
+    editHome();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(patchBody()).not.toHaveProperty('slug');
@@ -452,6 +465,7 @@ describe('the web address', () => {
     await load();
 
     type('  CASA-de-lulu ');
+    editHome();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());

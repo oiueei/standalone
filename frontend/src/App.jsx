@@ -4,14 +4,12 @@ import 'hds-design-tokens';
 import 'hds-core/lib/base.css';
 import './fonts/oiueei-fonts.css';
 import './styles/oiueei-theme.css';
-import { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, lazy, Suspense } from 'react';
 import {
   unstable_HistoryRouter as HistoryRouter,
   Routes,
   Route,
   Navigate,
-  useLocation,
-  useNavigationType,
   useParams,
 } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +19,8 @@ import { collectionNames } from './utils/collectionNames';
 import RequireAuth from './components/RequireAuth';
 import LoadingSpinner from './components/LoadingSpinner';
 import SiteFooter from './components/SiteFooter';
+import Announcer from './components/Announcer';
+import RouteFocusReset from './components/RouteFocusReset';
 import NewVersionNotice from './components/NewVersionNotice';
 import { deploymentRoutes, visitorHome } from './deployment';
 import { COLLECTION_PREFIXES, COLLECTION_KINDS, isCodeShaped } from './utils/collectionPath';
@@ -176,45 +176,6 @@ const protectedCollectionRoutes = (prefix) =>
     />
   ));
 
-/**
- * On every route change (but not the initial mount), move focus to the main
- * landmark and scroll to top so keyboard and screen-reader users start at the
- * new page's content rather than wherever focus was left on the previous page.
- *
- * The initial mount is skipped on purpose: stealing focus into `<main>` on load
- * would make the skip link — which precedes `<main>` — unreachable by the first
- * forward Tab, defeating its purpose. On a fresh load focus stays at the top so
- * the skip link is the first tab stop.
- *
- * A navigation carrying `state.keepFocus` (the network filter's) leaves focus and scroll
- * alone, unless it is a return to a history entry (`POP`); the path is still remembered.
- */
-function RouteFocusReset() {
-  const { pathname, state } = useLocation();
-  const navigationType = useNavigationType();
-  // Seed with the initial path so the first mount is a no-op. Comparing the
-  // path (rather than a "first render" boolean) is also robust to StrictMode's
-  // double effect-invocation in dev, which re-runs the effect with the same
-  // path and would otherwise defeat a boolean guard.
-  const prevPath = useRef(pathname);
-  useEffect(() => {
-    if (prevPath.current === pathname) return;
-    prevPath.current = pathname;
-    // A move that is only the same page showing another slice of itself (a network's
-    // filter by dinamizador) asks to keep the reader where they are: the button they
-    // pressed keeps the focus and the list does not jump to the top.
-    // Not when coming *back* to such an entry (Back, Forward): the state travels with
-    // the history entry, and the page being returned to is a different place to arrive at.
-    if (state?.keepFocus && navigationType !== 'POP') return;
-    const main = document.getElementById('main');
-    // The page changes with a jump, not a glide: `html` smooths scrolling for the footer's
-    // "Back to top" anchor, and a page change must not inherit that.
-    if (main) main.focus({ preventScroll: true });
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [pathname, state, navigationType]);
-  return null;
-}
-
 function App() {
   const { t } = useTranslation();
 
@@ -274,6 +235,8 @@ function App() {
     <HistoryRouter history={history}>
       <SkipLink>{t('common.skipToContent')}</SkipLink>
       <RouteFocusReset />
+      {/* Before <main>: a page's first message must find it already listening. */}
+      <Announcer />
       <main id="main" tabIndex={-1}>
         <Suspense fallback={<LoadingSpinner />}>
           <Routes>

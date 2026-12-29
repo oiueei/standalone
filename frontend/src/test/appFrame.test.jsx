@@ -97,7 +97,7 @@ describe('the skip link', () => {
 });
 
 describe('navigating to another page', () => {
-  test('moves focus into main and scrolls back to the top', async () => {
+  test('moves focus to the new page’s title and scrolls back to the top', async () => {
     const { default: App } = await import('../App');
     const { container } = render(<App />);
 
@@ -107,9 +107,11 @@ describe('navigating to another page', () => {
     await navigateToContact();
 
     // Both halves matter to a keyboard or screen-reader user: focus lands on the
-    // new page's content rather than wherever the previous page left it, and the
+    // new page's title, which says which page it is, rather than wherever the previous page left it, and the
     // viewport is not still parked halfway down the page they came from.
-    await waitFor(() => expect(document.activeElement).toBe(main));
+    const title = screen.getByRole('heading', { level: 1, name: 'Contact us' });
+    await waitFor(() => expect(title).toHaveFocus());
+    expect(main).toContainElement(title);
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
   });
 

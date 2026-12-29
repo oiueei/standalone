@@ -25,6 +25,12 @@ import es from '../i18n/locales/es.json';
 import ca from '../i18n/locales/ca.json';
 import declarePalette from './declarePalette';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('[id$="-description"]'), {
+    target: { value: 'Edited.' },
+  });
+
 // This file is about what a deployment with no forms of its own hosted elsewhere shows
 // — the app's own contact page, `VITE_FEEDBACK_URL`, the server's request address. A
 // core test cannot assume what `deployment/` holds, so the
@@ -429,6 +435,7 @@ describe('EditCollectionPage — load + pause + submit', () => {
       await screen.findByDisplayValue('Comm');
       expect(container.querySelector('#edit-collection-allow-proposals')).toBeNull();
 
+      editDescription();
       fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
       await waitFor(() => expect(screen.getByTestId('navigated')).toBeInTheDocument());
@@ -453,9 +460,12 @@ describe('EditCollectionPage — load + pause + submit', () => {
     await settle(apiFetch);
     await screen.findByDisplayValue('Comm');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByTestId('arrived')).toHaveTextContent('{"saved":true}');
+    expect(await screen.findByTestId('arrived')).toHaveTextContent(
+      '{"arrival":{"messageKey":"collectionPage.saved"}}'
+    );
   });
 
   test('pause section shows the message field + "Pause collection" when not paused', async () => {
@@ -547,6 +557,7 @@ describe('EditCollectionPage — load + pause + submit', () => {
       </MemoryRouter>
     );
     await screen.findByDisplayValue('X');
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText(/more than two years away/)).toBeInTheDocument();
@@ -1046,6 +1057,7 @@ describe('the switch that asks for a contact phone when booking', () => {
   test('editing a shed sends no such key either', async () => {
     await renderEdit({ ...SHED, reservation_asks_phone: true });
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
@@ -1064,6 +1076,7 @@ describe('the switch that asks for a contact phone when booking', () => {
       allowed_thing_types: ['LEND_THING', 'RENT_THING'],
     });
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());

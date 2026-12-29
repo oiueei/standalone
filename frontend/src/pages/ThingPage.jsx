@@ -36,6 +36,7 @@ import useDigestPreference from '../hooks/useDigestPreference';
 import { useCanonicalCollectionPath } from '../hooks/useCollectionBase';
 import { collectionPath, collectionThingPath } from '../utils/collectionPath';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import useArrivalNotice from '../hooks/useArrivalNotice';
 
 export default function ThingPage() {
   const { code, thingCode } = useParams();
@@ -51,6 +52,7 @@ export default function ThingPage() {
   const [thing, setThing] = useState(null);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
+  const arrival = useArrivalNotice(toast);
   // The owner may have written this thing's text once per language.
   const L = useLocalized();
   const headline = L(thing?.headline);
@@ -568,7 +570,14 @@ export default function ThingPage() {
         )}
       </div>
 
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <Toast
+        toast={arrival.toast}
+        focusOnArrival={arrival.focusOnArrival}
+        onClose={() => {
+          setToast(null);
+          arrival.close();
+        }}
+      />
     </PageLayout>
   );
 }

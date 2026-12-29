@@ -21,6 +21,12 @@ import { dropHdsStyles } from './dropHdsStyles';
 import { settle } from './settle';
 import en from '../i18n/locales/en.json';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-collection-description'), {
+    target: { value: 'Edited.' },
+  });
+
 /**
  * A library's donations on the General page: the switch, and the instructions field that
  * exists only while the switch is on. Never in a stall, a shed or the creation form.
@@ -93,6 +99,7 @@ describe('where the donations section exists', () => {
     expect(screen.getByRole('heading', { name: en.donations.heading })).toBeInTheDocument();
     expect(toggle(container)).not.toBeNull();
     expect(field(container)).toBeNull();
+    editDescription();
     expect(save()).toBeEnabled();
   });
 
@@ -213,6 +220,7 @@ describe('the switch and the instructions', () => {
       refusal
     );
 
+    editDescription();
     fireEvent.click(save());
 
     expect(await screen.findByText(en.donations.infoRequired)).toBeInTheDocument();
@@ -229,6 +237,7 @@ describe('the switch and the instructions', () => {
       json(400, { non_field_errors: ['Something else was refused.'] })
     );
 
+    editDescription();
     fireEvent.click(save());
 
     expect(await screen.findByText('Something else was refused.')).toBeInTheDocument();

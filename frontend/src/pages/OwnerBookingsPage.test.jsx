@@ -328,7 +328,7 @@ describe('OwnerBookingsPage deciding', () => {
     renderPage();
     await screen.findByRole('link', { name: 'Cordless drill' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Decline this request' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Decline this request: / }));
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/BKG001/reject/']));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -345,7 +345,7 @@ describe('OwnerBookingsPage deciding', () => {
     renderPage();
     await screen.findByRole('link', { name: 'Cordless drill' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm this request' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Confirm this request: / }));
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/BKG001/accept/']));
     expect(await screen.findByText('Confirmed')).toBeInTheDocument();
@@ -356,13 +356,13 @@ describe('OwnerBookingsPage deciding', () => {
     renderPage();
     await screen.findByRole('link', { name: 'Cordless drill' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Decline this request' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Decline this request: / }));
 
-    expect(await screen.findByText(/Couldn't answer that request/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't answer that request: .+/i)).toBeInTheDocument();
     // The optimistic update must not run on a failure: the owner has to be able
     // to see the request is still unanswered and try again.
     expect(screen.getByText('Pending')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Decline this request' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Decline this request: / })).toBeInTheDocument();
   });
 
   test('a settled request offers no decision controls at all', async () => {
@@ -370,8 +370,8 @@ describe('OwnerBookingsPage deciding', () => {
     renderPage();
     await screen.findByRole('link', { name: 'Cordless drill' });
 
-    expect(screen.queryByRole('button', { name: 'Confirm this request' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Decline this request' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Confirm this request: / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Decline this request: / })).toBeNull();
   });
 });
 
@@ -396,7 +396,7 @@ describe('OwnerBookingsPage cancelling a member’s reservation', () => {
   test('one press asks first, naming the reservation and whose it is', async () => {
     mockApi([{ results: [reservation], next: null }]);
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation: / }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this reservation?' });
     expect(dialog).toHaveTextContent('Laser cutter — 10/01/2099, 10:00–11:30');
@@ -407,7 +407,7 @@ describe('OwnerBookingsPage cancelling a member’s reservation', () => {
   test('the dialog still says "Asked by A member" for a requester with no name, though the cell has no line', async () => {
     mockApi([{ results: [{ ...reservation, requester_name: '' }], next: null }]);
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation: / }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this reservation?' });
     expect(dialog).toHaveTextContent('Asked by A member');
@@ -416,22 +416,22 @@ describe('OwnerBookingsPage cancelling a member’s reservation', () => {
   test('confirming cancels it once and tells the curator the member was told', async () => {
     mockApi([{ results: [reservation], next: null }]);
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation: / }));
     const dialog = await screen.findByRole('dialog');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/BKG001/cancel/']));
-    expect(await screen.findByText(/the member has been told/)).toBeInTheDocument();
+    expect(await screen.findByText(/member has been told/i)).toBeInTheDocument();
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
     // Settled: nothing left to cancel on the row.
-    expect(screen.queryByRole('button', { name: 'Cancel reservation' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Cancel reservation: / })).toBeNull();
   });
 
   test('backing out cancels nothing', async () => {
     mockApi([{ results: [reservation], next: null }]);
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation: / }));
     const dialog = await screen.findByRole('dialog');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back' }));
@@ -562,17 +562,17 @@ describe('OwnerBookingsPage on a phone', () => {
     ).toBeTruthy();
     expect(within(card).getByText('Lend')).toBeInTheDocument();
     expect(within(card).getByText('Pending')).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'Confirm this request' })).toBeVisible();
-    expect(within(card).getByRole('button', { name: 'Decline this request' })).toBeVisible();
+    expect(within(card).getByRole('button', { name: /^Confirm this request: / })).toBeVisible();
+    expect(within(card).getByRole('button', { name: /^Decline this request: / })).toBeVisible();
   });
 
   test('both decisions sit in a wide row, so each is the width of the screen', async () => {
     mockApi([{ results: [booking()], next: null }]);
     renderPage();
 
-    const confirm = await screen.findByRole('button', { name: 'Confirm this request' });
+    const confirm = await screen.findByRole('button', { name: /^Confirm this request: / });
     expect(confirm.parentElement).toHaveClass('button-row-wide');
-    expect(screen.getByRole('button', { name: 'Decline this request' }).parentElement).toBe(
+    expect(screen.getByRole('button', { name: /^Decline this request: / }).parentElement).toBe(
       confirm.parentElement
     );
   });
@@ -581,18 +581,18 @@ describe('OwnerBookingsPage on a phone', () => {
     mockApi([{ results: [booking()], next: null }]);
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm this request' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Confirm this request: / }));
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/BKG001/accept/']));
     expect(await screen.findByText('Confirmed')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Confirm this request' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Confirm this request: / })).toBeNull();
   });
 
   test('declining sends the same request the cross sends', async () => {
     mockApi([{ results: [booking()], next: null }]);
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Decline this request' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Decline this request: / }));
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/BKG001/reject/']));
     expect(await screen.findByText('Rejected')).toBeInTheDocument();
@@ -626,7 +626,7 @@ describe('OwnerBookingsPage on a phone', () => {
     ]);
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation: / }));
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(postUrls()).toEqual([]);
@@ -782,7 +782,9 @@ describe('OwnerBookingsPage — the bold links of the table', () => {
 
       const link = await screen.findByRole('link', { name: 'Cordless drill' });
       expect(link.matches(SELECTOR)).toBe(true);
-      expect(screen.getByRole('button', { name: 'Confirm this request' }).matches('a')).toBe(false);
+      expect(screen.getByRole('button', { name: /^Confirm this request: / }).matches('a')).toBe(
+        false
+      );
     } finally {
       media.restore();
     }
@@ -892,7 +894,7 @@ describe('OwnerBookingsPage — the requester’s address under the name', () =>
  * booking, so after a press the action waits for tomorrow and the row says when.
  */
 describe('OwnerBookingsPage — reminding a late return', () => {
-  const ACTION = { name: 'Remind them to return it' };
+  const ACTION = { name: /^Remind them to return it: / };
   const ON_LOAN = 'On loan now';
   const ENDPOINT = '/api/v1/bookings/LATE01/remind-return/';
   const late = (over = {}) =>
@@ -1104,7 +1106,7 @@ describe('OwnerBookingsPage — reminding a late return', () => {
 
     fireEvent.click(within(row).getByRole('button', ACTION));
 
-    expect(await screen.findByText(/Couldn't answer that request/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't answer that request: .+/i)).toBeInTheDocument();
     expect(screen.queryByText('Reminder sent.')).toBeNull();
     expect(screen.queryByText(/Reminded on/)).toBeNull();
   });
@@ -1287,8 +1289,8 @@ describe('OwnerBookingsPage — a request for several', () => {
 describe('OwnerBookingsPage — "On loan now"', () => {
   const ON_LOAN = 'On loan now';
   const ANSWERED = 'Requests you have already answered';
-  const MARK = { name: 'Mark as returned' };
-  const REMIND = { name: 'Remind them to return it' };
+  const MARK = { name: /^Mark as returned: / };
+  const REMIND = { name: /^Remind them to return it: / };
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -1316,7 +1318,9 @@ describe('OwnerBookingsPage — "On loan now"', () => {
   const headings = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
   // Marking a return asks first: the press opens the dialog, and its own button sends.
   const confirmReturn = () =>
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', MARK));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark as returned' })
+    );
 
   test('a confirmed loan or rental that has started and was not marked is out; every other row is not', async () => {
     page(
@@ -1456,7 +1460,8 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     confirmReturn();
 
     // The row's own line and the toast: two places, so a screen reader hears it.
-    await waitFor(() => expect(screen.getAllByText('Returned on 07/10/2026')).toHaveLength(2));
+    await screen.findByText('Returned on 07/10/2026: Drill.');
+    expect(screen.getByText('Returned on 07/10/2026')).toBeInTheDocument();
   });
 
   test('a refusal is worded in the reader’s language and leaves the row where it was', async () => {
@@ -1480,7 +1485,9 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
     confirmReturn();
 
-    expect(await screen.findByText(en.ownerBookings.errorActing)).toBeInTheDocument();
+    expect(
+      await screen.findByText(new RegExp(`^${en.ownerBookings.errorActing.split('{{thing}}')[0]}`))
+    ).toBeInTheDocument();
   });
 
   test('a dropped connection is said as such and the row stays', async () => {

@@ -18,6 +18,10 @@ import i18n from '../i18n';
 import EditProfilePage from '../pages/EditProfilePage';
 import en from '../i18n/locales/en.json';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editPostal = () =>
+  fireEvent.change(document.querySelector('#edit-profile-postal'), { target: { value: '08039' } });
+
 // A fresh copy per test: several tests here change `language` on the fixture,
 // and a shared object would make them order-dependent.
 const PROFILE_BASE = { name: 'Original name', headline: '', about: '', language: 'ca' };
@@ -122,6 +126,7 @@ describe('EditProfilePage language Select', () => {
     renderPage();
     await screen.findByDisplayValue('Original name');
 
+    editPostal();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
@@ -139,6 +144,7 @@ describe('EditProfilePage language Select', () => {
     renderPage();
     await screen.findByDisplayValue('Original name');
 
+    editPostal();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await screen.findByText('Error saving.');

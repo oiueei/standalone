@@ -26,6 +26,8 @@ import hdsLang from '../utils/hdsLang';
 import { allowedVerbsFor, membersPriceFromVerbs } from '../utils/collectionKind';
 import { KIND_MODES } from '../constants/things';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import sayErrorOnLeave from '../utils/sayErrorOnLeave';
+import useUnchanged from '../hooks/useUnchanged';
 
 // A code sample the owner copies: the keys are the language codes the server accepts, so it
 // reads the same in whatever language the form is in.
@@ -185,8 +187,8 @@ export default function EditCollectionPage() {
     .filter(Boolean)
     .join(' ');
 
-  const handleSubmit = () => {
-    if (!loaded || reason) return;
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => {
     const body = {
       headline: headline.trim(),
       description: description.trim(),
@@ -201,7 +203,15 @@ export default function EditCollectionPage() {
       body.accepts_donations = acceptsDonations;
       body.donations_info = donationsInfo.trim();
     }
+    return body;
+  };
+  const { unchanged } = useUnchanged(buildBody(), loaded);
+  // What is missing or wrong comes before «nothing has changed».
+  const wait = reason || (unchanged && t('formWait.unchanged'));
 
+  const handleSubmit = () => {
+    if (!loaded || wait) return;
+    const body = buildBody();
     setDonationsError('');
     save(body, {
       onRefused: (data) => {
@@ -259,8 +269,12 @@ export default function EditCollectionPage() {
           label={t('editCollection.titleLabel')}
           value={headline}
           onChange={(e) => setHeadline(e.target.value)}
-          onBlur={() => setTitleLeft(true)}
+          onBlur={(event) => {
+            setTitleLeft(true);
+            sayErrorOnLeave(event);
+          }}
           required
+          aria-invalid={!!errors.headline}
           invalid={!!errors.headline}
           errorText={errors.headline}
           helperText={localizedHelper(headline, 64, t)}
@@ -331,10 +345,10 @@ export default function EditCollectionPage() {
         />
       </div>
       <div className="form-actions">
-        {reason && <ButtonWaitReason id="edit-collection-wait" text={reason} />}
+        {wait && <ButtonWaitReason id="edit-collection-wait" text={wait} />}
         <Button
-          disabled={submitting || !loaded || !!reason}
-          aria-describedby={reason ? 'edit-collection-wait' : undefined}
+          disabled={submitting || !loaded || !!wait}
+          aria-describedby={wait ? 'edit-collection-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

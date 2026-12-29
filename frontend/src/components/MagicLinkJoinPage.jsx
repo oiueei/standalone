@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { TextInput, Button, Notification } from 'hds-react';
+import { TextInput, Button } from 'hds-react';
 import useTheeeme from '../hooks/useTheeeme';
 import useJoin from '../hooks/useJoin';
 import PageLayout from './PageLayout';
 import ButtonLink from './ButtonLink';
 import MarkdownText from './MarkdownText';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import FocusNotice from './FocusNotice';
 
 /**
  * Shared join landing page: an email form that POSTs to `/auth/join/` and
@@ -116,14 +117,13 @@ export default function MagicLinkJoinPage({
       <p className="login-pitch measure">{intro}</p>
       {status ? (
         <>
-          <Notification
-            autofocus
+          <FocusNotice
             label={status === 'success' ? t('common.sent') : t('common.error')}
             type={status}
             style={{ marginTop: 'var(--spacing-m)' }}
           >
             {message}
-          </Notification>
+          </FocusNotice>
           {/* Air between the notice and this line: section-mt
               pinned it flush against the Notification above. */}
           {status === 'success' && (
@@ -142,6 +142,7 @@ export default function MagicLinkJoinPage({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            aria-invalid={false}
             className="section-mt"
           />
           <div>

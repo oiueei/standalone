@@ -23,6 +23,12 @@ import es from '../i18n/locales/es.json';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-thing-description'), {
+    target: { value: 'Edited.' },
+  });
+
 function mockResponse(data, ok = true) {
   return { ok, status: ok ? 200 : 400, json: () => Promise.resolve(data) };
 }
@@ -292,6 +298,7 @@ describe('EditThingPage — the policy is asked about the verb the price makes',
     const { container } = await open();
     await waitFor(() => expect(container.querySelector('#edit-thing-fee')).toBeTruthy());
     // As it stands it is a gift, which is given: nothing to explain.
+    editDescription();
     expect(screen.queryByText(/need approval/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 
@@ -318,6 +325,7 @@ describe('EditThingPage — the policy is asked about the verb the price makes',
     const { container } = await open();
     await waitFor(() => expect(container.querySelector('#edit-thing-fee')).toBeTruthy());
 
+    editDescription();
     expect(screen.queryByText(/need approval/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
@@ -339,6 +347,7 @@ describe('EditThingPage — the policy is asked about the verb the price makes',
     const { container } = await open();
     await waitFor(() => expect(container.querySelector('#edit-thing-fee')).toBeTruthy());
 
+    editDescription();
     expect(screen.queryByText(/need approval/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
@@ -546,6 +555,7 @@ describe('EditThingPage — a network’s thing is placed by its pickup point', 
     await waitFor(() => expect(container.querySelector('#edit-thing-headline')).toBeTruthy());
     expect(container.querySelector('#edit-thing-location')).toBeNull();
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
@@ -558,6 +568,7 @@ describe('EditThingPage — a network’s thing is placed by its pickup point', 
     });
     await waitFor(() => expect(container.querySelector('#edit-thing-location')).toBeTruthy());
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
@@ -597,6 +608,7 @@ describe('EditThingPage — deposit follows the type, explicitly', () => {
     await waitFor(() => expect(container.querySelector('#edit-thing-fee')).toBeTruthy());
     expect(container.querySelector('#edit-thing-deposit')).toBeNull();
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
@@ -620,6 +632,7 @@ describe('EditThingPage — deposit follows the type, explicitly', () => {
     });
     await waitFor(() => expect(container.querySelector('#edit-thing-deposit')).toBeTruthy());
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
@@ -713,6 +726,7 @@ describe('EditThingPage — what a save sends', () => {
     await waitFor(() => expect(container.querySelector('#edit-thing-headline')).toBeTruthy());
     expect(container.querySelector('#edit-thing-fee')).toBeNull();
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patch()).toBeTruthy());
@@ -724,6 +738,7 @@ describe('EditThingPage — what a save sends', () => {
     await waitFor(() =>
       expect(stall.container.querySelector('#edit-thing-is-endless')).toBeTruthy()
     );
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(patch()).toHaveProperty('is_endless'));
     stall.unmount();
@@ -740,6 +755,7 @@ describe('EditThingPage — what a save sends', () => {
     });
     await waitFor(() => expect(library.container.querySelector('#edit-thing-fee')).toBeTruthy());
     expect(library.container.querySelector('#edit-thing-is-endless')).toBeNull();
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(patch()).toBeTruthy());
     expect(patch()).not.toHaveProperty('is_endless');
@@ -794,6 +810,7 @@ describe('EditThingPage — what a save sends', () => {
     await waitFor(() => expect(container.querySelector('#edit-thing-deposit')).toBeTruthy());
     expect(container.querySelector('#edit-thing-is-endless')).toBeNull();
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patch()).toBeTruthy());
@@ -1049,6 +1066,7 @@ describe('ThingForm — a machine’s own schedule', () => {
     const saturday = await screen.findByRole('button', { name: 'Saturday' });
     expect(saturday).toHaveAttribute('aria-pressed', 'true');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await settle(apiFetch);
 
@@ -1084,6 +1102,7 @@ describe('ThingForm — a machine’s own schedule', () => {
     await waitFor(() => expect(container.querySelector('#edit-thing-headline')).toBeTruthy());
     expect(screen.queryByText(en.thingForm.ownHoursLabel)).toBeNull();
     expect(screen.queryByText(en.thingForm.ownDaysLabel)).toBeNull();
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await settle(apiFetch);
     expect(patched()).not.toHaveProperty('own_open_weekdays');

@@ -2385,6 +2385,13 @@ main:focus {
   box-shadow: none;
 }
 
+/* A page's title takes the focus by code on a route change (`RouteFocusReset`): it is where
+   a screen reader starts, not a control, so it draws no ring either. */
+main h1[tabindex='-1']:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 /* The start of a page's content (the skip link's destination) is a mark, not a control:
    it takes the focus and draws no ring around the nothing it is. */
 .content-start:focus {
@@ -2400,6 +2407,12 @@ main:focus {
    it. A hidden 16px of grid gap is the cheaper mistake. */
 .status-region:empty {
   margin: 0;
+}
+
+/* A page's notice stands apart from what follows it as the other boxes of the page do; with
+   nothing to say the slot takes no room. */
+.notice-slot:not(:empty) {
+  margin-bottom: var(--spacing-m);
 }
 
 /* A <caption> whose only content is screen-reader-only exists to give the table a

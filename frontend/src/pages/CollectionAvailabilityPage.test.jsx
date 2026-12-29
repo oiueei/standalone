@@ -26,6 +26,13 @@ import ca from '../i18n/locales/ca.json';
 import { dropHdsStyles } from '../test/dropHdsStyles';
 import { settle } from '../test/settle';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { arrivalState } from '../hooks/useArrivalNotice';
+
+// Save waits until something differs: a field these tests do not judge is edited.
+const editNote = () =>
+  fireEvent.change(document.querySelector('#availability-request-info'), {
+    target: { value: 'Edited note.' },
+  });
 
 expect.extend(toHaveNoViolations);
 
@@ -130,10 +137,13 @@ describe('CollectionAvailabilityPage — a library', () => {
     renderPage();
     await loaded();
 
+    editNote();
     await save();
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/library/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/library/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
     expect(keys()).toEqual([
       'closed_dates',
@@ -151,10 +161,11 @@ describe('CollectionAvailabilityPage — a library', () => {
     renderPage();
     await loaded();
 
+    editNote();
     await save();
 
     expect(patchBody()).toEqual({
-      request_info: 'Bring ID.',
+      request_info: 'Edited note.',
       closed_dates: '25/12/2099',
       rental_durations: [7, 14],
       rental_weekdays: [5],
@@ -214,6 +225,7 @@ describe('CollectionAvailabilityPage — a studio', () => {
     renderPage('studio');
     await loaded();
 
+    editNote();
     await save();
 
     expect(patchBody().reservation_asks_phone).toBe(true);
@@ -226,10 +238,13 @@ describe('CollectionAvailabilityPage — a shed by day', () => {
     renderPage('shed');
     await loaded();
 
+    editNote();
     await save();
 
     await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/shed/COL001', { state: { saved: true } })
+      expect(navigate).toHaveBeenCalledWith('/shed/COL001', {
+        state: arrivalState('collectionPage.saved'),
+      })
     );
     expect(keys()).toEqual([
       'closed_dates',
@@ -253,6 +268,7 @@ describe('CollectionAvailabilityPage — a shed by day', () => {
       'aria-pressed',
       'true'
     );
+    editNote();
     await save();
 
     expect(patchBody()).toMatchObject({
@@ -272,6 +288,7 @@ describe('CollectionAvailabilityPage — a shed by hour', () => {
     renderPage('shed');
     await loaded();
 
+    editNote();
     await save();
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -295,10 +312,11 @@ describe('CollectionAvailabilityPage — a shed by hour', () => {
     renderPage('shed');
     await loaded();
 
+    editNote();
     await save();
 
     expect(patchBody()).toEqual({
-      request_info: 'Pickup Tuesdays.',
+      request_info: 'Edited note.',
       closed_dates: '',
       rental_weekdays: [0, 1, 2, 3, 4],
       reservation_horizon_days: 60,
@@ -352,6 +370,7 @@ describe('CollectionAvailabilityPage — a shed by hour', () => {
     mockApi({ collection: SHED_HOURS });
     renderPage('shed');
     await loaded();
+    editNote();
     const field = screen.getByRole('textbox', { name: /Weekly opening hours/ });
     fireEvent.change(field, { target: { value: '{"0": [[' } });
     fireEvent.blur(field);
@@ -415,6 +434,7 @@ describe('CollectionAvailabilityPage — the rest', () => {
     renderPage();
     await loaded();
 
+    editNote();
     await save();
 
     expect(await screen.findByText(/Bad date, said the server/)).toBeVisible();
@@ -460,6 +480,7 @@ describe('CollectionAvailabilityPage — the fields of a library', () => {
     renderPage();
     await loaded();
     const policy = screen.getByRole('textbox', { name: /deposit policy/i });
+    editNote();
     const saveButton = screen.getByRole('button', { name: 'Save' });
     expect(saveButton).toBeEnabled();
 
@@ -690,6 +711,7 @@ describe('CollectionAvailabilityPage — each machine with its own schedule', ()
     await loaded();
 
     expect(screen.queryByLabelText(SWITCH)).toBeNull();
+    editNote();
     await save();
     expect(patchBody()).not.toHaveProperty('things_own_schedule');
   });
@@ -702,6 +724,7 @@ describe('CollectionAvailabilityPage — each machine with its own schedule', ()
     expect(toggle()).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(toggle());
+    editNote();
     await save();
     expect(patchBody().things_own_schedule).toBe(false);
 
@@ -819,6 +842,7 @@ describe('CollectionAvailabilityPage — an hourly space with no opening hours',
       JSON.stringify(HOURS)
     );
 
+    editNote();
     await save();
 
     expect(patchBody().opening_hours).toEqual(HOURS);
@@ -863,6 +887,7 @@ describe('CollectionAvailabilityPage — asking a borrower for contact details',
     await loaded();
 
     expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+    editNote();
     await save();
 
     expect(patchBody().lending_asks_contact).toBe(true);
@@ -885,6 +910,7 @@ describe('CollectionAvailabilityPage — asking a borrower for contact details',
     await loaded();
 
     expect(screen.queryByLabelText(/Ask for a full contact when borrowing/)).toBeNull();
+    editNote();
     await save();
 
     expect(patchBody()).not.toHaveProperty('lending_asks_contact');
@@ -929,6 +955,7 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
     await loaded();
 
     expect(terms()).toHaveAttribute('aria-pressed', 'true');
+    editNote();
     await save();
     expect(patchBody().lending_asks_terms).toBe(true);
 
@@ -990,6 +1017,7 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
     await loaded();
 
     expect(terms()).toHaveAttribute('aria-pressed', 'false');
+    editNote();
     await save();
 
     expect(patchBody().lending_asks_terms).toBe(true);
@@ -1002,6 +1030,7 @@ describe('CollectionAvailabilityPage — a library that asks borrowers to accept
 
     expect(screen.queryByLabelText(/accept the terms/)).toBeNull();
     expect(screen.queryByText(/Upload a welcome document in/)).toBeNull();
+    editNote();
     await save();
 
     expect(patchBody()).not.toHaveProperty('lending_asks_terms');

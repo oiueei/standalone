@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react';
+import { vi } from 'vitest';
 
 /**
  * Lets the requests a render started finish, inside `act`, so the state they set
@@ -23,6 +24,20 @@ export async function settle(...mocks) {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   }
+}
+
+/**
+ * `settle`, for a press that ends on another page of the whole app: it also waits for that
+ * page's chunk (`lazy`) to load, then for what it asks for. After `resetModules` the chunk
+ * is loaded again in every test, and on a slow runner that alone outlasts a `findBy`, so
+ * it is waited for here and not with a longer timeout.
+ */
+export async function pageArrives(...mocks) {
+  await settle(...mocks);
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  await settle(...mocks);
 }
 
 /**

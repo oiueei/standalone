@@ -1063,7 +1063,9 @@ describe('answering a request to give up a booking', () => {
     ).toBeGreaterThan(0);
     fireEvent.click(screen.getAllByRole('button', { name: en.cede.keep })[0]);
 
-    expect(await screen.findByText(en.myBookings.kept)).toBeInTheDocument();
+    expect(
+      await screen.findByText(new RegExp(`^${en.myBookings.kept.split('{{thing}}')[0]}`))
+    ).toBeInTheDocument();
     expect(
       apiFetch.mock.calls.some(
         ([url, o]) => url === '/api/v1/bookings/ASK001/keep/' && o?.method === 'POST'
@@ -1145,7 +1147,9 @@ describe('answering a request to give up a booking', () => {
         within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give })
       );
 
-      expect(await screen.findByText(en.myBookings.ceded)).toBeInTheDocument();
+      expect(
+        await screen.findByText(new RegExp(`^${en.myBookings.ceded.split('{{thing}}')[0]}`))
+      ).toBeInTheDocument();
       expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK001/cede/']);
       expect(screen.queryByText(en.cede.confirmTitle)).toBeNull();
     });
@@ -1159,7 +1163,7 @@ describe('answering a request to give up a booking', () => {
         within(screen.getByRole('dialog')).getByRole('button', { name: en.cede.give })
       );
 
-      await screen.findByText(en.myBookings.ceded);
+      await screen.findByText(new RegExp(`^${en.myBookings.ceded.split('{{thing}}')[0]}`));
       await waitFor(() => expect(document.getElementById('booking-link-HELD01')).toHaveFocus());
     });
 
@@ -1168,7 +1172,9 @@ describe('answering a request to give up a booking', () => {
 
       fireEvent.click(screen.getAllByRole('button', { name: en.cede.keep })[1]);
 
-      expect(await screen.findByText(en.myBookings.kept)).toBeInTheDocument();
+      expect(
+        await screen.findByText(new RegExp(`^${en.myBookings.kept.split('{{thing}}')[0]}`))
+      ).toBeInTheDocument();
       expect(posts().map(([url]) => url)).toEqual(['/api/v1/bookings/ASK002/keep/']);
     });
   });

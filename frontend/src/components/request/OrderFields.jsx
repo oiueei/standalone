@@ -1,10 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { DateInput, TextArea, TextInput } from 'hds-react';
+import { TextArea, TextInput } from 'hds-react';
 import BoundedNumberInput from '../BoundedNumberInput';
-import { daysFromToday, isPickupBlocked, DISPLAY_DATE_FORMAT } from '../../utils/rental';
-import hdsLang from '../../utils/hdsLang';
+import { daysFromToday, isPickupBlocked } from '../../utils/rental';
 import { orderNoticeText } from '../../utils/orderNotice';
 import { PROJECT_NOTE_MAX } from '../../constants/things';
+import DateField from '../DateField';
 
 // How far ahead an order may be placed, whatever the thing's own notice: the server's
 // `ORDER_HORIZON_DAYS`.
@@ -33,7 +33,7 @@ export default function OrderFields({
   attempted,
   blockedPeriods,
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const max = thing.order_max_quantity || 1;
   const notice = thing.order_notice_days ?? 0;
   // Left empty, the phone says it is needed; a server refusal (`phoneError`) takes its place.
@@ -57,17 +57,12 @@ export default function OrderFields({
           <div className="spacer-xxxs" />
         </>
       )}
-      <DateInput
+      <DateField
         id="order-day"
         label={t('request.orderDayLabel')}
         helperText={orderNoticeText(t, notice)}
         value={day}
         onChange={(value) => onDay(value)}
-        dateFormat={DISPLAY_DATE_FORMAT}
-        language={hdsLang(i18n.language)}
-        openButtonAriaLabel={t('datePicker.open')}
-        selectButtonLabel={t('datePicker.select')}
-        closeButtonLabel={t('datePicker.close')}
         required
         invalid={attempted && !day}
         errorText={attempted && !day ? t('request.orderDayRequired') : undefined}
@@ -75,7 +70,7 @@ export default function OrderFields({
         maxDate={daysFromToday(ORDER_HORIZON_DAYS)}
         dateOutsideRangeErrorText={t('request.orderDayRange')}
         isDateDisabledBy={(date) => isPickupBlocked(date, blockedPeriods)}
-        malformedDateErrorText={t('request.orderDayRange')}
+        blockedErrorText={t('request.orderDayRange')}
       />
       {asksPhone && (
         <>
@@ -90,6 +85,7 @@ export default function OrderFields({
             value={phone}
             onChange={(e) => onPhone(e.target.value)}
             required
+            aria-invalid={!!phoneText}
             invalid={!!phoneText}
             errorText={phoneText || undefined}
           />

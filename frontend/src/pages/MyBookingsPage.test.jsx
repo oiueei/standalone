@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router';
 import { describe, test, expect, vi, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import MyBookingsPage from './MyBookingsPage';
+import Announcer from '../components/Announcer';
+import { hears } from '../test/announced';
 import { mockMatchMedia, PHONE } from '../test/matchMedia';
 import { settle } from '../test/settle';
 
@@ -323,7 +325,7 @@ describe('MyBookingsPage cancelling', () => {
 
     await screen.findByText('Confirmed');
     expect(
-      screen.queryByRole('button', { name: 'Cancel this booking request' })
+      screen.queryByRole('button', { name: /^Cancel this booking request(: .*)?$/ })
     ).not.toBeInTheDocument();
   });
 
@@ -338,7 +340,9 @@ describe('MyBookingsPage cancelling', () => {
     );
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel this booking request' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Cancel this booking request(: .*)?$/ })
+    );
 
     await screen.findByText('Cancelled');
     const [url, options] = bookingCalls()[1];
@@ -346,7 +350,7 @@ describe('MyBookingsPage cancelling', () => {
     expect(options.method).toBe('POST');
     // The row must leave the pending section, not merely relabel in place.
     expect(screen.getByText('No pending requests.')).toBeInTheDocument();
-    expect(screen.getByText('Request cancelled.')).toBeInTheDocument();
+    expect(screen.getByText(/^Request cancelled: .+\.$/)).toBeInTheDocument();
   });
 
   test('a rejected cancel leaves the request pending and says so', async () => {
@@ -362,13 +366,17 @@ describe('MyBookingsPage cancelling', () => {
     );
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel this booking request' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Cancel this booking request(: .*)?$/ })
+    );
 
-    expect(await screen.findByText('Error cancelling request.')).toBeInTheDocument();
+    expect(await screen.findByText(/^Error cancelling request: .+\.$/)).toBeInTheDocument();
     expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
     expect(screen.queryByText('No pending requests.')).not.toBeInTheDocument();
     // Still cancellable — the user has to be able to try again.
-    expect(screen.getByRole('button', { name: 'Cancel this booking request' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^Cancel this booking request(: .*)?$/ })
+    ).toBeInTheDocument();
   });
 });
 
@@ -403,7 +411,7 @@ describe('MyBookingsPage cancelling a confirmed reservation', () => {
 
   test('one press asks first, names what would go, and sends nothing', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation(: .*)?$/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this reservation?' });
     expect(dialog).toHaveTextContent('Laser cutter — 10/01/2099, 10:00–11:30');
@@ -417,12 +425,12 @@ describe('MyBookingsPage cancelling a confirmed reservation', () => {
 
   test('confirming cancels it, once, and says it was the reservation', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation(: .*)?$/ }));
     const dialog = await screen.findByRole('dialog');
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Cancel reservation(: .*)?$/ }));
 
-    expect(await screen.findByText('Reservation cancelled.')).toBeInTheDocument();
+    expect(await screen.findByText(/^Reservation cancelled: .+\.$/)).toBeInTheDocument();
     expect(posts().map(([u]) => u)).toEqual(['/api/v1/bookings/BKG001/cancel/']);
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -430,7 +438,7 @@ describe('MyBookingsPage cancelling a confirmed reservation', () => {
 
   test('backing out leaves the reservation standing', async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation(: .*)?$/ }));
     const dialog = await screen.findByRole('dialog');
 
     // Its way out is "Back": a "Cancel" beside "Cancel reservation" would read
@@ -571,7 +579,9 @@ describe('MyBookingsPage on a phone', () => {
     expect(within(card).getByText('01/09/2026 — 08/09/2026')).toBeInTheDocument();
     expect(within(card).getByText('Lend')).toBeInTheDocument();
     expect(within(card).getByText('Pending')).toBeInTheDocument();
-    const cancel = within(card).getByRole('button', { name: 'Cancel this booking request' });
+    const cancel = within(card).getByRole('button', {
+      name: /^Cancel this booking request(: .*)?$/,
+    });
     expect(cancel.parentElement).toHaveClass('button-row-wide');
   });
 
@@ -579,7 +589,9 @@ describe('MyBookingsPage on a phone', () => {
     mockBookings(booking());
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel this booking request' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Cancel this booking request(: .*)?$/ })
+    );
 
     await waitFor(() =>
       expect(posts().map(([u]) => u)).toEqual(['/api/v1/bookings/BKG001/cancel/'])
@@ -610,7 +622,7 @@ describe('MyBookingsPage on a phone', () => {
     );
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Cancel reservation(: .*)?$/ }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this reservation?' });
     expect(dialog).toHaveTextContent('Laser cutter');
@@ -784,7 +796,9 @@ describe('MyBookingsPage — the bold links of the table', () => {
       mockList([booking()]);
       renderPage();
 
-      const cancel = await screen.findByRole('button', { name: 'Cancel this booking request' });
+      const cancel = await screen.findByRole('button', {
+        name: /^Cancel this booking request(: .*)?$/,
+      });
       expect(cancel.matches('a')).toBe(false);
     } finally {
       media.restore();
@@ -842,7 +856,7 @@ describe('MyBookingsPage — today is the reader’s own day, not UTC’s', () =
     await screen.findByText('Began yesterday');
     const rows = screen.getAllByRole('row');
     const row = (name) => rows.find((r) => within(r).queryByText(name));
-    const CANCEL = { name: 'Cancel reservation' };
+    const CANCEL = { name: /^Cancel reservation(: .*)?$/ };
     expect(within(row('Began yesterday')).queryByRole('button', CANCEL)).toBeNull();
     expect(within(row('Begins today')).getByRole('button', CANCEL)).toBeInTheDocument();
   });
@@ -884,7 +898,7 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
     renderPage();
   };
   const cancelButtons = () =>
-    screen.findAllByRole('button', { name: 'Cancel this booking request' });
+    screen.findAllByRole('button', { name: /^Cancel this booking request(: .*)?$/ });
 
   test('a cancelled row hands the focus to the thing of the next row', async () => {
     setup([pending(1), pending(2), pending(3)]);
@@ -893,7 +907,19 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
 
     fireEvent.click(buttons[1]);
 
-    await screen.findByText('Request cancelled.');
+    await screen.findByText(/^Request cancelled: .+\.$/);
+    expect(screen.getByRole('link', { name: 'Drill 3' })).toHaveFocus();
+  });
+
+  test('the cancellation is said while the focus goes to the next row', async () => {
+    setup([pending(1), pending(2), pending(3)]);
+    render(<Announcer />);
+    const buttons = await cancelButtons();
+    act(() => buttons[1].focus());
+
+    fireEvent.click(buttons[1]);
+
+    await hears('Done: Request cancelled: Drill 2.');
     expect(screen.getByRole('link', { name: 'Drill 3' })).toHaveFocus();
   });
 
@@ -904,7 +930,7 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
 
     fireEvent.click(buttons[1]);
 
-    await screen.findByText('Request cancelled.');
+    await screen.findByText(/^Request cancelled: .+\.$/);
     expect(screen.getByRole('link', { name: 'Drill 1' })).toHaveFocus();
   });
 
@@ -933,13 +959,13 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
 
     fireEvent.click(buttons[1]);
 
-    await screen.findByText('Request cancelled.');
+    await screen.findByText(/^Request cancelled: .+\.$/);
     expect(document.querySelector('.toast-notice')).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     await waitFor(() => expect(screen.getByRole('link', { name: 'Drill 3' })).toHaveFocus());
-    expect(screen.queryByText('Request cancelled.')).toBeNull();
+    expect(screen.queryByText(/^Request cancelled: .+\.$/)).toBeNull();
     vi.restoreAllMocks();
   });
 
@@ -950,8 +976,10 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
 
     fireEvent.click(buttons[0]);
 
-    await screen.findByText('Error cancelling request.');
-    expect(screen.getAllByRole('button', { name: 'Cancel this booking request' })[0]).toHaveFocus();
+    await screen.findByText(/^Error cancelling request: .+\.$/);
+    expect(
+      screen.getAllByRole('button', { name: /^Cancel this booking request(: .*)?$/ })[0]
+    ).toHaveFocus();
   });
 
   test('a confirmed reservation, cancelled from its dialog, does the same', async () => {
@@ -968,14 +996,14 @@ describe('MyBookingsPage keeps the focus when a row is cancelled', () => {
         end_time: '11:30:00',
       });
     setup([reservation(1), reservation(2)]);
-    const buttons = await screen.findAllByRole('button', { name: 'Cancel reservation' });
+    const buttons = await screen.findAllByRole('button', { name: /^Cancel reservation(: .*)?$/ });
     act(() => buttons[0].focus());
     fireEvent.click(buttons[0]);
     const dialog = await screen.findByRole('dialog');
 
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Cancel reservation(: .*)?$/ }));
 
-    await screen.findByText('Reservation cancelled.');
+    await screen.findByText(/^Reservation cancelled: .+\.$/);
     await waitFor(() => expect(screen.getByRole('link', { name: 'Laser 2' })).toHaveFocus());
   });
 });

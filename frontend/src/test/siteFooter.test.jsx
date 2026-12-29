@@ -4,6 +4,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 
 import SiteFooter from '../components/SiteFooter';
+import i18n from '../i18n';
 import { declarations, declarationsInMedia, rulesFor, declared } from './cssRules';
 import { switchLanguage } from './settle';
 import { resetModules } from './resetModules';
@@ -80,7 +81,8 @@ describe('SiteFooter', () => {
         <SiteFooter />
       </MemoryRouter>
     );
-    expect(screen.getByText(/Zona Franca/)).toBeInTheDocument();
+    // Twice in the document: the line that is seen and the one that is said.
+    expect(screen.getAllByText(/Zona Franca/)).toHaveLength(2);
   });
 });
 
@@ -594,5 +596,43 @@ describe('SiteFooter — the page on screen', () => {
     // The same colour and weight as the others, and still pressable.
     for (const property of ['color', 'font-weight', 'pointer-events'])
       expect(declarations(selector, property)).toEqual([]);
+  });
+});
+
+describe('SiteFooter — the heart is said as a word', () => {
+  // The text nodes of the footer: a screen reader takes what is out of the flow (an `sr-only`
+  // in the middle of a sentence) as a piece of its own, so one node has to say it all.
+  const textNodes = () => {
+    const walker = document.createTreeWalker(
+      document.querySelector('footer'),
+      NodeFilter.SHOW_TEXT
+    );
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    return nodes;
+  };
+
+  test.each([
+    ['en', 'Made with love in Zona Franca, Barcelona, Catalonia, Spain, EU'],
+    ['es', 'Hecho con amor en la Zona Franca, Barcelona, Cataluña, España, UE'],
+    ['ca', 'Fet amb amor a la Zona Franca, Barcelona, Catalunya, Espanya, UE'],
+  ])('in %s it is said in one piece and looks as it did', async (language, spoken) => {
+    await switchLanguage(i18n, language);
+    render(
+      <MemoryRouter>
+        <SiteFooter />
+      </MemoryRouter>
+    );
+
+    const said = textNodes().filter((node) => node.nodeValue === spoken);
+    expect(said).toHaveLength(1);
+    expect(said[0].parentElement.closest('[aria-hidden="true"]')).toBeNull();
+
+    const seen = screen.getByText(i18n.t('footer.madeIn'));
+    expect(seen).toHaveAttribute('aria-hidden', 'true');
+    // One box in the colophon's flex row holds both.
+    expect(said[0].parentElement.parentElement).toBe(seen.parentElement);
+    expect(seen.parentElement.parentElement).toHaveClass('site-footer-inner');
+    await switchLanguage(i18n, 'en');
   });
 });

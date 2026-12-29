@@ -131,6 +131,7 @@ export default function OpeningHoursField({
         id={id}
         label={label ?? t('openingHours.label')}
         required={required}
+        aria-invalid={!!error}
         helperText={helperText}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}

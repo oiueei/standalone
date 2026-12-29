@@ -16,6 +16,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLocalized, localizedCounter, localizedHelper } from '../utils/localized';
 import hdsLang from '../utils/hdsLang';
 import { SUPPORTED_LANGUAGES } from '../i18n';
+import useUnchanged from '../hooks/useUnchanged';
 
 const EMAIL_NOTE_EXAMPLE = '{"es": "Estamos en la planta 2", "ca": "Estem a la planta 2"}';
 
@@ -71,15 +72,21 @@ export default function CollectionNotificationsPage() {
   // Why Save waits: the note is past its limit.
   const reason = emailNoteCount.over ? t('emailNote.maxLength') : '';
 
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => ({
+    allow_member_proposals: allowProposals,
+    welcome_doc: welcomeDoc,
+    digest_frequency: digestFrequency,
+    language,
+    email_note: emailNote.trim(),
+  });
+  const { unchanged } = useUnchanged(buildBody(), loaded);
+  // What is missing or wrong comes before «nothing has changed».
+  const wait = reason || (unchanged && t('formWait.unchanged'));
+
   const handleSubmit = () => {
-    if (!loaded || emailNoteCount.over) return;
-    save({
-      allow_member_proposals: allowProposals,
-      welcome_doc: welcomeDoc,
-      digest_frequency: digestFrequency,
-      language,
-      email_note: emailNote.trim(),
-    });
+    if (!loaded || wait) return;
+    save(buildBody());
   };
 
   if (loading) return <LoadingSpinner />;
@@ -161,10 +168,10 @@ export default function CollectionNotificationsPage() {
         </div>
       </div>
       <div className="form-actions">
-        {reason && <ButtonWaitReason id="notifications-wait" text={reason} />}
+        {wait && <ButtonWaitReason id="notifications-wait" text={wait} />}
         <Button
-          disabled={submitting || !loaded || !!reason}
-          aria-describedby={reason ? 'notifications-wait' : undefined}
+          disabled={submitting || !loaded || !!wait}
+          aria-describedby={wait ? 'notifications-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

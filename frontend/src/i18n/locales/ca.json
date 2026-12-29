@@ -129,6 +129,7 @@
     "opensInNewTab": "S'obre en una pestanya nova.",
     "chooseOne": "Tria una opció",
     "skipToContent": "Vés al contingut",
+    "contentStart": "Inici del contingut",
     "error": "Error",
     "done": "Fet",
     "close": "Tancar",
@@ -163,7 +164,8 @@
     "quantityTimes": "{{count}} × {{headline}}",
     "closeThisTab": "Ja pots tancar aquesta pestanya — l'enllaç ja és de camí a la teva safata d'entrada.",
     "betaNotice": "OIUEEI és en beta: ja funciona i hi ha grups que l'utilitzen, però encara l'estem polint i trobaràs detalls per arreglar.",
-    "colActions": "Accions"
+    "colActions": "Accions",
+    "actionOn": "{{action}}: {{thing}}"
   },
   "titles": {
     "home": "Inici — OIUEEI",
@@ -600,7 +602,9 @@
   "datePicker": {
     "open": "Triar data",
     "select": "Seleccionar",
-    "close": "Tancar"
+    "close": "Tancar",
+    "malformed": "Aquesta data no és vàlida. Escriu-la com a dia/mes/any, per exemple 15/01/2027.",
+    "formatHint": "Dia/mes/any, per exemple 15/01/2027."
   },
   "upload": {
     "uploading": "Carregant…",
@@ -648,17 +652,19 @@
     "errorSaving": "Error en desar."
   },
   "deleteThing": {
+    "deleted": "Cosa eliminada: {{thing}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Això no es pot desfer, i part del que se'n va no és teu.",
     "whatGoesTitle": "Què s'esborra:",
     "goesPhotos": "La cosa i les seves fotos.",
-    "goesFaq": "Totes les preguntes que va fer altra gent sobre ell, i les seves respostes.",
+    "goesFaq": "Totes les preguntes que va fer altra gent sobre ella, i les seves respostes.",
     "goesHolds": "Qualsevol sol·licitud pendent, i el registre del recorregut que ha fet.",
     "liveRequesters_one": "Una persona té una sol·licitud pendent o acceptada d'aquesta cosa: l'avisarem per correu.",
     "liveRequesters_other": "{{count}} persones tenen una sol·licitud pendent o acceptada d'aquesta cosa: les avisarem per correu.",
     "errorDeleting": "Error en eliminar la cosa."
   },
   "deleteCollection": {
+    "deleted": "Col·lecció eliminada: {{collection}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Això no es pot desfer. En esborrar aquesta col·lecció es destrueix tot el que només vivia aquí: el teu i el dels altres.",
     "whatGoesTitle": "Què s'esborra:",
@@ -741,8 +747,8 @@
     "cancelTooltip": "Cancel·lar aquesta sol·licitud",
     "requested": "Sol·licitat el {{date}}",
     "noDates": "—",
-    "requestCancelled": "Sol·licitud cancel·lada.",
-    "errorCancelling": "Error en cancel·lar la sol·licitud.",
+    "requestCancelled": "Sol·licitud cancel·lada: {{thing}}.",
+    "errorCancelling": "Error en cancel·lar la sol·licitud: {{thing}}.",
     "errorLoading": "Error en carregar les teves sol·licituds.",
     "statusPending": "Pendent",
     "statusConfirmed": "Confirmada",
@@ -758,13 +764,13 @@
     "currentHeading": "Actuals",
     "cancelReservationConfirmBody": "N'avisarem qui dinamitza el grup, i quedarà lliure perquè una altra persona el reservi. No es pot desfer.",
     "cancelOrderConfirmBody": "Avisarem qui porta l'obrador. No es pot desfer.",
-    "reservationCancelled": "Reserva cancel·lada.",
-    "orderCancelled": "Encàrrec cancel·lat.",
+    "reservationCancelled": "Reserva cancel·lada: {{thing}}.",
+    "orderCancelled": "Encàrrec cancel·lat: {{thing}}.",
     "yourNote": "La teva nota: {{note}}",
     "cedeAsked": "{{name}} et demana que li cedeixis aquesta reserva per a {{when}}.",
     "cedeAsking": "Has demanat a {{name}} que et cedeixi la seva reserva.",
-    "ceded": "Reserva cedida.",
-    "kept": "Et quedes la teva reserva.",
+    "ceded": "Reserva cedida: {{thing}}.",
+    "kept": "Et quedes la teva reserva: {{thing}}.",
     "swapsHeading": "Bescanvis",
     "swapYourTurn": "Et toca",
     "swapTheirTurn": "Li toca a {{name}}",
@@ -785,17 +791,17 @@
     "requestedBy": "La demana {{name}}",
     "acceptTooltip": "Confirmar aquesta sol·licitud",
     "rejectTooltip": "Rebutjar aquesta sol·licitud",
-    "accepted": "Sol·licitud confirmada. Ja l'hi hem dit.",
-    "rejected": "Sol·licitud rebutjada. Ja l'hi hem dit.",
-    "errorActing": "No s'ha pogut respondre la sol·licitud. Torna-ho a provar.",
+    "accepted": "Sol·licitud confirmada: {{thing}}. Ja l'hi hem dit.",
+    "rejected": "Sol·licitud rebutjada: {{thing}}. Ja l'hi hem dit.",
+    "errorActing": "No s'ha pogut respondre la sol·licitud: {{thing}}. Torna-ho a provar.",
     "errorLoading": "Error en carregar les sol·licituds.",
     "emptyCta": "Veure les meves col·leccions",
     "captionPending": "Sol·licituds esperant la teva resposta",
     "captionPast": "Sol·licituds que ja has respost",
     "cancelReservation": "Cancel·lar la reserva",
     "cancelOrder": "Cancel·lar encàrrec",
-    "reservationCancelled": "Reserva cancel·lada; n'hem avisat el membre.",
-    "orderCancelled": "Encàrrec cancel·lat: ja se l'ha avisat.",
+    "reservationCancelled": "Reserva cancel·lada: {{thing}}. N'hem avisat el membre.",
+    "orderCancelled": "Encàrrec cancel·lat: {{thing}}. Ja se l'ha avisat.",
     "cancelReservationConfirmBody": "L'avisarem que s'ha cancel·lat, i quedarà lliure perquè una altra persona el reservi. No es pot desfer.",
     "cancelOrderConfirmBody": "L'avisarem que s'ha cancel·lat. No es pot desfer.",
     "remindReturn": "Recordar la devolució",
@@ -810,7 +816,8 @@
     "returnedOn": "Retornat el {{date}}",
     "overdue": "Amb retard",
     "remindExtended": "Recordatori enviat. Ara ha de tornar el {{date}}.",
-    "remindCutShort": "Recordatori enviat. Només s'ha pogut allargar fins al {{date}}: a partir d'aleshores el té una altra persona."
+    "remindCutShort": "Recordatori enviat. Només s'ha pogut allargar fins al {{date}}: a partir d'aleshores el té una altra persona.",
+    "returnedNotice": "Retornat el {{date}}: {{thing}}."
   },
   "order": {
     "cancelConfirmTitle": "Cancel·lar aquest encàrrec?"
@@ -962,6 +969,7 @@
     "settingFull": "Els membres poden recomanar persones (La proposta és seva i la decisió, teva: no surt cap invitació sense el teu vistiplau.)"
   },
   "removeGuest": {
+    "removed": "{{name}} ja no és al grup.",
     "pageTitle": "Treure: {{name}}",
     "warning": "Això treurà a <0>{{name}}</0> de la col·lecció. Perdrà l'accés immediatament.",
     "guests": "Membres",
@@ -971,6 +979,8 @@
     "thingsBody_other": "En treure'l també s'esborren les seves {{count}} coses d'aquest grup: {{list}}. S'avisarà qui n'hagi demanat alguna o en tingui una ara. No es pot desfer."
   },
   "leaveCollection": {
+    "left": "Has sortit de {{collection}}.",
+    "leftThis": "Has sortit d'aquesta col·lecció.",
     "pageTitle": "Sortir de {{headline}}?",
     "thisCollection": "aquesta col·lecció",
     "warning": "Se't traurà de <0>{{headline}}</0> i en perdràs l'accés, tret que el propietari et torni a convidar.",
@@ -1267,6 +1277,7 @@
   },
   "footer": {
     "madeIn": "Fet amb ♥︎ a la Zona Franca, Barcelona, Catalunya, Espanya, UE",
+    "love": "amor",
     "tagline": "OIUEEI · comparteix el que tens amb la gent que t'envolta",
     "navLabel": "Sobre OIUEEI",
     "about": "Què és OIUEEI",
@@ -1411,10 +1422,13 @@
     "helper": "Una línia, DD/MM/AAAA separats per comes. Aquests dies no hi ha recollida ni devolució, i una reserva no els pot abastar. Les dates passades es descarten."
   },
   "formWait": {
+    "unchanged": "Encara no has canviat res.",
     "missing_one": "Falta: {{fields}}.",
     "missing_other": "Falten: {{fields}}.",
     "openingHoursInvalid": "L'horari d'obertura no és un JSON vàlid.",
     "fields": {
+      "pauseFrom": "dia «Des de»",
+      "pauseUntil": "dia «Fins a»",
       "title": "títol",
       "day": "dia",
       "duration": "durada",
@@ -1669,8 +1683,7 @@
     "bookingsInRange_one": "Hi ha {{count}} reserva en aquestes dates: la pausa no l'anul·la. Si cal, la pots cancel·lar a <1>Sol·licituds per a mi</1>.",
     "bookingsInRange_other": "Hi ha {{count}} reserves en aquestes dates: la pausa no les anul·la. Si cal, les pots cancel·lar a <1>Sol·licituds per a mi</1>.",
     "loansInRange_one": "Hi ha {{count}} sol·licitud en aquestes dates: la pausa no l'anul·la. Si està pendent, la pots rebutjar a <1>Sol·licituds per a mi</1>; si ja està acceptada, es manté.",
-    "loansInRange_other": "Hi ha {{count}} sol·licituds en aquestes dates: la pausa no les anul·la. Les pendents les pots rebutjar a <1>Sol·licituds per a mi</1>; les acceptades es mantenen.",
-    "malformedDate": "Escriu una data com DD/MM/AAAA."
+    "loansInRange_other": "Hi ha {{count}} sol·licituds en aquestes dates: la pausa no les anul·la. Les pendents les pots rebutjar a <1>Sol·licituds per a mi</1>; les acceptades es mantenen."
   },
   "thingForm": {
     "ownHoursLabel": "Horari propi",

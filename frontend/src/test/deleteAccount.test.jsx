@@ -3,6 +3,7 @@ import { MemoryRouter, Routes, Route } from 'react-router';
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 import VerifyPage from '../pages/VerifyPage';
 import DeleteAccountPage from '../pages/DeleteAccountPage';
+import { expectFocusedNotice } from './focusedNotice';
 
 // The right-to-erasure flow has two safety-critical UI behaviours:
 // 1. DeleteAccountPage never deletes anything — it only requests the
@@ -49,6 +50,7 @@ describe('DeleteAccountPage', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Send me the confirmation email' }));
     expect(await screen.findByText('Check your email')).toBeInTheDocument();
+    await expectFocusedNotice('Check your email', 'It works for 24 hours.');
     const posts = postCalls(globalThis.fetch);
     expect(posts).toHaveLength(1);
     expect(posts[0][0]).toBe('/api/v1/auth/delete-account/');

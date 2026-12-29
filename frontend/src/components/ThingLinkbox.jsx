@@ -42,6 +42,8 @@ function ThingLinkbox({
   // The owner may have written the headline / description once per language.
   const L = useLocalized();
   const headline = L(thing.headline);
+  // «Edit» and «Delete» are the same on every card: a screen reader is told whose.
+  const actionName = (action) => t('common.actionOn', { action, thing: headline });
 
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
 
@@ -245,6 +247,7 @@ function ThingLinkbox({
               )}
               <ButtonLink
                 to={editPath}
+                aria-label={actionName(t('common.edit'))}
                 fullWidth
                 style={needsPage && activePendingCode ? btnSecondaryStyle : btnStyle}
               >
@@ -255,6 +258,7 @@ function ThingLinkbox({
                   variant="secondary"
                   fullWidth
                   style={btnSecondaryStyle}
+                  aria-label={actionName(t('common.delete'))}
                   onClick={() =>
                     navigate(deletePath, {
                       state: { backPath: deleteBackPath, backLabel: deleteBackLabel },
@@ -287,7 +291,12 @@ function ThingLinkbox({
                   ? t('thingCard.cancelling')
                   : t('thingCard.cancelHold')}
               </Button>
-              <ButtonLink to={editPath} fullWidth style={btnSecondaryStyle}>
+              <ButtonLink
+                to={editPath}
+                aria-label={actionName(t('common.edit'))}
+                fullWidth
+                style={btnSecondaryStyle}
+              >
                 {t('common.edit')}
               </ButtonLink>
             </>
@@ -297,7 +306,12 @@ function ThingLinkbox({
               <Button fullWidth disabled={activating} onClick={handleActivate} style={btnStyle}>
                 {activating ? t('thingCard.reactivating') : t('thingCard.reactivate')}
               </Button>
-              <ButtonLink to={editPath} fullWidth style={btnSecondaryStyle}>
+              <ButtonLink
+                to={editPath}
+                aria-label={actionName(t('common.edit'))}
+                fullWidth
+                style={btnSecondaryStyle}
+              >
                 {t('common.edit')}
               </ButtonLink>
               {canDelete && (
@@ -305,6 +319,7 @@ function ThingLinkbox({
                   variant="secondary"
                   fullWidth
                   style={btnSecondaryStyle}
+                  aria-label={actionName(t('common.delete'))}
                   onClick={() =>
                     navigate(deletePath, {
                       state: { backPath: deleteBackPath, backLabel: deleteBackLabel },
@@ -354,6 +369,7 @@ function ThingLinkbox({
               variant="secondary"
               fullWidth
               style={btnSecondaryStyle}
+              aria-label={actionName(t('common.delete'))}
               onClick={() =>
                 navigate(deletePath, {
                   state: { backPath: deleteBackPath, backLabel: deleteBackLabel },

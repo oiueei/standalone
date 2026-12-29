@@ -23,6 +23,7 @@ import { NoticeSlotProvider, NoticeSlotRegion } from '../components/NoticeSlot';
 import { useCanonicalCollectionPath } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { collectionPath } from '../utils/collectionPath';
+import useArrivalNotice from '../hooks/useArrivalNotice';
 import { hasOpeningHours } from '../utils/rental';
 import CollectionHero from '../components/collection/CollectionHero';
 import BroadcastBox from '../components/collection/BroadcastBox';
@@ -30,6 +31,10 @@ import ThingsSection, { InactiveThings } from '../components/collection/ThingsSe
 
 // How long the card of a thing just uploaded stays marked.
 const JUST_ADDED_MS = 2000;
+
+// Module constants: `Toast` says a message once per object, and these are painted on every
+// render of the page.
+const UPLOADED_NOTICE = { type: 'success', messageKey: 'addThing.uploaded' };
 
 export default function CollectionPage() {
   const { code } = useParams();
@@ -67,13 +72,12 @@ export default function CollectionPage() {
     ),
   });
 
-  // Arriving from "Add thing" with the new thing's code. On a
-  // desktop the new card is the first of the grid and in plain sight; on a phone
-  // the hero fills the screen and nothing of the upload shows, which reads as if
-  // nothing happened. So, below 768px only: a green notice, the page brought down
-  // to the card if it is not already in view, the focus on its link and the card
-  // marked for a moment. On a desktop nothing — but the state is cleared either
-  // way, so a reload or the back button never repeats it.
+  // Arriving from "Add thing" with the new thing's code: a green notice says it worked.
+  // On a desktop the new card is the first of the grid and in plain sight, and the
+  // notice takes the focus. On a phone the hero fills the screen and nothing of the
+  // upload shows, so below 768px the page is brought down to the card if it is not
+  // already in view, the focus goes to its link and the card is marked for a moment.
+  // The state is cleared either way, so a reload or the back button never repeats it.
   const isPhone = useMediaQuery('(max-width: 767px)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const addedThing = location.state?.addedThing;
@@ -81,14 +85,8 @@ export default function CollectionPage() {
   // clears the state, and a notice that lives on it would go with it.
   const [arrivedWith] = useState(addedThing ?? null);
   const [uploadedClosed, setUploadedClosed] = useState(false);
-  // Arriving from a settings page that has just saved: it says so, on any screen.
-  const [arrivedSaved] = useState(!!location.state?.saved);
-  const [savedClosed, setSavedClosed] = useState(false);
-  useEffect(() => {
-    if (location.state?.saved) navigate(location.pathname, { replace: true, state: null });
-    // Once, as the page opens: the state it was opened with is already read above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Arriving from a page that has just saved: it says so, on any screen.
+  const arrival = useArrivalNotice();
   // Once per code, whatever re-runs the effect (StrictMode, a language change).
   const handledAddedThing = useRef(null);
   const justAddedTimer = useRef(null);
@@ -298,18 +296,13 @@ export default function CollectionPage() {
           />
           {/* A key, not text: Toast translates where it paints, and this opens just as
             `useCollectionLanguage` is changing the language. */}
+          {/* The notice answers what was just done, so it takes the focus, except for an
+            upload on a phone, where the focus goes to the new card. */}
           <Toast
             focus={false}
-            toast={
-              arrivedSaved && !savedClosed
-                ? { type: 'success', messageKey: 'collectionPage.saved' }
-                : isPhone && arrivedWith && !uploadedClosed
-                  ? { type: 'success', messageKey: 'addThing.uploaded' }
-                  : null
-            }
-            onClose={() =>
-              arrivedSaved && !savedClosed ? setSavedClosed(true) : setUploadedClosed(true)
-            }
+            focusOnArrival={arrival.focusOnArrival || !isPhone}
+            toast={arrival.toast || (arrivedWith && !uploadedClosed ? UPLOADED_NOTICE : null)}
+            onClose={arrival.toast ? arrival.close : () => setUploadedClosed(true)}
           />
         </div>
       </div>

@@ -1,13 +1,14 @@
 import StatusRegion from '../StatusRegion';
 import AssetOverlapNotice from './AssetOverlapNotice';
 import { useTranslation } from 'react-i18next';
-import { DateInput, Select, TextArea } from 'hds-react';
+import { Select, TextArea } from 'hds-react';
 import BoundedNumberInput from '../BoundedNumberInput';
-import { daysFromToday, DISPLAY_DATE_FORMAT } from '../../utils/rental';
+import { daysFromToday } from '../../utils/rental';
 import { HALF_HOURS } from '../../utils/assetStretch';
 import hdsLang from '../../utils/hdsLang';
 import { PROJECT_NOTE_MAX } from '../../constants/things';
 import { assetRuleTexts } from '../../utils/assetRules';
+import DateField from '../DateField';
 
 /**
  * A booking of a pool's shared thing. By days: the first day and how many (the thing's
@@ -33,14 +34,9 @@ export default function AssetFields({
   const horizon = daysFromToday(thing.asset_horizon_days || 60);
   const times = HALF_HOURS.map((value) => ({ label: value, value }));
   const dateProps = {
-    dateFormat: DISPLAY_DATE_FORMAT,
-    language: hdsLang(i18n.language),
-    openButtonAriaLabel: t('datePicker.open'),
-    selectButtonLabel: t('datePicker.select'),
-    closeButtonLabel: t('datePicker.close'),
     minDate: daysFromToday(0),
     dateOutsideRangeErrorText: t('request.assetDayRange', { days: thing.asset_horizon_days || 60 }),
-    malformedDateErrorText: t('request.assetDayRange', { days: thing.asset_horizon_days || 60 }),
+    blockedErrorText: t('request.assetDayRange', { days: thing.asset_horizon_days || 60 }),
   };
   const timeSelect = (id, label, value, key) => (
     <Select
@@ -61,7 +57,7 @@ export default function AssetFields({
 
   return (
     <div className="summary-grid section-mt">
-      <DateInput
+      <DateField
         id="asset-start-date"
         label={t(byHour ? 'request.assetStartLabel' : 'request.assetFirstDayLabel')}
         value={values.startDate}
@@ -81,7 +77,7 @@ export default function AssetFields({
             'startTime'
           )}
           <div className="spacer-xxxs" />
-          <DateInput
+          <DateField
             id="asset-end-date"
             label={t('request.assetEndLabel')}
             value={values.endDate}

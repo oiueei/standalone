@@ -132,7 +132,12 @@ export default function OwnerBookingsPage() {
     fetchBookings();
   }, [t]);
 
+  // A notice about a row names its thing: by the time it is read the focus may be on another.
+  const thingName = (b) => withQuantity(t, L(b.thing_headline) || b.thing_code, b.quantity);
+  const nameOf = (bookingCode) => thingName(bookings.find((b) => b.code === bookingCode));
+
   const handleAction = async (bookingCode, action) => {
+    const thing = nameOf(bookingCode);
     setActing(bookingCode);
     try {
       const res = await apiFetch(`/api/v1/bookings/${bookingCode}/${action}/`, { method: 'POST' });
@@ -146,10 +151,13 @@ export default function OwnerBookingsPage() {
         );
         setToast({
           type: 'success',
-          message: action === 'accept' ? t('ownerBookings.accepted') : t('ownerBookings.rejected'),
+          message:
+            action === 'accept'
+              ? t('ownerBookings.accepted', { thing })
+              : t('ownerBookings.rejected', { thing }),
         });
       } else {
-        setToast({ type: 'error', message: t('ownerBookings.errorActing') });
+        setToast({ type: 'error', message: t('ownerBookings.errorActing', { thing }) });
       }
     } catch {
       setToast({ type: 'error', message: t('common.connectionError') });
@@ -163,6 +171,7 @@ export default function OwnerBookingsPage() {
   // says so with a coded 429, which `requestErrors` words; anything else is the
   // page's own generic line.
   const handleRemindReturn = async (bookingCode) => {
+    const thing = nameOf(bookingCode);
     setActing(bookingCode);
     try {
       const res = await apiFetch(`/api/v1/bookings/${bookingCode}/remind-return/`, {
@@ -189,7 +198,7 @@ export default function OwnerBookingsPage() {
         const data = await res.json().catch(() => null);
         setToast({
           type: 'error',
-          message: codedErrorMessage(data) || t('ownerBookings.errorActing'),
+          message: codedErrorMessage(data) || t('ownerBookings.errorActing', { thing }),
         });
       }
     } catch {
@@ -203,6 +212,7 @@ export default function OwnerBookingsPage() {
   // running; the row moves to the answered table and says when. The toast says it too,
   // since the row leaves the table the press was made in.
   const handleMarkReturned = async (bookingCode) => {
+    const thing = nameOf(bookingCode);
     setActing(bookingCode);
     try {
       const res = await apiFetch(`/api/v1/bookings/${bookingCode}/returned/`, { method: 'POST' });
@@ -225,13 +235,13 @@ export default function OwnerBookingsPage() {
         );
         setToast({
           type: 'success',
-          message: t('ownerBookings.returnedOn', { date: formatDate(returnedAt) }),
+          message: t('ownerBookings.returnedNotice', { thing, date: formatDate(returnedAt) }),
         });
       } else {
         const data = await res.json().catch(() => null);
         setToast({
           type: 'error',
-          message: codedErrorMessage(data) || t('ownerBookings.errorActing'),
+          message: codedErrorMessage(data) || t('ownerBookings.errorActing', { thing }),
         });
       }
     } catch {
@@ -248,6 +258,7 @@ export default function OwnerBookingsPage() {
     bookingCode,
     doneKey = 'ownerBookings.reservationCancelled'
   ) => {
+    const thing = nameOf(bookingCode);
     setActing(bookingCode);
     try {
       const res = await apiFetch(`/api/v1/bookings/${bookingCode}/cancel/`, { method: 'POST' });
@@ -255,9 +266,9 @@ export default function OwnerBookingsPage() {
         setBookings((prev) =>
           prev.map((b) => (b.code === bookingCode ? { ...b, status: 'CANCELLED' } : b))
         );
-        setToast({ type: 'success', message: t(doneKey) });
+        setToast({ type: 'success', message: t(doneKey, { thing }) });
       } else {
-        setToast({ type: 'error', message: t('ownerBookings.errorActing') });
+        setToast({ type: 'error', message: t('ownerBookings.errorActing', { thing }) });
       }
     } catch {
       setToast({ type: 'error', message: t('common.connectionError') });
@@ -325,7 +336,7 @@ export default function OwnerBookingsPage() {
     _type: b.thing_type,
     _status: b.status,
     _thingCode: b.thing_code,
-    _thingHeadline: withQuantity(t, L(b.thing_headline) || b.thing_code, b.quantity),
+    _thingHeadline: thingName(b),
     _collectionCode: b.collection_code,
     _collectionKind: b.collection_kind,
     _collectionHeadline: L(b.collection_headline),
@@ -365,6 +376,8 @@ export default function OwnerBookingsPage() {
   const isConfirmedAhead = (row) => isFutureReservation(row) || isFutureOrder(row);
   const cancelConfirmedLabel = (row) =>
     isFutureOrder(row) ? t('ownerBookings.cancelOrder') : t('ownerBookings.cancelReservation');
+  // The buttons are the same on every row: their name says whose (`MyBookingsPage`'s way).
+  const actionName = (action, row) => t('common.actionOn', { action, thing: row._thingHeadline });
 
   // What accepting and declining do, once, for the table's icons and the card's
   // buttons alike. Accepting a hand-over asks first (`transferRow`).
@@ -518,6 +531,7 @@ export default function OwnerBookingsPage() {
             {row._canDecide && (
               <TooltipButton
                 tooltip={t('ownerBookings.acceptTooltip')}
+                ariaLabel={actionName(t('ownerBookings.acceptTooltip'), row)}
                 onClick={() => acceptRow(row)}
                 disabled={acting === row._code}
               >
@@ -526,6 +540,7 @@ export default function OwnerBookingsPage() {
             )}
             <TooltipButton
               tooltip={t('ownerBookings.rejectTooltip')}
+              ariaLabel={actionName(t('ownerBookings.rejectTooltip'), row)}
               onClick={() => rejectRow(row)}
               disabled={acting === row._code}
             >
@@ -541,6 +556,7 @@ export default function OwnerBookingsPage() {
               onClick={() => setCancelRow(row)}
               disabled={acting === row._code}
               style={btnSecondaryStyle}
+              aria-label={actionName(cancelConfirmedLabel(row), row)}
             >
               {cancelConfirmedLabel(row)}
             </Button>
@@ -551,6 +567,7 @@ export default function OwnerBookingsPage() {
               {row._canMarkReturned && (
                 <TooltipButton
                   tooltip={t('ownerBookings.markReturned')}
+                  ariaLabel={actionName(t('ownerBookings.markReturned'), row)}
                   onClick={() => setReturnRow(row)}
                   disabled={acting === row._code}
                 >
@@ -560,6 +577,7 @@ export default function OwnerBookingsPage() {
               {row._canRemindReturn && (
                 <TooltipButton
                   tooltip={t('ownerBookings.remindReturn')}
+                  ariaLabel={actionName(t('ownerBookings.remindReturn'), row)}
                   onClick={() => handleRemindReturn(row._code)}
                   disabled={acting === row._code || remindedToday(row)}
                 >
@@ -579,6 +597,7 @@ export default function OwnerBookingsPage() {
                 style={btnStyle}
                 onClick={() => acceptRow(row)}
                 disabled={acting === row._code}
+                aria-label={actionName(t('ownerBookings.acceptTooltip'), row)}
               >
                 {t('ownerBookings.acceptTooltip')}
               </Button>
@@ -588,6 +607,7 @@ export default function OwnerBookingsPage() {
               style={btnSecondaryStyle}
               onClick={() => rejectRow(row)}
               disabled={acting === row._code}
+              aria-label={actionName(t('ownerBookings.rejectTooltip'), row)}
             >
               {t('ownerBookings.rejectTooltip')}
             </Button>
@@ -599,6 +619,7 @@ export default function OwnerBookingsPage() {
               style={btnSecondaryStyle}
               onClick={() => setCancelRow(row)}
               disabled={acting === row._code}
+              aria-label={actionName(cancelConfirmedLabel(row), row)}
             >
               {cancelConfirmedLabel(row)}
             </Button>
@@ -612,6 +633,7 @@ export default function OwnerBookingsPage() {
                   style={btnSecondaryStyle}
                   onClick={() => setReturnRow(row)}
                   disabled={acting === row._code}
+                  aria-label={actionName(t('ownerBookings.markReturned'), row)}
                 >
                   {t('ownerBookings.markReturned')}
                 </Button>
@@ -622,6 +644,7 @@ export default function OwnerBookingsPage() {
                   style={btnSecondaryStyle}
                   onClick={() => handleRemindReturn(row._code)}
                   disabled={acting === row._code || remindedToday(row)}
+                  aria-label={actionName(t('ownerBookings.remindReturn'), row)}
                 >
                   {t('ownerBookings.remindReturn')}
                 </Button>

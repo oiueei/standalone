@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { TextInput, Button, Notification } from 'hds-react';
+import { TextInput, Button } from 'hds-react';
 import useTheeeme from '../hooks/useTheeeme';
 import useJoin from '../hooks/useJoin';
 import { joinActions } from '../utils/joinActions';
+import FocusNotice from './FocusNotice';
 
 /**
  * "Log in to act" body rendered by JoinPage for an anonymous visitor on a PUBLIC
@@ -51,9 +52,9 @@ export default function JoinToAct({
   if (status === 'success') {
     return (
       <>
-        <Notification autofocus label={t('joinToAct.sent')} type="success">
+        <FocusNotice label={t('joinToAct.sent')} type="success">
           {message}
-        </Notification>
+        </FocusNotice>
         {/* Air between the notice and this line: section-mt
             pinned it flush against the Notification above — same fix as
             MagicLinkJoinPage's, so the two doors end the same way. */}
@@ -85,6 +86,7 @@ export default function JoinToAct({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
+          aria-invalid={false}
           aria-describedby={status === 'error' ? 'join-to-act-error' : undefined}
         />
         {status === 'error' && (

@@ -22,6 +22,8 @@ expect.extend(toHaveNoViolations);
 
 import { apiFetch } from '../services/api';
 import ShareCollectionMenu from './ShareCollectionMenu';
+import Announcer from './Announcer';
+import { hears } from '../test/announced';
 import AccountMenu from './AccountMenu';
 import en from '../i18n/locales/en.json';
 import { iconOf } from '../test/menuEntryIcon';
@@ -147,6 +149,21 @@ describe('ShareCollectionMenu icon trigger', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
     expect(await screen.findByText(/copied to clipboard/i)).toBeInTheDocument();
+  });
+
+  test('the copied link is said, with the focus back on the trigger', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn(() => Promise.resolve()) },
+    });
+    render(<Announcer />);
+    render(<ShareCollectionMenu {...props} isPublic />);
+    openMenu();
+
+    fireEvent.click(screen.getByRole('button', { name: /copy invite link/i }));
+
+    await hears('Done: Invite link copied to clipboard.');
+    expect(screen.getByRole('button', { name: /share collection/i })).toHaveFocus();
   });
 
   test('opening it closes the account menu beside it', () => {

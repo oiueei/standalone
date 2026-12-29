@@ -27,6 +27,12 @@ import { clampUnits } from '../constants/things';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-thing-description'), {
+    target: { value: 'Edited.' },
+  });
+
 /**
  * A shed's space can have several identical units, up to 20: the form asks how many
  * (only there), the info rows say it when there are several, the request page asks
@@ -327,6 +333,7 @@ describe('the units field of the thing form', () => {
     await screen.findByDisplayValue('Chair');
     expect(container.querySelector('#edit-thing-units')).toBeNull();
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(sentBody('PATCH')).toBeTruthy());

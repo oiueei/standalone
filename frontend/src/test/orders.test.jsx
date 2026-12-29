@@ -294,7 +294,7 @@ describe('placing an order', () => {
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
     await settle(apiFetch);
 
-    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.getByText(`${words} ${en.datePicker.formatHint}`)).toBeInTheDocument();
     expect(screen.queryByText(/with 0 days|0 days ahead/)).toBeNull();
   });
 
@@ -553,12 +553,16 @@ describe('an accepted order in the lists', () => {
     renderMine();
     await screen.findAllByText('3 × Cheesecake');
 
-    fireEvent.click(screen.getAllByRole('button', { name: en.myBookings.cancelOrder })[0]);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: new RegExp(`^${en.myBookings.cancelOrder}: `) })[0]
+    );
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(en.order.cancelConfirmTitle)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: en.myBookings.cancelOrder }));
 
-    expect(await screen.findByText(en.myBookings.orderCancelled)).toBeInTheDocument();
+    expect(
+      await screen.findByText(new RegExp(`^${en.myBookings.orderCancelled.split('{{thing}}')[0]}`))
+    ).toBeInTheDocument();
     expect(
       apiFetch.mock.calls.some(
         ([url, o]) => url === '/api/v1/bookings/ORD001/cancel/' && o?.method === 'POST'
@@ -583,11 +587,17 @@ describe('an accepted order in the lists', () => {
     await screen.findAllByText('3 × Cheesecake');
 
     expect(screen.getAllByText('Their note: One without sugar').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getAllByRole('button', { name: en.ownerBookings.cancelOrder })[0]);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: new RegExp(`^${en.ownerBookings.cancelOrder}: `) })[0]
+    );
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: en.ownerBookings.cancelOrder }));
 
-    expect(await screen.findByText(en.ownerBookings.orderCancelled)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        new RegExp(`^${en.ownerBookings.orderCancelled.split('{{thing}}')[0]}`)
+      )
+    ).toBeInTheDocument();
   });
 });
 

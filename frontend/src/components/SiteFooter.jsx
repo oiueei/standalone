@@ -7,6 +7,23 @@ import { deploymentPath, isDeploymentPath } from '../utils/deploymentPath';
 import { externalFormUrl } from '../utils/externalForms';
 import { uiLanguage } from '../utils/uiLanguage';
 
+// U+2665 with the text-presentation selector: it takes the colour of the text.
+const HEART = '\u2665\uFE0E';
+
+/**
+ * The sentence as it is written, for the eye, and whole again with the heart said as a word,
+ * for the ear. Two copies and not an `sr-only` word inside one: that word is out of the text's
+ * flow, and VoiceOver read the sentence without it and then the word on its own.
+ */
+function SpokenHeart({ sentence, word }) {
+  return (
+    <>
+      <span aria-hidden="true">{sentence}</span>
+      <span className="sr-only">{sentence.replace(HEART, word)}</span>
+    </>
+  );
+}
+
 /**
  * The colophon under every page: "Made with ♥︎ in Zona Franca,
  * Barcelona…" after the doors below. From 768px it is **one line** — "What
@@ -159,7 +176,11 @@ export default function SiteFooter() {
         <span className="site-footer-sep" aria-hidden="true">
           {' · '}
         </span>
-        {t('footer.madeIn')}
+        {/* One element: from 768px the colophon is a flex row, and loose pieces of the
+            sentence would become items of their own, with their spaces eaten. */}
+        <span>
+          <SpokenHeart sentence={t('footer.madeIn')} word={t('footer.love')} />
+        </span>
         <a href="#main" className="site-footer-top">
           {t('footer.backToTop')}
           <IconArrowUp aria-hidden="true" />

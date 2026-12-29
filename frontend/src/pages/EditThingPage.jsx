@@ -36,6 +36,8 @@ import { collectionPath, collectionThingPath } from '../utils/collectionPath';
 import { displayToIso, isoToDisplay, ownScheduleBody } from '../utils/rental';
 import { membersPriceFromVerbs } from '../utils/collectionKind';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import useUnchanged from '../hooks/useUnchanged';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 export default function EditThingPage() {
   const { t, i18n } = useTranslation();
@@ -47,6 +49,7 @@ export default function EditThingPage() {
   const { btnStyle, btnSecondaryStyle } = useTheeeme();
 
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const capabilities = useCapabilities();
   // The verb as the server has it. The form never edits it — the server puts it from
   // the collection's kind and the price — but it says which kind of thing this is
@@ -165,6 +168,7 @@ export default function EditThingPage() {
             koro: data.collection_koro,
           });
           setLoadedTexts([data.headline, data.description]);
+          setLoaded(true);
         } else {
           setToast({ type: 'error', messageKey: 'editThing.errorLoading' });
         }
@@ -225,8 +229,13 @@ export default function EditThingPage() {
   const allErrors = { ...clientErrors, ...errors };
 
   // Why Save waits, said above it and joined to it: what is missing, then what is wrong.
+  // A pause switched on needs both its days: without them it would send what «off» sends.
+  const pauseMissing =
+    hasCalendar && pauseOn
+      ? [!displayToIso(pauseFrom) && 'pauseFrom', !displayToIso(pauseUntil) && 'pauseUntil']
+      : [];
   const reason = [
-    missingReason(t, i18n.language, headline.trim() ? [] : ['title']),
+    missingReason(t, i18n.language, [!headline.trim() && 'title', ...pauseMissing].filter(Boolean)),
     headlineOver && `${t('addThing.titleLabel')}: ${t('addThing.maxHeadline')}`,
     descriptionOver && t('addThing.maxDescription'),
     locationOver && `${t('addThing.locationLabel')}: ${t('addThing.maxLocation')}`,
@@ -235,13 +244,8 @@ export default function EditThingPage() {
     .filter(Boolean)
     .join(' ');
 
-  const handleSubmit = async () => {
-    if (reason) return;
-    setErrors({});
-    setSubmitting(true);
-    setToast(null);
-    setPauseErrors({});
-
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => {
     // No `type`: the server puts the verb, and puts it back in step when the price
     // changes. Sending the one it already has would be harmless; sending a derived
     // one over a thing a mixed collection kept from the other family would not.
@@ -285,6 +289,23 @@ export default function EditThingPage() {
       body.paused_from = pauseOn ? displayToIso(pauseFrom) || null : null;
       body.paused_until = pauseOn ? displayToIso(pauseUntil) || null : null;
     }
+    return body;
+  };
+  // An amount arrives as «5.00» and is typed as «5»: the same price, so compared as numbers.
+  const sent = buildBody();
+  for (const key of ['fee', 'deposit']) if (sent[key] != null) sent[key] = Number(sent[key]);
+  const { unchanged } = useUnchanged(sent, loaded);
+  // What is missing or wrong comes before «nothing has changed».
+  const wait = reason || (unchanged && t('formWait.unchanged'));
+
+  const handleSubmit = async () => {
+    if (wait) return;
+    setErrors({});
+    setSubmitting(true);
+    setToast(null);
+    setPauseErrors({});
+
+    const body = buildBody();
 
     try {
       const res = await apiFetch(`/api/v1/things/${thingCode}/`, {
@@ -292,7 +313,7 @@ export default function EditThingPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
-        navigate(returnPath);
+        navigate(returnPath, { state: arrivalState('collectionPage.saved') });
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else {
@@ -400,11 +421,11 @@ export default function EditThingPage() {
         )}
       </div>
       <div className="form-actions">
-        {reason && <ButtonWaitReason id="edit-thing-wait" text={reason} />}
+        {wait && <ButtonWaitReason id="edit-thing-wait" text={wait} />}
         <Button
           fullWidth
-          disabled={submitting || notOffered || !!reason}
-          aria-describedby={reason ? 'edit-thing-wait' : undefined}
+          disabled={submitting || notOffered || !!wait}
+          aria-describedby={wait ? 'edit-thing-wait' : undefined}
           onClick={handleSubmit}
           style={btnStyle}
         >

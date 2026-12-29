@@ -20,6 +20,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { apiFetch } from '../services/api';
 import { useLocalized } from '../utils/localized';
 import { normalizeSlug, slugFormatError } from '../utils/collectionSlug';
+import useUnchanged from '../hooks/useUnchanged';
 
 // How long the typing has to rest before the name is asked about.
 export const SLUG_DEBOUNCE_MS = 400;
@@ -124,8 +125,8 @@ export default function CollectionAppearancePage() {
     return true;
   };
 
-  const handleSubmit = () => {
-    if (!loaded || slugError) return;
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => {
     const body = {
       thumbnail: thumbnail || '',
       koro,
@@ -134,6 +135,15 @@ export default function CollectionAppearancePage() {
     };
     if (theeeme) body.theeeme = theeeme;
     if (slugChanged) body.slug = typedSlug;
+    return body;
+  };
+  const { unchanged } = useUnchanged(buildBody(), loaded);
+  // What is missing or wrong comes before «nothing has changed».
+  const wait = reason || (unchanged && t('formWait.unchanged'));
+
+  const handleSubmit = () => {
+    if (!loaded || wait) return;
+    const body = buildBody();
     save(body, { onRefused: handleSlugRefused });
   };
 
@@ -208,10 +218,10 @@ export default function CollectionAppearancePage() {
         </div>
       </div>
       <div className="form-actions">
-        {reason && <ButtonWaitReason id="appearance-wait" text={reason} />}
+        {wait && <ButtonWaitReason id="appearance-wait" text={wait} />}
         <Button
-          disabled={submitting || !loaded || !!reason}
-          aria-describedby={reason ? 'appearance-wait' : undefined}
+          disabled={submitting || !loaded || !!wait}
+          aria-describedby={wait ? 'appearance-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

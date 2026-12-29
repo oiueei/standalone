@@ -135,6 +135,7 @@
     "opensInNewTab": "Opens in a new tab.",
     "chooseOne": "Choose one",
     "skipToContent": "Skip to content",
+    "contentStart": "Start of the content",
     "error": "Error",
     "done": "Done",
     "close": "Close",
@@ -169,7 +170,8 @@
     "quantityTimes": "{{count}} × {{headline}}",
     "closeThisTab": "You can close this tab now — the link is on its way to your inbox.",
     "betaNotice": "OIUEEI is in beta: it works and groups use it, but we are still polishing it and you will find rough edges.",
-    "colActions": "Actions"
+    "colActions": "Actions",
+    "actionOn": "{{action}}: {{thing}}"
   },
   "titles": {
     "home": "Home — OIUEEI",
@@ -606,7 +608,9 @@
   "datePicker": {
     "open": "Choose date",
     "select": "Select",
-    "close": "Close"
+    "close": "Close",
+    "malformed": "This is not a valid date. Write it as day/month/year, for example 15/01/2027.",
+    "formatHint": "Day/month/year, for example 15/01/2027."
   },
   "upload": {
     "uploading": "Uploading…",
@@ -654,6 +658,7 @@
     "errorSaving": "Error saving."
   },
   "deleteThing": {
+    "deleted": "Thing deleted: {{thing}}.",
     "pageTitle": "Delete: {{headline}}",
     "warning": "This cannot be undone, and some of what goes isn't yours.",
     "whatGoesTitle": "What is deleted:",
@@ -665,6 +670,7 @@
     "errorDeleting": "Error deleting thing."
   },
   "deleteCollection": {
+    "deleted": "Collection deleted: {{collection}}.",
     "pageTitle": "Delete: {{headline}}",
     "warning": "This cannot be undone. Deleting this collection destroys everything that lived only here — yours and everyone else's.",
     "whatGoesTitle": "What is deleted:",
@@ -747,8 +753,8 @@
     "cancelTooltip": "Cancel this booking request",
     "requested": "Requested {{date}}",
     "noDates": "—",
-    "requestCancelled": "Request cancelled.",
-    "errorCancelling": "Error cancelling request.",
+    "requestCancelled": "Request cancelled: {{thing}}.",
+    "errorCancelling": "Error cancelling request: {{thing}}.",
     "errorLoading": "Error loading bookings.",
     "statusPending": "Pending",
     "statusConfirmed": "Confirmed",
@@ -764,13 +770,13 @@
     "currentHeading": "Current",
     "cancelReservationConfirmBody": "We'll tell whoever runs the group, and the slot opens up for someone else to book. This can't be undone.",
     "cancelOrderConfirmBody": "We'll tell whoever runs the studio. This can't be undone.",
-    "reservationCancelled": "Reservation cancelled.",
-    "orderCancelled": "Order cancelled.",
+    "reservationCancelled": "Reservation cancelled: {{thing}}.",
+    "orderCancelled": "Order cancelled: {{thing}}.",
     "yourNote": "Your note: {{note}}",
     "cedeAsked": "{{name}} asks you to give them this booking for {{when}}.",
     "cedeAsking": "You've asked {{name}} to give you their booking.",
-    "ceded": "Booking given up.",
-    "kept": "You're keeping your booking.",
+    "ceded": "Booking given up: {{thing}}.",
+    "kept": "You're keeping your booking: {{thing}}.",
     "swapsHeading": "Swaps",
     "swapYourTurn": "Your turn",
     "swapTheirTurn": "{{name}}'s turn",
@@ -791,17 +797,17 @@
     "requestedBy": "Asked by {{name}}",
     "acceptTooltip": "Confirm this request",
     "rejectTooltip": "Decline this request",
-    "accepted": "Request confirmed. We've let them know.",
-    "rejected": "Request declined. We've let them know.",
-    "errorActing": "Couldn't answer that request. Please try again.",
+    "accepted": "Request confirmed: {{thing}}. We've let them know.",
+    "rejected": "Request declined: {{thing}}. We've let them know.",
+    "errorActing": "Couldn't answer that request: {{thing}}. Please try again.",
     "errorLoading": "Error loading requests.",
     "emptyCta": "See my collections",
     "captionPending": "Requests waiting for your answer",
     "captionPast": "Requests you have already answered",
     "cancelReservation": "Cancel reservation",
     "cancelOrder": "Cancel order",
-    "reservationCancelled": "Reservation cancelled — the member has been told.",
-    "orderCancelled": "Order cancelled — they have been told.",
+    "reservationCancelled": "Reservation cancelled: {{thing}}. The member has been told.",
+    "orderCancelled": "Order cancelled: {{thing}}. They have been told.",
     "cancelReservationConfirmBody": "We'll tell them it's been cancelled, and the slot opens up for someone else to book. This can't be undone.",
     "cancelOrderConfirmBody": "We'll tell them it's been cancelled. This can't be undone.",
     "remindReturn": "Remind them to return it",
@@ -816,7 +822,8 @@
     "returnedOn": "Returned on {{date}}",
     "overdue": "Overdue",
     "remindExtended": "Reminder sent. It's now due back on {{date}}.",
-    "remindCutShort": "Reminder sent. It could only be extended to {{date}}: someone else has it from then."
+    "remindCutShort": "Reminder sent. It could only be extended to {{date}}: someone else has it from then.",
+    "returnedNotice": "Returned on {{date}}: {{thing}}."
   },
   "order": {
     "cancelConfirmTitle": "Cancel this order?"
@@ -968,6 +975,7 @@
     "settingFull": "Members can recommend people: They suggest, you decide — no invitation goes out without your say-so."
   },
   "removeGuest": {
+    "removed": "{{name}} is no longer in the group.",
     "pageTitle": "Remove: {{name}}",
     "warning": "This will remove <0>{{name}}</0> from the collection. They will lose access immediately.",
     "guests": "Members",
@@ -977,6 +985,8 @@
     "thingsBody_other": "Removing them also deletes their {{count}} things in this group: {{list}}. Anyone who asked for one or has one now will be told. This can't be undone."
   },
   "leaveCollection": {
+    "left": "You've left {{collection}}.",
+    "leftThis": "You've left this collection.",
     "pageTitle": "Leave {{headline}}?",
     "thisCollection": "this collection",
     "warning": "You'll be removed from <0>{{headline}}</0> and lose access to it, unless the owner invites you again.",
@@ -1267,6 +1277,7 @@
   },
   "footer": {
     "madeIn": "Made with ♥︎ in Zona Franca, Barcelona, Catalonia, Spain, EU",
+    "love": "love",
     "tagline": "OIUEEI · share what you have with the people around you",
     "navLabel": "About OIUEEI",
     "about": "What OIUEEI is",
@@ -1411,10 +1422,13 @@
     "helper": "One line, DD/MM/YYYY separated by commas. No pickup or return on these days; a reservation can't span one. Past dates are dropped."
   },
   "formWait": {
+    "unchanged": "Nothing has changed yet.",
     "missing_one": "Missing: {{fields}}.",
     "missing_other": "Missing: {{fields}}.",
     "openingHoursInvalid": "The opening hours aren't valid JSON.",
     "fields": {
+      "pauseFrom": "“From” day",
+      "pauseUntil": "“Until” day",
       "title": "title",
       "day": "day",
       "duration": "duration",
@@ -1669,8 +1683,7 @@
     "bookingsInRange_one": "There is {{count}} booking on those dates: the pause does not cancel it. If need be, you can cancel it in <1>Requests to me</1>.",
     "bookingsInRange_other": "There are {{count}} bookings on those dates: the pause does not cancel them. If need be, you can cancel them in <1>Requests to me</1>.",
     "loansInRange_one": "There is {{count}} request on those dates: the pause does not cancel it. If it is still pending, you can decline it in <1>Requests to me</1>; if it has been accepted, it stands.",
-    "loansInRange_other": "There are {{count}} requests on those dates: the pause does not cancel them. Pending ones you can decline in <1>Requests to me</1>; accepted ones stand.",
-    "malformedDate": "Enter a date as DD/MM/YYYY."
+    "loansInRange_other": "There are {{count}} requests on those dates: the pause does not cancel them. Pending ones you can decline in <1>Requests to me</1>; accepted ones stand."
   },
   "thingForm": {
     "ownHoursLabel": "Its own hours",

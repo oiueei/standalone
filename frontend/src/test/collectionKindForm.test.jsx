@@ -29,6 +29,12 @@ import CreateCollectionPage from '../pages/CreateCollectionPage';
 import EditCollectionPage from '../pages/EditCollectionPage';
 import { dropHdsStyles } from './dropHdsStyles';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-collection-description'), {
+    target: { value: 'Edited.' },
+  });
+
 const mockResponse = (data, ok = true) => ({
   ok,
   status: ok ? 200 : 400,
@@ -258,6 +264,7 @@ describe('Edit — the kind is a fact, not a control', () => {
     renderEdit({ kind: 'LIBRARY', allowed_thing_types: VERBS.LIBRARY });
     await screen.findByDisplayValue('Loaded');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
@@ -270,6 +277,7 @@ describe('Edit — the kind is a fact, not a control', () => {
     await screen.findByDisplayValue('Loaded');
     expect(screen.queryAllByRole('radio').length).toBe(0);
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
@@ -280,6 +288,7 @@ describe('Edit — the kind is a fact, not a control', () => {
     renderEdit({ kind: 'STALL', allowed_thing_types: VERBS.STALL });
     await screen.findByDisplayValue('Loaded');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());

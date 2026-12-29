@@ -18,6 +18,8 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useCollectionBase } from '../hooks/useCollectionBase';
 import { closedDatesToDisplay } from '../utils/rental';
 import { localizedCounter, localizedHelper, useLocalized } from '../utils/localized';
+import useUnchanged from '../hooks/useUnchanged';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 const EMAIL_NOTE_EXAMPLE = '{"es": "Estamos en la planta 2", "ca": "Estem a la planta 2"}';
 const REQUEST_INFO_EXAMPLE = '{"es": "Trae el carné", "ca": "Porta el carnet"}';
@@ -49,6 +51,7 @@ export default function OrganisationPage() {
   const [collection, setCollection] = useState(null);
   const [palette, setPalette] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [problem, setProblem] = useState('');
   const [toast, setToast] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -104,6 +107,7 @@ export default function OrganisationPage() {
           setDepositPolicy(point.deposit_policy || '');
           setRequestInfo(point.request_info || '');
           setEmailNote(point.email_note || '');
+          setLoaded(true);
         } else {
           setProblem('organisation.errorLoading');
         }
@@ -133,35 +137,41 @@ export default function OrganisationPage() {
     .filter(Boolean)
     .join(' ');
 
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => ({
+    entity_name: entityName.trim(),
+    // Sent empty too: that is what takes the logo off.
+    logo: logo || '',
+    about: about.trim(),
+    contact: contact.trim(),
+    // The place and the conditions are a network's: elsewhere the server would
+    // ignore them, and the page does not send what it does not show.
+    ...(isNetwork && {
+      address: address.trim(),
+      hours_note: hoursNote.trim(),
+      weekdays,
+      closed_dates: closedDates,
+      deposit_policy: depositPolicy.trim(),
+      request_info: requestInfo.trim(),
+      email_note: emailNote.trim(),
+    }),
+  });
+  const { unchanged } = useUnchanged(buildBody(), loaded);
+  // What is missing or wrong comes before «nothing has changed».
+  const wait = reason || (unchanged && t('formWait.unchanged'));
+
   const handleSave = async () => {
-    if (reason) return;
+    if (wait) return;
     setSaving(true);
     setToast(null);
     try {
       const res = await apiFetch(`/api/v1/collections/${code}/point/`, {
         method: 'PUT',
-        body: JSON.stringify({
-          entity_name: entityName.trim(),
-          // Sent empty too: that is what takes the logo off.
-          logo: logo || '',
-          about: about.trim(),
-          contact: contact.trim(),
-          // The place and the conditions are a network's: elsewhere the server would
-          // ignore them, and the page does not send what it does not show.
-          ...(isNetwork && {
-            address: address.trim(),
-            hours_note: hoursNote.trim(),
-            weekdays,
-            closed_dates: closedDates,
-            deposit_policy: depositPolicy.trim(),
-            request_info: requestInfo.trim(),
-            email_note: emailNote.trim(),
-          }),
-        }),
+        body: JSON.stringify(buildBody()),
       });
       if (res.ok) {
         // Saving ends the visit, as the collection's and the profile's forms do.
-        navigate(base);
+        navigate(base, { state: arrivalState('collectionPage.saved') });
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else if (res.status === 400) {
@@ -317,10 +327,10 @@ export default function OrganisationPage() {
               </div>
             </>
           )}
-          {reason && <ButtonWaitReason id="organisation-wait" text={reason} />}
+          {wait && <ButtonWaitReason id="organisation-wait" text={wait} />}
           <Button
-            disabled={saving || !!reason}
-            aria-describedby={reason ? 'organisation-wait' : undefined}
+            disabled={saving || !!wait}
+            aria-describedby={wait ? 'organisation-wait' : undefined}
             onClick={handleSave}
             style={{ ...btnStyle, width: '100%' }}
           >

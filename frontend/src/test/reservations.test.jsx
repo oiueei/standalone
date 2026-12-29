@@ -148,13 +148,14 @@ describe('RequestThingPage — RESERVE_THING', () => {
 
     const input = container.querySelector('#reservation-pickup-date');
     expect(input).toBeDisabled();
-    expect(screen.getByText(en.reservation.pickupNeedsDuration)).toBeInTheDocument();
+    const needs = `${en.reservation.pickupNeedsDuration} ${en.datePicker.formatHint}`;
+    expect(screen.getByText(needs)).toBeInTheDocument();
     expect(screen.queryByText(/greyed out/i)).toBeNull();
 
     fireEvent.click(screen.getByRole('radio', { name: '2 days' }));
 
     expect(input).toBeEnabled();
-    expect(screen.queryByText(en.reservation.pickupNeedsDuration)).toBeNull();
+    expect(screen.queryByText(needs)).toBeNull();
     expect(screen.getByText(/greyed out/i)).toBeInTheDocument();
   });
 

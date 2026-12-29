@@ -26,6 +26,7 @@ import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import { useCollectionBase } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import useShareLink from '../hooks/useShareLink';
+import useArrivalNotice from '../hooks/useArrivalNotice';
 
 export default function ManageInvitesPage() {
   const { code } = useParams();
@@ -85,6 +86,7 @@ export default function ManageInvitesPage() {
     slug: collectionSlug,
     isPublic: isPublicGroup,
   });
+  const arrival = useArrivalNotice(shareLink.toast || toast);
   const [promoting, setPromoting] = useState(null);
   // The member a curator has clicked to promote, pending confirmation. Promotion
   // hands over nearly the founder's whole reach — the member list (with emails)
@@ -646,10 +648,12 @@ export default function ManageInvitesPage() {
       )}
 
       <Toast
-        toast={shareLink.toast || toast}
+        toast={arrival.toast}
+        focusOnArrival={arrival.focusOnArrival}
         onClose={() => {
           setToast(null);
           shareLink.setToast(null);
+          arrival.close();
         }}
       />
     </PageLayout>

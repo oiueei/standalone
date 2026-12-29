@@ -77,24 +77,24 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
   test('accepting a request: to the notice that says it was confirmed', async () => {
     mockApi([booking()]);
     renderPage();
-    press(await screen.findByRole('button', { name: 'Confirm this request' }));
+    press(await screen.findByRole('button', { name: /^Confirm this request: / }));
 
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Confirm this request' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Confirm this request: / })).toBeNull()
     );
-    noticeHas('Request confirmed');
+    // The button is renamed while the request is on its way: wait for the focus itself.
+    await waitFor(() => noticeHas('Request confirmed'));
   });
 
   test('declining a request: to the notice', async () => {
     mockApi([booking()]);
     renderPage();
-    press(await screen.findByRole('button', { name: 'Decline this request' }));
+    press(await screen.findByRole('button', { name: /^Decline this request: / }));
 
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Decline this request' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Decline this request: / })).toBeNull()
     );
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement.closest('[role="status"]')).not.toBeNull();
+    await waitFor(() => expect(document.activeElement.closest('.toast-notice')).not.toBeNull());
   });
 
   test('cancelling a reservation, from its dialog: to the notice', async () => {
@@ -109,14 +109,14 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
       }),
     ]);
     renderPage();
-    press(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    press(await screen.findByRole('button', { name: /^Cancel reservation: / }));
     const dialog = await screen.findByRole('dialog');
 
     press(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.getByText(/the member has been told/)).toBeInTheDocument());
-    noticeHas(/the member has been told/);
+    await waitFor(() => expect(screen.getByText(/member has been told/i)).toBeInTheDocument());
+    noticeHas(/member has been told/i);
   });
 
   test('marking a loan returned, from its dialog: to the notice', async () => {
@@ -138,14 +138,15 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
     );
     renderPage();
     await screen.findByText('Drill');
-    press(screen.getByRole('button', { name: 'Mark as returned' }));
+    press(screen.getByRole('button', { name: /^Mark as returned: / }));
     const dialog = await screen.findByRole('dialog');
 
     press(within(dialog).getByRole('button', { name: 'Mark as returned' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.getAllByText('Returned on 07/10/2026')).toHaveLength(2));
-    noticeHas('Returned on 07/10/2026');
+    await screen.findByText('Returned on 07/10/2026: Drill.');
+    expect(screen.getByText('Returned on 07/10/2026')).toBeInTheDocument();
+    noticeHas('Returned on 07/10/2026: Drill.');
     vi.useRealTimers();
   });
 });

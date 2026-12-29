@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within, act, fireEvent } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
+import i18n from 'i18next';
 import { mockMatchMedia, PHONE, REDUCED_MOTION } from './matchMedia';
 
 window.scrollTo = vi.fn();
@@ -13,6 +14,10 @@ vi.mock('../services/api', () => ({
 import { apiFetch } from '../services/api';
 import CollectionPage from '../pages/CollectionPage';
 import declarePalette from './declarePalette';
+import Announcer from '../components/Announcer';
+import { hears } from './announced';
+import { onAnnounce } from '../utils/announce';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 /**
  * After "Add thing", on a phone: the hero fills the screen and
@@ -241,16 +246,22 @@ describe('CollectionPage after adding a thing, on a desktop', () => {
     media = mockMatchMedia({ [PHONE]: false });
   });
 
-  test('says nothing, scrolls nowhere and moves no focus', async () => {
+  test('says it worked in the green notice, which takes the focus', async () => {
     renderArriving();
-    await screen.findByText('Blue chair');
-    // The state is cleared either way, which is also the sign the page has looked.
-    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('null'));
 
-    expect(uploadedNotice()).toBeNull();
+    const notice = await screen.findByRole('group', { name: 'Done Thing uploaded!' });
+    await effectHasRun();
+
+    expect(notice).toHaveFocus();
+  });
+
+  test('does not move the page to the card or mark it', async () => {
+    renderArriving();
+    await screen.findByText('Thing uploaded!');
+    await effectHasRun();
+
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(document.querySelector('.thing-card--just-added')).toBeNull();
-    expect(within(cardOf('NEW123')).getByRole('link', { name: 'Blue chair' })).not.toHaveFocus();
   });
 });
 
@@ -264,7 +275,7 @@ describe('CollectionPage after saving a setting', () => {
       media.restore();
       media = mockMatchMedia(queries);
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      renderArriving({ saved: true });
+      renderArriving(arrivalState('collectionPage.saved'));
 
       expect(await screen.findByText('Changes saved.')).toBeInTheDocument();
       await effectHasRun();
@@ -278,13 +289,13 @@ describe('CollectionPage after saving a setting', () => {
     }
   );
 
-  test('clears the state it arrived with and does not take the focus from the page', async () => {
-    renderArriving({ saved: true });
+  test('clears the state it arrived with and puts the focus on the notice', async () => {
+    renderArriving(arrivalState('collectionPage.saved'));
 
-    await screen.findByText('Changes saved.');
+    const notice = await screen.findByRole('group', { name: 'Done Changes saved.' });
     await effectHasRun();
 
-    expect(document.querySelector('.toast-notice')).not.toHaveFocus();
+    expect(notice).toHaveFocus();
   });
 
   test('says nothing when the collection is opened any other way', async () => {
@@ -292,5 +303,36 @@ describe('CollectionPage after saving a setting', () => {
     await screen.findByText('Kitchen Collection');
 
     expect(screen.queryByText('Changes saved.')).toBeNull();
+  });
+});
+
+describe('CollectionPage saying how it arrived', () => {
+  test('«Changes saved.» is read by its focus, not announced as well', async () => {
+    const asked = [];
+    const stop = onAnnounce((message) => asked.push(message()));
+    renderArriving(arrivalState('collectionPage.saved'));
+
+    await screen.findByText('Changes saved.');
+    await effectHasRun();
+    // The page renders again, as it does when the group's language is applied.
+    await act(() => i18n.changeLanguage('en'));
+    stop();
+
+    expect(asked).toEqual([]);
+  });
+
+  test('the phone’s notice of an upload is said, and only once', async () => {
+    const asked = [];
+    const stop = onAnnounce((message) => asked.push(message()));
+    render(<Announcer />);
+    renderArriving();
+
+    await hears('Done: Thing uploaded!');
+    await effectHasRun();
+    stop();
+
+    expect(document.querySelector('.toast-notice')).not.toHaveFocus();
+
+    expect(asked).toEqual(['Done: Thing uploaded!']);
   });
 });

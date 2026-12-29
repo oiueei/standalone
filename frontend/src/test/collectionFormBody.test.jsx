@@ -21,6 +21,12 @@ import { dropHdsStyles } from './dropHdsStyles';
 import { settle } from './settle';
 import en from '../i18n/locales/en.json';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-collection-description'), {
+    target: { value: 'Edited.' },
+  });
+
 /**
  * The whole body Create POSTs (the short form) and Edit PATCHes, field by field, with every
  * field the page owns changed from the screen (or loaded, for what Edit loads). The expected bodies are written by hand from what was typed and loaded — not
@@ -201,12 +207,13 @@ describe('Edit — the body of a library', () => {
   test('saved untouched, it sends back the nine fields of the page of a library as loaded', async () => {
     await renderEdit(LIBRARY);
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
     expect(patchBody()).toEqual({
       headline: 'Tool shed',
-      description: 'Tools',
+      description: 'Edited.',
       status: 'ACTIVE',
       mode: 'PROPRIETARY',
       visibility: 'PRIVATE',
@@ -278,12 +285,13 @@ describe('Edit — the body of a shed booked by the day', () => {
       deposit_policy: '',
     });
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
     expect(patchBody()).toEqual({
       headline: 'Tool shed',
-      description: 'Tools',
+      description: 'Edited.',
       status: 'ACTIVE',
       mode: 'PROPRIETARY',
       visibility: 'PRIVATE',

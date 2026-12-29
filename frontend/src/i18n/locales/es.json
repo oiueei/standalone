@@ -129,6 +129,7 @@
     "opensInNewTab": "Se abre en una pestaña nueva.",
     "chooseOne": "Elige una opción",
     "skipToContent": "Saltar al contenido",
+    "contentStart": "Inicio del contenido",
     "error": "Error",
     "done": "Hecho",
     "close": "Cerrar",
@@ -163,7 +164,8 @@
     "quantityTimes": "{{count}} × {{headline}}",
     "closeThisTab": "Ya puedes cerrar esta pestaña — el enlace está de camino a tu bandeja de entrada.",
     "betaNotice": "OIUEEI está en beta: ya funciona y hay grupos que lo usan, pero aún lo estamos puliendo y encontrarás detalles por arreglar.",
-    "colActions": "Acciones"
+    "colActions": "Acciones",
+    "actionOn": "{{action}}: {{thing}}"
   },
   "titles": {
     "home": "Inicio — OIUEEI",
@@ -600,7 +602,9 @@
   "datePicker": {
     "open": "Elegir fecha",
     "select": "Seleccionar",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "malformed": "Esta fecha no es válida. Escríbela como día/mes/año, por ejemplo 15/01/2027.",
+    "formatHint": "Día/mes/año, por ejemplo 15/01/2027."
   },
   "upload": {
     "uploading": "Cargando…",
@@ -648,17 +652,19 @@
     "errorSaving": "Error al guardar."
   },
   "deleteThing": {
+    "deleted": "Cosa eliminada: {{thing}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Esto no se puede deshacer, y parte de lo que se va no es tuyo.",
     "whatGoesTitle": "Qué se borra:",
     "goesPhotos": "La cosa y sus fotos.",
-    "goesFaq": "Todas las preguntas que hizo otra gente sobre él, y sus respuestas.",
+    "goesFaq": "Todas las preguntas que hizo otra gente sobre ella, y sus respuestas.",
     "goesHolds": "Cualquier solicitud pendiente, y el registro del recorrido que ha hecho.",
     "liveRequesters_one": "Una persona tiene una solicitud pendiente o aceptada de esta cosa: le avisaremos por email.",
     "liveRequesters_other": "{{count}} personas tienen una solicitud pendiente o aceptada de esta cosa: les avisaremos por email.",
     "errorDeleting": "Error al eliminar la cosa."
   },
   "deleteCollection": {
+    "deleted": "Colección eliminada: {{collection}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Esto no se puede deshacer. Al borrar esta colección se destruye todo lo que sólo vivía aquí: lo tuyo y lo de los demás.",
     "whatGoesTitle": "Qué se borra:",
@@ -741,8 +747,8 @@
     "cancelTooltip": "Cancelar esta solicitud",
     "requested": "Solicitado el {{date}}",
     "noDates": "—",
-    "requestCancelled": "Solicitud cancelada.",
-    "errorCancelling": "Error al cancelar la solicitud.",
+    "requestCancelled": "Solicitud cancelada: {{thing}}.",
+    "errorCancelling": "Error al cancelar la solicitud: {{thing}}.",
     "errorLoading": "Error al cargar tus solicitudes.",
     "statusPending": "Pendiente",
     "statusConfirmed": "Confirmada",
@@ -758,13 +764,13 @@
     "currentHeading": "Actuales",
     "cancelReservationConfirmBody": "Avisaremos a quien dinamiza el grupo, y quedará libre para que otra persona lo reserve. No se puede deshacer.",
     "cancelOrderConfirmBody": "Avisaremos a quien lleva el obrador. No se puede deshacer.",
-    "reservationCancelled": "Reserva cancelada.",
-    "orderCancelled": "Encargo cancelado.",
+    "reservationCancelled": "Reserva cancelada: {{thing}}.",
+    "orderCancelled": "Encargo cancelado: {{thing}}.",
     "yourNote": "Tu nota: {{note}}",
     "cedeAsked": "{{name}} te pide que le cedas esta reserva para {{when}}.",
     "cedeAsking": "Has pedido a {{name}} que te ceda su reserva.",
-    "ceded": "Reserva cedida.",
-    "kept": "Te quedas tu reserva.",
+    "ceded": "Reserva cedida: {{thing}}.",
+    "kept": "Te quedas tu reserva: {{thing}}.",
     "swapsHeading": "Trueques",
     "swapYourTurn": "Te toca",
     "swapTheirTurn": "Le toca a {{name}}",
@@ -785,17 +791,17 @@
     "requestedBy": "La pide {{name}}",
     "acceptTooltip": "Confirmar esta solicitud",
     "rejectTooltip": "Rechazar esta solicitud",
-    "accepted": "Solicitud confirmada. Ya se lo hemos dicho.",
-    "rejected": "Solicitud rechazada. Ya se lo hemos dicho.",
-    "errorActing": "No se ha podido responder a la solicitud. Inténtalo de nuevo.",
+    "accepted": "Solicitud confirmada: {{thing}}. Ya se lo hemos dicho.",
+    "rejected": "Solicitud rechazada: {{thing}}. Ya se lo hemos dicho.",
+    "errorActing": "No se ha podido responder a la solicitud: {{thing}}. Inténtalo de nuevo.",
     "errorLoading": "Error al cargar las solicitudes.",
     "emptyCta": "Ver mis colecciones",
     "captionPending": "Solicitudes esperando tu respuesta",
     "captionPast": "Solicitudes que ya has respondido",
     "cancelReservation": "Cancelar la reserva",
     "cancelOrder": "Cancelar encargo",
-    "reservationCancelled": "Reserva cancelada; hemos avisado al miembro.",
-    "orderCancelled": "Encargo cancelado: ya se le ha avisado.",
+    "reservationCancelled": "Reserva cancelada: {{thing}}. Hemos avisado al miembro.",
+    "orderCancelled": "Encargo cancelado: {{thing}}. Ya se le ha avisado.",
     "cancelReservationConfirmBody": "Le avisaremos de que se ha cancelado, y quedará libre para que otra persona lo reserve. No se puede deshacer.",
     "cancelOrderConfirmBody": "Le avisaremos de que se ha cancelado. No se puede deshacer.",
     "remindReturn": "Recordar la devolución",
@@ -810,7 +816,8 @@
     "returnedOn": "Devuelto el {{date}}",
     "overdue": "Con retraso",
     "remindExtended": "Recordatorio enviado. Ahora debe volver el {{date}}.",
-    "remindCutShort": "Recordatorio enviado. Solo se ha podido alargar hasta el {{date}}: a partir de ahí lo tiene otra persona."
+    "remindCutShort": "Recordatorio enviado. Solo se ha podido alargar hasta el {{date}}: a partir de ahí lo tiene otra persona.",
+    "returnedNotice": "Devuelto el {{date}}: {{thing}}."
   },
   "order": {
     "cancelConfirmTitle": "¿Cancelar este encargo?"
@@ -962,6 +969,7 @@
     "settingFull": "Los miembros pueden recomendar personas (La propuesta es suya y la decisión, tuya: no sale ninguna invitación sin tu visto bueno.)"
   },
   "removeGuest": {
+    "removed": "{{name}} ya no está en el grupo.",
     "pageTitle": "Quitar: {{name}}",
     "warning": "Esto eliminará a <0>{{name}}</0> de la colección. Perderá el acceso de inmediato.",
     "guests": "Miembros",
@@ -971,6 +979,8 @@
     "thingsBody_other": "Al quitarle también se borran sus {{count}} cosas de este grupo: {{list}}. Se avisará a quien haya pedido alguna o la tenga ahora. No se puede deshacer."
   },
   "leaveCollection": {
+    "left": "Has salido de {{collection}}.",
+    "leftThis": "Has salido de esta colección.",
     "pageTitle": "¿Salir de {{headline}}?",
     "thisCollection": "esta colección",
     "warning": "Se te quitará de <0>{{headline}}</0> y perderás el acceso, salvo que el propietario vuelva a invitarte.",
@@ -1267,6 +1277,7 @@
   },
   "footer": {
     "madeIn": "Hecho con ♥︎ en la Zona Franca, Barcelona, Cataluña, España, UE",
+    "love": "amor",
     "tagline": "OIUEEI · comparte lo que tienes con la gente que te rodea",
     "navLabel": "Sobre OIUEEI",
     "about": "Qué es OIUEEI",
@@ -1411,10 +1422,13 @@
     "helper": "Una línea, DD/MM/AAAA separados por comas. Esos días no hay recogida ni devolución, y una reserva no puede abarcarlos. Las fechas pasadas se descartan."
   },
   "formWait": {
+    "unchanged": "Todavía no has cambiado nada.",
     "missing_one": "Falta: {{fields}}.",
     "missing_other": "Faltan: {{fields}}.",
     "openingHoursInvalid": "El horario de apertura no es un JSON válido.",
     "fields": {
+      "pauseFrom": "día «Desde»",
+      "pauseUntil": "día «Hasta»",
       "title": "título",
       "day": "día",
       "duration": "duración",
@@ -1669,8 +1683,7 @@
     "bookingsInRange_one": "Hay {{count}} reserva en esas fechas: la pausa no la anula. Si hace falta, puedes cancelarla en <1>Solicitudes para mí</1>.",
     "bookingsInRange_other": "Hay {{count}} reservas en esas fechas: la pausa no las anula. Si hace falta, puedes cancelarlas en <1>Solicitudes para mí</1>.",
     "loansInRange_one": "Hay {{count}} solicitud en esas fechas: la pausa no la anula. Si está pendiente, puedes rechazarla en <1>Solicitudes para mí</1>; si ya está aceptada, sigue en pie.",
-    "loansInRange_other": "Hay {{count}} solicitudes en esas fechas: la pausa no las anula. Las pendientes puedes rechazarlas en <1>Solicitudes para mí</1>; las aceptadas siguen en pie.",
-    "malformedDate": "Escribe una fecha como DD/MM/AAAA."
+    "loansInRange_other": "Hay {{count}} solicitudes en esas fechas: la pausa no las anula. Las pendientes puedes rechazarlas en <1>Solicitudes para mí</1>; las aceptadas siguen en pie."
   },
   "thingForm": {
     "ownHoursLabel": "Horario propio",

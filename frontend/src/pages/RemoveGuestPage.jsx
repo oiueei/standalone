@@ -10,6 +10,7 @@ import useTheeeme from '../hooks/useTheeeme';
 import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import { useCollectionBase } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 export default function RemoveGuestPage() {
   const { t } = useTranslation();
@@ -50,7 +51,9 @@ export default function RemoveGuestPage() {
         body: JSON.stringify({ user_code: guestCode }),
       });
       if (res.ok) {
-        navigate(backPath);
+        navigate(backPath, {
+          state: arrivalState('removeGuest.removed', { name: guestName }),
+        });
       } else {
         // A refusal that has its own reason (a network holds the removal back while a
         // loan is in hand) is said in the reader's language, not as a generic failure.
