@@ -36,7 +36,7 @@ import { announce } from '../utils/announce';
  * A notice already there as the page opened, or one the page says is an arrival message
  * (`focus={false}`), never takes it. Closing it (the button, or Escape inside it) gives
  * the focus back to the control that had it before, if it is still on the page, and to the
- * page's `<h1>` if not.
+ * page's `<h1>` if not (`<main>` is no control).
  */
 // The label says what kind of message this is. A bare "Error" on everything that
 // is not a success mislabelled a warning or a note as a failure.
@@ -64,7 +64,10 @@ export default function Toast({ toast, onClose, focus = true }) {
   useEffect(() => {
     if (!toast) {
       if (closing.current) {
-        const back = usable(before.current) ? before.current : document.querySelector('h1');
+        // `<main>` had the focus only because a route change put it there: not a control
+        // to go back to.
+        const control = usable(before.current) && before.current.tagName !== 'MAIN';
+        const back = control ? before.current : document.querySelector('h1');
         if (back) {
           if (!back.matches('a, button, input, select, textarea, [tabindex]')) {
             back.setAttribute('tabindex', '-1');

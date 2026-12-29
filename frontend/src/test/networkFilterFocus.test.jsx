@@ -109,7 +109,7 @@ describe('the network’s filter keeps the reader where they are', () => {
     expect(window.history.length).toBe(before);
   });
 
-  test('coming back to a filtered address from another page brings the focus to the main content', async () => {
+  test('coming back to a filtered address from another page brings the focus to the page’s title', async () => {
     await openApp();
     const group = screen.getByRole('toolbar', { name: 'Who lends' });
     fireEvent.click(
@@ -119,9 +119,9 @@ describe('the network’s filter keeps the reader where they are', () => {
     fireEvent.click(screen.getByRole('link', { name: /Privacy & legal/ }));
     // The move has landed once the app has taken the focus to the page (the address
     // changes first; the page itself loads lazily).
-    await waitFor(() => expect(document.activeElement).toBe(document.getElementById('main')));
+    await waitFor(() => expect(document.querySelector('#main h1')).toHaveFocus());
     expect(window.location.pathname).toBe('/legal');
-    document.getElementById('main').blur();
+    document.activeElement.blur();
     window.scrollTo.mockClear();
 
     await act(async () => {
@@ -130,13 +130,13 @@ describe('the network’s filter keeps the reader where they are', () => {
     });
 
     await waitFor(() => expect(window.location.pathname).toBe('/library/COL001/ENTA01'));
-    await waitFor(() => expect(document.activeElement).toBe(document.getElementById('main')));
+    await waitFor(() => expect(document.querySelector('#main h1')).toHaveFocus());
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
     // Going back mounts the collection again, and with it the inbox's request.
     await settle(globalThis.fetch);
   });
 
-  test('going to another page still brings the focus to the main content', async () => {
+  test('going to another page still brings the focus to the page’s title', async () => {
     await openApp();
 
     await act(async () => {
@@ -144,7 +144,7 @@ describe('the network’s filter keeps the reader where they are', () => {
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
 
-    await waitFor(() => expect(document.activeElement).toBe(document.getElementById('main')));
+    await waitFor(() => expect(document.querySelector('#main h1')).toHaveFocus());
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' });
   });
 

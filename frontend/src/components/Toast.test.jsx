@@ -188,6 +188,26 @@ describe('Toast — the focus', () => {
       expect(screen.getByRole('heading', { name: 'The page' })).toHaveFocus();
     });
 
+    test('gives it to the title when it was only on <main>, where a route change left it', () => {
+      offScreen();
+      const Arrived = ({ shown }) => (
+        <main id="main" tabIndex={-1}>
+          <h1>The page</h1>
+          <Toast toast={shown} focus={false} />
+        </main>
+      );
+      const { rerender, container } = render(<Arrived shown={null} />);
+      act(() => container.querySelector('main').focus());
+      rerender(<Arrived shown={toast} />);
+      act(() => screen.getByRole('button', { name: 'Close' }).focus());
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      act(() => vi.advanceTimersByTime(1000));
+      rerender(<Arrived shown={null} />);
+
+      expect(screen.getByRole('heading', { name: 'The page' })).toHaveFocus();
+    });
+
     test('Escape with the focus inside the notice closes it like the button does', () => {
       offScreen();
       const onClose = vi.fn();

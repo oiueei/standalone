@@ -2385,6 +2385,13 @@ main:focus {
   box-shadow: none;
 }
 
+/* A page's title takes the focus by code on a route change (`RouteFocusReset`): it is where
+   a screen reader starts, not a control, so it draws no ring either. */
+main h1[tabindex='-1']:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 /* The start of a page's content (the skip link's destination) is a mark, not a control:
    it takes the focus and draws no ring around the nothing it is. */
 .content-start:focus {
