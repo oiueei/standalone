@@ -161,7 +161,7 @@ export default function OrganisationPage() {
       });
       if (res.ok) {
         // Saving ends the visit, as the collection's and the profile's forms do.
-        navigate(base);
+        navigate(base, { state: { saved: true } });
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else if (res.status === 400) {

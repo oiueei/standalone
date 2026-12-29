@@ -2409,6 +2409,12 @@ main h1[tabindex='-1']:focus {
   margin: 0;
 }
 
+/* A page's notice stands apart from what follows it as the other boxes of the page do; with
+   nothing to say the slot takes no room. */
+.notice-slot:not(:empty) {
+  margin-bottom: var(--spacing-m);
+}
+
 /* A <caption> whose only content is screen-reader-only exists to give the table a
    name — VoiceOver's table rotor lists tables by name, and every one of these was
    nameless. It must not also reserve HDS's visible caption room (a margin, then

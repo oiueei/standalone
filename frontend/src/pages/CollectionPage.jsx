@@ -25,6 +25,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { collectionPath } from '../utils/collectionPath';
 import { hasOpeningHours } from '../utils/rental';
 import CollectionHero from '../components/collection/CollectionHero';
+import { announce } from '../utils/announce';
 import BroadcastBox from '../components/collection/BroadcastBox';
 import ThingsSection, { InactiveThings } from '../components/collection/ThingsSection';
 
@@ -40,7 +41,7 @@ export default function CollectionPage() {
   const { code } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { tc, btnStyle } = useTheeeme();
   const [collection, setCollection] = useState(null);
   // The move off a wrong address: a link made before kinds, or at the wrong
@@ -77,7 +78,8 @@ export default function CollectionPage() {
   // the hero fills the screen and nothing of the upload shows, which reads as if
   // nothing happened. So, below 768px only: a green notice, the page brought down
   // to the card if it is not already in view, the focus on its link and the card
-  // marked for a moment. On a desktop nothing — but the state is cleared either
+  // marked for a moment. On a desktop nothing to see, only the words for a screen
+  // reader — but the state is cleared either
   // way, so a reload or the back button never repeats it.
   const isPhone = useMediaQuery('(max-width: 767px)');
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -103,7 +105,10 @@ export default function CollectionPage() {
     if (!addedThing || !collection || handledAddedThing.current === addedThing) return;
     handledAddedThing.current = addedThing;
     navigate(location.pathname, { replace: true, state: null });
-    if (!isPhone) return;
+    if (!isPhone) {
+      announce(() => i18n.t('addThing.uploaded'));
+      return;
+    }
     // Not in the list — a tag filter, past the first page — is the notice alone.
     const card = document.querySelector(`[data-thing-code="${CSS.escape(addedThing)}"]`);
     if (!card) return;
@@ -124,7 +129,16 @@ export default function CollectionPage() {
       () => card.classList.remove('thing-card--just-added'),
       JUST_ADDED_MS
     );
-  }, [addedThing, collection, isPhone, reducedMotion, tc.color_01, location.pathname, navigate]);
+  }, [
+    addedThing,
+    collection,
+    isPhone,
+    reducedMotion,
+    tc.color_01,
+    location.pathname,
+    navigate,
+    i18n,
+  ]);
   useDocumentTitle(
     collection ? t('titles.collection', { headline }) : t('titles.collectionDefault')
   );

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { axe, toHaveNoViolations } from 'jest-axe';
 import { dropHdsStyles } from '../test/dropHdsStyles';
-import { MemoryRouter, Routes, Route } from 'react-router';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import en from '../i18n/locales/en.json';
 
@@ -72,12 +72,22 @@ function mockApi({
 
 const NOT_A_NETWORK = { ...COLLECTION, mode: 'PROPRIETARY' };
 
+function Collection() {
+  const { state } = useLocation();
+  return (
+    <>
+      <div>THE COLLECTION</div>
+      <output data-testid="state">{JSON.stringify(state)}</output>
+    </>
+  );
+}
+
 const renderPage = () =>
   render(
     <MemoryRouter initialEntries={['/library/COL001/organisation']}>
       <Routes>
         <Route path="/library/:code/organisation" element={<OrganisationPage />} />
-        <Route path="/library/:code" element={<div>THE COLLECTION</div>} />
+        <Route path="/library/:code" element={<Collection />} />
       </Routes>
     </MemoryRouter>
   );
@@ -204,9 +214,9 @@ describe('OrganisationPage — in a network', () => {
       request_info: '',
       email_note: '',
     });
-    // Saving ends the visit: the reader is back on the collection, with no notice left behind.
+    // Saving ends the visit: the reader is back on the collection, which is told to say so.
     expect(await screen.findByText('THE COLLECTION')).toBeInTheDocument();
-    expect(screen.queryByText('Saved.')).toBeNull();
+    expect(screen.getByTestId('state')).toHaveTextContent('{"saved":true}');
   });
 
   test('says what the server refused when saving', async () => {

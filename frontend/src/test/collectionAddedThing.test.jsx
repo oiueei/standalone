@@ -245,7 +245,17 @@ describe('CollectionPage after adding a thing, on a desktop', () => {
     media = mockMatchMedia({ [PHONE]: false });
   });
 
-  test('says nothing, scrolls nowhere and moves no focus', async () => {
+  test('says to a screen reader that it is uploaded, and shows nothing', async () => {
+    render(<Announcer />);
+    renderArriving();
+
+    await hears('Thing uploaded!');
+
+    expect(announced()).toBe('Thing uploaded!');
+    expect(document.querySelector('.toast-notice')).toBeNull();
+  });
+
+  test('shows nothing, scrolls nowhere and moves no focus', async () => {
     renderArriving();
     await screen.findByText('Blue chair');
     // The state is cleared either way, which is also the sign the page has looked.
@@ -316,11 +326,16 @@ describe('CollectionPage saying how it arrived', () => {
     expect(asked).toEqual(['Done: Changes saved.']);
   });
 
-  test('the phone’s notice of an upload is said', async () => {
+  test('the phone’s notice of an upload is said, and only once', async () => {
+    const asked = [];
+    const stop = onAnnounce((message) => asked.push(message()));
     render(<Announcer />);
     renderArriving();
 
     await hears('Done: Thing uploaded!');
     await effectHasRun();
+    stop();
+
+    expect(asked).toEqual(['Done: Thing uploaded!']);
   });
 });
