@@ -1416,6 +1416,7 @@
     "helper": "Una línia, DD/MM/AAAA separats per comes. Aquests dies no hi ha recollida ni devolució, i una reserva no els pot abastar. Les dates passades es descarten."
   },
   "formWait": {
+    "unchanged": "Encara no has canviat res.",
     "missing_one": "Falta: {{fields}}.",
     "missing_other": "Falten: {{fields}}.",
     "openingHoursInvalid": "L'horari d'obertura no és un JSON vàlid.",

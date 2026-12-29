@@ -26,6 +26,12 @@ import { dropHdsStyles } from '../test/dropHdsStyles';
 import { press, settle } from '../test/settle';
 import { axe, toHaveNoViolations } from 'jest-axe';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editNote = () =>
+  fireEvent.change(document.querySelector('#notifications-email-note'), {
+    target: { value: 'Edited note.' },
+  });
+
 expect.extend(toHaveNoViolations);
 
 const COLLECTION = {
@@ -86,6 +92,7 @@ const renderPage = () =>
 const save = async () => {
   await screen.findByDisplayValue('We confirm within 48h.');
   await settle(apiFetch);
+  editNote();
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await settle(apiFetch);
 };
@@ -149,7 +156,7 @@ describe('CollectionNotificationsPage', () => {
       welcome_doc: 'welcome.pdf',
       digest_frequency: 'WEEKLY',
       language: 'ca',
-      email_note: 'We confirm within 48h.',
+      email_note: 'Edited note.',
     });
   });
 
@@ -314,6 +321,7 @@ describe('CollectionNotificationsPage', () => {
     const note = await screen.findByDisplayValue('We confirm within 48h.');
     await settle(apiFetch);
     const saveButton = screen.getByRole('button', { name: 'Save' });
+    editNote();
     expect(saveButton).toBeEnabled();
 
     fireEvent.change(note, { target: { value: 'x'.repeat(513) } });

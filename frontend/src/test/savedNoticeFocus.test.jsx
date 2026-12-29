@@ -4,6 +4,12 @@ import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { settle } from './settle';
 import { resetModules } from './resetModules';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-thing-description'), {
+    target: { value: 'Edited.' },
+  });
+
 /**
  * Saving goes back to the collection, and what was just done is answered by its green
  * notice: it takes the focus, so a screen reader reads it, and keeps it while the page
@@ -82,6 +88,7 @@ describe('saving a thing', () => {
     await screen.findByDisplayValue('Drill');
     await settle(globalThis.fetch);
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: /^(Save|Guardar)$/ }));
 
     // The group speaks Spanish: the page changes language once it has arrived.

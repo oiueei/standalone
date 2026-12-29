@@ -1416,6 +1416,7 @@
     "helper": "Una línea, DD/MM/AAAA separados por comas. Esos días no hay recogida ni devolución, y una reserva no puede abarcarlos. Las fechas pasadas se descartan."
   },
   "formWait": {
+    "unchanged": "Todavía no has cambiado nada.",
     "missing_one": "Falta: {{fields}}.",
     "missing_other": "Faltan: {{fields}}.",
     "openingHoursInvalid": "El horario de apertura no es un JSON válido.",

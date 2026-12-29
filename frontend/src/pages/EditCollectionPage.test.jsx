@@ -31,6 +31,12 @@ import en from '../i18n/locales/en.json';
 import es from '../i18n/locales/es.json';
 import ca from '../i18n/locales/ca.json';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-collection-description'), {
+    target: { value: 'Edited.' },
+  });
+
 // `collectionForm.test.jsx` covers the shape of this form (which fields are
 // visible, the pause section). These cover what
 // hangs off the save: a save the backend refuses because narrowing the type
@@ -93,6 +99,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
@@ -116,6 +123,7 @@ describe('EditCollectionPage — saving', () => {
     await screen.findByDisplayValue('Kitchen Collection');
     navigate.mockClear();
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(
@@ -141,6 +149,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText(en.requestErrors.priced_things_remain)).toBeInTheDocument();
@@ -152,6 +161,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('That headline is too long.')).toBeInTheDocument();
@@ -163,8 +173,8 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
     const save = screen.getByRole('button', { name: 'Save' });
+    editDescription();
     act(() => save.focus());
-
     fireEvent.click(save);
 
     await hears('Error: That headline is too long.');
@@ -175,6 +185,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Error saving.')).toBeInTheDocument();
@@ -185,6 +196,7 @@ describe('EditCollectionPage — saving', () => {
     renderPage();
     await screen.findByDisplayValue('Kitchen Collection');
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText(/[Tt]oo many/)).toBeInTheDocument();
@@ -196,6 +208,7 @@ describe('EditCollectionPage — saving', () => {
     await screen.findByDisplayValue('Kitchen Collection');
     await settle(apiFetch);
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
@@ -216,7 +229,7 @@ describe('EditCollectionPage — saving', () => {
     ]);
     expect(body).toEqual({
       headline: 'Kitchen Collection',
-      description: 'Things from the kitchen',
+      description: 'Edited.',
       status: 'ACTIVE',
       mode: 'PROPRIETARY',
       visibility: 'PRIVATE',
@@ -240,6 +253,7 @@ describe('EditCollectionPage — saving', () => {
     await screen.findByDisplayValue('Kitchen Collection');
     await settle(apiFetch);
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());

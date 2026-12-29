@@ -13,6 +13,12 @@ vi.mock('../services/api', () => ({
 import { apiFetch } from '../services/api';
 import EditThingPage from '../pages/EditThingPage';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-thing-description'), {
+    target: { value: 'Edited.' },
+  });
+
 // Saving a thing goes back where the reader came from, and that page says it was saved.
 
 const ok = (body) =>
@@ -46,6 +52,7 @@ async function save(path) {
   );
   await settle(apiFetch);
   await screen.findByDisplayValue('Drill');
+  editDescription();
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   return screen.findByTestId('landed');
 }

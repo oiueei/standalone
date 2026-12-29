@@ -23,6 +23,10 @@ import { apiFetch, extractApiError } from '../services/api';
 import EditProfilePage from '../pages/EditProfilePage';
 import en from '../i18n/locales/en.json';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editPostal = () =>
+  fireEvent.change(document.querySelector('#edit-profile-postal'), { target: { value: '08039' } });
+
 const PROFILE = {
   name: 'Lili',
   headline: 'Lends a drill',
@@ -124,6 +128,7 @@ describe('EditProfilePage — the limits the database also enforces', () => {
     const field = await screen.findByLabelText(/name/i);
 
     fireEvent.change(field, { target: { value: 'x'.repeat(40) } });
+    editPostal();
     save();
     await waitFor(() => expect(screen.getByText('Maximum 32 characters.')).toBeInTheDocument());
 
@@ -156,6 +161,7 @@ describe('EditProfilePage — what the save actually sends', () => {
     renderPage();
     await screen.findByDisplayValue('Lili');
 
+    fireEvent.change(document.querySelector('#edit-profile-name'), { target: { value: 'Lele' } });
     save();
 
     await waitFor(() => expect(putCalls()).toHaveLength(1));
@@ -168,6 +174,7 @@ describe('EditProfilePage — what the save actually sends', () => {
     renderPage();
     await screen.findByDisplayValue('Lili');
 
+    editPostal();
     save();
 
     await waitFor(() => expect(putCalls()).toHaveLength(1));
@@ -181,6 +188,7 @@ describe('EditProfilePage — what the save actually sends', () => {
     renderPage();
     await screen.findByDisplayValue('Lili');
 
+    editPostal();
     save();
 
     await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/'));
@@ -190,6 +198,7 @@ describe('EditProfilePage — what the save actually sends', () => {
     renderPage({ backPath: '/library/COL001/things/THG001', backLabel: 'Drill' });
     await screen.findByDisplayValue('Lili');
 
+    editPostal();
     save();
 
     await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/library/COL001/things/THG001'));
@@ -203,6 +212,7 @@ describe('EditProfilePage — when the save is refused', () => {
     renderPage();
     await screen.findByDisplayValue('Lili');
 
+    editPostal();
     save();
 
     // The exact copy, not merely "an error appeared": falling through to the
@@ -224,6 +234,7 @@ describe('EditProfilePage — when the save is refused', () => {
     renderPage();
     await screen.findByDisplayValue('Lili');
 
+    editPostal();
     save();
 
     await waitFor(() => expect(screen.getByText('That name is taken.')).toBeInTheDocument());
@@ -235,6 +246,7 @@ describe('EditProfilePage — when the save is refused', () => {
     renderPage();
     await screen.findByDisplayValue('Lili');
 
+    editPostal();
     save();
 
     // Pinned to the fallback copy: this branch exists only for the case where
@@ -249,6 +261,7 @@ describe('EditProfilePage — when the save is refused', () => {
     renderPage();
     await screen.findByDisplayValue('Lili');
 
+    editPostal();
     save();
 
     await waitFor(() => expect(screen.getByText('Connection error.')).toBeInTheDocument());
@@ -307,6 +320,7 @@ describe('EditProfilePage — no palette and no koro', () => {
     renderPage();
     await screen.findByLabelText(/name/i);
 
+    editPostal();
     save();
 
     await waitFor(() => expect(putCalls()).toHaveLength(1));
@@ -378,6 +392,7 @@ describe('EditProfilePage — the notice for minors under the birth year', () =>
     renderPage();
     await screen.findByText(NOTICE);
 
+    editPostal();
     save();
 
     await waitFor(() => expect(putCalls()).toHaveLength(1));

@@ -9,6 +9,8 @@ import Toast from '../components/Toast';
 import useTheeeme from '../hooks/useTheeeme';
 import StatusRegion from '../components/StatusRegion';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import useUnchanged from '../hooks/useUnchanged';
+import ButtonWaitReason from '../components/ButtonWaitReason';
 
 export default function NotificationsPage() {
   const { t } = useTranslation();
@@ -20,6 +22,7 @@ export default function NotificationsPage() {
   const { toggleTheme, btnStyle } = useTheeeme();
 
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [notifyActivity, setNotifyActivity] = useState(true);
   const [notifyNews, setNotifyNews] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -44,6 +47,7 @@ export default function NotificationsPage() {
           const data = await res.json();
           setNotifyActivity(data.notify_activity);
           setNotifyNews(data.notify_news);
+          setLoaded(true);
         } else {
           setInvalidToken(true);
         }
@@ -56,11 +60,16 @@ export default function NotificationsPage() {
     load();
   }, [token, navigate, t]);
 
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => ({ notify_activity: notifyActivity, notify_news: notifyNews });
+  const { unchanged, keep } = useUnchanged(buildBody(), loaded);
+
   const handleSave = async () => {
+    if (unchanged) return;
     setSubmitting(true);
     setSaved(false);
     setToast(null);
-    const body = { notify_activity: notifyActivity, notify_news: notifyNews };
+    const body = buildBody();
     try {
       const res = await fetch(`/api/v1/notifications/token/${token}/`, {
         method: 'PATCH',
@@ -68,6 +77,8 @@ export default function NotificationsPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
+        // The page stays: what was just saved is what there is to change now.
+        keep();
         setSaved(true);
       } else {
         setToast({ type: 'error', message: t('notifications.errorSaving') });
@@ -133,7 +144,16 @@ export default function NotificationsPage() {
             )}
           </StatusRegion>
           <div className="form-actions">
-            <Button fullWidth disabled={submitting} onClick={handleSave} style={btnStyle}>
+            {unchanged && (
+              <ButtonWaitReason id="email-preferences-wait" text={t('formWait.unchanged')} />
+            )}
+            <Button
+              fullWidth
+              disabled={submitting || unchanged}
+              aria-describedby={unchanged ? 'email-preferences-wait' : undefined}
+              onClick={handleSave}
+              style={btnStyle}
+            >
               {submitting ? t('common.saving') : t('common.save')}
             </Button>
           </div>

@@ -1416,6 +1416,7 @@
     "helper": "One line, DD/MM/YYYY separated by commas. No pickup or return on these days; a reservation can't span one. Past dates are dropped."
   },
   "formWait": {
+    "unchanged": "Nothing has changed yet.",
     "missing_one": "Missing: {{fields}}.",
     "missing_other": "Missing: {{fields}}.",
     "openingHoursInvalid": "The opening hours aren't valid JSON.",

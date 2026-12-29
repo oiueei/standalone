@@ -26,6 +26,7 @@ import {
   OPENING_HOURS_EXAMPLE,
 } from '../utils/rental';
 import hdsLang from '../utils/hdsLang';
+import useUnchanged from '../hooks/useUnchanged';
 
 // The examples are code samples the owner copies, so they read the same in any
 // language (the keys are the language codes the server accepts).
@@ -144,8 +145,8 @@ export default function CollectionAvailabilityPage() {
     .filter(Boolean)
     .join(' ');
 
-  const handleSubmit = () => {
-    if (!loaded || reason) return;
+  // What Save sends, built in one place: the submit sends it and «has anything changed?» reads it.
+  const buildBody = () => {
     const body = {
       request_info: requestInfo.trim(),
       closed_dates: closedDates,
@@ -174,7 +175,15 @@ export default function CollectionAvailabilityPage() {
         body.reservation_max_days = reservationMaxDays;
       }
     }
-    save(body);
+    return body;
+  };
+  const { unchanged } = useUnchanged(buildBody(), loaded);
+  // What is missing or wrong comes before «nothing has changed».
+  const wait = reason || (unchanged && t('formWait.unchanged'));
+
+  const handleSubmit = () => {
+    if (!loaded || wait) return;
+    save(buildBody());
   };
 
   if (loading) return <LoadingSpinner />;
@@ -414,10 +423,10 @@ export default function CollectionAvailabilityPage() {
         )}
       </div>
       <div className="form-actions">
-        {reason && <ButtonWaitReason id="availability-wait" text={reason} />}
+        {wait && <ButtonWaitReason id="availability-wait" text={wait} />}
         <Button
-          disabled={submitting || !loaded || !!reason}
-          aria-describedby={reason ? 'availability-wait' : undefined}
+          disabled={submitting || !loaded || !!wait}
+          aria-describedby={wait ? 'availability-wait' : undefined}
           onClick={handleSubmit}
           style={{ ...btnStyle, width: '100%' }}
         >

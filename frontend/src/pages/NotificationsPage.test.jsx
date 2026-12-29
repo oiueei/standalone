@@ -39,7 +39,7 @@ describe('NotificationsPage (email prefs via the signed footer token)', () => {
         name: "Activity between users (recommended): Booking requests and confirmations, questions and answers, reminders, and messages from a group's owner.",
       })
     ).toBeInTheDocument();
-    expect(container.querySelector('[aria-describedby]')).toBeNull();
+    expect(container.querySelector('[aria-pressed][aria-describedby]')).toBeNull();
   });
 
   test('the emailed token loads the saved preferences — no login involved', async () => {

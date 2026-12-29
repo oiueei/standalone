@@ -25,6 +25,12 @@ import ThingInfoRows from '../components/ThingInfoRows';
 import { settle } from './settle';
 import declarePalette from './declarePalette';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editDescription = () =>
+  fireEvent.change(document.querySelector('#edit-thing-description'), {
+    target: { value: 'Edited.' },
+  });
+
 /**
  * Pausing a thing with a calendar between two days: a switch and two days on the edit
  * page only, a warning (never a cancellation) about the bookings in those days, a row on
@@ -311,6 +317,7 @@ describe('what is shown and sent', () => {
   test('a thing never paused saves with both days empty, which changes nothing', async () => {
     await renderEdit({});
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());
@@ -335,6 +342,7 @@ describe('what is shown and sent', () => {
       collection_allowed_thing_types: ['GIFT_THING', 'SELL_THING'],
     });
 
+    editDescription();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody()).toBeTruthy());

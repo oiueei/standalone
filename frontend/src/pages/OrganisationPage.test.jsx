@@ -23,6 +23,12 @@ import { apiFetch } from '../services/api';
 import { uploadImage } from '../utils/uploadImage';
 import OrganisationPage from './OrganisationPage';
 
+// Save waits until something differs: a field these tests do not judge is edited.
+const editContact = () =>
+  fireEvent.change(document.querySelector('#organisation-contact'), {
+    target: { value: 'edited@your-domain.test' },
+  });
+
 /**
  * A curator sets up the page they have in a group: name, logo, About and contact, in any
  * collection; in a **network** also the pickup point and the conditions of their loans.
@@ -115,6 +121,7 @@ describe('OrganisationPage — a field past its limit', () => {
     async ({ label, limit, message }) => {
       renderPage();
       const field = await screen.findByRole('textbox', { name: label });
+      editContact();
       expect(saveButton()).toBeEnabled();
 
       fireEvent.change(field, { target: { value: 'x'.repeat(limit + 1) } });
@@ -136,6 +143,7 @@ describe('OrganisationPage — a field past its limit', () => {
     // The long note is stored but its field is not on the page.
     const about = await screen.findByRole('textbox', { name: /^About/ });
     expect(screen.queryByRole('textbox', { name: en.requestInfo.label })).toBeNull();
+    editContact();
     expect(saveButton()).toBeEnabled();
 
     fireEvent.change(about, { target: { value: 'x'.repeat(2001) } });
@@ -222,6 +230,8 @@ describe('OrganisationPage — in a network', () => {
   test('says what the server refused when saving', async () => {
     mockApi({ put: json({ error: 'That is not a date' }, 400) });
     renderPage();
+    await screen.findByLabelText(/Name of the organisation/);
+    editContact();
     fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('That is not a date')).toBeInTheDocument();
@@ -283,6 +293,8 @@ describe('OrganisationPage — in a network', () => {
             : Promise.resolve(json(EMPTY_POINT));
         });
         renderPage();
+        await screen.findByLabelText(/Name of the organisation/);
+        editContact();
         fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
 
         expect(await screen.findByText(message)).toBeInTheDocument();
@@ -365,6 +377,7 @@ describe('OrganisationPage — in a network', () => {
     renderPage();
     await screen.findByLabelText(/Name of the organisation/);
 
+    editContact();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(putCall()).toBeTruthy());
