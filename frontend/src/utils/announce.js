@@ -9,6 +9,9 @@
 /** The wait before a message is written, so that a focus moved at the same time is read first. */
 export const ANNOUNCE_DELAY_MS = 500;
 
+/** How long a written message stays in the region before it is emptied. */
+export const ANNOUNCE_CLEAR_MS = 10000;
+
 const listeners = new Set();
 
 export function announce(message) {

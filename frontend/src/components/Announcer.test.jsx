@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { render, screen, act } from '@testing-library/react';
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import Announcer from './Announcer';
-import { ANNOUNCE_DELAY_MS, announce } from '../utils/announce';
+import { ANNOUNCE_CLEAR_MS, ANNOUNCE_DELAY_MS, announce } from '../utils/announce';
 import { announced } from '../test/announced';
 
 beforeEach(() => vi.useFakeTimers());
@@ -74,6 +74,43 @@ describe('Announcer', () => {
     wait();
 
     expect(announced()).toBe('Saved.');
+  });
+
+  test('empties the region a while after writing, so the last words do not stay there', () => {
+    render(<Announcer />);
+    say('Saved.');
+    wait();
+
+    wait(ANNOUNCE_CLEAR_MS - 1);
+    expect(announced()).toBe('Saved.');
+    wait(1);
+
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  test('a message that arrives before then is not cut short by the one before it', () => {
+    render(<Announcer />);
+    say('First.');
+    wait();
+    // Asked for late enough to be on screen when the first one's time runs out.
+    wait(ANNOUNCE_CLEAR_MS - ANNOUNCE_DELAY_MS - 100);
+    say('Second.');
+    wait();
+    wait(100);
+    expect(announced()).toBe('Second.');
+    // …until its own time is up.
+    wait(ANNOUNCE_CLEAR_MS - 100);
+    expect(announced()).toBe('');
+  });
+
+  test('leaves no timer behind when it goes, after writing either', () => {
+    const { unmount } = render(<Announcer />);
+    say('Saved.');
+    wait();
+
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   test('leaves no timer behind when it goes', () => {
