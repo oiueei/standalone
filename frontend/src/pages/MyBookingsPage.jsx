@@ -90,13 +90,15 @@ export default function MyBookingsPage() {
 
   // Answer a request to give up one of the reader's bookings: the row shows it given
   // up (cancelled) or kept, and the request is gone from it either way.
+  const thingName = (b) => withQuantity(t, L(b.thing_headline) || b.thing_code, b.quantity);
+
   const answerCede = async (requestCode, answer) => {
+    const answered = bookings.find((b) => b.cede_request?.code === requestCode);
     setCancelling(requestCode);
     const result = await answerCedeRequest(requestCode, answer);
     setCancelling(null);
     if (result.ok) {
       // The row stays, only its two buttons go: the focus goes to its thing.
-      const answered = bookings.find((b) => b.cede_request?.code === requestCode);
       if (answered) focusAfter([`booking-link-${answered.code}`]);
       setBookings((prev) =>
         prev.map((b) =>
@@ -111,7 +113,9 @@ export default function MyBookingsPage() {
       );
       setToast({
         type: 'success',
-        message: t(result.outcome === 'ceded' ? 'myBookings.ceded' : 'myBookings.kept'),
+        message: t(result.outcome === 'ceded' ? 'myBookings.ceded' : 'myBookings.kept', {
+          thing: answered ? thingName(answered) : '',
+        }),
       });
     } else if (result.network) {
       setToast({ type: 'error', message: t('common.connectionError') });
@@ -136,6 +140,9 @@ export default function MyBookingsPage() {
   }, []);
 
   const handleCancel = async (bookingCode, { doneKey = 'myBookings.requestCancelled' } = {}) => {
+    // The notice names it: the focus goes to the next row, where «cancelled» would read as
+    // that one.
+    const thing = thingName(bookings.find((b) => b.code === bookingCode));
     setCancelling(bookingCode);
     try {
       const res = await apiFetch(`/api/v1/bookings/${bookingCode}/cancel/`, {
@@ -148,11 +155,11 @@ export default function MyBookingsPage() {
         );
         setToast({
           type: 'success',
-          message: t(doneKey),
+          message: t(doneKey, { thing }),
         });
       } else {
         focusAfter([pressed.current?.trigger]);
-        setToast({ type: 'error', message: t('myBookings.errorCancelling') });
+        setToast({ type: 'error', message: t('myBookings.errorCancelling', { thing }) });
       }
     } catch {
       focusAfter([pressed.current?.trigger]);
@@ -267,7 +274,7 @@ export default function MyBookingsPage() {
     _thingPath: b.collection_code
       ? collectionThingPath(b.collection_code, b.collection_kind, b.thing_code)
       : `/things/${b.thing_code}`,
-    _thingHeadline: withQuantity(t, L(b.thing_headline) || b.thing_code, b.quantity),
+    _thingHeadline: thingName(b),
     _ownerName: b.owner_name,
     _startDate: b.start_date,
     _endDate: b.end_date,
@@ -440,6 +447,10 @@ export default function MyBookingsPage() {
         canCancel(row) ? (
           <TooltipButton
             tooltip={cancelLabel(row)}
+            ariaLabel={t('common.actionOn', {
+              action: cancelLabel(row),
+              thing: row._thingHeadline,
+            })}
             onClick={(e) => cancelAction(row, e)}
             disabled={cancelling === row._code}
           >
@@ -453,6 +464,10 @@ export default function MyBookingsPage() {
             <Button
               variant="secondary"
               style={btnSecondaryStyle}
+              aria-label={t('common.actionOn', {
+                action: cancelLabel(row),
+                thing: row._thingHeadline,
+              })}
               onClick={(e) => cancelAction(row, e)}
               disabled={cancelling === row._code}
             >

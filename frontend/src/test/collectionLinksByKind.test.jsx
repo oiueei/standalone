@@ -288,7 +288,7 @@ describe('a thing card sends people through its collection’s kind', () => {
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
     expect(hrefs).toContain('/library/COL001/things/THG001');
     expect(hrefs).toContain('/library/COL001/things/THG001/edit');
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Delete(: .*)?$/ }));
     expect(screen.getByTestId('arrived')).toHaveTextContent('/library/COL001/things/THG001/delete');
   });
 

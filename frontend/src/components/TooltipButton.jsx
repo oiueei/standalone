@@ -19,10 +19,11 @@ import { Button } from 'hds-react';
  *                  when reading);
  *  - persistent  — it stays until blur, mouse-leave or Escape; nothing times out.
  *
- * The bubble is `aria-hidden`: it repeats the button's own `aria-label`
- * verbatim, so exposing it again would announce the label twice.
+ * The bubble is `aria-hidden`: the button's own name says it (`ariaLabel`, where the name
+ * carries more than the short bubble and starts with it; else the tooltip itself), so
+ * exposing it again would announce the label twice.
  */
-export default function TooltipButton({ tooltip, onClick, disabled, children }) {
+export default function TooltipButton({ tooltip, ariaLabel, onClick, disabled, children }) {
   const [visible, setVisible] = useState(false);
   // Escape re-shows on the next hover/focus, so a dismissal is never sticky.
   const [dismissed, setDismissed] = useState(false);
@@ -65,7 +66,7 @@ export default function TooltipButton({ tooltip, onClick, disabled, children }) 
         variant="supplementary"
         size="small"
         iconStart={children}
-        aria-label={tooltip}
+        aria-label={ariaLabel || tooltip}
         onClick={onClick}
         disabled={disabled}
         // WCAG 2.5.5 / mobile-first: size="small" keeps the tap target at

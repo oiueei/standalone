@@ -115,8 +115,8 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
     press(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.getByText(/the member has been told/)).toBeInTheDocument());
-    noticeHas(/the member has been told/);
+    await waitFor(() => expect(screen.getByText(/member has been told/i)).toBeInTheDocument());
+    noticeHas(/member has been told/i);
   });
 
   test('marking a loan returned, from its dialog: to the notice', async () => {
@@ -144,8 +144,9 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
     press(within(dialog).getByRole('button', { name: 'Mark as returned' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await waitFor(() => expect(screen.getAllByText('Returned on 07/10/2026')).toHaveLength(2));
-    noticeHas('Returned on 07/10/2026');
+    await screen.findByText('Returned on 07/10/2026: Drill.');
+    expect(screen.getByText('Returned on 07/10/2026')).toBeInTheDocument();
+    noticeHas('Returned on 07/10/2026: Drill.');
     vi.useRealTimers();
   });
 });

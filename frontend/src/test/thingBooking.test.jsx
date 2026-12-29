@@ -302,8 +302,8 @@ describe('ThingLinkbox — owner button matrix', () => {
     const thing = makeThing({ status: 'ACTIVE' });
     renderLinkbox({ thing, userCode: 'OWNER1' });
 
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete(: .*)?$/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reactivate' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Confirm request' })).toBeNull();
   });
@@ -313,8 +313,8 @@ describe('ThingLinkbox — owner button matrix', () => {
     renderLinkbox({ thing, userCode: 'OWNER1' });
 
     expect(screen.getByRole('button', { name: 'Reactivate' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete(: .*)?$/ })).toBeInTheDocument();
   });
 
   test('TAKEN shows Confirm request + Decline request + Edit', async () => {
@@ -323,7 +323,7 @@ describe('ThingLinkbox — owner button matrix', () => {
 
     expect(await screen.findByRole('button', { name: 'Confirm request' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Decline request' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
   });
 
   // The pending booking arrives from the /calendar/ fetch (date-based type).
@@ -335,7 +335,7 @@ describe('ThingLinkbox — owner button matrix', () => {
     expect(await screen.findByRole('button', { name: 'Confirm request' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Decline request' })).toBeInTheDocument();
     // The Delete button is suppressed while a pending hold exists.
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Delete(: .*)?$/ })).toBeNull();
   });
 
   test('a co-curator (can_manage, not owner) gets the owner matrix, not the hold button', () => {
@@ -344,8 +344,8 @@ describe('ThingLinkbox — owner button matrix', () => {
     const thing = makeThing({ status: 'ACTIVE', owner: 'OWNER1', can_manage: true });
     renderLinkbox({ thing, userCode: 'CURATOR2' });
 
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete(: .*)?$/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Claim' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Hold' })).toBeNull();
   });
@@ -354,7 +354,7 @@ describe('ThingLinkbox — owner button matrix', () => {
     const thing = makeThing({ status: 'ACTIVE', owner: 'OWNER1', can_manage: false });
     renderLinkbox({ thing, userCode: 'MEMBER3' });
 
-    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Edit(: .*)?$/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Claim|Hold/ })).toBeInTheDocument();
   });
 });
@@ -389,8 +389,8 @@ describe('a shared thing, for the team that runs it', () => {
     renderLinkbox({ thing: shared(), userCode: 'OWNER1' });
 
     expect(await screen.findByRole('button', { name: 'Book' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete(: .*)?$/ })).toBeInTheDocument();
   });
 
   test('the card shows a co-curator the Book button too', async () => {
@@ -404,9 +404,9 @@ describe('a shared thing, for the team that runs it', () => {
     setApi({ thing: shared() });
     renderThingPage();
 
-    expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Book' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete(: .*)?$/ })).toBeInTheDocument();
   });
 
   test('pressing it goes to the request page, as for a member', async () => {
@@ -429,7 +429,7 @@ describe('a shared thing, for the team that runs it', () => {
     localStorage.setItem('userCode', 'OWNER1');
     setApi({ thing: makeThing({ type: 'LEND_THING', status: 'ACTIVE', owner: 'OWNER1' }) });
     renderThingPage();
-    await screen.findByRole('link', { name: 'Edit' });
+    await screen.findByRole('link', { name: /^Edit(: .*)?$/ });
     expect(screen.queryByRole('button', { name: 'Borrow' })).toBeNull();
   });
 });
@@ -440,8 +440,8 @@ describe('ThingPage — owner button matrix', () => {
     setApi({ thing: makeThing({ status: 'ACTIVE', owner: 'OWNER1' }) });
     renderThingPage();
 
-    expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete(: .*)?$/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reactivate' })).toBeNull();
   });
 
@@ -451,8 +451,8 @@ describe('ThingPage — owner button matrix', () => {
     renderThingPage();
 
     expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Delete(: .*)?$/ })).toBeInTheDocument();
   });
 
   test('TAKEN shows Confirm request + Decline request + Edit', async () => {
@@ -462,7 +462,7 @@ describe('ThingPage — owner button matrix', () => {
 
     expect(await screen.findByRole('button', { name: 'Confirm request' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Decline request' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Edit(: .*)?$/ })).toBeInTheDocument();
   });
 
   test('TAKEN decides the booking the thing names, before the calendar has answered', async () => {
@@ -523,9 +523,11 @@ describe('ThingPage — the decision about a request sits in the hero', () => {
     expect(screen.getAllByRole('button', { name: 'Confirm request' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Decline request' })).toHaveLength(1);
     expect(content(container)).not.toContainElement(confirm);
-    expect(content(container)).toContainElement(screen.getByRole('link', { name: 'Edit' }));
+    expect(content(container)).toContainElement(
+      screen.getByRole('link', { name: /^Edit(: .*)?$/ })
+    );
     // Delete is not offered while a request is waiting — in the hero or anywhere.
-    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Delete(: .*)?$/ })).toBeNull();
   });
 
   test('a taken gift: its transfer confirm and Decline are in the hero, and the confirm opens there', async () => {
@@ -545,7 +547,9 @@ describe('ThingPage — the decision about a request sits in the hero', () => {
         .getByRole('button', { name: 'Decline request' })
         .style.getPropertyValue('--background-color')
     ).toBe(SECONDARY);
-    expect(content(container)).toContainElement(screen.getByRole('link', { name: 'Edit' }));
+    expect(content(container)).toContainElement(
+      screen.getByRole('link', { name: /^Edit(: .*)?$/ })
+    );
 
     fireEvent.click(confirm);
 
@@ -566,7 +570,7 @@ describe('ThingPage — the decision about a request sits in the hero', () => {
     setApi({ thing: makeThing({ ...over, owner: 'OWNER1' }) });
     const { container } = renderThingPage();
 
-    await screen.findByRole('link', { name: 'Edit' });
+    await screen.findByRole('link', { name: /^Edit(: .*)?$/ });
 
     expect(heroRow(container)).toBeNull();
     expect(container.querySelector('.hero-actions')).toBeNull();

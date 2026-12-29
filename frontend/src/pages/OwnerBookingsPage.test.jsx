@@ -358,7 +358,7 @@ describe('OwnerBookingsPage deciding', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Decline this request' }));
 
-    expect(await screen.findByText(/Couldn't answer that request/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't answer that request: .+/i)).toBeInTheDocument();
     // The optimistic update must not run on a failure: the owner has to be able
     // to see the request is still unanswered and try again.
     expect(screen.getByText('Pending')).toBeInTheDocument();
@@ -422,7 +422,7 @@ describe('OwnerBookingsPage cancelling a member’s reservation', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
 
     await waitFor(() => expect(postUrls()).toEqual(['/api/v1/bookings/BKG001/cancel/']));
-    expect(await screen.findByText(/the member has been told/)).toBeInTheDocument();
+    expect(await screen.findByText(/member has been told/i)).toBeInTheDocument();
     expect(screen.getByText('Cancelled')).toBeInTheDocument();
     // Settled: nothing left to cancel on the row.
     expect(screen.queryByRole('button', { name: 'Cancel reservation' })).toBeNull();
@@ -1104,7 +1104,7 @@ describe('OwnerBookingsPage — reminding a late return', () => {
 
     fireEvent.click(within(row).getByRole('button', ACTION));
 
-    expect(await screen.findByText(/Couldn't answer that request/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't answer that request: .+/i)).toBeInTheDocument();
     expect(screen.queryByText('Reminder sent.')).toBeNull();
     expect(screen.queryByText(/Reminded on/)).toBeNull();
   });
@@ -1456,7 +1456,8 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     confirmReturn();
 
     // The row's own line and the toast: two places, so a screen reader hears it.
-    await waitFor(() => expect(screen.getAllByText('Returned on 07/10/2026')).toHaveLength(2));
+    await screen.findByText('Returned on 07/10/2026: Drill.');
+    expect(screen.getByText('Returned on 07/10/2026')).toBeInTheDocument();
   });
 
   test('a refusal is worded in the reader’s language and leaves the row where it was', async () => {
@@ -1480,7 +1481,9 @@ describe('OwnerBookingsPage — "On loan now"', () => {
     fireEvent.click(within(onLoanTable()).getByRole('button', MARK));
     confirmReturn();
 
-    expect(await screen.findByText(en.ownerBookings.errorActing)).toBeInTheDocument();
+    expect(
+      await screen.findByText(new RegExp(`^${en.ownerBookings.errorActing.split('{{thing}}')[0]}`))
+    ).toBeInTheDocument();
   });
 
   test('a dropped connection is said as such and the row stays', async () => {
