@@ -4,6 +4,7 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { axe, toHaveNoViolations } from 'jest-axe';
 
 import SiteFooter from '../components/SiteFooter';
+import i18n from '../i18n';
 import { declarations, declarationsInMedia, rulesFor, declared } from './cssRules';
 import { switchLanguage } from './settle';
 import { resetModules } from './resetModules';
@@ -594,5 +595,33 @@ describe('SiteFooter — the page on screen', () => {
     // The same colour and weight as the others, and still pressable.
     for (const property of ['color', 'font-weight', 'pointer-events'])
       expect(declarations(selector, property)).toEqual([]);
+  });
+});
+
+describe('SiteFooter — the heart is said as a word', () => {
+  const HEART = '\u2665\uFE0E';
+  const sentenceOf = () => screen.getByText(HEART).parentElement;
+  const without = (element, selector) => {
+    const copy = element.cloneNode(true);
+    copy.querySelectorAll(selector).forEach((node) => node.remove());
+    return copy.textContent;
+  };
+
+  test.each([
+    ['en', 'Made with love in Zona Franca, Barcelona, Catalonia, Spain, EU'],
+    ['es', 'Hecho con amor en la Zona Franca, Barcelona, Cataluña, España, UE'],
+    ['ca', 'Fet amb amor a la Zona Franca, Barcelona, Catalunya, Espanya, UE'],
+  ])('in %s it reads as one sentence and looks as it did', async (language, spoken) => {
+    await switchLanguage(i18n, language);
+    render(
+      <MemoryRouter>
+        <SiteFooter />
+      </MemoryRouter>
+    );
+
+    expect(without(sentenceOf(), '[aria-hidden="true"]')).toBe(spoken);
+    expect(without(sentenceOf(), '.sr-only')).toBe(i18n.t('footer.madeIn'));
+    expect(sentenceOf().parentElement).toHaveClass('site-footer-inner');
+    await switchLanguage(i18n, 'en');
   });
 });

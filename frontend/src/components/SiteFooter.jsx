@@ -86,6 +86,23 @@ import { uiLanguage } from '../utils/uiLanguage';
  * the focus up without JavaScript, which a `<button>` with `scrollTo` would not. App.css
  * hides it from 992px and smooths the scroll only for `prefers-reduced-motion: no-preference`.
  */
+// U+2665 with the text-presentation selector: it takes the colour of the text.
+const HEART = '\u2665\uFE0E';
+
+/** The sentence as it is written, with the heart drawn on screen and said as a word. */
+function SpokenHeart({ sentence, word }) {
+  const [before, after] = sentence.split(HEART);
+  if (after === undefined) return sentence;
+  return (
+    <>
+      {before}
+      <span aria-hidden="true">{HEART}</span>
+      <span className="sr-only">{word}</span>
+      {after}
+    </>
+  );
+}
+
 export default function SiteFooter() {
   const { pathname } = useLocation();
   const { t, i18n } = useTranslation();
@@ -159,7 +176,11 @@ export default function SiteFooter() {
         <span className="site-footer-sep" aria-hidden="true">
           {' · '}
         </span>
-        {t('footer.madeIn')}
+        {/* One element: from 768px the colophon is a flex row, and loose pieces of the
+            sentence would become items of their own, with their spaces eaten. */}
+        <span>
+          <SpokenHeart sentence={t('footer.madeIn')} word={t('footer.love')} />
+        </span>
         <a href="#main" className="site-footer-top">
           {t('footer.backToTop')}
           <IconArrowUp aria-hidden="true" />
