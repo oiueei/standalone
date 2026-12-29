@@ -657,7 +657,7 @@
     "warning": "Esto no se puede deshacer, y parte de lo que se va no es tuyo.",
     "whatGoesTitle": "Qué se borra:",
     "goesPhotos": "La cosa y sus fotos.",
-    "goesFaq": "Todas las preguntas que hizo otra gente sobre él, y sus respuestas.",
+    "goesFaq": "Todas las preguntas que hizo otra gente sobre ella, y sus respuestas.",
     "goesHolds": "Cualquier solicitud pendiente, y el registro del recorrido que ha hecho.",
     "liveRequesters_one": "Una persona tiene una solicitud pendiente o aceptada de esta cosa: le avisaremos por email.",
     "liveRequesters_other": "{{count}} personas tienen una solicitud pendiente o aceptada de esta cosa: les avisaremos por email.",
