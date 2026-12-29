@@ -376,6 +376,8 @@ export default function OwnerBookingsPage() {
   const isConfirmedAhead = (row) => isFutureReservation(row) || isFutureOrder(row);
   const cancelConfirmedLabel = (row) =>
     isFutureOrder(row) ? t('ownerBookings.cancelOrder') : t('ownerBookings.cancelReservation');
+  // The buttons are the same on every row: their name says whose (`MyBookingsPage`'s way).
+  const actionName = (action, row) => t('common.actionOn', { action, thing: row._thingHeadline });
 
   // What accepting and declining do, once, for the table's icons and the card's
   // buttons alike. Accepting a hand-over asks first (`transferRow`).
@@ -529,6 +531,7 @@ export default function OwnerBookingsPage() {
             {row._canDecide && (
               <TooltipButton
                 tooltip={t('ownerBookings.acceptTooltip')}
+                ariaLabel={actionName(t('ownerBookings.acceptTooltip'), row)}
                 onClick={() => acceptRow(row)}
                 disabled={acting === row._code}
               >
@@ -537,6 +540,7 @@ export default function OwnerBookingsPage() {
             )}
             <TooltipButton
               tooltip={t('ownerBookings.rejectTooltip')}
+              ariaLabel={actionName(t('ownerBookings.rejectTooltip'), row)}
               onClick={() => rejectRow(row)}
               disabled={acting === row._code}
             >
@@ -552,6 +556,7 @@ export default function OwnerBookingsPage() {
               onClick={() => setCancelRow(row)}
               disabled={acting === row._code}
               style={btnSecondaryStyle}
+              aria-label={actionName(cancelConfirmedLabel(row), row)}
             >
               {cancelConfirmedLabel(row)}
             </Button>
@@ -562,6 +567,7 @@ export default function OwnerBookingsPage() {
               {row._canMarkReturned && (
                 <TooltipButton
                   tooltip={t('ownerBookings.markReturned')}
+                  ariaLabel={actionName(t('ownerBookings.markReturned'), row)}
                   onClick={() => setReturnRow(row)}
                   disabled={acting === row._code}
                 >
@@ -571,6 +577,7 @@ export default function OwnerBookingsPage() {
               {row._canRemindReturn && (
                 <TooltipButton
                   tooltip={t('ownerBookings.remindReturn')}
+                  ariaLabel={actionName(t('ownerBookings.remindReturn'), row)}
                   onClick={() => handleRemindReturn(row._code)}
                   disabled={acting === row._code || remindedToday(row)}
                 >
@@ -590,6 +597,7 @@ export default function OwnerBookingsPage() {
                 style={btnStyle}
                 onClick={() => acceptRow(row)}
                 disabled={acting === row._code}
+                aria-label={actionName(t('ownerBookings.acceptTooltip'), row)}
               >
                 {t('ownerBookings.acceptTooltip')}
               </Button>
@@ -599,6 +607,7 @@ export default function OwnerBookingsPage() {
               style={btnSecondaryStyle}
               onClick={() => rejectRow(row)}
               disabled={acting === row._code}
+              aria-label={actionName(t('ownerBookings.rejectTooltip'), row)}
             >
               {t('ownerBookings.rejectTooltip')}
             </Button>
@@ -610,6 +619,7 @@ export default function OwnerBookingsPage() {
               style={btnSecondaryStyle}
               onClick={() => setCancelRow(row)}
               disabled={acting === row._code}
+              aria-label={actionName(cancelConfirmedLabel(row), row)}
             >
               {cancelConfirmedLabel(row)}
             </Button>
@@ -623,6 +633,7 @@ export default function OwnerBookingsPage() {
                   style={btnSecondaryStyle}
                   onClick={() => setReturnRow(row)}
                   disabled={acting === row._code}
+                  aria-label={actionName(t('ownerBookings.markReturned'), row)}
                 >
                   {t('ownerBookings.markReturned')}
                 </Button>
@@ -633,6 +644,7 @@ export default function OwnerBookingsPage() {
                   style={btnSecondaryStyle}
                   onClick={() => handleRemindReturn(row._code)}
                   disabled={acting === row._code || remindedToday(row)}
+                  aria-label={actionName(t('ownerBookings.remindReturn'), row)}
                 >
                   {t('ownerBookings.remindReturn')}
                 </Button>

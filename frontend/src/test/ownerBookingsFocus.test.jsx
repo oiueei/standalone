@@ -77,10 +77,10 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
   test('accepting a request: to the notice that says it was confirmed', async () => {
     mockApi([booking()]);
     renderPage();
-    press(await screen.findByRole('button', { name: 'Confirm this request' }));
+    press(await screen.findByRole('button', { name: /^Confirm this request: / }));
 
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Confirm this request' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Confirm this request: / })).toBeNull()
     );
     // The button is renamed while the request is on its way: wait for the focus itself.
     await waitFor(() => noticeHas('Request confirmed'));
@@ -89,10 +89,10 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
   test('declining a request: to the notice', async () => {
     mockApi([booking()]);
     renderPage();
-    press(await screen.findByRole('button', { name: 'Decline this request' }));
+    press(await screen.findByRole('button', { name: /^Decline this request: / }));
 
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: 'Decline this request' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Decline this request: / })).toBeNull()
     );
     await waitFor(() => expect(document.activeElement.closest('.toast-notice')).not.toBeNull());
   });
@@ -109,7 +109,7 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
       }),
     ]);
     renderPage();
-    press(await screen.findByRole('button', { name: 'Cancel reservation' }));
+    press(await screen.findByRole('button', { name: /^Cancel reservation: / }));
     const dialog = await screen.findByRole('dialog');
 
     press(within(dialog).getByRole('button', { name: 'Cancel reservation' }));
@@ -138,7 +138,7 @@ describe('OwnerBookingsPage — where the focus goes when the pressed button lea
     );
     renderPage();
     await screen.findByText('Drill');
-    press(screen.getByRole('button', { name: 'Mark as returned' }));
+    press(screen.getByRole('button', { name: /^Mark as returned: / }));
     const dialog = await screen.findByRole('dialog');
 
     press(within(dialog).getByRole('button', { name: 'Mark as returned' }));

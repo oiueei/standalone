@@ -214,8 +214,8 @@ describe('My requests', () => {
 
 describe('Requests to me', () => {
   test.each([
-    ['Confirm this request', "Request confirmed: Drill. We've let them know."],
-    ['Decline this request', "Request declined: Drill. We've let them know."],
+    ['Confirm this request: Drill', "Request confirmed: Drill. We've let them know."],
+    ['Decline this request: Drill', "Request declined: Drill. We've let them know."],
   ])('%s says which thing', async (label, message) => {
     api([booking(2)]);
     await show(<OwnerBookingsPage />);
@@ -229,7 +229,7 @@ describe('Requests to me', () => {
     api([booking(2)], refused);
     await show(<OwnerBookingsPage />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm this request' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm this request: Drill' }));
 
     expect(
       await screen.findByText("Couldn't answer that request: Drill. Please try again.")
@@ -240,8 +240,8 @@ describe('Requests to me', () => {
     api([booking(2, { status: 'ACCEPTED', thing_type: 'RESERVE_THING' })]);
     await show(<OwnerBookingsPage />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel reservation: Drill' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel reservation' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cancel reservation' }).at(-1));
 
     expect(
       await screen.findByText('Reservation cancelled: Drill. The member has been told.')
@@ -255,10 +255,45 @@ describe('Requests to me', () => {
     );
     await show(<OwnerBookingsPage />);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as returned: Drill' }));
     fireEvent.click(screen.getByRole('button', { name: 'Mark as returned' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Mark as returned' }).at(-1));
 
     expect(await screen.findByText('Returned on 29/12/2026: Drill.')).toBeInTheDocument();
     expect(screen.getByText('Returned on 29/12/2026')).toBeInTheDocument();
+  });
+
+  const onLoan = { status: 'ACCEPTED', start_date: '2020-01-01' };
+  const ROWS = [
+    ['Confirm this request', {}],
+    ['Decline this request', {}],
+    ['Cancel reservation', { status: 'ACCEPTED', thing_type: 'RESERVE_THING' }],
+    ['Cancel order', { status: 'ACCEPTED', thing_type: 'ORDER_THING' }],
+    ['Mark as returned', { ...onLoan, can_mark_returned: true }],
+    ['Remind them to return it', { ...onLoan, can_remind_return: true }],
+  ];
+
+  describe.each([
+    ['in the table', false],
+    ['on a phone’s card', true],
+  ])('%s', (_, phone) => {
+    test.each(ROWS)('%s names the thing of its row', async (action, over) => {
+      const media = phone ? mockMatchMedia({ [PHONE]: true }) : null;
+      try {
+        api([booking(1, over), booking(2, over)]);
+        await show(<OwnerBookingsPage />);
+
+        for (const title of ['Cot', 'Drill']) {
+          const button = screen.getByRole('button', { name: `${action}: ${title}` });
+          // The name starts with what is on screen (WCAG 2.5.3): the words, or the bubble.
+          if (!button.textContent) fireEvent.focus(button);
+          expect(
+            button.textContent || document.querySelector('.tooltip-button-bubble').textContent
+          ).toBe(action);
+          if (!phone) fireEvent.blur(button);
+        }
+      } finally {
+        media?.restore();
+      }
+    });
   });
 });

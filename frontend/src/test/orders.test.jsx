@@ -587,7 +587,9 @@ describe('an accepted order in the lists', () => {
     await screen.findAllByText('3 × Cheesecake');
 
     expect(screen.getAllByText('Their note: One without sugar').length).toBeGreaterThan(0);
-    fireEvent.click(screen.getAllByRole('button', { name: en.ownerBookings.cancelOrder })[0]);
+    fireEvent.click(
+      screen.getAllByRole('button', { name: new RegExp(`^${en.ownerBookings.cancelOrder}: `) })[0]
+    );
     const dialog = await screen.findByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: en.ownerBookings.cancelOrder }));
 
