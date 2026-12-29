@@ -607,7 +607,9 @@
   "datePicker": {
     "open": "Choose date",
     "select": "Select",
-    "close": "Close"
+    "close": "Close",
+    "malformed": "This is not a valid date. Write it as day/month/year, for example 15/01/2027.",
+    "formatHint": "Day/month/year, for example 15/01/2027."
   },
   "upload": {
     "uploading": "Uploading…",
@@ -1670,8 +1672,7 @@
     "bookingsInRange_one": "There is {{count}} booking on those dates: the pause does not cancel it. If need be, you can cancel it in <1>Requests to me</1>.",
     "bookingsInRange_other": "There are {{count}} bookings on those dates: the pause does not cancel them. If need be, you can cancel them in <1>Requests to me</1>.",
     "loansInRange_one": "There is {{count}} request on those dates: the pause does not cancel it. If it is still pending, you can decline it in <1>Requests to me</1>; if it has been accepted, it stands.",
-    "loansInRange_other": "There are {{count}} requests on those dates: the pause does not cancel them. Pending ones you can decline in <1>Requests to me</1>; accepted ones stand.",
-    "malformedDate": "Enter a date as DD/MM/YYYY."
+    "loansInRange_other": "There are {{count}} requests on those dates: the pause does not cancel them. Pending ones you can decline in <1>Requests to me</1>; accepted ones stand."
   },
   "thingForm": {
     "ownHoursLabel": "Its own hours",

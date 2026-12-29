@@ -1,6 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { DateInput } from 'hds-react';
-import hdsLang from '../../utils/hdsLang';
 import OptionPicker from '../OptionPicker';
 import StatusRegion from '../StatusRegion';
 import {
@@ -11,8 +9,8 @@ import {
   startOfToday,
   reservationHorizonDays,
   reservationMaxDays,
-  DISPLAY_DATE_FORMAT,
 } from '../../utils/rental';
+import DateField from '../DateField';
 
 /**
  * A reservation by the day: a pickup date and, when the collection allows more
@@ -32,7 +30,7 @@ export default function DayReservationFields({
   pickupDisabled,
   children,
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // The Select is omitted (length fixed to 1) when the collection caps it at 1.
   const reservationMax = reservationMaxDays(thing);
   const reservationLengths = Array.from({ length: reservationMax }, (_, i) => i + 1);
@@ -58,7 +56,7 @@ export default function DayReservationFields({
           <div className="spacer-xxxs" />
         </>
       )}
-      <DateInput
+      <DateField
         id="reservation-pickup-date"
         // With a one-day cap there is no span to start: it is just the day.
         label={t(
@@ -69,11 +67,6 @@ export default function DayReservationFields({
         )}
         value={startDate}
         onChange={(value) => onStartDate(value)}
-        dateFormat={DISPLAY_DATE_FORMAT}
-        language={hdsLang(i18n.language)}
-        openButtonAriaLabel={t('datePicker.open')}
-        selectButtonLabel={t('datePicker.select')}
-        closeButtonLabel={t('datePicker.close')}
         required
         disabled={!chosenDuration}
         invalid={attempted && !startDate}
@@ -82,7 +75,7 @@ export default function DayReservationFields({
         maxDate={daysFromToday(horizonDays)}
         dateOutsideRangeErrorText={t('reservation.dateRange', { days: horizonDays })}
         isDateDisabledBy={pickupDisabled}
-        malformedDateErrorText={t('request.dateOverlap')}
+        blockedErrorText={t('request.dateOverlap')}
       />
       {/* The span the member is about to book, once both parts are set — the reservation
           auto-confirms, so there is no owner step that would catch a wrong end date. Shown

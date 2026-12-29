@@ -601,7 +601,9 @@
   "datePicker": {
     "open": "Triar data",
     "select": "Seleccionar",
-    "close": "Tancar"
+    "close": "Tancar",
+    "malformed": "Aquesta data no és vàlida. Escriu-la com a dia/mes/any, per exemple 15/01/2027.",
+    "formatHint": "Dia/mes/any, per exemple 15/01/2027."
   },
   "upload": {
     "uploading": "Carregant…",
@@ -1670,8 +1672,7 @@
     "bookingsInRange_one": "Hi ha {{count}} reserva en aquestes dates: la pausa no l'anul·la. Si cal, la pots cancel·lar a <1>Sol·licituds per a mi</1>.",
     "bookingsInRange_other": "Hi ha {{count}} reserves en aquestes dates: la pausa no les anul·la. Si cal, les pots cancel·lar a <1>Sol·licituds per a mi</1>.",
     "loansInRange_one": "Hi ha {{count}} sol·licitud en aquestes dates: la pausa no l'anul·la. Si està pendent, la pots rebutjar a <1>Sol·licituds per a mi</1>; si ja està acceptada, es manté.",
-    "loansInRange_other": "Hi ha {{count}} sol·licituds en aquestes dates: la pausa no les anul·la. Les pendents les pots rebutjar a <1>Sol·licituds per a mi</1>; les acceptades es mantenen.",
-    "malformedDate": "Escriu una data com DD/MM/AAAA."
+    "loansInRange_other": "Hi ha {{count}} sol·licituds en aquestes dates: la pausa no les anul·la. Les pendents les pots rebutjar a <1>Sol·licituds per a mi</1>; les acceptades es mantenen."
   },
   "thingForm": {
     "ownHoursLabel": "Horari propi",

@@ -1,11 +1,11 @@
-import { DateInput, Notification, ToggleButton } from 'hds-react';
+import { Notification, ToggleButton } from 'hds-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import useTheeeme from '../hooks/useTheeeme';
-import { DISPLAY_DATE_FORMAT, displayToIso } from '../utils/rental';
+import { displayToIso } from '../utils/rental';
 import { bookingsInPause } from '../utils/pause';
-import hdsLang from '../utils/hdsLang';
 import StatusRegion from './StatusRegion';
+import DateField from './DateField';
 
 /**
  * Pausing a thing with a calendar between two days, both included: between them nobody
@@ -33,19 +33,10 @@ export default function PauseFields({
   bookings = [],
   isReservation = false,
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { toggleTheme } = useTheeeme();
   // Only shown inside the block below, which exists while the pause is on.
   const count = bookingsInPause(bookings, displayToIso(from), displayToIso(until));
-
-  const dateProps = {
-    dateFormat: DISPLAY_DATE_FORMAT,
-    language: hdsLang(i18n.language),
-    openButtonAriaLabel: t('datePicker.open'),
-    selectButtonLabel: t('datePicker.select'),
-    closeButtonLabel: t('datePicker.close'),
-    malformedDateErrorText: t('thingPause.malformedDate'),
-  };
 
   return (
     <>
@@ -59,7 +50,7 @@ export default function PauseFields({
       />
       {enabled && (
         <>
-          <DateInput
+          <DateField
             id={`${idPrefix}-paused-from`}
             label={t('thingPause.fromLabel')}
             value={from}
@@ -67,9 +58,8 @@ export default function PauseFields({
             required
             invalid={!!errors.from}
             errorText={errors.from}
-            {...dateProps}
           />
-          <DateInput
+          <DateField
             id={`${idPrefix}-paused-until`}
             label={t('thingPause.untilLabel')}
             value={until}
@@ -77,7 +67,6 @@ export default function PauseFields({
             required
             invalid={!!errors.until}
             errorText={errors.until}
-            {...dateProps}
           />
           <StatusRegion>
             {count > 0 && (

@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { DateInput, Select } from 'hds-react';
+import { Select } from 'hds-react';
 import {
   durationLabel,
   isoToDisplay,
@@ -7,9 +7,9 @@ import {
   derivedReturnDate,
   daysFromToday,
   startOfToday,
-  DISPLAY_DATE_FORMAT,
 } from '../../utils/rental';
 import hdsLang from '../../utils/hdsLang';
+import DateField from '../DateField';
 
 /**
  * A rental whose collection fixes the lengths: the renter picks one, then a
@@ -52,16 +52,11 @@ export default function ConstrainedRentalFields({
         invalid={attempted && !chosenDuration}
       />
       <div className="spacer-xxxs" />
-      <DateInput
+      <DateField
         id="request-pickup-date"
         label={t('rental.pickupLabel')}
         value={startDate}
         onChange={(value) => onStartDate(value)}
-        dateFormat={DISPLAY_DATE_FORMAT}
-        language={hdsLang(i18n.language)}
-        openButtonAriaLabel={t('datePicker.open')}
-        selectButtonLabel={t('datePicker.select')}
-        closeButtonLabel={t('datePicker.close')}
         required
         disabled={!chosenDuration}
         invalid={attempted && !startDate}
@@ -70,7 +65,7 @@ export default function ConstrainedRentalFields({
         maxDate={daysFromToday(90)}
         dateOutsideRangeErrorText={t('request.dateRange')}
         isDateDisabledBy={pickupDisabled}
-        malformedDateErrorText={t('request.dateOverlap')}
+        blockedErrorText={t('request.dateOverlap')}
       />
       {chosenDuration && displayToIso(startDate) && (
         <p className="thing-card-meta" style={{ marginTop: 'var(--spacing-2-xs)' }}>

@@ -1,15 +1,14 @@
 import { useTranslation } from 'react-i18next';
-import { DateInput, Notification } from 'hds-react';
+import { Notification } from 'hds-react';
 import {
   isoToDisplay,
   daysFromToday,
   startOfToday,
   reservationHorizonDays,
-  DISPLAY_DATE_FORMAT,
 } from '../../utils/rental';
-import hdsLang from '../../utils/hdsLang';
 import OptionPicker from '../OptionPicker';
 import StatusRegion from '../StatusRegion';
+import DateField from '../DateField';
 
 /**
  * A reservation by the hour: the day, then how long, then when it starts. `hourly`
@@ -24,13 +23,13 @@ export default function HourlyReservationFields({
   attempted,
   children,
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const horizonDays = reservationHorizonDays(thing);
   const slot = hourly.slot();
 
   return (
     <div className="summary-grid section-mt">
-      <DateInput
+      <DateField
         id="reservation-pickup-date-hourly"
         label={t('reservation.pickupLabelHourly')}
         helperText={t('reservation.pickupHelperHourly')}
@@ -39,11 +38,6 @@ export default function HourlyReservationFields({
           onStartDate(value);
           hourly.reset();
         }}
-        dateFormat={DISPLAY_DATE_FORMAT}
-        language={hdsLang(i18n.language)}
-        openButtonAriaLabel={t('datePicker.open')}
-        selectButtonLabel={t('datePicker.select')}
-        closeButtonLabel={t('datePicker.close')}
         required
         invalid={attempted && !startDate}
         errorText={attempted && !startDate ? t('request.startRequired') : undefined}
@@ -51,7 +45,7 @@ export default function HourlyReservationFields({
         maxDate={daysFromToday(horizonDays)}
         dateOutsideRangeErrorText={t('reservation.dateRange', { days: horizonDays })}
         isDateDisabledBy={hourly.pickupDisabled}
-        malformedDateErrorText={t('request.dateOverlap')}
+        blockedErrorText={t('request.dateOverlap')}
       />
       {hourly.selectedIso && (
         <>

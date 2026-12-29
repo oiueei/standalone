@@ -294,7 +294,7 @@ describe('placing an order', () => {
     await screen.findByLabelText(en.request.orderDayLabel, { exact: false });
     await settle(apiFetch);
 
-    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(screen.getByText(`${words} ${en.datePicker.formatHint}`)).toBeInTheDocument();
     expect(screen.queryByText(/with 0 days|0 days ahead/)).toBeNull();
   });
 
