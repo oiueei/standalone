@@ -7,6 +7,23 @@ import { deploymentPath, isDeploymentPath } from '../utils/deploymentPath';
 import { externalFormUrl } from '../utils/externalForms';
 import { uiLanguage } from '../utils/uiLanguage';
 
+// U+2665 with the text-presentation selector: it takes the colour of the text.
+const HEART = '\u2665\uFE0E';
+
+/** The sentence as it is written, with the heart drawn on screen and said as a word. */
+function SpokenHeart({ sentence, word }) {
+  const [before, after] = sentence.split(HEART);
+  if (after === undefined) return sentence;
+  return (
+    <>
+      {before}
+      <span aria-hidden="true">{HEART}</span>
+      <span className="sr-only">{word}</span>
+      {after}
+    </>
+  );
+}
+
 /**
  * The colophon under every page: "Made with ♥︎ in Zona Franca,
  * Barcelona…" after the doors below. From 768px it is **one line** — "What
@@ -86,23 +103,6 @@ import { uiLanguage } from '../utils/uiLanguage';
  * the focus up without JavaScript, which a `<button>` with `scrollTo` would not. App.css
  * hides it from 992px and smooths the scroll only for `prefers-reduced-motion: no-preference`.
  */
-// U+2665 with the text-presentation selector: it takes the colour of the text.
-const HEART = '\u2665\uFE0E';
-
-/** The sentence as it is written, with the heart drawn on screen and said as a word. */
-function SpokenHeart({ sentence, word }) {
-  const [before, after] = sentence.split(HEART);
-  if (after === undefined) return sentence;
-  return (
-    <>
-      {before}
-      <span aria-hidden="true">{HEART}</span>
-      <span className="sr-only">{word}</span>
-      {after}
-    </>
-  );
-}
-
 export default function SiteFooter() {
   const { pathname } = useLocation();
   const { t, i18n } = useTranslation();
