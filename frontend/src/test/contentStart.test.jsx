@@ -44,6 +44,13 @@ describe('ContentStart', () => {
     expect(start.tagName).toBe('DIV');
   });
 
+  test('has words in it, so the screen reader cursor has somewhere to stand', () => {
+    const { container } = render(<ContentStart />);
+    const words = container.querySelector('#content-start .sr-only');
+    expect(words).not.toBeNull();
+    expect(words).toHaveTextContent('Start of the content');
+  });
+
   test('draws no ring around anything: it is not a control', () => {
     expect(rulesFor('.content-start:focus').length).toBeGreaterThan(0);
     expect(declarations('.content-start:focus', 'outline')).toEqual(['none']);
