@@ -228,8 +228,13 @@ export default function EditThingPage() {
   const allErrors = { ...clientErrors, ...errors };
 
   // Why Save waits, said above it and joined to it: what is missing, then what is wrong.
+  // A pause switched on needs both its days: without them it would send what «off» sends.
+  const pauseMissing =
+    hasCalendar && pauseOn
+      ? [!displayToIso(pauseFrom) && 'pauseFrom', !displayToIso(pauseUntil) && 'pauseUntil']
+      : [];
   const reason = [
-    missingReason(t, i18n.language, headline.trim() ? [] : ['title']),
+    missingReason(t, i18n.language, [!headline.trim() && 'title', ...pauseMissing].filter(Boolean)),
     headlineOver && `${t('addThing.titleLabel')}: ${t('addThing.maxHeadline')}`,
     descriptionOver && t('addThing.maxDescription'),
     locationOver && `${t('addThing.locationLabel')}: ${t('addThing.maxLocation')}`,

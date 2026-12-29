@@ -324,15 +324,36 @@ describe('what is shown and sent', () => {
     expect(patchBody()).toMatchObject({ paused_from: null, paused_until: null });
   });
 
-  test('on with only one day sends the other empty, for the server to refuse in its field', async () => {
+  test.each([
+    ['no days at all', {}, /Missing: “From” day and “Until” day\./],
+    ['only the first', { from: '10/06/2026' }, /Missing: “Until” day\./],
+    ['only the last', { until: '12/06/2026' }, /Missing: “From” day\./],
+    [
+      'a day that does not exist',
+      { from: '40/06/2026', until: '12/06/2026' },
+      /Missing: “From” day\./,
+    ],
+  ])('switched on with %s, Save waits and says which day', async (_, days, reason) => {
+    const { container } = await renderEdit({});
+    fireEvent.click(toggle(container));
+    if (days.from) typeDate(container, 'edit-thing-paused-from', days.from);
+    if (days.until) typeDate(container, 'edit-thing-paused-until', days.until);
+
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(reason);
+    expect(save).not.toHaveAccessibleDescription(/Nothing has changed/);
+  });
+
+  test('with both days nothing is missing', async () => {
     const { container } = await renderEdit({});
     fireEvent.click(toggle(container));
     typeDate(container, 'edit-thing-paused-from', '10/06/2026');
+    typeDate(container, 'edit-thing-paused-until', '12/06/2026');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(patchBody()).toBeTruthy());
-    expect(patchBody()).toMatchObject({ paused_from: '2026-06-10', paused_until: null });
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toBeEnabled();
+    expect(save).not.toHaveAttribute('aria-describedby');
   });
 
   test('a gift saves without the keys', async () => {
@@ -376,6 +397,7 @@ describe('what is shown and sent', () => {
       mockResponse({ paused_from: ['A pause needs both days, or none.'] }, false, 400)
     );
     fireEvent.click(toggle(container));
+    typeDate(container, 'edit-thing-paused-from', '10/06/2026');
     typeDate(container, 'edit-thing-paused-until', '12/06/2026');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await screen.findByText('A pause needs both days, or none.');

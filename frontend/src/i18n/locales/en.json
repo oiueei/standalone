@@ -1422,6 +1422,8 @@
     "missing_other": "Missing: {{fields}}.",
     "openingHoursInvalid": "The opening hours aren't valid JSON.",
     "fields": {
+      "pauseFrom": "“From” day",
+      "pauseUntil": "“Until” day",
       "title": "title",
       "day": "day",
       "duration": "duration",
