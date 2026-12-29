@@ -16,6 +16,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { localizedCounter, localizedHelper } from '../utils/localized';
 import useUnchanged from '../hooks/useUnchanged';
 import ButtonWaitReason from '../components/ButtonWaitReason';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 const AGE_RANGES = ['PRE_1946', 'BOOMER', 'GEN_X', 'GEN_Y', 'GEN_Z', 'GEN_A', 'GEN_B'];
 // The generations whose members are minors; choosing one shows a pointer to the legal
@@ -140,7 +141,7 @@ export default function EditProfilePage() {
         invalidateMe();
         // Back to where the person came from (a thing's request page, say); home when
         // the page was opened with no way back.
-        navigate(backPath);
+        navigate(backPath, { state: arrivalState('collectionPage.saved') });
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else {

@@ -652,6 +652,7 @@
     "errorSaving": "Error al guardar."
   },
   "deleteThing": {
+    "deleted": "Cosa eliminada: {{thing}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Esto no se puede deshacer, y parte de lo que se va no es tuyo.",
     "whatGoesTitle": "Qué se borra:",
@@ -663,6 +664,7 @@
     "errorDeleting": "Error al eliminar la cosa."
   },
   "deleteCollection": {
+    "deleted": "Colección eliminada: {{collection}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Esto no se puede deshacer. Al borrar esta colección se destruye todo lo que sólo vivía aquí: lo tuyo y lo de los demás.",
     "whatGoesTitle": "Qué se borra:",
@@ -967,6 +969,7 @@
     "settingFull": "Los miembros pueden recomendar personas (La propuesta es suya y la decisión, tuya: no sale ninguna invitación sin tu visto bueno.)"
   },
   "removeGuest": {
+    "removed": "{{name}} ya no está en el grupo.",
     "pageTitle": "Quitar: {{name}}",
     "warning": "Esto eliminará a <0>{{name}}</0> de la colección. Perderá el acceso de inmediato.",
     "guests": "Miembros",
@@ -976,6 +979,8 @@
     "thingsBody_other": "Al quitarle también se borran sus {{count}} cosas de este grupo: {{list}}. Se avisará a quien haya pedido alguna o la tenga ahora. No se puede deshacer."
   },
   "leaveCollection": {
+    "left": "Has salido de {{collection}}.",
+    "leftThis": "Has salido de esta colección.",
     "pageTitle": "¿Salir de {{headline}}?",
     "thisCollection": "esta colección",
     "warning": "Se te quitará de <0>{{headline}}</0> y perderás el acceso, salvo que el propietario vuelva a invitarte.",

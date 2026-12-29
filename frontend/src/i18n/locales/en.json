@@ -658,6 +658,7 @@
     "errorSaving": "Error saving."
   },
   "deleteThing": {
+    "deleted": "Thing deleted: {{thing}}.",
     "pageTitle": "Delete: {{headline}}",
     "warning": "This cannot be undone, and some of what goes isn't yours.",
     "whatGoesTitle": "What is deleted:",
@@ -669,6 +670,7 @@
     "errorDeleting": "Error deleting thing."
   },
   "deleteCollection": {
+    "deleted": "Collection deleted: {{collection}}.",
     "pageTitle": "Delete: {{headline}}",
     "warning": "This cannot be undone. Deleting this collection destroys everything that lived only here — yours and everyone else's.",
     "whatGoesTitle": "What is deleted:",
@@ -973,6 +975,7 @@
     "settingFull": "Members can recommend people: They suggest, you decide — no invitation goes out without your say-so."
   },
   "removeGuest": {
+    "removed": "{{name}} is no longer in the group.",
     "pageTitle": "Remove: {{name}}",
     "warning": "This will remove <0>{{name}}</0> from the collection. They will lose access immediately.",
     "guests": "Members",
@@ -982,6 +985,8 @@
     "thingsBody_other": "Removing them also deletes their {{count}} things in this group: {{list}}. Anyone who asked for one or has one now will be told. This can't be undone."
   },
   "leaveCollection": {
+    "left": "You've left {{collection}}.",
+    "leftThis": "You've left this collection.",
     "pageTitle": "Leave {{headline}}?",
     "thisCollection": "this collection",
     "warning": "You'll be removed from <0>{{headline}}</0> and lose access to it, unless the owner invites you again.",

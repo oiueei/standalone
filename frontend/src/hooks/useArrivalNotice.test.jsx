@@ -64,6 +64,49 @@ describe('useArrivalNotice', () => {
     await switchLanguage(i18n, 'en');
   });
 
+  test.each([
+    [
+      'en',
+      'Thing deleted: Cradle.',
+      'Collection deleted: Toys.',
+      'You’ve left Toys.',
+      'You’ve left this collection.',
+      'Lele is no longer in the group.',
+    ],
+    [
+      'es',
+      'Cosa eliminada: Cuna.',
+      'Colección eliminada: Toys.',
+      'Has salido de Toys.',
+      'Has salido de esta colección.',
+      'Lele ya no está en el grupo.',
+    ],
+    [
+      'ca',
+      'Cosa eliminada: Cuna.',
+      'Col·lecció eliminada: Toys.',
+      'Has sortit de Toys.',
+      'Has sortit d’aquesta col·lecció.',
+      'Lele ja no és al grup.',
+    ],
+  ])('words each in %s', async (language, ...sentences) => {
+    await switchLanguage(i18n, language);
+    const said = [
+      ['deleteThing.deleted', { thing: THING }],
+      ['deleteCollection.deleted', { collection: 'Toys' }],
+      ['leaveCollection.left', { collection: 'Toys' }],
+      ['leaveCollection.leftThis'],
+      ['removeGuest.removed', { name: 'Lele' }],
+    ].map(([key, values]) => {
+      const { unmount } = open(arrivalState(key, values));
+      const text = document.querySelector('.toast-notice').textContent.replace(/'/g, '’');
+      unmount();
+      return text;
+    });
+    sentences.forEach((sentence, i) => expect(said[i]).toContain(sentence));
+    await switchLanguage(i18n, 'en');
+  });
+
   test('keeps whatever else the state and the address carry', () => {
     open({ ...arrivalState('collectionPage.saved'), backPath: '/x' });
 

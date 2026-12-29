@@ -20,8 +20,12 @@ import { useLocalized } from '../utils/localized';
 import ButtonLink from '../components/ButtonLink';
 import StatusRegion from '../components/StatusRegion';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import Toast from '../components/Toast';
+import { NoticeSlotProvider, NoticeSlotRegion } from '../components/NoticeSlot';
+import useArrivalNotice from '../hooks/useArrivalNotice';
 
 export default function HomePage() {
+  const arrival = useArrivalNotice();
   const { t, i18n } = useTranslation();
   const about = deploymentPath(aboutPath, uiLanguage(i18n));
   // Owner content (invitation headlines) may carry one text per language.
@@ -314,28 +318,29 @@ export default function HomePage() {
   }
 
   return (
-    <div
-      className="form-page"
-      style={tc.color_02 ? { backgroundColor: `var(--color-${tc.color_02})` } : undefined}
-    >
+    <NoticeSlotProvider>
       <div
-        className="form-hero"
-        style={tc.color_03 ? { backgroundColor: `var(--color-${tc.color_03})` } : undefined}
+        className="form-page"
+        style={tc.color_02 ? { backgroundColor: `var(--color-${tc.color_02})` } : undefined}
       >
         <div
-          className="form-hero-content"
-          style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
+          className="form-hero"
+          style={tc.color_03 ? { backgroundColor: `var(--color-${tc.color_03})` } : undefined}
         >
-          {/* The address is never the greeting: someone who arrived by invitation and
+          <div
+            className="form-hero-content"
+            style={tc.color_05 ? { '--hero-text-color': `var(--color-${tc.color_05})` } : undefined}
+          >
+            {/* The address is never the greeting: someone who arrived by invitation and
               never set a name is just greeted. */}
-          <h1 className="form-hero-title">
-            {user.name ? t('home.greeting', { name: user.name }) : t('home.greetingNoName')}
-          </h1>
-          <span className="hero-corners">
-            <AccountMenu />
-          </span>
-          {user.headline && <p className="form-hero-text">{L(user.headline)}</p>}
-          {/* One button, the one thing only Home offers. "My profile", "My
+            <h1 className="form-hero-title">
+              {user.name ? t('home.greeting', { name: user.name }) : t('home.greetingNoName')}
+            </h1>
+            <span className="hero-corners">
+              <AccountMenu />
+            </span>
+            {user.headline && <p className="form-hero-text">{L(user.headline)}</p>}
+            {/* One button, the one thing only Home offers. "My profile", "My
               requests" and "Requests to me" live in the account menu above (in
               every hero since 2026-09-28): this row used to repeat all three, up
               to four full-width buttons stacked on a phone before the inbox and
@@ -344,88 +349,100 @@ export default function HomePage() {
               whoever cannot receive requests, where the menu always shows it).
               And only once there is something to create *another* of: an account
               with no collection gets the invitation under "My collections". */}
-          {heroCreateButton && (
-            <div className="button-row-wide">
-              <ButtonLink to="/new" style={btnStyle}>
-                {t('home.createCollection')}
-              </ButtonLink>
-            </div>
-          )}
+            {heroCreateButton && (
+              <div className="button-row-wide">
+                <ButtonLink to="/new" style={btnStyle}>
+                  {t('home.createCollection')}
+                </ButtonLink>
+              </div>
+            )}
+          </div>
+          <Koros
+            className="form-hero-koros"
+            type={user.koro || 'basic'}
+            style={tc.color_02 ? { fill: `var(--color-${tc.color_02})` } : undefined}
+          />
         </div>
-        <Koros
-          className="form-hero-koros"
-          type={user.koro || 'basic'}
-          style={tc.color_02 ? { fill: `var(--color-${tc.color_02})` } : undefined}
-        />
-      </div>
-      <div className="page-container">
-        <ContentStart />
-        <StatusRegion>{offline && offlineBanner}</StatusRegion>
+        <div className="page-container">
+          <ContentStart />
+          <NoticeSlotRegion />
+          <Toast
+            toast={arrival.toast}
+            focus={false}
+            focusOnArrival={arrival.focusOnArrival}
+            onClose={arrival.close}
+          />
+          <StatusRegion>{offline && offlineBanner}</StatusRegion>
 
-        <InboxNotifications reloadKey={inboxReloads} onNetworkError={handleNetworkError} />
+          <InboxNotifications reloadKey={inboxReloads} onNetworkError={handleNetworkError} />
 
-        {pendingInvitations.length > 0 && (
-          <>
-            {pendingInvitations.map((inv) => (
-              <Notification
-                key={inv.accept_code}
-                // `owner_name` is the bare name — the API withholds the owner's
-                // address from someone who is only invited so far — so an
-                // owner who never set one arrives empty and needs a subject.
-                label={t('home.invitedBy', { name: inv.owner_name || t('common.aMember') })}
-                type="info"
-                dismissible
-                closeButtonLabelText={t('home.dismiss')}
-                onClose={() => dismissInvitation(inv.accept_code)}
-                style={{ marginBottom: 'var(--spacing-s)' }}
-              >
-                <strong>{L(inv.collection_headline)}</strong>
-                {/* The answer is two buttons, as everywhere else something is decided
+          {pendingInvitations.length > 0 && (
+            <>
+              {pendingInvitations.map((inv) => (
+                <Notification
+                  key={inv.accept_code}
+                  // `owner_name` is the bare name — the API withholds the owner's
+                  // address from someone who is only invited so far — so an
+                  // owner who never set one arrives empty and needs a subject.
+                  label={t('home.invitedBy', { name: inv.owner_name || t('common.aMember') })}
+                  type="info"
+                  dismissible
+                  closeButtonLabelText={t('home.dismiss')}
+                  onClose={() => dismissInvitation(inv.accept_code)}
+                  style={{ marginBottom: 'var(--spacing-s)' }}
+                >
+                  <strong>{L(inv.collection_headline)}</strong>
+                  {/* The answer is two buttons, as everywhere else something is decided
                     (a thing's hero, the invitation email): accepting is the primary
                     and comes first, declining the secondary. They
                     used to be two text links side by side. In a `.button-stack`: one under
                     the other, each the width of the card at every size; the destinations are the same
                     `/verify/` links as ever. */}
-                <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
-                  <ButtonLink to={`/verify/${inv.accept_code}`} fullWidth style={btnStyle}>
-                    {t('home.acceptInvitation')}
-                  </ButtonLink>
-                  <ButtonLink to={`/verify/${inv.reject_code}`} fullWidth style={btnSecondaryStyle}>
-                    {t('home.declineInvitation')}
-                  </ButtonLink>
-                </div>
-              </Notification>
-            ))}
-            <div className="spacer-m" />
-          </>
-        )}
+                  <div className="button-stack" style={{ marginTop: 'var(--spacing-xs)' }}>
+                    <ButtonLink to={`/verify/${inv.accept_code}`} fullWidth style={btnStyle}>
+                      {t('home.acceptInvitation')}
+                    </ButtonLink>
+                    <ButtonLink
+                      to={`/verify/${inv.reject_code}`}
+                      fullWidth
+                      style={btnSecondaryStyle}
+                    >
+                      {t('home.declineInvitation')}
+                    </ButtonLink>
+                  </div>
+                </Notification>
+              ))}
+              <div className="spacer-m" />
+            </>
+          )}
 
-        {/* Until the account has a name (a nickname will do), a kind nudge to give one: whoever
+          {/* Until the account has a name (a nickname will do), a kind nudge to give one: whoever
             runs a group sees "A member" otherwise. No close button and nothing remembered in
             the browser: it goes by itself when the name is there. No `state` on the link, so
             saving the profile comes back here, which is where the person is. */}
-        {hasNoName(user) && (
-          <>
-            <Notification label={t('profileNudge.label')} type="info">
-              {t('profileNudge.body')} <Link to="/me/edit">{t('profileNudge.link')}</Link>
-            </Notification>
-            <div className="spacer-m" />
-          </>
-        )}
+          {hasNoName(user) && (
+            <>
+              <Notification label={t('profileNudge.label')} type="info">
+                {t('profileNudge.body')} <Link to="/me/edit">{t('profileNudge.link')}</Link>
+              </Notification>
+              <div className="spacer-m" />
+            </>
+          )}
 
-        {groupsFirst ? sharedSection : myCollectionsSection}
-        <div className="spacer-xl" />
-        {groupsFirst ? myCollectionsSection : sharedSection}
+          {groupsFirst ? sharedSection : myCollectionsSection}
+          <div className="spacer-xl" />
+          {groupsFirst ? myCollectionsSection : sharedSection}
 
-        {/* Alone, and secondary. A loose action button goes in a
+          {/* Alone, and secondary. A loose action button goes in a
             `.button-row-wide` even when it is the only one, so on a phone it is the
             width of the screen; `.feedback-link` on the same
             element keeps the gap above it. The row is empty when the deployment
             has no feedback URL, and App.css hides an empty `.feedback-link`. */}
-        <div className="button-row-wide feedback-link">
-          <FeedbackLink style={btnSecondaryStyle} />
+          <div className="button-row-wide feedback-link">
+            <FeedbackLink style={btnSecondaryStyle} />
+          </div>
         </div>
       </div>
-    </div>
+    </NoticeSlotProvider>
   );
 }

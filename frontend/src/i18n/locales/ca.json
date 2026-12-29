@@ -652,6 +652,7 @@
     "errorSaving": "Error en desar."
   },
   "deleteThing": {
+    "deleted": "Cosa eliminada: {{thing}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Això no es pot desfer, i part del que se'n va no és teu.",
     "whatGoesTitle": "Què s'esborra:",
@@ -663,6 +664,7 @@
     "errorDeleting": "Error en eliminar la cosa."
   },
   "deleteCollection": {
+    "deleted": "Col·lecció eliminada: {{collection}}.",
     "pageTitle": "Eliminar: {{headline}}",
     "warning": "Això no es pot desfer. En esborrar aquesta col·lecció es destrueix tot el que només vivia aquí: el teu i el dels altres.",
     "whatGoesTitle": "Què s'esborra:",
@@ -967,6 +969,7 @@
     "settingFull": "Els membres poden recomanar persones (La proposta és seva i la decisió, teva: no surt cap invitació sense el teu vistiplau.)"
   },
   "removeGuest": {
+    "removed": "{{name}} ja no és al grup.",
     "pageTitle": "Treure: {{name}}",
     "warning": "Això treurà a <0>{{name}}</0> de la col·lecció. Perdrà l'accés immediatament.",
     "guests": "Membres",
@@ -976,6 +979,8 @@
     "thingsBody_other": "En treure'l també s'esborren les seves {{count}} coses d'aquest grup: {{list}}. S'avisarà qui n'hagi demanat alguna o en tingui una ara. No es pot desfer."
   },
   "leaveCollection": {
+    "left": "Has sortit de {{collection}}.",
+    "leftThis": "Has sortit d'aquesta col·lecció.",
     "pageTitle": "Sortir de {{headline}}?",
     "thisCollection": "aquesta col·lecció",
     "warning": "Se't traurà de <0>{{headline}}</0> i en perdràs l'accés, tret que el propietari et torni a convidar.",

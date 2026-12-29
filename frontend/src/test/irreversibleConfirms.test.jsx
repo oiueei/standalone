@@ -19,6 +19,7 @@ import DeleteThingPage from '../pages/DeleteThingPage';
 import DeleteCollectionPage from '../pages/DeleteCollectionPage';
 import RemoveGuestPage from '../pages/RemoveGuestPage';
 import LeaveCollectionPage from '../pages/LeaveCollectionPage';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 // The four confirms that end something for good. Until this release they were
 // pixel-identical to "Save" — same theeeme primary button, no icon, and in two
@@ -217,7 +218,9 @@ describe('DeleteCollectionPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(mutations()).toEqual(['DELETE /api/v1/collections/COL001/']));
-    expect(navigate).toHaveBeenCalledWith('/');
+    expect(navigate).toHaveBeenCalledWith('/', {
+      state: arrivalState('deleteCollection.deleted', { collection: 'Kitchen Collection' }),
+    });
   });
 
   test('cancelling destroys nothing', async () => {
@@ -408,7 +411,9 @@ describe('LeaveCollectionPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Leave the group' }));
 
     await waitFor(() => expect(mutations()).toEqual(['POST /api/v1/collections/COL001/leave/']));
-    expect(navigate).toHaveBeenCalledWith('/');
+    expect(navigate).toHaveBeenCalledWith('/', {
+      state: arrivalState('leaveCollection.left', { collection: 'Kitchen Collection' }),
+    });
   });
 
   test('cancelling keeps the membership', async () => {

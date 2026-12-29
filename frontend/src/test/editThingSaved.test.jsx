@@ -72,9 +72,9 @@ describe('EditThingPage after saving', () => {
     );
   });
 
-  test('sends no state Home, which has no such notice', async () => {
+  test('tells Home too, where a thing in no collection goes back to', async () => {
     const landed = await save('/things/THG001/edit');
 
-    expect(landed).toHaveTextContent('/ null');
+    expect(landed).toHaveTextContent('/ {"arrival":{"messageKey":"collectionPage.saved"}}');
   });
 });

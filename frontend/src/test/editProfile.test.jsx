@@ -22,6 +22,7 @@ vi.mock('../services/api', () => ({
 import { apiFetch, extractApiError } from '../services/api';
 import EditProfilePage from '../pages/EditProfilePage';
 import en from '../i18n/locales/en.json';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 // Save waits until something differs: a field these tests do not judge is edited.
 const editPostal = () =>
@@ -191,7 +192,12 @@ describe('EditProfilePage — what the save actually sends', () => {
     editPostal();
     save();
 
-    await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/'));
+    await waitFor(() =>
+      expect(navigateSpy).toHaveBeenCalledWith(
+        '/',
+        expect.objectContaining({ state: arrivalState('collectionPage.saved') })
+      )
+    );
   });
 
   test('a save returns the person to the page that sent them, when it said which', async () => {
@@ -201,8 +207,13 @@ describe('EditProfilePage — what the save actually sends', () => {
     editPostal();
     save();
 
-    await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/library/COL001/things/THG001'));
-    expect(navigateSpy).not.toHaveBeenCalledWith('/');
+    await waitFor(() =>
+      expect(navigateSpy).toHaveBeenCalledWith(
+        '/library/COL001/things/THG001',
+        expect.objectContaining({ state: arrivalState('collectionPage.saved') })
+      )
+    );
+    expect(navigateSpy).not.toHaveBeenCalledWith('/', expect.anything());
   });
 });
 

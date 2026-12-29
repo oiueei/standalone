@@ -12,6 +12,7 @@ import { useLocalized } from '../utils/localized';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import { useCollectionBase } from '../hooks/useCollectionBase';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 export default function DeleteCollectionPage() {
   const { t } = useTranslation();
@@ -67,7 +68,9 @@ export default function DeleteCollectionPage() {
     try {
       const res = await apiFetch(`/api/v1/collections/${code}/`, { method: 'DELETE' });
       if (res.ok || res.status === 204) {
-        navigate('/');
+        navigate('/', {
+          state: arrivalState('deleteCollection.deleted', { collection: collection.headline }),
+        });
       } else {
         setToast({ type: 'error', message: t('deleteCollection.errorDeleting') });
       }

@@ -313,12 +313,7 @@ export default function EditThingPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
-        // The collection's page says it was saved; Home, where a thing in no collection
-        // goes back to, has no such notice.
-        navigate(
-          returnPath,
-          thingCollectionCode ? { state: arrivalState('collectionPage.saved') } : undefined
-        );
+        navigate(returnPath, { state: arrivalState('collectionPage.saved') });
       } else if (res.status === 429) {
         setToast({ type: 'error', message: t('common.tooManyAttempts') });
       } else {

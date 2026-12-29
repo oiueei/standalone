@@ -11,6 +11,7 @@ import useCollectionTheeeme from '../hooks/useCollectionTheeeme';
 import { useLocalized } from '../utils/localized';
 import useCollectionLanguage from '../hooks/useCollectionLanguage';
 import useDocumentTitle from '../hooks/useDocumentTitle';
+import { arrivalState } from '../hooks/useArrivalNotice';
 
 export default function DeleteThingPage() {
   const { t } = useTranslation();
@@ -62,7 +63,9 @@ export default function DeleteThingPage() {
     try {
       const res = await apiFetch(`/api/v1/things/${thingCode}/`, { method: 'DELETE' });
       if (res.ok || res.status === 204) {
-        navigate(backPath);
+        navigate(backPath, {
+          state: arrivalState('deleteThing.deleted', { thing: thing.headline }),
+        });
       } else {
         setToast({ type: 'error', message: t('deleteThing.errorDeleting') });
       }
