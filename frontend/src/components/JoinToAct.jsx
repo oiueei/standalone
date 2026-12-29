@@ -86,6 +86,7 @@ export default function JoinToAct({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
+          aria-invalid={false}
           aria-describedby={status === 'error' ? 'join-to-act-error' : undefined}
         />
         {status === 'error' && (

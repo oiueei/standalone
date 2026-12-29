@@ -142,6 +142,7 @@ export default function MagicLinkJoinPage({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            aria-invalid={false}
             className="section-mt"
           />
           <div>

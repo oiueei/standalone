@@ -85,6 +85,7 @@ export default function BroadcastBox({ code }) {
             onChange={(e) => setBroadcastMessage(e.target.value)}
             maxLength={256}
             required
+            aria-invalid={false}
           />
           <StatusRegion>
             {broadcastResult && (

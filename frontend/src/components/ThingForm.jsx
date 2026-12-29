@@ -25,6 +25,7 @@ import { OPENING_HOURS_EXAMPLE } from '../utils/rental';
 import ApprovalNotice from './ApprovalNotice';
 import { useLocalized, localizedHelper } from '../utils/localized';
 import hdsLang from '../utils/hdsLang';
+import sayErrorOnLeave from '../utils/sayErrorOnLeave';
 
 // A code sample, not UI copy: the keys are the language codes the server accepts.
 const TEXT_EXAMPLE = '{"es": "Las cosas de mamá", "ca": "Les coses de mama"}';
@@ -201,8 +202,12 @@ export default function ThingForm({
         label={t('addThing.titleLabel')}
         value={headline}
         onChange={(e) => setHeadline(e.target.value)}
-        onBlur={onHeadlineBlur}
+        onBlur={(event) => {
+          onHeadlineBlur?.();
+          sayErrorOnLeave(event);
+        }}
         required
+        aria-invalid={!!errors.headline}
         invalid={!!errors.headline}
         errorText={errors.headline}
         helperText={localizedHelper(headline, 64, t)}

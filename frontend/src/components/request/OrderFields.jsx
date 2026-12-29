@@ -85,6 +85,7 @@ export default function OrderFields({
             value={phone}
             onChange={(e) => onPhone(e.target.value)}
             required
+            aria-invalid={!!phoneText}
             invalid={!!phoneText}
             errorText={phoneText || undefined}
           />

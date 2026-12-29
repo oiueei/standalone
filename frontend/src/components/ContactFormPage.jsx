@@ -85,6 +85,7 @@ export default function ContactFormPage({ docTitleKey, titleKey, introKey, idPre
               label={t('contact.emailLabel')}
               type="email"
               required
+              aria-invalid={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -92,6 +93,7 @@ export default function ContactFormPage({ docTitleKey, titleKey, introKey, idPre
               id={`${idPrefix}-message`}
               label={t('contact.messageLabel')}
               required
+              aria-invalid={false}
               value={message}
               maxLength={2000}
               onChange={(e) => setMessage(e.target.value)}

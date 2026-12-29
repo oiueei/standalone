@@ -141,6 +141,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              aria-invalid={false}
               className="section-mt"
             />
             <div>

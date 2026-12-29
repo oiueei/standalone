@@ -107,6 +107,7 @@ export default function RecommendGuest({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
+          aria-invalid={false}
         />
         <TextArea
           id="recommend-note"

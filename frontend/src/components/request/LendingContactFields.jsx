@@ -16,6 +16,7 @@ export default function LendingContactFields({ values, errors, onChange, onLeave
     onChange: (e) => onChange(field, e.target.value),
     onBlur: () => onLeave?.(field),
     invalid: !!errors[field],
+    'aria-invalid': !!errors[field],
     errorText: errors[field] || undefined,
   });
 
